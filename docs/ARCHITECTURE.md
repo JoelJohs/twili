@@ -137,3 +137,21 @@ Esto es lo mismo que ya está en `AGENTS.md` sección 1, pero aplicado también 
 - **Symlinks vs. generación directa a XDG → patrón híbrido (resuelto)**. El archivo principal de cada app en destino es **symlink** al repo (contenido humano: keybinds, gaps, layout, general — lo edita una persona, no un generador), e incluye una línea que importa el fragmento de colores (ej. `source = ~/.config/hypr/colors.conf` en `hyprland.conf`). Solo el fragmento de colores es **generado** por `twili` en cada `theme apply` y nunca se toca a mano. Mismo patrón para Quickshell/Kitty/Fish: principal por symlink, colores generados aparte. Así un cambio de wallpaper jamás pisa ediciones manuales, y el repo solo versiona la fuente + los templates de los fragmentos (los archivos generados en destino no se versionan, por lo que git no se ensucia con cada cambio de tema).
 - **Cómo la UI (Quickshell) invoca a `twili` → subproceso asíncrono `Quickshell.Process` (resuelto)**. Vale para cambios de configuración/tema (reproducibles). Excepción: controles en tiempo real (volumen, brillo, MPRIS) van directo a `pamixer`/`brightnessctl`/`playerctl`, sin pasar por `twili` — ver 2.6.
 - **Formato de manifest de paquetes → TOML declarativo `packages.toml` (resuelto)**. Python 3.11+ trae `tomllib` en stdlib, cero dependencias extra. El esquema exacto (grupos pacman vs AUR, opcionales) se define en la spec de `twili install`.
+
+## 6. Comandos Privilegiados: Modelo Verify-Only (Opción 2 / Principio IV / FR-009)
+
+`twili` **NUNCA ejecuta comandos que requieran privilegios elevados (`sudo`, `root`) de forma automática**, ni de forma directa ni a través de credenciales en caché. 
+
+La ejecución de comandos privilegiados es responsabilidad exclusiva del usuario humano en una terminal externa independiente. El CLI `twili` opera bajo un contrato estricto **verify-only**:
+
+1. **Detect**: Módulos como `packages.py` o `snapshots.py` no ejecutan subprocesos con `sudo`. En su lugar, construyen instancias de `PrivilegedCommand(cmd, reason, verify)` con callables de verificación de solo lectura (read-only queries como `pacman -Qq`, `btrfs subvolume get-default`, o existencia de rutas en disco).
+2. **Display**: El CLI muestra de forma clara e interactiva con Rich el propósito y el comando exacto al usuario.
+3. **Confirm**: El CLI solicita confirmación explícita mediante `Confirm.ask("¿Ya ejecutaste este comando en otra terminal?")`.
+4. **Verify (`verify_confirmed`)**: En vez de ejecutar el comando, `twili` invoca exclusivamente la función de verificación de efecto real (`priv_cmd.verify()`).
+5. **Continuar o Fallar**: Si la verificación falla o el usuario no confirma, el CLI cancela la operación y sale con código de error (`!= 0`).
+
+**Ventajas clave del modelo:**
+- **Seguridad y auditoría:** `privileged.py` no importa ni llama a `run_command` (garantizado por test estructural). Es físicamente imposible que un llamador automatizado ejecute `sudo` a través de `twili`.
+- **Inmunidad al caché de credenciales:** Evita que comandos hijos se ejecuten sin supervisión cuando hay credenciales de `sudo` activas en memoria (`tty_tickets`).
+- **Compatibilidad con entornos sin TTY:** Funciona de forma segura y predecible en subprocesos lanzados desde entornos gráficos como Quickshell o CI.
+
