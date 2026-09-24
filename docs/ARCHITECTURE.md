@@ -155,3 +155,6 @@ La ejecución de comandos privilegiados es responsabilidad exclusiva del usuario
 - **Inmunidad al caché de credenciales:** Evita que comandos hijos se ejecuten sin supervisión cuando hay credenciales de `sudo` activas en memoria (`tty_tickets`).
 - **Compatibilidad con entornos sin TTY:** Funciona de forma segura y predecible en subprocesos lanzados desde entornos gráficos como Quickshell o CI.
 
+**Excepción declarada**: `services.py` ejecuta `systemctl --user` directamente (sin pasar por `privileged.py`), porque no requiere `sudo`/privilegios elevados — está fuera del alcance de FR-009 por diseño, no por descuido. Sí propaga y verifica su código de retorno como cualquier operación con efecto real.
+
+
