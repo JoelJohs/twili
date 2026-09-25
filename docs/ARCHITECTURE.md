@@ -113,14 +113,32 @@ Esto es lo mismo que ya está en `AGENTS.md` sección 1, pero aplicado también 
 
 ```
 ~/Twili/
-├── AGENTS.md, CONTEXT.md, ARCHITECTURE.md, GEMINI.md    ← gobernanza
-├── specs/                                                ← una spec por componente/feature
+├── AGENTS.md, CONTEXT.md, GEMINI.md                      ← gobernanza
+├── bin/
+│   ├── twili                                             ← lanzador uv run del CLI
+│   └── skwd-wall                                         ← wrapper en espacio de usuario para skwd-daemon
+├── specs/                                                ← especificaciones y contratos de features
+│   ├── 001-twili-cli-core/
+│   └── 002-cli-phase1-ops/
 ├── src/twili/                                            ← el CLI (única lógica de sistema)
-│   ├── cli.py
-│   ├── packages/         ← wrapper de pacman/paru
-│   ├── theming/          ← invoca matugen, renderiza templates
-│   ├── services/         ← gestión de systemd --user
-│   └── backup/           ← snapshots/rollback
+│   ├── cli.py                                            ← puntos de entrada Typer (install, update, doctor, wallpaper, backup, restore)
+│   ├── core/                                             ← subsistemas de bajo nivel y contratos
+│   │   ├── config.py                                     ← parser TOML de manifiestos
+│   │   ├── executor.py                                   ← ejecución segura de subprocesos (sin shell=True)
+│   │   ├── logger.py                                     ← logging estructurado append-only JSON Lines
+│   │   ├── paths.py                                      ← resolución dinámica de rutas XDG (State, Data, Config)
+│   │   ├── privileged.py                                 ← orquestación verify-only de comandos con elevación
+│   │   └── state.py                                      ← verificaciones de paquetes pacman y subvolúmenes btrfs
+│   ├── modules/                                          ← lógica de negocio por dominio
+│   │   ├── delta.py                                      ← cálculo de deltas y persistencia atómica de StateRecord
+│   │   ├── doctor.py                                     ← auditoría diagnóstica integral de 4 categorías (read-only)
+│   │   ├── dotfiles.py                                   ← gestión de symlinks y dotfiles
+│   │   ├── packages.py                                   ← orquestación de paquetes pacman/aur
+│   │   ├── services.py                                   ← gestión de unidades systemd --user
+│   │   ├── snapshots.py                                  ← creación y restauración de snapshots btrfs
+│   │   └── wallpaper.py                                  ← orquestación de wallpapers en espacio de usuario
+│   └── utils/
+│       └── xdg.py                                        ← utilidades XDG legadas (congeladas bajo FR-010)
 ├── config/                                               ← fuente de verdad de configs (templates)
 │   ├── hypr/
 │   ├── quickshell/
@@ -130,6 +148,7 @@ Esto es lo mismo que ya está en `AGENTS.md` sección 1, pero aplicado también 
 ├── hooks/                                                ← hooks de skwd-daemon (llaman a `twili`, no a matugen directo)
 ├── scripts/
 └── docs/
+    └── ARCHITECTURE.md
 ```
 
 ## 5. Decisiones de arquitectura (resueltas — la spec de `twili install` parte de aquí)
@@ -157,4 +176,44 @@ La ejecución de comandos privilegiados es responsabilidad exclusiva del usuario
 
 **Excepción declarada**: `services.py` ejecuta `systemctl --user` directamente (sin pasar por `privileged.py`), porque no requiere `sudo`/privilegios elevados — está fuera del alcance de FR-009 por diseño, no por descuido. Sí propaga y verifica su código de retorno como cualquier operación con efecto real.
 
+## 7. Nuevos Módulos y Comandos de Operaciones (Fase 1 Ops / 002)
+
+### 7.1 Módulos Core y de Negocio
+
+- **`twili.core.paths`**: Resolución centralizada y dinámica de rutas de estado y configuración XDG (`get_xdg_state_home`, `get_xdg_data_home`, `get_xdg_config_home`). Implementado de forma aislada para preservar los módulos de `001-twili-cli-core` congelados bajo `FR-010`.
+- **`twili.core.logger`**: Logger estructurado append-only en formato JSON Lines (`OperationLog`, `log_operation`). Registra en `$XDG_STATE_HOME/twili/logs/twili.log` cada corrida de `install` y `update` con timestamp ISO-8601 UTC, duración en segundos, comando, argumentos, estado (`SUCCESS`/`FAILED`) y detalles del delta o causas de error.
+- **`twili.modules.delta`**: Orquestación del estado del sistema:
+  - `StateRecord`: Modelo serializable del estado aplicado (paquetes, servicios, dotfiles, hash del manifiesto).
+  - Persistencia atómica de `state.json`: Implementada mediante el patrón POSIX seguro `write-tmp + flush + fsync + os.replace()` para prevenir corrupción de estado ante cortes abruptos.
+  - `DeltaSet` y `compute_delta()`: Cálculo en memoria de diferencias exactas entre el manifiesto deseado y el último estado persistido. Permite fast-exit en < 0.5s si no hay cambios, o focalizar las acciones exclusivamente en los componentes nuevos o modificados.
+- **`twili.modules.doctor`**: Motor de auditoría integral del sistema (`DoctorAuditor`, `DoctorReport`, `DiagnosticCheck`). Opera de forma 100% solo lectura frente al manifiesto declarado.
+- **`twili.modules.wallpaper`**: Orquestación de fondos de pantalla en espacio de usuario. Valida archivos y directorios y delega en el backend `skwd-wall` sin requerir elevación de privilegios ni disparar el pipeline de theming completo.
+
+### 7.2 Comando `twili doctor`
+
+Proporciona diagnóstico integral e interactivo auditando 4 categorías:
+1. **Paquetes**: Presencia física de cada paquete pacman y AUR vía `is_package_installed`.
+2. **Servicios de Usuario**: Estado `active` y `enabled` de unidades `systemd --user` declaradas vía `systemctl --user is-active/is-enabled`.
+3. **Dotfiles**: Existencia de enlaces simbólicos y validez de sus destinos hacia el repositorio.
+4. **Almacenamiento / Snapshots**: Existencia y accesibilidad del directorio `/.snapshots`.
+
+Salida visual formateada mediante tabla Rich. Retorna estrictamente código de salida `0` si el 100% de las verificaciones son conformes, o código `1` ante cualquier divergencia.
+
+---
+
+## 8. A Futuro / Backlog de Optimizaciones
+
+> **Convención del Proyecto**: Cualquier hallazgo de optimización, mejora de rendimiento o refinamiento técnico que no afecte la correctitud ni bloquee la funcionalidad de Twili se documenta en esta sección. Estos hallazgos no bloquean la fase o spec en curso y sirven de insumo para iteraciones dedicadas.
+
+### 8.1 Optimización de Latencia en Wallpaper Set (SC-004)
+
+- **Target Provisional Inicial**: `< 0.30s` (definido sin medición base en spec 002).
+- **Medición Real en Sistema Físico**: `~1.012s` total wall-clock.
+- **Desglose de la Medición**:
+  - **Inicialización de CPython + CLI Typer**: `~0.25s` (arranque del intérprete, carga de librerías Typer/Rich/Click y validación previa de la ruta de imagen).
+  - **IPC con skwd-daemon y Transición Wayland**: `~0.75s` (invocación de `skwd wall apply` que se comunica con `/run/user/1000/skwd/daemon.sock` y aguarda la animación visual de fade en Quickshell/Wayland).
+- **Vías de Optimización para el Backlog**:
+  1. **IPC directo por UNIX Domain Socket**: Comunicar `twili` directamente con `$XDG_RUNTIME_DIR/skwd/daemon.sock` usando `socket` de la librería estándar de Python, evitando la sobrecarga de dos niveles de fork/exec de subprocesos (`skwd-wall` -> `skwd`). Ahorro estimado: `~30-50ms`.
+  2. **Modo No Bloqueante (Fire-and-Forget)**: Si el CLI solo necesita solicitar el cambio sin esperar a que `skwd-daemon` concluya la animación visual en pantalla, despachar la solicitud y retornar de inmediato. Ahorro estimado: `~0.70s` (respuesta del comando en `~0.25s`).
+  3. **Proceso Residente / Daemon de Twili**: Mantener un proceso de Twili caliente (servicio de usuario `systemd` o socket activation) o compilar el CLI con PyInstaller/Nuitka para eliminar el tiempo de inicialización del runtime de CPython (`~0.25s`). Combinado con el modo no bloqueante, permitiría tiempos de respuesta inferiores a `20ms`.
 
