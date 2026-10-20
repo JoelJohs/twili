@@ -30,6 +30,9 @@ PanelWindow {
     // Dynamic height expands locally without altering exclusiveZone
     implicitHeight: ShellMetrics.barHeight + (animProgress * (ShellMetrics.panelHeight + 8))
     exclusiveZone: ShellMetrics.barHeight + ShellMetrics.frameThickness
+    WlrLayershell.layer: WlrLayer.Top
+    WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+    visible: !HyprlandIpc.hasFullscreen
     aboveWindows: true
     focusable: false
     color: "transparent"
@@ -84,6 +87,7 @@ PanelWindow {
         function onWorkspaceChanged() { root.close(); }
         function onMonitorChanged() { root.close(); }
         function onWindowOpened() { root.close(); }
+        function onFullscreenChanged(isFs) { if (isFs) root.close(); }
         // NOTE: follow_mouse / activewindow changes are intentionally omitted
         // to prevent mouse movement across windows from closing the panel.
     }

@@ -10,11 +10,13 @@ QtObject {
     property int activeWorkspaceId: 1
     property var occupiedWorkspaces: ({})
     property string activeMonitorName: "eDP-1"
+    property bool hasFullscreen: false
 
     signal workspaceChanged(int workspaceId)
     signal monitorChanged(string monitorName)
     signal windowOpened(string windowInfo)
     signal windowClosed(string windowAddress)
+    signal fullscreenChanged(bool hasFullscreen)
 
     // Query active workspace
     property var _queryActive: Process {
@@ -23,8 +25,15 @@ QtObject {
             onRead: line => {
                 try {
                     let parsed = JSON.parse(line);
-                    if (parsed && parsed.id) {
-                        hypr.activeWorkspaceId = parsed.id;
+                    if (parsed) {
+                        if (parsed.id) hypr.activeWorkspaceId = parsed.id;
+                        if (parsed.hasfullscreen !== undefined) {
+                            let fs = !!parsed.hasfullscreen;
+                            if (hypr.hasFullscreen !== fs) {
+                                hypr.hasFullscreen = fs;
+                                hypr.fullscreenChanged(fs);
+                            }
+                        }
                     }
                 } catch (e) {}
             }
@@ -81,10 +90,16 @@ QtObject {
                         hypr.activeWorkspaceId = wsId;
                         hypr.workspaceChanged(wsId);
                     }
+                    _queryActive.exec();
                 } else if (name === "focusedmon") {
                     let monName = data.split(",")[0];
                     hypr.activeMonitorName = monName;
                     hypr.monitorChanged(monName);
+                    _queryActive.exec();
+                } else if (name === "fullscreen") {
+                    let isFs = (data.trim() === "1" || data.trim() === "true");
+                    hypr.hasFullscreen = isFs;
+                    hypr.fullscreenChanged(isFs);
                 } else if (name === "openwindow") {
                     hypr.windowOpened(data);
                     _queryWorkspaces.exec();

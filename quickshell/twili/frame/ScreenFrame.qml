@@ -2,11 +2,13 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import "../theme"
+import "../services"
 
 Item {
     id: root
 
     property var screen: null
+    visible: !HyprlandIpc.hasFullscreen
 
     // ── 1. Top Frame Strip ────────────────────────────────────────────
     PanelWindow {
@@ -19,6 +21,8 @@ Item {
         }
         implicitHeight: ShellMetrics.frameThickness
         exclusiveZone: ShellMetrics.frameThickness
+        WlrLayershell.layer: WlrLayer.Top
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
         aboveWindows: true
         focusable: false
         color: Theme.outline_variant
@@ -35,6 +39,8 @@ Item {
         }
         implicitHeight: ShellMetrics.frameThickness
         exclusiveZone: ShellMetrics.frameThickness
+        WlrLayershell.layer: WlrLayer.Top
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
         aboveWindows: true
         focusable: false
         color: Theme.outline_variant
@@ -51,6 +57,8 @@ Item {
         }
         implicitWidth: ShellMetrics.frameThickness
         exclusiveZone: ShellMetrics.frameThickness
+        WlrLayershell.layer: WlrLayer.Top
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
         aboveWindows: true
         focusable: false
         color: Theme.outline_variant
@@ -67,6 +75,8 @@ Item {
         }
         implicitWidth: ShellMetrics.frameThickness
         exclusiveZone: ShellMetrics.frameThickness
+        WlrLayershell.layer: WlrLayer.Top
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
         aboveWindows: true
         focusable: false
         color: Theme.outline_variant
