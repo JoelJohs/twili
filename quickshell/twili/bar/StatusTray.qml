@@ -7,7 +7,32 @@ RowLayout {
     id: root
     spacing: 12
 
+    property string activationMode: "click" // "click" or "hover"
     signal volumeTriggered()
+    signal hoverOpenRequested()
+    signal hoverCloseRequested()
+
+    Timer {
+        id: hoverOpenTimer
+        interval: ShellMetrics.hoverOpenDelay // 150 ms
+        repeat: false
+        onTriggered: {
+            if (root.activationMode === "hover" && volMouse.containsMouse) {
+                root.hoverOpenRequested();
+            }
+        }
+    }
+
+    Timer {
+        id: hoverCloseTimer
+        interval: ShellMetrics.hoverCloseDelay // 250 ms
+        repeat: false
+        onTriggered: {
+            if (root.activationMode === "hover" && !volMouse.containsMouse) {
+                root.hoverCloseRequested();
+            }
+        }
+    }
 
     // ── 1. WiFi Indicator (auto-hidden if no WiFi hardware) ───────────
     RowLayout {
@@ -17,7 +42,7 @@ RowLayout {
 
         Text {
             text: {
-                if (!NetworkService.connected) return "󰤭"; // wifi disconnected icon
+                if (!NetworkService.connected) return "󰤭";
                 if (NetworkService.signal > 75) return "󰤨";
                 if (NetworkService.signal > 50) return "󰤥";
                 if (NetworkService.signal > 25) return "󰤢";
@@ -106,7 +131,22 @@ RowLayout {
             anchors.fill: parent
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
+
             onClicked: root.volumeTriggered()
+
+            onEntered: {
+                if (root.activationMode === "hover") {
+                    hoverCloseTimer.stop();
+                    hoverOpenTimer.restart();
+                }
+            }
+
+            onExited: {
+                if (root.activationMode === "hover") {
+                    hoverOpenTimer.stop();
+                    hoverCloseTimer.restart();
+                }
+            }
         }
     }
 }
