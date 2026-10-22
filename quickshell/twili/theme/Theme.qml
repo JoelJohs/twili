@@ -33,6 +33,64 @@ QtObject {
     property string error: "#ffb4ab"
     property string on_error: "#690005"
 
+    // --- Roles de Superficies Normalizados (M3) ---
+    readonly property string surfaceBase: theme.background
+    readonly property string surfaceLow: theme.surface
+    readonly property string surfaceContainer: theme.surface_container
+    readonly property string surfaceHigh: theme.surface_container_high
+    readonly property string surfaceHighest: theme.surface_variant
+
+    // --- Aliases Normalizados en camelCase ---
+    readonly property string onSurface: theme.on_surface
+    readonly property string onSurfaceVariant: theme.on_surface_variant
+    readonly property string outlineVariant: theme.outline_variant
+    readonly property string onPrimary: theme.on_primary
+    readonly property string primaryContainer: theme.primary_container
+    readonly property string onPrimaryContainer: theme.on_primary_container
+    readonly property string onError: theme.on_error
+
+    // --- Tokens de Radios de Esquina ---
+    readonly property int radiusSm: 4
+    readonly property int radiusMd: 8
+    readonly property int radiusLg: 16
+    readonly property int radiusXl: 24
+    readonly property int radiusFull: 9999
+
+    // --- Tokens de Espaciado y Relleno ---
+    readonly property int spacingXs: 4
+    readonly property int spacingSm: 8
+    readonly property int spacingMd: 12
+    readonly property int spacingLg: 16
+    readonly property int spacingXl: 24
+
+    readonly property int paddingXs: 4
+    readonly property int paddingSm: 8
+    readonly property int paddingMd: 12
+    readonly property int paddingLg: 16
+    readonly property int paddingXl: 24
+
+    // --- Tokens de Tipografía con Nombre ---
+    readonly property string fontFamily: "sans-serif"
+    readonly property int fontSizeCaption: 11
+    readonly property int fontSizeSm: 12
+    readonly property int fontSizeBody: 13
+    readonly property int fontSizeSubheading: 14
+    readonly property int fontSizeTitle: 16
+    readonly property int fontSizeHeadline: 20
+
+    // --- Tokens de Animación y Curvas ---
+    readonly property int animDurationFast: 150
+    readonly property int animDurationNormal: 200
+    readonly property int animDurationSlow: 250
+    readonly property int easingOutCubic: Easing.OutCubic
+
+    // --- Medidas de "isla/píldora" e Ítems ---
+    readonly property int pillHeight: 34
+    readonly property int itemHeight: 48
+    readonly property int pillPadding: 8
+    readonly property int pillPaddingHorizontal: 12
+    readonly property int pillPaddingVertical: 6
+
     property var _fileView: FileView {
         path: theme.colorsPath
         watchChanges: true
@@ -61,6 +119,9 @@ QtObject {
                 if (c.outline) theme.outline = c.outline;
                 if (c.outline_variant) theme.outline_variant = c.outline_variant;
                 if (c.background) theme.background = c.background;
+                if (c.surface_base) theme.background = c.surface_base;
+                if (c.surface_low) theme.surface = c.surface_low;
+                if (c.surface_highest) theme.surface_variant = c.surface_highest;
                 if (c.on_background) theme.on_background = c.on_background;
                 if (c.error) theme.error = c.error;
                 if (c.on_error) theme.on_error = c.on_error;
