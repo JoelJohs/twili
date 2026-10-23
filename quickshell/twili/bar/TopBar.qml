@@ -18,9 +18,9 @@ PanelWindow {
     }
 
     margins {
-        top: ShellMetrics.frameThickness
-        left: ShellMetrics.frameThickness
-        right: ShellMetrics.frameThickness
+        top: Theme.spacingSm
+        left: Theme.spacingSm
+        right: Theme.spacingSm
     }
 
     // State & Animation
@@ -28,11 +28,11 @@ PanelWindow {
     property real animProgress: 0.0
 
     // Dynamic height expands locally without altering exclusiveZone
-    implicitHeight: ShellMetrics.barHeight + (animProgress * (ShellMetrics.panelHeight + 8))
-    exclusiveZone: ShellMetrics.barHeight + ShellMetrics.frameThickness
+    implicitHeight: Theme.pillHeight + (animProgress * (ShellMetrics.panelHeight + Theme.spacingSm))
+    exclusiveZone: visible ? (Theme.pillHeight + (Theme.spacingSm * 2)) : 0
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-    visible: !HyprlandIpc.hasFullscreen
+    visible: !HyprlandIpc.isFullscreenFor(screen ? screen.name : "")
     aboveWindows: true
     focusable: false
     color: "transparent"
