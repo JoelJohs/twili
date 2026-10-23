@@ -1,4 +1,0 @@
-singleton HyprlandIpc 1.0 HyprlandIpc.qml
-singleton AudioService 1.0 AudioService.qml
-singleton NetworkService 1.0 NetworkService.qml
-singleton BatteryService 1.0 BatteryService.qml
