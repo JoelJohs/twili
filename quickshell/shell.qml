@@ -3,13 +3,12 @@ import Quickshell
 import "./twili/theme"
 import "./twili/services"
 import "./twili/bar"
-import "./twili/frame"
 import "./twili/panels"
 
 ShellRoot {
     id: root
 
-    // Instantiate TopBar, ScreenFrame, and PopupDismiss per connected screen
+    // Instantiate TopBar and PopupDismiss per connected screen (ScreenFrame retired in Spec 007)
     Variants {
         model: Quickshell.screens
         delegate: Component {
@@ -18,10 +17,6 @@ ShellRoot {
 
                 TopBar {
                     id: topBar
-                    screen: modelData
-                }
-
-                ScreenFrame {
                     screen: modelData
                 }
 
