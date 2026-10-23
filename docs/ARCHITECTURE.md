@@ -1,6 +1,6 @@
 # Twili — Arquitectura
 
-> Este documento define **los límites de responsabilidad de cada componente y cómo se conectan entre sí**. Es la referencia antes de escribir cualquier spec individual — si una spec contradice esto, o este documento está desactualizado, o la spec está mal planteada.
+> Este documento define **los límites de responsabilidad de cada componente y cómo se conectan entre sí**. Es la referencia técnica para el desarrollo y diseño de Twili.
 
 ## 1. Diagrama de componentes
 
@@ -37,19 +37,18 @@
                     ┌─────────────────────┐
                     │  Paths XDG reales     │
                     │  ~/.config/hypr/...   │
-                    │  ~/.config/quickshell │
                     │  ~/.config/kitty ...  │
                     └──────────┬────────────┘
                                │ (leídos en runtime por)
-       ┌───────────────────────┼───────────────────────┐
-       ▼                       ▼                       ▼
-┌─────────────┐      ┌──────────────────┐     ┌─────────────────┐
-│  Hyprland     │      │   Quickshell        │     │  Kitty + Fish     │
-│  (compositor) │◄────►│   (shell UI, QML)   │     │  (terminal)        │
-└──────┬────────┘      └──────────┬─────────┘     └─────────────────┘
-       │                          │
-       │ exec-once                │ IPC / D-Bus
-       ▼                          ▼
+       ┌───────────────────────┴───────────────────────┐
+       ▼                                               ▼
+┌─────────────┐                                 ┌─────────────────┐
+│  Hyprland     │                                 │  Kitty + Fish     │
+│  (compositor) │                                 │  (terminal)        │
+└──────┬────────┘                                 └─────────────────┘
+       │
+       │ exec-once
+       ▼
 ┌─────────────┐          ┌──────────────────┐
 │ skwd-daemon   │◄────────►│  matugen           │
 │ (wallpaper)   │  hook    │  (theme tokens)     │
@@ -82,30 +81,23 @@ skwd-daemon detecta cambio de wallpaper
         → dispara hook (definido dentro del repo, no a mano en el sistema)
         → hook invoca `twili theme apply <wallpaper>` (NO invoca matugen directamente)
         → twili corre matugen, obtiene tokens
-        → twili renderiza templates (Hyprland colors, Quickshell theme, Kitty colors, Fish colors, GTK/Qt)
+        → twili renderiza templates (Hyprland colors, Kitty colors, Fish colors, GTK/Qt)
         → twili escribe a paths XDG
         → twili notifica a cada componente vivo que recargue (IPC/reload, no restart completo)
 ```
 **Decisión de arquitectura clave**: el hook de skwd-daemon nunca llama a matugen ni escribe archivos directamente — siempre pasa por `twili`, para que la regla de "todo cambio al sistema vía el CLI" también aplique en runtime, no solo en instalación.
 
 ### 2.5 Hyprland
-Consume configs generadas por `twili` (colores, gaps, animations, keybinds). Arranca `skwd-daemon` y `quickshell` vía `exec-once`. No tiene lógica propia de Twili más allá de su `.conf`.
+Consume configs generadas por `twili` (colores, gaps, animations, keybinds). Arranca `skwd-daemon` vía `exec-once`. No tiene lógica propia de Twili más allá de su `.conf`.
 
-### 2.6 Quickshell (QML)
-La capa de UI: Bar, Launcher, Dashboard, Control Center, Settings Window, Notifications, OSD, Context Menus. Cada componente QML es un módulo independiente que:
-- Lee el tema activo (generado por `twili`) para pintarse.
-- Se comunica con el sistema (volumen, brillo, red, batería) vía servicios D-Bus estándar — no reimplementa esa lógica, la consume.
-- Cuando el usuario cambia algo desde la UI (ej. seleccionar un scheme en Control Center), **no escribe el cambio directamente** — invoca `twili theme <preset>` por subproceso asíncrono (`Quickshell.Process`), y `twili` es quien aplica el cambio real. Esto mantiene la regla de "un solo camino de escritura al sistema" incluso desde la UI.
-- **Excepción — estado en tiempo real**: volumen, brillo y control de media (MPRIS) **no pasan por `twili`**. Son estado transitorio, no configuración reproducible: Quickshell los controla directo vía `pamixer` / `brightnessctl` / `playerctl`. Pasar cada movimiento de slider por un subproceso Python (`uv run`) introduciría lag sin ningún beneficio de reproducibilidad.
-
-### 2.7 Kitty + Fish
+### 2.6 Kitty + Fish
 Consumidores pasivos del theming — leen archivos de color generados por `twili`, se recargan cuando `twili` se lo indica (`kitty @ set-colors`, `fish` source).
 
 ## 3. Regla arquitectónica central (una sola vía de escritura para configuración)
 
-No importa si el cambio viene de: un agente de código, el usuario desde Quickshell, o un hook de skwd-daemon — **todo cambio de configuración o theming real al sistema pasa por el CLI `twili`**. Ningún componente escribe configs de otro componente directamente, y ningún componente llama a pacman/systemctl por su cuenta.
+No importa si el cambio viene de: un agente de código, el usuario, o un hook de skwd-daemon — **todo cambio de configuración o theming real al sistema pasa por el CLI `twili`**. Ningún componente escribe configs de otro componente directamente, y ningún componente llama a pacman/systemctl por su cuenta.
 
-Esta regla aplica a **configuración persistente y theming** (lo que tiene sentido reinstalar con `twili install`). **No** aplica a estado del sistema en tiempo real (volumen, brillo, media): eso lo maneja Quickshell directo, ver excepción en 2.6.
+Esta regla aplica a **configuración persistente y theming** (lo que tiene sentido reinstalar con `twili install`).
 
 Esto es lo mismo que ya está en `AGENTS.md` sección 1, pero aplicado también a los componentes en *runtime*, no solo a los agentes de código. Vale la pena dejarlo explícito aquí porque es una decisión de diseño, no solo una regla de conducta.
 
@@ -117,9 +109,6 @@ Esto es lo mismo que ya está en `AGENTS.md` sección 1, pero aplicado también 
 ├── bin/
 │   ├── twili                                             ← lanzador uv run del CLI
 │   └── skwd-wall                                         ← wrapper en espacio de usuario para skwd-daemon
-├── specs/                                                ← especificaciones y contratos de features
-│   ├── 001-twili-cli-core/
-│   └── 002-cli-phase1-ops/
 ├── src/twili/                                            ← el CLI (única lógica de sistema)
 │   ├── cli.py                                            ← puntos de entrada Typer (install, update, doctor, wallpaper, backup, restore)
 │   ├── core/                                             ← subsistemas de bajo nivel y contratos
@@ -141,7 +130,6 @@ Esto es lo mismo que ya está en `AGENTS.md` sección 1, pero aplicado también 
 │       └── xdg.py                                        ← utilidades XDG legadas (congeladas bajo FR-010)
 ├── config/                                               ← fuente de verdad de configs (templates)
 │   ├── hypr/
-│   ├── quickshell/
 │   ├── kitty/
 │   ├── fish/
 │   └── matugen/
@@ -151,13 +139,12 @@ Esto es lo mismo que ya está en `AGENTS.md` sección 1, pero aplicado también 
     └── ARCHITECTURE.md
 ```
 
-## 5. Decisiones de arquitectura (resueltas — la spec de `twili install` parte de aquí)
+## 5. Decisiones de arquitectura (resueltas)
 
-- **Symlinks vs. generación directa a XDG → patrón híbrido (resuelto)**. El archivo principal de cada app en destino es **symlink** al repo (contenido humano: keybinds, gaps, layout, general — lo edita una persona, no un generador), e incluye una línea que importa el fragmento de colores (ej. `source = ~/.config/hypr/colors.conf` en `hyprland.conf`). Solo el fragmento de colores es **generado** por `twili` en cada `theme apply` y nunca se toca a mano. Mismo patrón para Quickshell/Kitty/Fish: principal por symlink, colores generados aparte. Así un cambio de wallpaper jamás pisa ediciones manuales, y el repo solo versiona la fuente + los templates de los fragmentos (los archivos generados en destino no se versionan, por lo que git no se ensucia con cada cambio de tema).
-- **Cómo la UI (Quickshell) invoca a `twili` → subproceso asíncrono `Quickshell.Process` (resuelto)**. Vale para cambios de configuración/tema (reproducibles). Excepción: controles en tiempo real (volumen, brillo, MPRIS) van directo a `pamixer`/`brightnessctl`/`playerctl`, sin pasar por `twili` — ver 2.6.
-- **Formato de manifest de paquetes → TOML declarativo `packages.toml` (resuelto)**. Python 3.11+ trae `tomllib` en stdlib, cero dependencias extra. El esquema exacto (grupos pacman vs AUR, opcionales) se define en la spec de `twili install`.
+- **Symlinks vs. generación directa a XDG → patrón híbrido (resuelto)**. El archivo principal de cada app en destino es **symlink** al repo (contenido humano: keybinds, gaps, layout, general — lo edita una persona, no un generador), e incluye una línea que importa el fragmento de colores (ej. `source = ~/.config/hypr/colors.conf` en `hyprland.conf`). Solo el fragmento de colores es **generado** por `twili` en cada `theme apply` y nunca se toca a mano. Mismo patrón para Kitty/Fish: principal por symlink, colores generados aparte. Así un cambio de wallpaper jamás pisa ediciones manuales, y el repo solo versiona la fuente + los templates de los fragmentos (los archivos generados en destino no se versionan, por lo que git no se ensucia con cada cambio de tema).
+- **Formato de manifest de paquetes → TOML declarativo `packages.toml` (resuelto)**. Python 3.11+ trae `tomllib` en stdlib, cero dependencias extra.
 
-## 6. Comandos Privilegiados: Modelo Verify-Only (Opción 2 / Principio IV / FR-009)
+## 6. Comandos Privilegiados: Modelo Verify-Only
 
 `twili` **NUNCA ejecuta comandos que requieran privilegios elevados (`sudo`, `root`) de forma automática**, ni de forma directa ni a través de credenciales en caché. 
 
@@ -172,15 +159,15 @@ La ejecución de comandos privilegiados es responsabilidad exclusiva del usuario
 **Ventajas clave del modelo:**
 - **Seguridad y auditoría:** `privileged.py` no importa ni llama a `run_command` (garantizado por test estructural). Es físicamente imposible que un llamador automatizado ejecute `sudo` a través de `twili`.
 - **Inmunidad al caché de credenciales:** Evita que comandos hijos se ejecuten sin supervisión cuando hay credenciales de `sudo` activas en memoria (`tty_tickets`).
-- **Compatibilidad con entornos sin TTY:** Funciona de forma segura y predecible en subprocesos lanzados desde entornos gráficos como Quickshell o CI.
+- **Compatibilidad con entornos sin TTY:** Funciona de forma segura y predecible en subprocesos automatizados o CI.
 
-**Excepción declarada**: `services.py` ejecuta `systemctl --user` directamente (sin pasar por `privileged.py`), porque no requiere `sudo`/privilegios elevados — está fuera del alcance de FR-009 por diseño, no por descuido. Sí propaga y verifica su código de retorno como cualquier operación con efecto real.
+**Excepción declarada**: `services.py` ejecuta `systemctl --user` directamente (sin pasar por `privileged.py`), porque no requiere `sudo`/privilegios elevados. Sí propaga y verifica su código de retorno como cualquier operación con efecto real.
 
-## 7. Nuevos Módulos y Comandos de Operaciones (Fase 1 Ops / 002)
+## 7. Módulos y Comandos de Operaciones
 
 ### 7.1 Módulos Core y de Negocio
 
-- **`twili.core.paths`**: Resolución centralizada y dinámica de rutas de estado y configuración XDG (`get_xdg_state_home`, `get_xdg_data_home`, `get_xdg_config_home`). Implementado de forma aislada para preservar los módulos de `001-twili-cli-core` congelados bajo `FR-010`.
+- **`twili.core.paths`**: Resolución centralizada y dinámica de rutas de estado y configuración XDG (`get_xdg_state_home`, `get_xdg_data_home`, `get_xdg_config_home`).
 - **`twili.core.logger`**: Logger estructurado append-only en formato JSON Lines (`OperationLog`, `log_operation`). Registra en `$XDG_STATE_HOME/twili/logs/twili.log` cada corrida de `install` y `update` con timestamp ISO-8601 UTC, duración en segundos, comando, argumentos, estado (`SUCCESS`/`FAILED`) y detalles del delta o causas de error.
 - **`twili.modules.delta`**: Orquestación del estado del sistema:
   - `StateRecord`: Modelo serializable del estado aplicado (paquetes, servicios, dotfiles, hash del manifiesto).
@@ -207,11 +194,11 @@ Salida visual formateada mediante tabla Rich. Retorna estrictamente código de s
 
 ### 8.1 Optimización de Latencia en Wallpaper Set (SC-004)
 
-- **Target Provisional Inicial**: `< 0.30s` (definido sin medición base en spec 002).
+- **Target Provisional Inicial**: `< 0.30s`.
 - **Medición Real en Sistema Físico**: `~1.012s` total wall-clock.
 - **Desglose de la Medición**:
   - **Inicialización de CPython + CLI Typer**: `~0.25s` (arranque del intérprete, carga de librerías Typer/Rich/Click y validación previa de la ruta de imagen).
-  - **IPC con skwd-daemon y Transición Wayland**: `~0.75s` (invocación de `skwd wall apply` que se comunica con `/run/user/1000/skwd/daemon.sock` y aguarda la animación visual de fade en Quickshell/Wayland).
+  - **IPC con skwd-daemon y Transición Wayland**: `~0.75s` (invocación de `skwd wall apply` que se comunica con `/run/user/1000/skwd/daemon.sock` y aguarda la animación visual de fade en Wayland).
 - **Vías de Optimización para el Backlog**:
   1. **IPC directo por UNIX Domain Socket**: Comunicar `twili` directamente con `$XDG_RUNTIME_DIR/skwd/daemon.sock` usando `socket` de la librería estándar de Python, evitando la sobrecarga de dos niveles de fork/exec de subprocesos (`skwd-wall` -> `skwd`). Ahorro estimado: `~30-50ms`.
   2. **Modo No Bloqueante (Fire-and-Forget)**: Si el CLI solo necesita solicitar el cambio sin esperar a que `skwd-daemon` concluya la animación visual en pantalla, despachar la solicitud y retornar de inmediato. Ahorro estimado: `~0.70s` (respuesta del comando en `~0.25s`).
