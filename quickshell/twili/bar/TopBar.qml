@@ -43,7 +43,7 @@ PanelWindow {
         Region { item: centerIsland }
         Region { item: rightIsland }
         Region {
-            item: panelContainer
+            item: root.animProgress > 0 ? panelContainer : null
             intersection: Intersection.Combine
         }
     }
