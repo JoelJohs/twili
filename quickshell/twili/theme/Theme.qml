@@ -38,6 +38,7 @@ QtObject {
     readonly property string surfaceLow: theme.surface
     readonly property string surfaceContainer: theme.surface_container
     readonly property string surfaceHigh: theme.surface_container_high
+    readonly property string surfaceContainerHigh: theme.surface_container_high
     readonly property string surfaceHighest: theme.surface_variant
 
     // --- Aliases Normalizados en camelCase ---

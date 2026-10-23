@@ -55,7 +55,7 @@ PanelWindow {
         contractAnim.stop();
         expandAnim.from = animProgress;
         expandAnim.to = 1.0;
-        expandAnim.duration = Math.max(10, (1.0 - animProgress) * ShellMetrics.openDuration);
+        expandAnim.duration = Math.max(10, (1.0 - animProgress) * Theme.animDurationSlow);
         expandAnim.start();
     }
 
@@ -66,7 +66,7 @@ PanelWindow {
         contractAnim.stop();
         contractAnim.from = animProgress;
         contractAnim.to = 0.0;
-        contractAnim.duration = Math.max(10, animProgress * ShellMetrics.closeDuration);
+        contractAnim.duration = Math.max(10, animProgress * Theme.animDurationFast);
         contractAnim.start();
     }
 
@@ -78,18 +78,19 @@ PanelWindow {
         }
     }
 
+    // Cinética expresiva para la tarjeta de audio (FR-006 / Spec 007)
     NumberAnimation {
         id: expandAnim
         target: root
         property: "animProgress"
-        easing.type: Easing.OutCubic
+        easing.type: Theme.easingEmphasized // Easing.OutBack (350 ms con overshoot)
     }
 
     NumberAnimation {
         id: contractAnim
         target: root
         property: "animProgress"
-        easing.type: Easing.OutCubic
+        easing.type: Theme.easingOutCubic // Cierre rápido en 150 ms
     }
 
     // ── Contextual Auto-Dismiss Listeners (US3 / FR-007) ──────────────
@@ -99,6 +100,11 @@ PanelWindow {
         function onMonitorChanged() { root.close(); }
         function onWindowOpened() { root.close(); }
         function onFullscreenChanged(isFs) { if (isFs) root.close(); }
+        function onMonitorFullscreenChanged(mon, isFs) {
+            if (isFs && (!root.screen || mon === root.screen.name)) {
+                root.close();
+            }
+        }
         // NOTE: follow_mouse / activewindow changes are intentionally omitted
         // to prevent mouse movement across windows from closing the panel.
     }
@@ -168,28 +174,27 @@ PanelWindow {
         }
     }
 
-    // ── 4. Expanding Audio Panel Section ──────────────────────────────
+    // ── 4. Floating Audio Dropdown Card (US1 / T010) ───────────────────
     Rectangle {
         id: panelContainer
         anchors.top: rightIsland.bottom
-        anchors.topMargin: Theme.spacingSm
+        anchors.topMargin: Theme.spacingSm + ((1.0 - Math.min(1.0, root.animProgress)) * 8)
         anchors.right: rightIsland.right
         width: ShellMetrics.panelWidth
-        height: root.animProgress * ShellMetrics.panelHeight
-        radius: ShellMetrics.barRadius
-        color: "transparent"
+        height: ShellMetrics.panelHeight
+        radius: Theme.radiusLg
+        color: Theme.surfaceContainerHigh
+        border.color: Theme.outlineVariant
+        border.width: 1
+        opacity: root.animProgress
         clip: true
         visible: root.animProgress > 0
 
         AudioPanel {
             id: audioPanel
-            anchors.top: parent.top
-            anchors.right: parent.right
-            width: ShellMetrics.panelWidth
-            height: ShellMetrics.panelHeight
-
-            // Content opacity fade transition (125 ms open, 100 ms close)
-            opacity: Math.max(0.0, Math.min(1.0, (root.animProgress - 0.15) / 0.85))
+            anchors.fill: parent
+            color: "transparent"
+            border.color: "transparent"
         }
     }
 }
