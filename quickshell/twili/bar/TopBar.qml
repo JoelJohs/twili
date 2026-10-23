@@ -100,40 +100,41 @@ PanelWindow {
         function close() { root.close(); }
     }
 
-    // ── 1. Top Bar Horizontal Background ──────────────────────────────
+    // ── 1. Left Island: Workspaces (US1 / T007) ──────────────────────
+    Rectangle {
+        id: leftIsland
+        anchors.top: parent.top
+        anchors.left: parent.left
+        height: Theme.pillHeight
+        width: workspaces.implicitWidth + (Theme.pillPaddingHorizontal * 2)
+        radius: Theme.radiusLg
+        color: Theme.surfaceContainer
+        border.color: Theme.outlineVariant
+        border.width: 1
+
+        Workspaces {
+            id: workspaces
+            anchors.centerIn: parent
+        }
+    }
+
+    // ── Remaining Bar Sections (Center & Right) ───────────────────────
     Rectangle {
         id: barBackground
         anchors.top: parent.top
-        anchors.left: parent.left
+        anchors.left: leftIsland.right
+        anchors.leftMargin: Theme.spacingSm
         anchors.right: parent.right
-        height: ShellMetrics.barHeight
-        radius: ShellMetrics.barRadius
-        color: Theme.surface
-        border.color: Theme.outline_variant
+        height: Theme.pillHeight
+        radius: Theme.radiusLg
+        color: Theme.surfaceContainer
+        border.color: Theme.outlineVariant
         border.width: 1
 
         RowLayout {
             anchors.fill: parent
-            anchors.leftMargin: ShellMetrics.padding
-            anchors.rightMargin: ShellMetrics.padding
-
-            // ── Left Section: Modular future menu slot + Workspaces ──
-            RowLayout {
-                id: leftSection
-                Layout.alignment: Qt.AlignLeft | Qt.AlignVCenter
-                spacing: ShellMetrics.spacing
-
-                Item {
-                    id: menuSlot
-                    implicitWidth: 0
-                    implicitHeight: 0
-                    visible: false
-                }
-
-                Workspaces {
-                    id: workspaces
-                }
-            }
+            anchors.leftMargin: Theme.pillPaddingHorizontal
+            anchors.rightMargin: Theme.pillPaddingHorizontal
 
             // ── Spacer Left ──────────────────────────────────────────
             Item { Layout.fillWidth: true }
