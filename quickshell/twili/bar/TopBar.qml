@@ -136,9 +136,9 @@ PanelWindow {
         }
     }
 
-    // ── Remaining Bar Section (Right) ─────────────────────────────────
+    // ── 3. Right Island: Volume & Status Tray (US1 / T009) ────────────
     Rectangle {
-        id: barBackground
+        id: rightIsland
         anchors.top: parent.top
         anchors.right: parent.right
         height: Theme.pillHeight
@@ -157,13 +157,12 @@ PanelWindow {
         }
     }
 
-    // ── 2. In-Place Expanding Panel Section (US2 / T016 & T017) ───────
-    // Attached directly below the status tray, morphing height and fading content
+    // ── 4. Expanding Audio Panel Section ──────────────────────────────
     Rectangle {
         id: panelContainer
-        anchors.top: barBackground.bottom
-        anchors.topMargin: 4
-        anchors.right: barBackground.right
+        anchors.top: rightIsland.bottom
+        anchors.topMargin: Theme.spacingSm
+        anchors.right: rightIsland.right
         width: ShellMetrics.panelWidth
         height: root.animProgress * ShellMetrics.panelHeight
         radius: ShellMetrics.barRadius
