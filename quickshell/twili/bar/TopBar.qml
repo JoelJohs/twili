@@ -27,8 +27,8 @@ PanelWindow {
     property bool isExpanded: false
     property real animProgress: 0.0
 
-    // Dynamic height expands locally without altering exclusiveZone
-    implicitHeight: Theme.pillHeight + (animProgress * (ShellMetrics.panelHeight + Theme.spacingSm))
+    // Fixed height allocates space for floating panels without resizing the Wayland layer
+    implicitHeight: Theme.pillHeight + ShellMetrics.panelHeight + Theme.spacingSm
     exclusiveZone: visible ? (Theme.pillHeight + (Theme.spacingSm * 2)) : 0
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
