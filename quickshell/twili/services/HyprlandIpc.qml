@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
+import "./hyprland_monitor_state.js" as MonitorState
 
 QtObject {
     id: hypr
@@ -10,6 +11,7 @@ QtObject {
     property int activeWorkspaceId: 1
     property var occupiedWorkspaces: ({})
     property string activeMonitorName: "eDP-1"
+    property var hasFullscreenByMonitor: ({})
     property bool hasFullscreen: false
 
     signal workspaceChanged(int workspaceId)
@@ -17,6 +19,27 @@ QtObject {
     signal windowOpened(string windowInfo)
     signal windowClosed(string windowAddress)
     signal fullscreenChanged(bool hasFullscreen)
+    signal monitorFullscreenChanged(string monitorName, bool hasFullscreen)
+
+    function isFullscreenFor(screenName) {
+        if (!screenName) return hypr.hasFullscreen;
+        return !!hypr.hasFullscreenByMonitor[screenName];
+    }
+
+    function setFullscreenForMonitor(monName, isFs) {
+        if (!monName) return;
+        let cur = !!hypr.hasFullscreenByMonitor[monName];
+        if (cur !== isFs) {
+            let updated = Object.assign({}, hypr.hasFullscreenByMonitor);
+            updated[monName] = isFs;
+            hypr.hasFullscreenByMonitor = updated;
+            if (monName === hypr.activeMonitorName) {
+                hypr.hasFullscreen = isFs;
+            }
+            hypr.fullscreenChanged(isFs);
+            hypr.monitorFullscreenChanged(monName, isFs);
+        }
+    }
 
     // Query active workspace
     property var _queryActive: Process {
@@ -27,12 +50,10 @@ QtObject {
                     let parsed = JSON.parse(line);
                     if (parsed) {
                         if (parsed.id) hypr.activeWorkspaceId = parsed.id;
-                        if (parsed.hasfullscreen !== undefined) {
-                            let fs = !!parsed.hasfullscreen;
-                            if (hypr.hasFullscreen !== fs) {
-                                hypr.hasFullscreen = fs;
-                                hypr.fullscreenChanged(fs);
-                            }
+                        if (parsed.monitor && parsed.hasfullscreen !== undefined) {
+                            hypr.setFullscreenForMonitor(parsed.monitor, !!parsed.hasfullscreen);
+                        } else if (parsed.hasfullscreen !== undefined) {
+                            hypr.setFullscreenForMonitor(hypr.activeMonitorName, !!parsed.hasfullscreen);
                         }
                     }
                 } catch (e) {}
@@ -40,7 +61,7 @@ QtObject {
         }
     }
 
-    // Query all workspaces to know which ones are occupied
+    // Query all workspaces to know which ones are occupied and fullscreen state
     property var _queryWorkspaces: Process {
         command: ["hyprctl", "workspaces", "-j"]
         stdout: SplitParser {
@@ -49,13 +70,26 @@ QtObject {
                     let list = JSON.parse(line);
                     if (Array.isArray(list)) {
                         let occ = {};
+                        let fsMon = {};
                         for (let i = 0; i < list.length; i++) {
                             let ws = list[i];
-                            if (ws && ws.windows > 0) {
-                                occ[ws.id] = true;
+                            if (ws) {
+                                if (ws.windows > 0) occ[ws.id] = true;
+                                if (ws.hasfullscreen && ws.monitor) {
+                                    fsMon[ws.monitor] = true;
+                                }
                             }
                         }
                         hypr.occupiedWorkspaces = occ;
+                        let allMons = Object.keys(hypr.hasFullscreenByMonitor).concat(Object.keys(fsMon));
+                        let seen = {};
+                        for (let k = 0; k < allMons.length; k++) {
+                            let mon = allMons[k];
+                            if (!seen[mon]) {
+                                seen[mon] = true;
+                                hypr.setFullscreenForMonitor(mon, !!fsMon[mon]);
+                            }
+                        }
                     }
                 } catch (e) {}
             }
@@ -94,12 +128,12 @@ QtObject {
                 } else if (name === "focusedmon") {
                     let monName = data.split(",")[0];
                     hypr.activeMonitorName = monName;
+                    hypr.hasFullscreen = hypr.isFullscreenFor(monName);
                     hypr.monitorChanged(monName);
                     _queryActive.exec();
                 } else if (name === "fullscreen") {
                     let isFs = (data.trim() === "1" || data.trim() === "true");
-                    hypr.hasFullscreen = isFs;
-                    hypr.fullscreenChanged(isFs);
+                    hypr.setFullscreenForMonitor(hypr.activeMonitorName, isFs);
                 } else if (name === "openwindow") {
                     hypr.windowOpened(data);
                     _queryWorkspaces.exec();
