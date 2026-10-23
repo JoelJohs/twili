@@ -118,44 +118,42 @@ PanelWindow {
         }
     }
 
-    // ── Remaining Bar Sections (Center & Right) ───────────────────────
+    // ── 2. Center Island: Clock (US1 / T008) ───────────────────────────
     Rectangle {
-        id: barBackground
+        id: centerIsland
         anchors.top: parent.top
-        anchors.left: leftIsland.right
-        anchors.leftMargin: Theme.spacingSm
-        anchors.right: parent.right
+        anchors.horizontalCenter: parent.horizontalCenter
         height: Theme.pillHeight
+        width: clock.implicitWidth + (Theme.pillPaddingHorizontal * 2)
         radius: Theme.radiusLg
         color: Theme.surfaceContainer
         border.color: Theme.outlineVariant
         border.width: 1
 
-        RowLayout {
-            anchors.fill: parent
-            anchors.leftMargin: Theme.pillPaddingHorizontal
-            anchors.rightMargin: Theme.pillPaddingHorizontal
+        Clock {
+            id: clock
+            anchors.centerIn: parent
+        }
+    }
 
-            // ── Spacer Left ──────────────────────────────────────────
-            Item { Layout.fillWidth: true }
+    // ── Remaining Bar Section (Right) ─────────────────────────────────
+    Rectangle {
+        id: barBackground
+        anchors.top: parent.top
+        anchors.right: parent.right
+        height: Theme.pillHeight
+        width: statusTray.implicitWidth + (Theme.pillPaddingHorizontal * 2)
+        radius: Theme.radiusLg
+        color: Theme.surfaceContainer
+        border.color: Theme.outlineVariant
+        border.width: 1
 
-            // ── Center Section: System Clock ─────────────────────────
-            Clock {
-                id: clock
-                Layout.alignment: Qt.AlignHCenter | Qt.AlignVCenter
-            }
-
-            // ── Spacer Right ─────────────────────────────────────────
-            Item { Layout.fillWidth: true }
-
-            // ── Right Section: Status Tray (WiFi, Battery, Volume) ───
-            StatusTray {
-                id: statusTray
-                Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
-                onVolumeTriggered: root.toggleAudio()
-                onHoverOpenRequested: root.open()
-                onHoverCloseRequested: root.close()
-            }
+        StatusTray {
+            id: statusTray
+            anchors.centerIn: parent
+            onVolumeTriggered: root.toggleAudio()
+            onHoverOpenRequested: root.open()
+            onHoverCloseRequested: root.close()
         }
     }
 
