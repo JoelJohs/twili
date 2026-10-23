@@ -55,6 +55,7 @@ Rectangle {
                     anchors.centerIn: parent
                     text: AudioService.muted ? "󰝟" : "󰕾"
                     color: AudioService.muted ? Theme.on_error : Theme.on_surface
+                    font.family: Theme.iconFontFamily
                     font.pixelSize: 15
                 }
 

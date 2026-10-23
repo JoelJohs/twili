@@ -72,6 +72,7 @@ QtObject {
 
     // --- Tokens de Tipografía con Nombre ---
     readonly property string fontFamily: "sans-serif"
+    readonly property string iconFontFamily: "Symbols Nerd Font"
     readonly property int fontSizeCaption: 11
     readonly property int fontSizeSm: 12
     readonly property int fontSizeBody: 13

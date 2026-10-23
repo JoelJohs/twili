@@ -49,6 +49,7 @@ RowLayout {
                 return "󰤟";
             }
             color: NetworkService.connected ? Theme.on_surface : Theme.outline
+            font.family: Theme.iconFontFamily
             font.pixelSize: 14
         }
 
@@ -84,6 +85,7 @@ RowLayout {
                 if (BatteryService.percentage <= 15) return Theme.error;
                 return Theme.on_surface;
             }
+            font.family: Theme.iconFontFamily
             font.pixelSize: 14
         }
 
@@ -115,6 +117,7 @@ RowLayout {
                     return "󰕿";
                 }
                 color: AudioService.muted ? Theme.outline : Theme.primary
+                font.family: Theme.iconFontFamily
                 font.pixelSize: 14
             }
 
