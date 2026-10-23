@@ -37,6 +37,17 @@ PanelWindow {
     focusable: false
     color: "transparent"
 
+    // ── Interactive Wayland Input Mask (US1 / T006) ───────────────────
+    mask: Region {
+        Region { item: leftIsland }
+        Region { item: centerIsland }
+        Region { item: rightIsland }
+        Region {
+            item: panelContainer
+            intersection: Intersection.Combine
+        }
+    }
+
     function open() {
         if (isExpanded && animProgress === 1.0) return;
         isExpanded = true;
