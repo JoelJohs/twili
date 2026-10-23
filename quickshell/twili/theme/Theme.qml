@@ -78,11 +78,15 @@ QtObject {
     readonly property int fontSizeTitle: 16
     readonly property int fontSizeHeadline: 20
 
-    // --- Tokens de Animación y Curvas ---
+    // --- Tokens de Animación y Curvas Estándar ---
     readonly property int animDurationFast: 150
     readonly property int animDurationNormal: 200
-    readonly property int animDurationSlow: 250
     readonly property int easingOutCubic: Easing.OutCubic
+
+    // --- Tokens de Animación y Curvas Expresivas (Spec 007 - Tarjeta de Audio) ---
+    readonly property int animDurationSlow: 350
+    readonly property int animDurationOvershoot: 500
+    readonly property int easingEmphasized: Easing.OutBack
 
     // --- Medidas de "isla/píldora" e Ítems ---
     readonly property int pillHeight: 34
