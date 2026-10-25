@@ -17,4 +17,8 @@ ShellRoot {
             screen: modelData
         }
     }
+
+    OSD {
+        id: osdOverlay
+    }
 }
