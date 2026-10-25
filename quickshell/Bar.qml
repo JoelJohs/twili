@@ -27,7 +27,7 @@ PanelWindow {
         right: true
     }
 
-    height: 36
+    implicitHeight: 36
     exclusiveZone: 36
     color: "transparent"
 
