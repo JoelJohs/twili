@@ -55,7 +55,7 @@ Rectangle {
                 Text {
                     anchors.centerIn: parent
                     text: wsButton.modelData.toString()
-                    color: wsButton.isActive ? Theme.onPrimary : Theme.onSurfaceVariant
+                    color: wsButton.isActive ? Theme.textOnPrimary : Theme.textOnSurfaceVariant
                     font.pixelSize: 11
                     font.bold: wsButton.isActive
                 }

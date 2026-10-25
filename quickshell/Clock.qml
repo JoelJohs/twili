@@ -36,7 +36,7 @@ Rectangle {
 
         Text {
             text: Qt.formatDateTime(root.currentTime, root.dateFormat)
-            color: Theme.onSurfaceVariant
+            color: Theme.textOnSurfaceVariant
             font.pixelSize: 12
             font.bold: false
         }
@@ -49,7 +49,7 @@ Rectangle {
 
         Text {
             text: Qt.formatDateTime(root.currentTime, root.timeFormat)
-            color: Theme.onSurface
+            color: Theme.textOnSurface
             font.pixelSize: 12
             font.bold: true
         }
