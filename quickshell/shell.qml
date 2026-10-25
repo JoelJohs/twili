@@ -21,4 +21,8 @@ ShellRoot {
     OSD {
         id: osdOverlay
     }
+
+    Notifications {
+        id: notificationOverlay
+    }
 }
