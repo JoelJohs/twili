@@ -1,0 +1,57 @@
+import QtQuick
+import QtQuick.Layouts
+
+// ============================================================
+// Twili Shell Clock Widget
+// Single Timer updating time string once per second (or minute).
+// ============================================================
+
+Rectangle {
+    id: root
+
+    property date currentTime: new Date()
+    property string timeFormat: "hh:mm"
+    property string dateFormat: "ddd d MMM"
+
+    implicitWidth: layout.implicitWidth + 24
+    implicitHeight: 28
+    radius: 14
+
+    color: Theme.surface
+    border.color: Theme.outlineVariant
+    border.width: 1
+
+    Timer {
+        id: clockTimer
+        interval: 1000
+        running: true
+        repeat: true
+        onTriggered: root.currentTime = new Date()
+    }
+
+    RowLayout {
+        id: layout
+        anchors.centerIn: parent
+        spacing: 8
+
+        Text {
+            text: Qt.formatDateTime(root.currentTime, root.dateFormat)
+            color: Theme.onSurfaceVariant
+            font.pixelSize: 12
+            font.bold: false
+        }
+
+        Text {
+            text: "•"
+            color: Theme.outline
+            font.pixelSize: 10
+        }
+
+        Text {
+            text: Qt.formatDateTime(root.currentTime, root.timeFormat)
+            color: Theme.onSurface
+            font.pixelSize: 12
+            font.bold: true
+        }
+    }
+}
