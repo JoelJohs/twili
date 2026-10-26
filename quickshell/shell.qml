@@ -25,4 +25,8 @@ ShellRoot {
     Notifications {
         id: notificationOverlay
     }
+
+    Launcher {
+        id: launcherOverlay
+    }
 }
