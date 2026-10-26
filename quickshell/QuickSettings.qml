@@ -539,24 +539,45 @@ PanelWindow {
                             radius: 4
                             color: Theme.surfaceContainer
 
+                            // Base fill (0% - 100%)
                             Rectangle {
                                 anchors.top: parent.top
                                 anchors.bottom: parent.bottom
                                 anchors.left: parent.left
-                                width: Math.max(0, Math.min(sliderTrack.width, sliderTrack.width * (root.muted ? 0 : (root.volume / 1.0))))
+                                width: Math.max(0, Math.min(sliderTrack.width * (1.0 / 1.5), sliderTrack.width * (root.muted ? 0 : (root.volume / 1.5))))
                                 radius: 4
-                                color: Theme.accent
+                                color: root.muted ? Theme.error : Theme.accent
+                            }
+
+                            // Over-amplification boost fill (100% - 150%)
+                            Rectangle {
+                                visible: !root.muted && root.volume > 1.0
+                                anchors.top: parent.top
+                                anchors.bottom: parent.bottom
+                                x: sliderTrack.width * (1.0 / 1.5)
+                                width: Math.max(0, Math.min(sliderTrack.width * (0.5 / 1.5), sliderTrack.width * ((root.volume - 1.0) / 1.5)))
+                                radius: 4
+                                color: Theme.error
+                            }
+
+                            // 100% Marker tick line
+                            Rectangle {
+                                anchors.top: parent.top
+                                anchors.bottom: parent.bottom
+                                x: Math.round(sliderTrack.width * (1.0 / 1.5)) - 1
+                                width: 2
+                                color: Theme.islandSurfaceBorder
                             }
 
                             // Slider thumb
                             Rectangle {
-                                x: Math.max(0, Math.min(sliderTrack.width - 14, sliderTrack.width * (root.muted ? 0 : (root.volume / 1.0)) - 7))
+                                x: Math.max(0, Math.min(sliderTrack.width - 14, sliderTrack.width * (root.muted ? 0 : (root.volume / 1.5)) - 7))
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: 14
                                 height: 14
                                 radius: 7
                                 color: Theme.textPrimary
-                                border.color: Theme.accent
+                                border.color: root.volume > 1.0 ? Theme.error : Theme.accent
                                 border.width: 1
                             }
 
@@ -566,7 +587,7 @@ PanelWindow {
                                 cursorShape: Qt.PointingHandCursor
 
                                 function updatePos(mouseX) {
-                                    var ratio = Math.max(0.0, Math.min(1.0, (mouseX - 6) / sliderTrack.width));
+                                    var ratio = Math.max(0.0, Math.min(1.5, ((mouseX - 6) / sliderTrack.width) * 1.5));
                                     root.setVolume(ratio);
                                 }
 

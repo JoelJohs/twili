@@ -6,13 +6,18 @@ import Quickshell.Wayland
 import Quickshell.Services.Pipewire
 
 // ============================================================
-// Twili Shell OSD (Volume & Brightness Overlay)
+// Twili Shell OSD (Volume & Brightness Dynamic Island Overlay)
 // Features:
-// - Reactive volume changes via Quickshell.Services.Pipewire (zero polling).
-// - IPC-driven brightness changes (quickshell ipc call osd showBrightness <val>).
+// - Overlay Layer: exclusionMode: ExclusionMode.Ignore
+//   (strictly zero tiling resize on Hyprland open windows/workspaces).
+// - Anchored at the top (under bar / Dynamic Island position).
+// - Reactive volume changes via Quickshell.Services.Pipewire
+//   with PwObjectTracker (zero polling, immediate event reaction).
+// - PipeWire volume scale up to 150% with distinctive color
+//   highlight for over-amplification above 100%.
+// - IPC-driven battery-aware brightness changes.
 // - Single-shot dismiss timer (zero repetitive timers).
 // - Input mask restricted strictly to the visible OSD pill.
-// - Nerd Font icons declared via token.
 // ============================================================
 
 PanelWindow {
@@ -22,18 +27,19 @@ PanelWindow {
 
     WlrLayershell.namespace: "twili:osd"
     WlrLayershell.layer: WlrLayer.Overlay
+    exclusionMode: ExclusionMode.Ignore
 
     anchors {
-        bottom: true
+        top: true
     }
     margins {
-        bottom: 60
+        top: 52
     }
 
-    implicitWidth: 240
-    implicitHeight: 52
+    implicitWidth: 260
+    implicitHeight: 48
     color: "transparent"
-    visible: osdVisible
+    visible: root.osdVisible
 
     mask: Region {
         item: root.osdVisible ? osdCard : null
@@ -47,7 +53,7 @@ PanelWindow {
     // ── Single-shot auto-dismiss timer ────────────────────────
     Timer {
         id: dismissTimer
-        interval: 1500
+        interval: 1600
         repeat: false
         running: false
         onTriggered: {
@@ -57,13 +63,18 @@ PanelWindow {
 
     function triggerOsd(type, val, muted) {
         root.osdType = type;
-        root.osdValue = Math.max(0, Math.min(100, val));
+        var maxLimit = (type === "volume") ? 150 : 100;
+        root.osdValue = Math.max(0, Math.min(maxLimit, val));
         root.osdMuted = muted;
         root.osdVisible = true;
         dismissTimer.restart();
     }
 
-    // ── Reactive PipeWire Volume ──────────────────────────────
+    // ── Reactive PipeWire Volume with PwObjectTracker ─────────
+    PwObjectTracker {
+        objects: [Pipewire.defaultAudioSink]
+    }
+
     property var defaultSink: Pipewire.defaultAudioSink
     property real currentVolume: (defaultSink && defaultSink.audio) ? defaultSink.audio.volume : 0.0
     property bool isMuted: (defaultSink && defaultSink.audio) ? defaultSink.audio.muted : false
@@ -83,7 +94,7 @@ PanelWindow {
         root.triggerOsd("volume", Math.round(root.currentVolume * 100), root.isMuted);
     }
 
-    // ── Brightness IPC Handler ────────────────────────────────
+    // ── IPC Handlers ──────────────────────────────────────────
     IpcHandler {
         target: "osd"
 
@@ -92,27 +103,34 @@ PanelWindow {
             if (isNaN(num)) num = 50;
             root.triggerOsd("brightness", Math.round(num), false);
         }
+
+        function showVolume(val: string, muted: bool): void {
+            var num = parseFloat(val);
+            if (isNaN(num)) num = 100;
+            root.triggerOsd("volume", Math.round(num), !!muted);
+        }
     }
 
-    // ── UI Card ───────────────────────────────────────────────
+    // ── UI Card (Dynamic Island Styling) ──────────────────────
     Rectangle {
         id: osdCard
         anchors.fill: parent
-        radius: 16
-        color: Theme.surface
-        border.color: Theme.outlineVariant
+        radius: 18
+        color: Theme.islandSurface
+        border.color: Theme.islandSurfaceBorder
         border.width: 1
 
         RowLayout {
             anchors.fill: parent
-            anchors.leftMargin: 16
-            anchors.rightMargin: 16
-            spacing: 12
+            anchors.leftMargin: 14
+            anchors.rightMargin: 14
+            spacing: 10
 
+            // Icon
             Text {
                 font.family: root.iconFont
                 font.pixelSize: 18
-                color: root.osdMuted ? Theme.error : Theme.primary
+                color: root.osdMuted ? Theme.error : ((root.osdType === "volume" && root.osdValue > 100) ? Theme.error : Theme.accent)
 
                 text: {
                     if (root.osdType === "brightness") {
@@ -131,30 +149,72 @@ PanelWindow {
                 }
             }
 
+            // Dual-Color Progress Track
             Rectangle {
+                id: track
                 Layout.fillWidth: true
-                implicitHeight: 6
-                radius: 3
+                implicitHeight: 8
+                radius: 4
                 color: Theme.surfaceContainer
+                clip: true
 
+                // Base Fill (0% - 100%)
                 Rectangle {
-                    width: parent.width * (root.osdValue / 100.0)
-                    height: parent.height
-                    radius: 3
-                    color: root.osdMuted ? Theme.error : Theme.primary
+                    anchors.top: parent.top
+                    anchors.bottom: parent.bottom
+                    anchors.left: parent.left
+                    radius: 4
+                    color: root.osdMuted ? Theme.error : Theme.accent
+
+                    width: {
+                        if (root.osdType === "volume") {
+                            // Total scale is 150; 0-100 occupies 100/150 = 66.6%
+                            var baseVal = Math.min(100, root.osdValue);
+                            return parent.width * (baseVal / 150.0);
+                        } else {
+                            // Brightness scale is 100
+                            return parent.width * (Math.min(100, root.osdValue) / 100.0);
+                        }
+                    }
 
                     Behavior on width {
-                        NumberAnimation { duration: 100; easing.type: Easing.OutQuad }
+                        NumberAnimation { duration: 80; easing.type: Easing.OutQuad }
                     }
+                }
+
+                // Over-amplification Boost Fill (100% - 150%) - Distinct Warning/Error Color
+                Rectangle {
+                    visible: root.osdType === "volume" && root.osdValue > 100
+                    anchors.top: parent.top
+                    anchors.bottom: parent.bottom
+                    x: parent.width * (100.0 / 150.0)
+                    width: Math.max(0, parent.width * ((root.osdValue - 100) / 150.0))
+                    radius: 4
+                    color: Theme.error
+
+                    Behavior on width {
+                        NumberAnimation { duration: 80; easing.type: Easing.OutQuad }
+                    }
+                }
+
+                // 100% Marker tick line for volume
+                Rectangle {
+                    visible: root.osdType === "volume"
+                    anchors.top: parent.top
+                    anchors.bottom: parent.bottom
+                    x: Math.round(parent.width * (100.0 / 150.0)) - 1
+                    width: 2
+                    color: Theme.islandSurfaceBorder
                 }
             }
 
+            // Percentage Text
             Text {
                 text: root.osdMuted ? "Mute" : root.osdValue + "%"
-                color: Theme.textOnSurface
+                color: (root.osdType === "volume" && root.osdValue > 100) ? Theme.error : Theme.textPrimary
                 font.pixelSize: 12
                 font.bold: true
-                Layout.preferredWidth: 36
+                Layout.preferredWidth: 38
                 horizontalAlignment: Text.AlignRight
             }
         }
