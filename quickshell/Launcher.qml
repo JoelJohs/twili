@@ -8,13 +8,16 @@ import Quickshell.Io
 // ============================================================
 // Twili Shell Application Launcher (Dynamic Island Architecture)
 // Features:
+// - Wayland Overlay Layer: exclusionMode: ExclusionMode.Ignore
+//   (strictly zero tiling resize on Hyprland open windows).
+// - Strict XDG filtering: Excludes 'noDisplay === true' and orphan tools.
+// - Categorized browsing: All, Internet, Dev, Media, Utility, System.
+// - Multi-field scoring with user-app priority over internal system tools.
 // - Physical Dynamic Island: Fluid morphing height (Behavior on height).
-// - Strict Semantic Contrast: WCAG AA/AAA (>4.5:1 / >7:1), zero cascade opacity.
-// - Enriched Multi-field Scoring: name > genericName > id > comment.
-// - Layer-shell: Fixed bounding box overlay with strict input mask on visible card.
-// - Keyboard Navigation: Arrows Up/Down, Enter to launch, Escape to dismiss.
-// - Keyboard focus: Exclusive strictly while open; released immediately on close.
-// - Process isolation: App execution delegated to 'uwsm app --'.
+// - Semantic Contrast: WCAG AA/AAA (>4.5:1 / >7:1), zero cascade opacity.
+// - Keyboard Navigation: Tab/Shift+Tab for categories, Arrows Up/Down,
+//   Enter to launch with 'uwsm app --', Escape to close.
+// - Strict Input Mask: Limited exclusively to visible islandContainer.
 // ============================================================
 
 PanelWindow {
@@ -24,6 +27,7 @@ PanelWindow {
 
     WlrLayershell.namespace: "twili:launcher"
     WlrLayershell.layer: WlrLayer.Overlay
+    exclusionMode: ExclusionMode.Ignore
     WlrLayershell.keyboardFocus: root.launcherVisible ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
     // Fixed bounding-box anchored to upper-center
@@ -31,17 +35,29 @@ PanelWindow {
         top: true
     }
     margins {
-        top: 100
+        top: 80
     }
 
-    implicitWidth: 560
-    implicitHeight: 480
+    implicitWidth: 580
+    implicitHeight: 560
     color: "transparent"
     visible: root.launcherVisible
 
     mask: Region {
         item: root.launcherVisible ? islandContainer : null
     }
+
+    // ── Categories Definition ─────────────────────────────────
+    readonly property var categoriesList: [
+        { id: "all", label: "Todas", icon: "󰄲" },
+        { id: "internet", label: "Internet", icon: "󰖟", match: ["network", "webbrowser"] },
+        { id: "dev", label: "Desarrollo", icon: "󰅩", match: ["development", "ide", "texteditor"] },
+        { id: "media", label: "Multimedia", icon: "󰕼", match: ["audiovideo", "audio", "video", "graphics"] },
+        { id: "utility", label: "Utilidades", icon: "󰆍", match: ["utility"] },
+        { id: "system", label: "Sistema", icon: "󰒓", match: ["system", "settings"] }
+    ]
+
+    property int selectedCategoryIndex: 0
 
     // ── Launcher State ────────────────────────────────────────
     property bool launcherVisible: false
@@ -50,23 +66,26 @@ PanelWindow {
     property var filteredApps: []
 
     readonly property int headerHeight: 52
-    readonly property int paddingY: 16
+    readonly property int chipsHeight: 34
+    readonly property int paddingY: 24
     readonly property int itemHeight: 50
     readonly property int maxVisibleResults: 6
 
     readonly property int targetHeight: {
-        if (!root.launcherVisible) return root.headerHeight + root.paddingY;
+        var base = root.headerHeight + root.chipsHeight + root.paddingY;
+        if (!root.launcherVisible) return base;
         if (root.filteredApps.length === 0) {
-            return (root.searchQuery.length > 0) ? (root.headerHeight + root.paddingY + 44) : (root.headerHeight + root.paddingY);
+            return (root.searchQuery.length > 0) ? (base + 44) : base;
         }
         var count = Math.min(root.filteredApps.length, root.maxVisibleResults);
         var spacingTotal = (count > 1) ? (count - 1) * 4 : 0;
-        return root.headerHeight + root.paddingY + count * root.itemHeight + spacingTotal;
+        return base + count * root.itemHeight + spacingTotal;
     }
 
     function open() {
         root.searchQuery = "";
         root.selectedIndex = 0;
+        root.selectedCategoryIndex = 0;
         root.updateResults();
         root.launcherVisible = true;
         searchField.forceActiveFocus();
@@ -101,6 +120,23 @@ PanelWindow {
         }
     }
 
+    function isSystemTool(app) {
+        var cats = (app.categories || []).map(c => c.toLowerCase());
+        return cats.indexOf("system") !== -1 || cats.indexOf("settings") !== -1;
+    }
+
+    function matchesCategory(app, catId) {
+        if (catId === "all") return true;
+        var catObj = root.categoriesList.find(c => c.id === catId);
+        if (!catObj || !catObj.match) return true;
+
+        var cats = (app.categories || []).map(c => c.toLowerCase());
+        for (var i = 0; i < catObj.match.length; i++) {
+            if (cats.indexOf(catObj.match[i]) !== -1) return true;
+        }
+        return false;
+    }
+
     function updateResults() {
         var all = DesktopEntries.applications.values;
         if (!all || all.length === 0) {
@@ -108,53 +144,65 @@ PanelWindow {
             return;
         }
 
+        // 1. Strict XDG exclusion (noDisplay, invalid names)
+        var valid = [];
+        for (var i = 0; i < all.length; i++) {
+            var entry = all[i];
+            if (entry.noDisplay) continue;
+            if (!entry.name || entry.name.trim() === "") continue;
+            valid.push(entry);
+        }
+
+        var activeCat = root.categoriesList[root.selectedCategoryIndex].id;
         var q = root.searchQuery.trim().toLowerCase();
+
+        // 2. Initial state: Browsing by Category without query
         if (q === "") {
-            var sorted = all.slice(0).sort((a, b) => a.name.localeCompare(b.name));
-            root.filteredApps = sorted.slice(0, 15);
+            var pool = valid.filter(app => {
+                // In "Todas", system tools are moved to the "Sistema" category
+                if (activeCat === "all") {
+                    return !root.isSystemTool(app);
+                }
+                return root.matchesCategory(app, activeCat);
+            });
+
+            pool.sort((a, b) => a.name.localeCompare(b.name));
+            root.filteredApps = pool.slice(0, 15);
             return;
         }
 
+        // 3. Search query active: Search across all categories, prioritize user apps
         var scored = [];
-        for (var i = 0; i < all.length; i++) {
-            var app = all[i];
-            var name = (app.name || "").toLowerCase();
-            var generic = (app.genericName || "").toLowerCase();
-            var id = (app.id || "").toLowerCase();
-            var comment = (app.comment || "").toLowerCase();
+        for (var j = 0; j < valid.length; j++) {
+            var a = valid[j];
+            var name = (a.name || "").toLowerCase();
+            var generic = (a.genericName || "").toLowerCase();
+            var id = (a.id || "").toLowerCase();
+            var comment = (a.comment || "").toLowerCase();
+
+            // If user explicitly picked a category tab, enforce category constraint
+            if (activeCat !== "all" && !root.matchesCategory(a, activeCat)) {
+                continue;
+            }
 
             var score = -1;
 
-            // 1. Exact match on name
             if (name === q) {
                 score = 2000;
-            }
-            // 2. Prefix match on name
-            else if (name.startsWith(q)) {
+            } else if (name.startsWith(q)) {
                 score = 1000 + (100 - name.length);
-            }
-            // 3. Substring match on name
-            else if (name.indexOf(q) !== -1) {
+            } else if (name.indexOf(q) !== -1) {
                 score = 600 + (100 - name.indexOf(q));
-            }
-            // 4. Prefix match on genericName (e.g. "Web Browser", "Terminal")
-            else if (generic.startsWith(q)) {
+            } else if (generic.startsWith(q)) {
                 score = 450;
-            }
-            // 5. Substring match on genericName
-            else if (generic.indexOf(q) !== -1) {
+            } else if (generic.indexOf(q) !== -1) {
                 score = 350;
-            }
-            // 6. Match on application binary or id
-            else if (id.indexOf(q) !== -1) {
+            } else if (id.indexOf(q) !== -1) {
                 score = 250;
-            }
-            // 7. Substring match on comment description
-            else if (comment.indexOf(q) !== -1) {
+            } else if (comment.indexOf(q) !== -1) {
                 score = 150;
-            }
-            // 8. Fuzzy sequential match on name
-            else {
+            } else {
+                // Character-by-character fuzzy match
                 var qi = 0;
                 for (var ni = 0; ni < name.length && qi < q.length; ni++) {
                     if (name[ni] === q[qi]) qi++;
@@ -162,7 +210,6 @@ PanelWindow {
                 if (qi === q.length) {
                     score = 80;
                 } else if (generic.length > 0) {
-                    // 9. Fuzzy match on genericName
                     var gi = 0;
                     for (var gj = 0; gj < generic.length && gi < q.length; gj++) {
                         if (generic[gj] === q[gi]) gi++;
@@ -174,7 +221,11 @@ PanelWindow {
             }
 
             if (score > 0) {
-                scored.push({ app: app, score: score });
+                // Demote system tools so user applications rank higher in search
+                if (root.isSystemTool(a)) {
+                    score -= 300;
+                }
+                scored.push({ app: a, score: score });
             }
         }
 
@@ -217,12 +268,12 @@ PanelWindow {
         id: islandContainer
         anchors.top: parent.top
         anchors.horizontalCenter: parent.horizontalCenter
-        width: 560
+        width: 580
         height: root.targetHeight
-        radius: 18
+        radius: 20
         clip: true
 
-        // Solid background with alpha channel; text remains solid 1.0 opacity
+        // Solid background with alpha; text/icons retain solid 1.0 opacity
         color: Theme.islandSurface
         border.color: Theme.islandSurfaceBorder
         border.width: 1
@@ -239,14 +290,14 @@ PanelWindow {
 
         ColumnLayout {
             anchors.fill: parent
-            anchors.margins: 8
+            anchors.margins: 10
             spacing: 8
 
             // Search Header Pill
             Rectangle {
                 Layout.fillWidth: true
                 implicitHeight: 46
-                radius: 12
+                radius: 14
                 color: Theme.isDark ? Qt.rgba(1.0, 1.0, 1.0, 0.06) : Qt.rgba(0.0, 0.0, 0.0, 0.05)
                 border.color: searchField.activeFocus ? Theme.accent : "transparent"
                 border.width: 1
@@ -290,6 +341,20 @@ PanelWindow {
                             root.close();
                         }
 
+                        Keys.onTabPressed: event => {
+                            root.selectedCategoryIndex = (root.selectedCategoryIndex + 1) % root.categoriesList.length;
+                            root.selectedIndex = 0;
+                            root.updateResults();
+                            event.accepted = true;
+                        }
+
+                        Keys.onBacktabPressed: event => {
+                            root.selectedCategoryIndex = (root.selectedCategoryIndex - 1 + root.categoriesList.length) % root.categoriesList.length;
+                            root.selectedIndex = 0;
+                            root.updateResults();
+                            event.accepted = true;
+                        }
+
                         Keys.onDownPressed: {
                             if (root.filteredApps.length > 0) {
                                 root.selectedIndex = (root.selectedIndex + 1) % root.filteredApps.length;
@@ -307,6 +372,62 @@ PanelWindow {
                         Keys.onReturnPressed: {
                             if (root.filteredApps.length > 0 && root.selectedIndex >= 0) {
                                 root.launchApp(root.filteredApps[root.selectedIndex]);
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Category Chips Bar
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 6
+
+                Repeater {
+                    model: root.categoriesList
+
+                    delegate: Rectangle {
+                        id: chipBtn
+                        required property var modelData
+                        required property int index
+
+                        implicitHeight: 28
+                        Layout.fillWidth: true
+                        radius: 8
+                        color: index === root.selectedCategoryIndex ? Theme.itemSelected : (chipHover.hovered ? Theme.itemHover : "transparent")
+                        border.color: index === root.selectedCategoryIndex ? Theme.accent : Theme.islandSurfaceBorder
+                        border.width: 1
+
+                        HoverHandler {
+                            id: chipHover
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                root.selectedCategoryIndex = index;
+                                root.selectedIndex = 0;
+                                root.updateResults();
+                            }
+                        }
+
+                        RowLayout {
+                            anchors.centerIn: parent
+                            spacing: 5
+
+                            Text {
+                                font.family: root.iconFont
+                                font.pixelSize: 12
+                                color: index === root.selectedCategoryIndex ? Theme.accent : Theme.textSecondary
+                                text: modelData.icon
+                            }
+
+                            Text {
+                                font.pixelSize: 11
+                                font.bold: index === root.selectedCategoryIndex
+                                color: index === root.selectedCategoryIndex ? Theme.textPrimary : Theme.textSecondary
+                                text: modelData.label
                             }
                         }
                     }
@@ -404,7 +525,7 @@ PanelWindow {
 
                 Text {
                     anchors.centerIn: parent
-                    text: "No se encontraron aplicaciones"
+                    text: "No se encontraron aplicaciones en esta categoría"
                     color: Theme.textSecondary
                     font.pixelSize: 12
                     font.italic: true
