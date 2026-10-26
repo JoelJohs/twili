@@ -45,6 +45,7 @@ PanelWindow {
     }
 
     // ── Toast State ───────────────────────────────────────────
+    property bool dnd: false
     property bool toastVisible: false
     property string toastAppName: ""
     property string toastSummary: ""
@@ -155,13 +156,15 @@ PanelWindow {
             root.history = updated;
             saveDebounceTimer.restart();
 
-            // Display toast
-            root.toastAppName = entry.appName;
-            root.toastSummary = entry.summary;
-            root.toastBody = entry.body;
-            root.toastUrgency = entry.urgency;
-            root.toastVisible = true;
-            dismissTimer.restart();
+            // Display toast if Do Not Disturb is inactive
+            if (!root.dnd) {
+                root.toastAppName = entry.appName;
+                root.toastSummary = entry.summary;
+                root.toastBody = entry.body;
+                root.toastUrgency = entry.urgency;
+                root.toastVisible = true;
+                dismissTimer.restart();
+            }
         }
     }
 

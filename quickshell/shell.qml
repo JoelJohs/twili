@@ -29,4 +29,9 @@ ShellRoot {
     Launcher {
         id: launcherOverlay
     }
+
+    QuickSettings {
+        id: quickSettingsOverlay
+        notificationsRef: notificationOverlay
+    }
 }

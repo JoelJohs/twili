@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
 
 // ============================================================
 // Twili Shell Clock Widget
@@ -53,5 +54,11 @@ Rectangle {
             font.pixelSize: 12
             font.bold: true
         }
+    }
+
+    MouseArea {
+        anchors.fill: parent
+        cursorShape: Qt.PointingHandCursor
+        onClicked: Quickshell.execDetached(["quickshell", "ipc", "call", "quicksettings", "toggle"])
     }
 }
