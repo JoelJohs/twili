@@ -65,6 +65,7 @@ PanelWindow {
     // ── History & Persistence ─────────────────────────────────
     property var history: []
     property string pendingJson: ""
+    property int notifCounter: 0
 
     Timer {
         id: saveDebounceTimer
@@ -134,8 +135,11 @@ PanelWindow {
         onNotification: notif => {
             notif.tracked = true;
 
+            root.notifCounter++;
+            var uniqueId = Date.now() * 1000 + (root.notifCounter % 1000);
+
             var entry = {
-                "id": notif.id,
+                "id": uniqueId,
                 "time": Date.now(),
                 "appName": notif.appName || "Sistema",
                 "summary": notif.summary || "",
