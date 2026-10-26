@@ -11,12 +11,13 @@ import Quickshell.Io
 // - Wayland Overlay Layer: exclusionMode: ExclusionMode.Ignore
 //   (strictly zero tiling resize on Hyprland open windows).
 // - Strict XDG filtering: Excludes 'noDisplay === true' and orphan tools.
-// - Categorized browsing: All, Internet, Dev, Media, Utility, System.
+// - Categorized browsing: All, Favorites, Internet, Dev, Games, Media, Utility, System.
+// - Persistent Favorites: Stored in $XDG_STATE_HOME/twili/launcher_favorites.json.
 // - Multi-field scoring with user-app priority over internal system tools.
 // - Physical Dynamic Island: Fluid morphing height (Behavior on height).
 // - Semantic Contrast: WCAG AA/AAA (>4.5:1 / >7:1), zero cascade opacity.
 // - Keyboard Navigation: Tab/Shift+Tab for categories, Arrows Up/Down,
-//   Enter to launch with 'uwsm app --', Escape to close.
+//   Ctrl+D to toggle favorite, Enter to launch, Escape to close.
 // - Strict Input Mask: Limited exclusively to visible islandContainer.
 // ============================================================
 
@@ -24,6 +25,7 @@ PanelWindow {
     id: root
 
     readonly property string iconFont: "Symbols Nerd Font"
+    readonly property string favoritesPath: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/twili/launcher_favorites.json"
 
     WlrLayershell.namespace: "twili:launcher"
     WlrLayershell.layer: WlrLayer.Overlay
@@ -38,7 +40,7 @@ PanelWindow {
         top: 80
     }
 
-    implicitWidth: 580
+    implicitWidth: 620
     implicitHeight: 560
     color: "transparent"
     visible: root.launcherVisible
@@ -47,11 +49,79 @@ PanelWindow {
         item: root.launcherVisible ? islandContainer : null
     }
 
+    // ── Favorites Management & Persistence ───────────────────
+    property var favorites: []
+    property string pendingFavJson: ""
+
+    FileView {
+        id: favLoader
+        path: root.favoritesPath
+        printErrors: false
+        onLoaded: {
+            try {
+                var parsed = JSON.parse(text());
+                if (Array.isArray(parsed)) {
+                    root.favorites = parsed;
+                }
+            } catch (e) {
+                root.favorites = [];
+            }
+        }
+    }
+
+    Process {
+        id: saveFavProcess
+        command: [
+            "sh", "-c",
+            "mkdir -p \"$(dirname \"$1\")\" && cat > \"$1.tmp\" && mv -f \"$1.tmp\" \"$1\"",
+            "--",
+            root.favoritesPath
+        ]
+        stdinEnabled: true
+        running: false
+
+        onRunningChanged: {
+            if (running) {
+                write(root.pendingFavJson);
+                stdinEnabled = false;
+            }
+        }
+    }
+
+    function flushFavoritesToDisk() {
+        root.pendingFavJson = JSON.stringify(root.favorites, null, 2);
+        saveFavProcess.running = false;
+        saveFavProcess.stdinEnabled = true;
+        saveFavProcess.running = true;
+    }
+
+    function isFavorite(app) {
+        if (!app || !app.id) return false;
+        return root.favorites.indexOf(app.id) !== -1;
+    }
+
+    function toggleFavorite(app) {
+        if (!app || !app.id) return;
+        var id = app.id;
+        var idx = root.favorites.indexOf(id);
+        var updated = root.favorites.slice(0);
+        if (idx !== -1) {
+            updated.splice(idx, 1);
+        } else {
+            updated.push(id);
+        }
+        root.favorites = updated;
+        root.flushFavoritesToDisk();
+        root.updateResults();
+    }
+
     // ── Categories Definition ─────────────────────────────────
     readonly property var categoriesList: [
         { id: "all", label: "Todas", icon: "󰄲" },
+        { id: "favorites", label: "Favoritos", icon: "󰓎", match: null },
         { id: "internet", label: "Internet", icon: "󰖟", match: ["network", "webbrowser"] },
         { id: "dev", label: "Desarrollo", icon: "󰅩", match: ["development", "ide", "texteditor"] },
+        { id: "games", label: "Juegos", icon: "󰊴", match: ["game", "actiongame", "adventuregame", "arcadegame", "boardgame", "emulator", "simulation"] },
         { id: "media", label: "Multimedia", icon: "󰕼", match: ["audiovideo", "audio", "video", "graphics"] },
         { id: "utility", label: "Utilidades", icon: "󰆍", match: ["utility"] },
         { id: "system", label: "Sistema", icon: "󰒓", match: ["system", "settings"] }
@@ -75,7 +145,7 @@ PanelWindow {
         var base = root.headerHeight + root.chipsHeight + root.paddingY;
         if (!root.launcherVisible) return base;
         if (root.filteredApps.length === 0) {
-            return (root.searchQuery.length > 0) ? (base + 44) : base;
+            return base + 44;
         }
         var count = Math.min(root.filteredApps.length, root.maxVisibleResults);
         var spacingTotal = (count > 1) ? (count - 1) * 4 : 0;
@@ -127,6 +197,7 @@ PanelWindow {
 
     function matchesCategory(app, catId) {
         if (catId === "all") return true;
+        if (catId === "favorites") return root.isFavorite(app);
         var catObj = root.categoriesList.find(c => c.id === catId);
         if (!catObj || !catObj.match) return true;
 
@@ -156,10 +227,12 @@ PanelWindow {
         var activeCat = root.categoriesList[root.selectedCategoryIndex].id;
         var q = root.searchQuery.trim().toLowerCase();
 
-        // 2. Initial state: Browsing by Category without query
+        // 2. Initial state: Browsing by Category without search query
         if (q === "") {
             var pool = valid.filter(app => {
-                // In "Todas", system tools are moved to the "Sistema" category
+                if (activeCat === "favorites") {
+                    return root.isFavorite(app);
+                }
                 if (activeCat === "all") {
                     return !root.isSystemTool(app);
                 }
@@ -171,7 +244,7 @@ PanelWindow {
             return;
         }
 
-        // 3. Search query active: Search across all categories, prioritize user apps
+        // 3. Search query active: Search across scope, prioritize user apps
         var scored = [];
         for (var j = 0; j < valid.length; j++) {
             var a = valid[j];
@@ -180,7 +253,7 @@ PanelWindow {
             var id = (a.id || "").toLowerCase();
             var comment = (a.comment || "").toLowerCase();
 
-            // If user explicitly picked a category tab, enforce category constraint
+            // If user explicitly picked a non-All category tab, enforce category constraint
             if (activeCat !== "all" && !root.matchesCategory(a, activeCat)) {
                 continue;
             }
@@ -221,7 +294,11 @@ PanelWindow {
             }
 
             if (score > 0) {
-                // Demote system tools so user applications rank higher in search
+                // Boost favorites slightly in search
+                if (root.isFavorite(a)) {
+                    score += 200;
+                }
+                // Demote system tools so user applications rank higher
                 if (root.isSystemTool(a)) {
                     score -= 300;
                 }
@@ -268,7 +345,7 @@ PanelWindow {
         id: islandContainer
         anchors.top: parent.top
         anchors.horizontalCenter: parent.horizontalCenter
-        width: 580
+        width: 620
         height: root.targetHeight
         radius: 20
         clip: true
@@ -325,9 +402,9 @@ PanelWindow {
 
                         Text {
                             visible: searchField.text.length === 0
-                            text: "Buscar aplicación o categoría..."
+                            text: "Buscar aplicación o categoría... (Ctrl+D para fijar favorito)"
                             color: Theme.textSecondary
-                            font.pixelSize: 14
+                            font.pixelSize: 13
                             font.italic: true
                         }
 
@@ -374,6 +451,16 @@ PanelWindow {
                                 root.launchApp(root.filteredApps[root.selectedIndex]);
                             }
                         }
+
+                        Keys.onPressed: event => {
+                            // Ctrl + D or Ctrl + S toggles favorite of selected application
+                            if ((event.modifiers & Qt.ControlModifier) && (event.key === Qt.Key_D || event.key === Qt.Key_S)) {
+                                if (root.filteredApps.length > 0 && root.selectedIndex >= 0 && root.selectedIndex < root.filteredApps.length) {
+                                    root.toggleFavorite(root.filteredApps[root.selectedIndex]);
+                                    event.accepted = true;
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -381,7 +468,7 @@ PanelWindow {
             // Category Chips Bar
             RowLayout {
                 Layout.fillWidth: true
-                spacing: 6
+                spacing: 5
 
                 Repeater {
                     model: root.categoriesList
@@ -414,11 +501,11 @@ PanelWindow {
 
                         RowLayout {
                             anchors.centerIn: parent
-                            spacing: 5
+                            spacing: 4
 
                             Text {
                                 font.family: root.iconFont
-                                font.pixelSize: 12
+                                font.pixelSize: 11
                                 color: index === root.selectedCategoryIndex ? Theme.accent : Theme.textSecondary
                                 text: modelData.icon
                             }
@@ -504,6 +591,28 @@ PanelWindow {
                             }
                         }
 
+                        // Favorite star toggle button
+                        MouseArea {
+                            id: favBtn
+                            Layout.preferredWidth: 26
+                            Layout.preferredHeight: 26
+                            cursorShape: Qt.PointingHandCursor
+                            hoverEnabled: true
+
+                            onClicked: {
+                                root.toggleFavorite(modelData);
+                            }
+
+                            Text {
+                                anchors.centerIn: parent
+                                font.family: root.iconFont
+                                font.pixelSize: 14
+                                color: root.isFavorite(modelData) ? Theme.accent : (favBtn.containsMouse ? Theme.textPrimary : Theme.textSecondary)
+                                text: root.isFavorite(modelData) ? "󰓎" : "󰓒"
+                                visible: root.isFavorite(modelData) || itemHover.hovered || favBtn.containsMouse
+                            }
+                        }
+
                         Text {
                             visible: index === root.selectedIndex
                             text: "↵"
@@ -521,14 +630,20 @@ PanelWindow {
                 Layout.fillWidth: true
                 implicitHeight: 36
                 color: "transparent"
-                visible: root.filteredApps.length === 0 && root.searchQuery.length > 0
+                visible: root.filteredApps.length === 0
 
                 Text {
                     anchors.centerIn: parent
-                    text: "No se encontraron aplicaciones en esta categoría"
                     color: Theme.textSecondary
                     font.pixelSize: 12
                     font.italic: true
+                    text: {
+                        var activeCat = root.categoriesList[root.selectedCategoryIndex].id;
+                        if (activeCat === "favorites" && root.searchQuery.length === 0) {
+                            return "Sin aplicaciones favoritas. Pulsa Ctrl+D o la estrella para fijar una";
+                        }
+                        return "No se encontraron aplicaciones en esta categoría";
+                    }
                 }
             }
         }
