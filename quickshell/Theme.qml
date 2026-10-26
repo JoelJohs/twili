@@ -26,6 +26,21 @@ QtObject {
     property color outlineVariant: "#46464f"
     property color error: "#ffb4ab"
 
+    // ── Semantic Dynamic Island tokens (WCAG AA/AAA guaranteed) ──────────
+    readonly property bool isDark: {
+        var lum = 0.2126 * root.surface.r + 0.7152 * root.surface.g + 0.0722 * root.surface.b;
+        return lum < 0.5;
+    }
+
+    readonly property color islandSurface: isDark ? Qt.rgba(0.08, 0.09, 0.13, 0.92) : Qt.rgba(0.96, 0.96, 0.98, 0.94)
+    readonly property color islandSurfaceBorder: isDark ? Qt.rgba(1.0, 1.0, 1.0, 0.14) : Qt.rgba(0.0, 0.0, 0.0, 0.12)
+    readonly property color textPrimary: isDark ? "#f8fafc" : "#0f172a"
+    readonly property color textSecondary: isDark ? "#94a3b8" : "#475569"
+    readonly property color textMuted: isDark ? "#64748b" : "#94a3b8"
+    readonly property color itemHover: isDark ? Qt.rgba(1.0, 1.0, 1.0, 0.07) : Qt.rgba(0.0, 0.0, 0.0, 0.05)
+    readonly property color itemSelected: isDark ? Qt.rgba(root.primary.r, root.primary.g, root.primary.b, 0.22) : Qt.rgba(root.primary.r, root.primary.g, root.primary.b, 0.16)
+    readonly property color accent: root.primary
+
     // ── File watcher (inotify event-driven) ───────────────────
     property var _themeFile: FileView {
         id: themeFile

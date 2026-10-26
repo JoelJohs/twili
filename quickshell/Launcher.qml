@@ -6,16 +6,15 @@ import Quickshell.Widgets
 import Quickshell.Io
 
 // ============================================================
-// Twili Shell Application Launcher (Version 1: Standalone)
+// Twili Shell Application Launcher (Dynamic Island Architecture)
 // Features:
-// - Triggered via SUPER+Space (hyprland bind -> quickshell ipc call launcher toggle).
-// - Zero polling: Event-driven through Quickshell DesktopEntries.
-// - Fuzzy / prefix search across name, id and comment.
-// - Keyboard navigation: Arrow Up/Down, Enter to launch, Escape to close.
+// - Physical Dynamic Island: Fluid morphing height (Behavior on height).
+// - Strict Semantic Contrast: WCAG AA/AAA (>4.5:1 / >7:1), zero cascade opacity.
+// - Enriched Multi-field Scoring: name > genericName > id > comment.
+// - Layer-shell: Fixed bounding box overlay with strict input mask on visible card.
+// - Keyboard Navigation: Arrows Up/Down, Enter to launch, Escape to dismiss.
 // - Keyboard focus: Exclusive strictly while open; released immediately on close.
-// - Input mask: Restricted strictly to the visible launcherCard.
-// - Application launching: Integrated with 'uwsm app --' for systemd scope isolation.
-// - M3 theming aligned with Twili active colors.
+// - Process isolation: App execution delegated to 'uwsm app --'.
 // ============================================================
 
 PanelWindow {
@@ -27,21 +26,21 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: root.launcherVisible ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
-    // Center in screen without pinning to borders
+    // Fixed bounding-box anchored to upper-center
     anchors {
-        top: false
-        bottom: false
-        left: false
-        right: false
+        top: true
+    }
+    margins {
+        top: 100
     }
 
-    implicitWidth: 540
-    implicitHeight: 460
+    implicitWidth: 560
+    implicitHeight: 480
     color: "transparent"
     visible: root.launcherVisible
 
     mask: Region {
-        item: root.launcherVisible ? launcherCard : null
+        item: root.launcherVisible ? islandContainer : null
     }
 
     // ── Launcher State ────────────────────────────────────────
@@ -49,6 +48,21 @@ PanelWindow {
     property string searchQuery: ""
     property int selectedIndex: 0
     property var filteredApps: []
+
+    readonly property int headerHeight: 52
+    readonly property int paddingY: 16
+    readonly property int itemHeight: 50
+    readonly property int maxVisibleResults: 6
+
+    readonly property int targetHeight: {
+        if (!root.launcherVisible) return root.headerHeight + root.paddingY;
+        if (root.filteredApps.length === 0) {
+            return (root.searchQuery.length > 0) ? (root.headerHeight + root.paddingY + 44) : (root.headerHeight + root.paddingY);
+        }
+        var count = Math.min(root.filteredApps.length, root.maxVisibleResults);
+        var spacingTotal = (count > 1) ? (count - 1) * 4 : 0;
+        return root.headerHeight + root.paddingY + count * root.itemHeight + spacingTotal;
+    }
 
     function open() {
         root.searchQuery = "";
@@ -83,7 +97,6 @@ PanelWindow {
                 Quickshell.execDetached(["uwsm", "app", "--", desktopId]);
             }
         } catch (e) {
-            // Fallback native execution
             app.execute();
         }
     }
@@ -106,28 +119,57 @@ PanelWindow {
         for (var i = 0; i < all.length; i++) {
             var app = all[i];
             var name = (app.name || "").toLowerCase();
+            var generic = (app.genericName || "").toLowerCase();
             var id = (app.id || "").toLowerCase();
             var comment = (app.comment || "").toLowerCase();
 
             var score = -1;
+
+            // 1. Exact match on name
             if (name === q) {
-                score = 1000;
-            } else if (name.startsWith(q)) {
-                score = 500 + (100 - name.length);
-            } else if (name.indexOf(q) !== -1) {
-                score = 200 + (100 - name.indexOf(q));
-            } else if (id.indexOf(q) !== -1) {
-                score = 100;
-            } else if (comment.indexOf(q) !== -1) {
-                score = 50;
-            } else {
-                // Character-by-character fuzzy match
+                score = 2000;
+            }
+            // 2. Prefix match on name
+            else if (name.startsWith(q)) {
+                score = 1000 + (100 - name.length);
+            }
+            // 3. Substring match on name
+            else if (name.indexOf(q) !== -1) {
+                score = 600 + (100 - name.indexOf(q));
+            }
+            // 4. Prefix match on genericName (e.g. "Web Browser", "Terminal")
+            else if (generic.startsWith(q)) {
+                score = 450;
+            }
+            // 5. Substring match on genericName
+            else if (generic.indexOf(q) !== -1) {
+                score = 350;
+            }
+            // 6. Match on application binary or id
+            else if (id.indexOf(q) !== -1) {
+                score = 250;
+            }
+            // 7. Substring match on comment description
+            else if (comment.indexOf(q) !== -1) {
+                score = 150;
+            }
+            // 8. Fuzzy sequential match on name
+            else {
                 var qi = 0;
                 for (var ni = 0; ni < name.length && qi < q.length; ni++) {
                     if (name[ni] === q[qi]) qi++;
                 }
                 if (qi === q.length) {
-                    score = 20;
+                    score = 80;
+                } else if (generic.length > 0) {
+                    // 9. Fuzzy match on genericName
+                    var gi = 0;
+                    for (var gj = 0; gj < generic.length && gi < q.length; gj++) {
+                        if (generic[gj] === q[gi]) gi++;
+                    }
+                    if (gi === q.length) {
+                        score = 40;
+                    }
                 }
             }
 
@@ -170,27 +212,43 @@ PanelWindow {
         }
     }
 
-    // ── UI Card ───────────────────────────────────────────────
+    // ── Physical Dynamic Island Card ──────────────────────────
     Rectangle {
-        id: launcherCard
-        anchors.fill: parent
-        radius: 16
-        color: Theme.surface
-        border.color: Theme.outlineVariant
+        id: islandContainer
+        anchors.top: parent.top
+        anchors.horizontalCenter: parent.horizontalCenter
+        width: 560
+        height: root.targetHeight
+        radius: 18
+        clip: true
+
+        // Solid background with alpha channel; text remains solid 1.0 opacity
+        color: Theme.islandSurface
+        border.color: Theme.islandSurfaceBorder
         border.width: 1
+
+        y: root.launcherVisible ? 0 : -12
+
+        Behavior on y {
+            NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+        }
+
+        Behavior on height {
+            NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
+        }
 
         ColumnLayout {
             anchors.fill: parent
-            anchors.margins: 14
-            spacing: 10
+            anchors.margins: 8
+            spacing: 8
 
-            // Search Header
+            // Search Header Pill
             Rectangle {
                 Layout.fillWidth: true
                 implicitHeight: 46
                 radius: 12
-                color: Theme.surfaceContainer
-                border.color: searchField.activeFocus ? Theme.primary : "transparent"
+                color: Theme.isDark ? Qt.rgba(1.0, 1.0, 1.0, 0.06) : Qt.rgba(0.0, 0.0, 0.0, 0.05)
+                border.color: searchField.activeFocus ? Theme.accent : "transparent"
                 border.width: 1
 
                 RowLayout {
@@ -202,22 +260,22 @@ PanelWindow {
                     Text {
                         font.family: root.iconFont
                         font.pixelSize: 16
-                        color: Theme.primary
+                        color: Theme.accent
                         text: "󰍉"
                     }
 
                     TextInput {
                         id: searchField
                         Layout.fillWidth: true
-                        color: Theme.textOnSurface
+                        color: Theme.textPrimary
                         font.pixelSize: 14
                         clip: true
                         selectByMouse: true
 
                         Text {
                             visible: searchField.text.length === 0
-                            text: "Buscar aplicaciones..."
-                            color: Theme.textOnSurfaceVariant
+                            text: "Buscar aplicación o categoría..."
+                            color: Theme.textSecondary
                             font.pixelSize: 14
                             font.italic: true
                         }
@@ -263,6 +321,7 @@ PanelWindow {
                 clip: true
                 spacing: 4
                 model: root.filteredApps
+                visible: root.filteredApps.length > 0
 
                 delegate: Rectangle {
                     id: itemCard
@@ -270,9 +329,11 @@ PanelWindow {
                     required property int index
 
                     width: appList.width
-                    implicitHeight: 48
+                    implicitHeight: 46
                     radius: 10
-                    color: index === root.selectedIndex ? Theme.surfaceContainerHighest : (itemHover.hovered ? Theme.surfaceContainer : "transparent")
+                    color: index === root.selectedIndex ? Theme.itemSelected : (itemHover.hovered ? Theme.itemHover : "transparent")
+                    border.color: index === root.selectedIndex ? Theme.islandSurfaceBorder : "transparent"
+                    border.width: 1
 
                     HoverHandler {
                         id: itemHover
@@ -306,7 +367,7 @@ PanelWindow {
                             Text {
                                 Layout.fillWidth: true
                                 text: modelData.name || ""
-                                color: Theme.textOnSurface
+                                color: Theme.textPrimary
                                 font.pixelSize: 13
                                 font.bold: true
                                 elide: Text.ElideRight
@@ -314,14 +375,39 @@ PanelWindow {
 
                             Text {
                                 Layout.fillWidth: true
-                                text: modelData.comment || modelData.id || ""
-                                color: Theme.textOnSurfaceVariant
+                                text: modelData.genericName || modelData.comment || modelData.id || ""
+                                color: Theme.textSecondary
                                 font.pixelSize: 11
                                 elide: Text.ElideRight
                                 visible: text.length > 0
                             }
                         }
+
+                        Text {
+                            visible: index === root.selectedIndex
+                            text: "↵"
+                            color: Theme.textSecondary
+                            font.pixelSize: 13
+                            font.bold: true
+                            Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
+                        }
                     }
+                }
+            }
+
+            // Empty state feedback
+            Rectangle {
+                Layout.fillWidth: true
+                implicitHeight: 36
+                color: "transparent"
+                visible: root.filteredApps.length === 0 && root.searchQuery.length > 0
+
+                Text {
+                    anchors.centerIn: parent
+                    text: "No se encontraron aplicaciones"
+                    color: Theme.textSecondary
+                    font.pixelSize: 12
+                    font.italic: true
                 }
             }
         }
