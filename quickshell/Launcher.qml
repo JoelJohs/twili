@@ -40,8 +40,8 @@ PanelWindow {
         top: 80
     }
 
-    implicitWidth: 620
-    implicitHeight: 560
+    implicitWidth: 720
+    implicitHeight: 580
     color: "transparent"
     visible: root.launcherVisible
 
@@ -345,7 +345,7 @@ PanelWindow {
         id: islandContainer
         anchors.top: parent.top
         anchors.horizontalCenter: parent.horizontalCenter
-        width: 620
+        width: 720
         height: root.targetHeight
         radius: 20
         clip: true
@@ -500,7 +500,9 @@ PanelWindow {
                         }
 
                         RowLayout {
-                            anchors.centerIn: parent
+                            anchors.fill: parent
+                            anchors.leftMargin: 6
+                            anchors.rightMargin: 6
                             spacing: 4
 
                             Text {
@@ -511,10 +513,14 @@ PanelWindow {
                             }
 
                             Text {
+                                Layout.fillWidth: true
+                                Layout.minimumWidth: 0
+                                horizontalAlignment: Text.AlignHCenter
                                 font.pixelSize: 11
                                 font.bold: index === root.selectedCategoryIndex
                                 color: index === root.selectedCategoryIndex ? Theme.textPrimary : Theme.textSecondary
                                 text: modelData.label
+                                elide: Text.ElideRight
                             }
                         }
                     }
@@ -570,10 +576,12 @@ PanelWindow {
 
                         ColumnLayout {
                             Layout.fillWidth: true
+                            Layout.minimumWidth: 0
                             spacing: 1
 
                             Text {
                                 Layout.fillWidth: true
+                                Layout.minimumWidth: 0
                                 text: modelData.name || ""
                                 color: Theme.textPrimary
                                 font.pixelSize: 13
@@ -583,6 +591,7 @@ PanelWindow {
 
                             Text {
                                 Layout.fillWidth: true
+                                Layout.minimumWidth: 0
                                 text: modelData.genericName || modelData.comment || modelData.id || ""
                                 color: Theme.textSecondary
                                 font.pixelSize: 11
