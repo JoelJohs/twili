@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell
+import Quickshell.Io
 
 // ============================================================
 // Twili Shell Root
@@ -33,5 +34,15 @@ ShellRoot {
     QuickSettings {
         id: quickSettingsOverlay
         notificationsRef: notificationOverlay
+    }
+
+    // ── Automatic AC / Battery Brightness Watcher ─────────────
+    Process {
+        id: brightnessWatcher
+        command: [
+            (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/hypr/binds/brightness.sh",
+            "watch"
+        ]
+        running: true
     }
 }
