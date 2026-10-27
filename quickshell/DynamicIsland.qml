@@ -23,6 +23,9 @@ PanelWindow {
 
     readonly property string iconFont: "Symbols Nerd Font"
     readonly property string historyPath: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/twili/notifications.json"
+    readonly property string calendarEventsPath: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/twili/calendar_events.json"
+    property var calendarEvents: []
+    property date calendarSelectedDate: new Date()
 
     WlrLayershell.namespace: "twili:dynamic-island"
     WlrLayershell.layer: WlrLayer.Overlay
@@ -64,7 +67,7 @@ PanelWindow {
         }
         dismissTimer.stop();
         root.currentState = "expanded";
-        if (root.selectedDashboardTab === 2) {
+        if (root.selectedDashboardTab === 3) {
             root.refreshClipboard();
             root.checkNightLightStatus();
         }
@@ -104,7 +107,12 @@ PanelWindow {
         interval: 1000
         running: true
         repeat: true
-        onTriggered: root.currentTime = new Date()
+        onTriggered: {
+            root.currentTime = new Date();
+            if (root.currentTime.getSeconds() === 0) {
+                root.checkCalendarReminders();
+            }
+        }
     }
 
     // ── MPRIS Reactive Player & Deduplication ─────────────────
@@ -301,6 +309,96 @@ PanelWindow {
         }
     }
 
+    property string pendingCalendarJson: ""
+    Process {
+        id: saveCalendarProcess
+        command: [
+            "sh", "-c",
+            "mkdir -p \"$(dirname \"$1\")\" && cat > \"$1.tmp\" && mv -f \"$1.tmp\" \"$1\"",
+            "--",
+            root.calendarEventsPath
+        ]
+        stdinEnabled: true
+        running: false
+        onRunningChanged: {
+            if (running) {
+                write(root.pendingCalendarJson);
+                stdinEnabled = false;
+            }
+        }
+    }
+
+    function flushCalendarEventsToDisk(): void {
+        root.pendingCalendarJson = JSON.stringify(root.calendarEvents, null, 2);
+        saveCalendarProcess.running = false;
+        saveCalendarProcess.stdinEnabled = true;
+        saveCalendarProcess.running = true;
+    }
+
+    FileView {
+        id: calendarEventsLoader
+        path: root.calendarEventsPath
+        printErrors: false
+        onLoaded: {
+            try {
+                var parsed = JSON.parse(text());
+                if (Array.isArray(parsed)) root.calendarEvents = parsed;
+            } catch (e) {
+                root.calendarEvents = [];
+            }
+        }
+    }
+
+    function addCalendarEvent(title, timeStr, dateStr): void {
+        if (!title || title.trim().length === 0) return;
+        var ev = {
+            "id": Date.now(),
+            "title": title.trim(),
+            "time": timeStr || "12:00",
+            "date": dateStr,
+            "notified": false
+        };
+        root.calendarEvents = [ev].concat(root.calendarEvents);
+        root.flushCalendarEventsToDisk();
+        root.triggerToast("󰃮", "Recordatorio programado", title.trim() + " (" + ev.time + ")");
+    }
+
+    function removeCalendarEvent(id): void {
+        var updated = [];
+        for (var i = 0; i < root.calendarEvents.length; i++) {
+            if (root.calendarEvents[i].id !== id) {
+                updated.push(root.calendarEvents[i]);
+            }
+        }
+        root.calendarEvents = updated;
+        root.flushCalendarEventsToDisk();
+    }
+
+    function checkCalendarReminders(): void {
+        var now = root.currentTime;
+        var y = now.getFullYear();
+        var m = ("0" + (now.getMonth() + 1)).slice(-2);
+        var d = ("0" + now.getDate()).slice(-2);
+        var todayStr = y + "-" + m + "-" + d;
+        var hh = ("0" + now.getHours()).slice(-2);
+        var mm = ("0" + now.getMinutes()).slice(-2);
+        var timeStr = hh + ":" + mm;
+
+        var changed = false;
+        for (var i = 0; i < root.calendarEvents.length; i++) {
+            var ev = root.calendarEvents[i];
+            if (ev && ev.date === todayStr && ev.time === timeStr && !ev.notified) {
+                ev.notified = true;
+                changed = true;
+                root.triggerToast("󰃮", "Recordatorio", ev.title);
+                Quickshell.execDetached(["notify-send", "-a", "Twili", "Recordatorio", ev.title]);
+            }
+        }
+        if (changed) {
+            root.flushCalendarEventsToDisk();
+        }
+    }
+
     NotificationServer {
         id: server
         actionsSupported: true
@@ -398,7 +496,7 @@ PanelWindow {
     }
 
     // ── Dashboard Tabs & Hardware Monitoring State ─────────────
-    property int selectedDashboardTab: 0 // 0: Resumen, 1: Rendimiento, 2: Herramientas, 3: Historial
+    property int selectedDashboardTab: 0 // 0: Resumen, 1: Calendario, 2: Rendimiento, 3: Herramientas, 4: Historial
     property bool nightLightActive: false
     property var clipboardItems: []
     property string clipSearchQuery: ""
@@ -419,7 +517,7 @@ PanelWindow {
     }
 
     onSelectedDashboardTabChanged: {
-        if (root.currentState === "expanded" && root.selectedDashboardTab === 2) {
+        if (root.currentState === "expanded" && root.selectedDashboardTab === 3) {
             root.refreshClipboard();
             root.checkNightLightStatus();
         }
@@ -451,8 +549,8 @@ PanelWindow {
     property var hwDisks: []
     property var hwProcs: []
 
-    // Strict performance rule: timer runs ONLY when expanded AND tab is Rendimiento (Tab 1)
-    readonly property bool isHwMonitorActive: (root.currentState === "expanded") && (root.selectedDashboardTab === 1)
+    // Strict performance rule: timer runs ONLY when expanded AND tab is Rendimiento (Tab 2)
+    readonly property bool isHwMonitorActive: (root.currentState === "expanded") && (root.selectedDashboardTab === 2)
 
     Timer {
         id: hwPollTimer
@@ -649,10 +747,12 @@ PanelWindow {
         anchors.top: parent.top
         anchors.topMargin: 6
         anchors.horizontalCenter: parent.horizontalCenter
+        transformOrigin: Item.Top
 
         // Absorbs inner clicks so they don't propagate to backdropArea
         MouseArea {
             anchors.fill: parent
+            z: -1
         }
 
         width: {
@@ -697,6 +797,9 @@ PanelWindow {
                     event.accepted = true;
                 } else if (event.key === Qt.Key_4) {
                     root.selectedDashboardTab = 3;
+                    event.accepted = true;
+                } else if (event.key === Qt.Key_5) {
+                    root.selectedDashboardTab = 4;
                     event.accepted = true;
                 }
             }
@@ -1152,7 +1255,7 @@ PanelWindow {
                         acceptedButtons: Qt.NoButton
                         onWheel: wheel => {
                             if (wheel.angleDelta.y < 0) {
-                                root.selectedDashboardTab = Math.min(3, root.selectedDashboardTab + 1);
+                                root.selectedDashboardTab = Math.min(4, root.selectedDashboardTab + 1);
                             } else if (wheel.angleDelta.y > 0) {
                                 root.selectedDashboardTab = Math.max(0, root.selectedDashboardTab - 1);
                             }
@@ -1194,10 +1297,11 @@ PanelWindow {
                         Repeater {
                             id: tabRepeater
                             model: [
-                                { id: 0, label: "Resumen", icon: "󰃮" },
-                                { id: 1, label: "Rendimiento", icon: "󰍛" },
-                                { id: 2, label: "Herramientas", icon: "󰆍" },
-                                { id: 3, label: "Historial", icon: "󰂚" }
+                                { id: 0, label: "Resumen", icon: "󰕮" },
+                                { id: 1, label: "Calendario", icon: "󰃮" },
+                                { id: 2, label: "Rendimiento", icon: "󰍛" },
+                                { id: 3, label: "Herramientas", icon: "󰢏" },
+                                { id: 4, label: "Historial", icon: "󰂚" }
                             ]
 
                             delegate: Item {
@@ -1230,11 +1334,11 @@ PanelWindow {
 
                                     // Badge for Historial tab
                                     Rectangle {
-                                        visible: (modelData.id === 3) && (root.notificationsHistory.length > 0)
+                                        visible: (modelData.id === 4) && (root.notificationsHistory.length > 0)
                                         implicitWidth: Math.max(16, badgeTxt.implicitWidth + 6)
                                         implicitHeight: 16
                                         radius: 8
-                                        color: (root.selectedDashboardTab === 3) ? Theme.islandSurface : Theme.accent
+                                        color: (root.selectedDashboardTab === 4) ? Theme.islandSurface : Theme.accent
 
                                         Text {
                                             id: badgeTxt
@@ -1242,7 +1346,7 @@ PanelWindow {
                                             text: root.notificationsHistory.length.toString()
                                             font.pixelSize: 9
                                             font.bold: true
-                                            color: (root.selectedDashboardTab === 3) ? Theme.accent : Theme.textOnPrimary
+                                            color: (root.selectedDashboardTab === 4) ? Theme.accent : Theme.textOnPrimary
                                         }
                                     }
                                 }
@@ -1312,190 +1416,160 @@ PanelWindow {
                         anchors.fill: parent
                         spacing: 14
 
-                        // ── Left Column: Calendar & Quick Timer ────────────────
-                        Rectangle {
+                        // ── Left Column: Executive Clock, Timer & Status ────────
+                        ColumnLayout {
                             Layout.fillWidth: true
                             Layout.fillHeight: true
                             Layout.preferredWidth: 350
-                            radius: 14
-                            color: Theme.isDark ? Qt.rgba(1.0, 1.0, 1.0, 0.04) : Qt.rgba(0.0, 0.0, 0.0, 0.03)
-                            border.color: Theme.islandSurfaceBorder
-                            border.width: 1
+                            spacing: 12
 
-                            ColumnLayout {
-                                anchors.fill: parent
-                                anchors.margins: 12
-                                spacing: 10
+                            // 1. Executive Clock & Date Banner
+                            Rectangle {
+                                Layout.fillWidth: true
+                                implicitHeight: 112
+                                radius: 12
+                                color: Theme.islandSurface
+                                border.color: Theme.islandSurfaceBorder
+                                border.width: 1
 
-                                // Interactive Month Header
-                                RowLayout {
-                                    Layout.fillWidth: true
+                                ColumnLayout {
+                                    anchors.fill: parent
+                                    anchors.margins: 14
                                     spacing: 6
 
-                                    property date viewDate: root.currentTime
-
-                                    Rectangle {
-                                        implicitWidth: 26
-                                        implicitHeight: 26
-                                        radius: 13
-                                        color: calPrevArea.containsMouse ? Theme.itemHover : "transparent"
-                                        Text {
-                                            anchors.centerIn: parent
-                                            font.family: root.iconFont
-                                            font.pixelSize: 13
-                                            color: Theme.textSecondary
-                                            text: "󰅁"
-                                        }
-                                        MouseArea {
-                                            id: calPrevArea
-                                            anchors.fill: parent
-                                            hoverEnabled: true
-                                            cursorShape: Qt.PointingHandCursor
-                                            onClicked: {
-                                                var d = new Date(parent.parent.viewDate);
-                                                d.setMonth(d.getMonth() - 1);
-                                                parent.parent.viewDate = d;
-                                            }
-                                        }
-                                    }
-
-                                    Text {
+                                    RowLayout {
                                         Layout.fillWidth: true
-                                        horizontalAlignment: Text.AlignHCenter
-                                        text: Qt.formatDateTime(parent.viewDate, "MMMM yyyy").toUpperCase()
-                                        color: Theme.textPrimary
-                                        font.pixelSize: 13
-                                        font.bold: true
-                                    }
+                                        spacing: 14
 
-                                    Rectangle {
-                                        implicitWidth: 26
-                                        implicitHeight: 26
-                                        radius: 13
-                                        color: calNextArea.containsMouse ? Theme.itemHover : "transparent"
                                         Text {
-                                            anchors.centerIn: parent
-                                            font.family: root.iconFont
-                                            font.pixelSize: 13
-                                            color: Theme.textSecondary
-                                            text: "󰅂"
-                                        }
-                                        MouseArea {
-                                            id: calNextArea
-                                            anchors.fill: parent
-                                            hoverEnabled: true
-                                            cursorShape: Qt.PointingHandCursor
-                                            onClicked: {
-                                                var d = new Date(parent.parent.viewDate);
-                                                d.setMonth(d.getMonth() + 1);
-                                                parent.parent.viewDate = d;
-                                            }
-                                        }
-                                    }
-                                }
-
-                                // Day of week labels
-                                RowLayout {
-                                    Layout.fillWidth: true
-                                    spacing: 0
-                                    Repeater {
-                                        model: ["L", "M", "M", "J", "V", "S", "D"]
-                                        Text {
-                                            Layout.fillWidth: true
-                                            horizontalAlignment: Text.AlignHCenter
-                                            text: modelData
-                                            color: Theme.textMuted
-                                            font.pixelSize: 11
+                                            text: Qt.formatDateTime(root.currentTime, "hh:mm")
+                                            color: Theme.textPrimary
+                                            font.pixelSize: 34
                                             font.bold: true
+                                            font.family: "JetBrains Mono"
                                         }
-                                    }
-                                }
 
-                                // Calendar Month Days Grid (5 weeks view)
-                                GridLayout {
-                                    id: calGrid
-                                    Layout.fillWidth: true
-                                    Layout.fillHeight: true
-                                    columns: 7
-                                    rowSpacing: 4
-                                    columnSpacing: 2
-
-                                    Repeater {
-                                        model: 35
-                                        delegate: Rectangle {
+                                        ColumnLayout {
                                             Layout.fillWidth: true
-                                            Layout.fillHeight: true
-                                            radius: 8
-
-                                            readonly property int dayNumber: {
-                                                var now = root.currentTime;
-                                                var firstDay = new Date(now.getFullYear(), now.getMonth(), 1).getDay();
-                                                var shift = (firstDay === 0) ? 6 : (firstDay - 1);
-                                                var d = index - shift + 1;
-                                                return (d > 0 && d <= 31) ? d : 0;
-                                            }
-                                            readonly property bool isToday: dayNumber === root.currentTime.getDate()
-
-                                            color: isToday ? Theme.accent : "transparent"
+                                            spacing: 2
 
                                             Text {
-                                                anchors.centerIn: parent
-                                                visible: parent.dayNumber > 0
-                                                text: parent.dayNumber.toString()
-                                                color: parent.isToday ? Theme.textOnPrimary : Theme.textPrimary
-                                                font.pixelSize: 12
-                                                font.bold: parent.isToday
+                                                text: Qt.formatDateTime(root.currentTime, "dddd, d 'de' MMMM")
+                                                color: Theme.accent
+                                                font.pixelSize: 13
+                                                font.bold: true
+                                                elide: Text.ElideRight
+                                            }
+
+                                            Text {
+                                                text: Qt.formatDateTime(root.currentTime, "yyyy") + " · Sesión Twili OS"
+                                                color: Theme.textSecondary
+                                                font.pixelSize: 11
                                             }
                                         }
                                     }
-                                }
 
-                                // Quick Timer / Pomodoro Widget
-                                Rectangle {
-                                    Layout.fillWidth: true
-                                    implicitHeight: 50
-                                    radius: 12
-                                    color: Theme.surfaceContainer
-                                    border.color: Theme.islandSurfaceBorder
-                                    border.width: 1
+                                    Item { Layout.fillHeight: true }
 
                                     RowLayout {
-                                        anchors.fill: parent
-                                        anchors.margins: 8
+                                        Layout.fillWidth: true
                                         spacing: 8
 
                                         Text {
                                             font.family: root.iconFont
-                                            font.pixelSize: 16
+                                            font.pixelSize: 12
+                                            color: Theme.accent
+                                            text: "󰥔"
+                                        }
+
+                                        Text {
+                                            text: "Progreso del día: " + Math.round((root.currentTime.getHours() * 60 + root.currentTime.getMinutes()) / 14.4) + "%"
+                                            color: Theme.textSecondary
+                                            font.pixelSize: 11
+                                        }
+
+                                        Item { Layout.fillWidth: true }
+
+                                        Text {
+                                            text: root.currentTime.toLocaleTimeString(Qt.locale(), "ss") + "s"
+                                            color: Theme.textMuted
+                                            font.pixelSize: 11
+                                            font.family: "JetBrains Mono"
+                                        }
+                                    }
+                                }
+                            }
+
+                            // 2. Pomodoro / Temporizador Activo
+                            Rectangle {
+                                Layout.fillWidth: true
+                                implicitHeight: 112
+                                radius: 12
+                                color: Theme.islandSurface
+                                border.color: Theme.islandSurfaceBorder
+                                border.width: 1
+
+                                ColumnLayout {
+                                    anchors.fill: parent
+                                    anchors.margins: 12
+                                    spacing: 8
+
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        spacing: 8
+
+                                        Text {
+                                            font.family: root.iconFont
+                                            font.pixelSize: 15
                                             color: Theme.accent
                                             text: "󰄉"
                                         }
 
                                         Text {
-                                            id: timerDisplay
-                                            text: {
-                                                if (root.timerSecondsLeft <= 0) return "Timer: Listo";
-                                                return "Timer: " + root.formatTime(root.timerSecondsLeft);
-                                            }
-                                            color: root.isTimerRunning ? (root.isTimerUrgent ? Theme.error : Theme.accent) : Theme.textPrimary
-                                            font.pixelSize: 12
+                                            text: "Temporizador Pomodoro"
+                                            color: Theme.textPrimary
+                                            font.pixelSize: 13
                                             font.bold: true
                                         }
 
                                         Item { Layout.fillWidth: true }
 
-                                        // Quick Presets (5m, 15m, 25m)
+                                        Text {
+                                            text: root.timerSecondsLeft <= 0 ? "Listo" : root.formatTime(root.timerSecondsLeft)
+                                            color: root.isTimerRunning ? (root.isTimerUrgent ? Theme.error : Theme.accent) : Theme.textSecondary
+                                            font.pixelSize: 13
+                                            font.bold: true
+                                            font.family: "JetBrains Mono"
+                                        }
+                                    }
+
+                                    Text {
+                                        text: root.isTimerRunning ? "Enfoque en progreso... ¡continúa!" : "Selecciona un bloque de enfoque:"
+                                        color: Theme.textSecondary
+                                        font.pixelSize: 11
+                                    }
+
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        spacing: 6
+
                                         Repeater {
                                             model: [
                                                 { label: "5m", sec: 300 },
                                                 { label: "15m", sec: 900 },
-                                                { label: "25m", sec: 1500 }
+                                                { label: "25m", sec: 1500 },
+                                                { label: "45m", sec: 2700 }
                                             ]
+
                                             delegate: Rectangle {
-                                                implicitWidth: 38
-                                                implicitHeight: 28
+                                                Layout.fillWidth: true
+                                                implicitHeight: 30
                                                 radius: 8
-                                                color: timerBtnArea.containsMouse ? Theme.itemSelected : Theme.itemHover
+                                                color: presetBtnMouse.containsMouse ? Theme.itemSelected : Theme.itemHover
+                                                border.color: Theme.islandSurfaceBorder
+                                                border.width: 1
+
+                                                Behavior on color { ColorAnimation { duration: 120 } }
 
                                                 Text {
                                                     anchors.centerIn: parent
@@ -1506,16 +1580,163 @@ PanelWindow {
                                                 }
 
                                                 MouseArea {
-                                                    id: timerBtnArea
+                                                    id: presetBtnMouse
                                                     anchors.fill: parent
                                                     hoverEnabled: true
                                                     cursorShape: Qt.PointingHandCursor
+                                                    z: 10
                                                     onClicked: {
+                                                        root.timerTotalSeconds = modelData.sec;
                                                         root.timerSecondsLeft = modelData.sec;
                                                         root.isTimerRunning = true;
                                                     }
                                                 }
                                             }
+                                        }
+
+                                        Rectangle {
+                                            implicitWidth: 32
+                                            implicitHeight: 30
+                                            radius: 8
+                                            color: resetTimerMouse.containsMouse ? Theme.error : Theme.itemHover
+                                            border.color: Theme.islandSurfaceBorder
+                                            border.width: 1
+
+                                            Behavior on color { ColorAnimation { duration: 120 } }
+
+                                            Text {
+                                                anchors.centerIn: parent
+                                                font.family: root.iconFont
+                                                font.pixelSize: 12
+                                                color: resetTimerMouse.containsMouse ? Theme.textOnPrimary : Theme.textSecondary
+                                                text: "󰜉"
+                                            }
+
+                                            MouseArea {
+                                                id: resetTimerMouse
+                                                anchors.fill: parent
+                                                hoverEnabled: true
+                                                cursorShape: Qt.PointingHandCursor
+                                                z: 10
+                                                onClicked: {
+                                                    root.isTimerRunning = false;
+                                                    root.timerSecondsLeft = 0;
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            // 3. Resumen Breve de Estado
+                            Rectangle {
+                                Layout.fillWidth: true
+                                Layout.fillHeight: true
+                                radius: 12
+                                color: Theme.islandSurface
+                                border.color: Theme.islandSurfaceBorder
+                                border.width: 1
+
+                                ColumnLayout {
+                                    anchors.fill: parent
+                                    anchors.margins: 12
+                                    spacing: 8
+
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        spacing: 8
+                                        Text {
+                                            font.family: root.iconFont
+                                            font.pixelSize: 15
+                                            color: Theme.accent
+                                            text: "󰣇"
+                                        }
+                                        Text {
+                                            text: "Estado del Entorno"
+                                            color: Theme.textPrimary
+                                            font.pixelSize: 13
+                                            font.bold: true
+                                        }
+                                        Item { Layout.fillWidth: true }
+                                        Text {
+                                            text: "Twili OS"
+                                            color: Theme.textSecondary
+                                            font.pixelSize: 11
+                                        }
+                                    }
+
+                                    Rectangle {
+                                        Layout.fillWidth: true
+                                        height: 1
+                                        color: Theme.islandSurfaceBorder
+                                    }
+
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        spacing: 8
+                                        Text {
+                                            font.family: root.iconFont
+                                            font.pixelSize: 13
+                                            color: Theme.textSecondary
+                                            text: "󰌪"
+                                        }
+                                        Text {
+                                            text: "Perfil de energía:"
+                                            color: Theme.textSecondary
+                                            font.pixelSize: 11
+                                        }
+                                        Item { Layout.fillWidth: true }
+                                        Text {
+                                            text: root.hwProfile.toUpperCase()
+                                            color: Theme.accent
+                                            font.pixelSize: 11
+                                            font.bold: true
+                                        }
+                                    }
+
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        spacing: 8
+                                        Text {
+                                            font.family: root.iconFont
+                                            font.pixelSize: 13
+                                            color: Theme.textSecondary
+                                            text: "󰂚"
+                                        }
+                                        Text {
+                                            text: "Historial de notificaciones:"
+                                            color: Theme.textSecondary
+                                            font.pixelSize: 11
+                                        }
+                                        Item { Layout.fillWidth: true }
+                                        Text {
+                                            text: root.notificationsHistory.length + " en cola"
+                                            color: Theme.textPrimary
+                                            font.pixelSize: 11
+                                            font.bold: true
+                                        }
+                                    }
+
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        spacing: 8
+                                        Text {
+                                            font.family: root.iconFont
+                                            font.pixelSize: 13
+                                            color: Theme.textSecondary
+                                            text: "󰃮"
+                                        }
+                                        Text {
+                                            text: "Eventos programados:"
+                                            color: Theme.textSecondary
+                                            font.pixelSize: 11
+                                        }
+                                        Item { Layout.fillWidth: true }
+                                        Text {
+                                            text: root.calendarEvents.length + " activos"
+                                            color: Theme.textPrimary
+                                            font.pixelSize: 11
+                                            font.bold: true
                                         }
                                     }
                                 }
@@ -1928,7 +2149,7 @@ PanelWindow {
                 }
 
                 // ══════════════════════════════════════════════════════════
-                // TAB 1: RENDIMIENTO (Hardware Monitor & Power Profiles)
+                // TAB 1: CALENDARIO (Interactive Month View & Local Reminders)
                 // ══════════════════════════════════════════════════════════
                 Item {
                     id: tab1View
@@ -1937,6 +2158,488 @@ PanelWindow {
                     opacity: (root.selectedDashboardTab === 1) ? 1.0 : 0.0
                     transform: Translate {
                         y: (root.selectedDashboardTab === 1) ? 0 : 6
+                        Behavior on y { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+                    }
+                    Behavior on opacity {
+                        NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
+                    }
+
+                    RowLayout {
+                        anchors.fill: parent
+                        spacing: 14
+
+                        // ── Left Column: Interactive Month Calendar ────────────
+                        Rectangle {
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+                            Layout.preferredWidth: 350
+                            radius: 12
+                            color: Theme.islandSurface
+                            border.color: Theme.islandSurfaceBorder
+                            border.width: 1
+
+                            ColumnLayout {
+                                id: calColLayout
+                                anchors.fill: parent
+                                anchors.margins: 12
+                                spacing: 10
+
+                                property date viewDate: root.currentTime
+
+                                // Interactive Month Header
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 6
+
+                                    Rectangle {
+                                        implicitWidth: 26
+                                        implicitHeight: 26
+                                        radius: 13
+                                        color: calPrevArea.containsMouse ? Theme.itemHover : "transparent"
+                                        Text {
+                                            anchors.centerIn: parent
+                                            font.family: root.iconFont
+                                            font.pixelSize: 13
+                                            color: Theme.textSecondary
+                                            text: "󰅁"
+                                        }
+                                        MouseArea {
+                                            id: calPrevArea
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            cursorShape: Qt.PointingHandCursor
+                                            z: 10
+                                            onClicked: {
+                                                var d = new Date(calColLayout.viewDate);
+                                                d.setMonth(d.getMonth() - 1);
+                                                calColLayout.viewDate = d;
+                                            }
+                                        }
+                                    }
+
+                                    Text {
+                                        Layout.fillWidth: true
+                                        horizontalAlignment: Text.AlignHCenter
+                                        text: Qt.formatDateTime(calColLayout.viewDate, "MMMM yyyy").toUpperCase()
+                                        color: Theme.textPrimary
+                                        font.pixelSize: 13
+                                        font.bold: true
+                                    }
+
+                                    Rectangle {
+                                        implicitWidth: 26
+                                        implicitHeight: 26
+                                        radius: 13
+                                        color: calNextArea.containsMouse ? Theme.itemHover : "transparent"
+                                        Text {
+                                            anchors.centerIn: parent
+                                            font.family: root.iconFont
+                                            font.pixelSize: 13
+                                            color: Theme.textSecondary
+                                            text: "󰅂"
+                                        }
+                                        MouseArea {
+                                            id: calNextArea
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            cursorShape: Qt.PointingHandCursor
+                                            z: 10
+                                            onClicked: {
+                                                var d = new Date(calColLayout.viewDate);
+                                                d.setMonth(d.getMonth() + 1);
+                                                calColLayout.viewDate = d;
+                                            }
+                                        }
+                                    }
+
+                                    Rectangle {
+                                        implicitWidth: 42
+                                        implicitHeight: 26
+                                        radius: 8
+                                        color: calTodayArea.containsMouse ? Theme.itemSelected : Theme.itemHover
+                                        border.color: Theme.islandSurfaceBorder
+                                        border.width: 1
+
+                                        Text {
+                                            anchors.centerIn: parent
+                                            text: "Hoy"
+                                            color: Theme.accent
+                                            font.pixelSize: 11
+                                            font.bold: true
+                                        }
+
+                                        MouseArea {
+                                            id: calTodayArea
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            cursorShape: Qt.PointingHandCursor
+                                            z: 10
+                                            onClicked: {
+                                                calColLayout.viewDate = new Date();
+                                                root.calendarSelectedDate = new Date();
+                                            }
+                                        }
+                                    }
+                                }
+
+                                // Day of week labels
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 0
+                                    Repeater {
+                                        model: ["L", "M", "M", "J", "V", "S", "D"]
+                                        Text {
+                                            Layout.fillWidth: true
+                                            horizontalAlignment: Text.AlignHCenter
+                                            text: modelData
+                                            color: Theme.textSecondary
+                                            font.pixelSize: 11
+                                            font.bold: true
+                                        }
+                                    }
+                                }
+
+                                // Calendar Month Days Grid (5 weeks view)
+                                GridLayout {
+                                    id: calGrid
+                                    Layout.fillWidth: true
+                                    Layout.fillHeight: true
+                                    columns: 7
+                                    rowSpacing: 4
+                                    columnSpacing: 2
+
+                                    Repeater {
+                                        model: 35
+                                        delegate: Rectangle {
+                                            Layout.fillWidth: true
+                                            Layout.fillHeight: true
+                                            radius: 8
+
+                                            readonly property int dayNumber: {
+                                                var view = calColLayout.viewDate;
+                                                var firstDay = new Date(view.getFullYear(), view.getMonth(), 1).getDay();
+                                                var shift = (firstDay === 0) ? 6 : (firstDay - 1);
+                                                var d = index - shift + 1;
+                                                var daysInMonth = new Date(view.getFullYear(), view.getMonth() + 1, 0).getDate();
+                                                return (d > 0 && d <= daysInMonth) ? d : 0;
+                                            }
+
+                                            readonly property bool isToday: {
+                                                if (dayNumber <= 0) return false;
+                                                var now = root.currentTime;
+                                                var view = calColLayout.viewDate;
+                                                return (dayNumber === now.getDate()) && (view.getMonth() === now.getMonth()) && (view.getFullYear() === now.getFullYear());
+                                            }
+
+                                            readonly property bool isSelected: {
+                                                if (dayNumber <= 0) return false;
+                                                var sel = root.calendarSelectedDate;
+                                                var view = calColLayout.viewDate;
+                                                return (dayNumber === sel.getDate()) && (view.getMonth() === sel.getMonth()) && (view.getFullYear() === sel.getFullYear());
+                                            }
+
+                                            readonly property bool hasEvents: {
+                                                if (dayNumber <= 0) return false;
+                                                var view = calColLayout.viewDate;
+                                                var y = view.getFullYear();
+                                                var m = ("0" + (view.getMonth() + 1)).slice(-2);
+                                                var d = ("0" + dayNumber).slice(-2);
+                                                var dateKey = y + "-" + m + "-" + d;
+                                                for (var i = 0; i < root.calendarEvents.length; i++) {
+                                                    if (root.calendarEvents[i] && root.calendarEvents[i].date === dateKey) return true;
+                                                }
+                                                return false;
+                                            }
+
+                                            color: isSelected ? Theme.itemSelected : (isToday ? Theme.accent : (dayCellMouse.containsMouse ? Theme.itemHover : "transparent"))
+                                            border.color: isSelected ? Theme.accent : "transparent"
+                                            border.width: 1
+
+                                            ColumnLayout {
+                                                anchors.centerIn: parent
+                                                spacing: 1
+
+                                                Text {
+                                                    Layout.alignment: Qt.AlignHCenter
+                                                    visible: parent.parent.dayNumber > 0
+                                                    text: parent.parent.dayNumber.toString()
+                                                    color: parent.parent.isToday ? Theme.textOnPrimary : (parent.parent.isSelected ? Theme.accent : Theme.textPrimary)
+                                                    font.pixelSize: 12
+                                                    font.bold: parent.parent.isToday || parent.parent.isSelected
+                                                }
+
+                                                Text {
+                                                    Layout.alignment: Qt.AlignHCenter
+                                                    visible: parent.parent.hasEvents
+                                                    text: "●"
+                                                    color: parent.parent.isToday ? Theme.textOnPrimary : Theme.accent
+                                                    font.pixelSize: 6
+                                                }
+                                            }
+
+                                            MouseArea {
+                                                id: dayCellMouse
+                                                anchors.fill: parent
+                                                hoverEnabled: true
+                                                enabled: parent.dayNumber > 0
+                                                cursorShape: Qt.PointingHandCursor
+                                                z: 10
+                                                onClicked: {
+                                                    var view = calColLayout.viewDate;
+                                                    root.calendarSelectedDate = new Date(view.getFullYear(), view.getMonth(), parent.dayNumber);
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        // ── Right Column: Reminders & Quick Event Creation ─────
+                        Rectangle {
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+                            Layout.preferredWidth: 360
+                            radius: 12
+                            color: Theme.islandSurface
+                            border.color: Theme.islandSurfaceBorder
+                            border.width: 1
+
+                            ColumnLayout {
+                                anchors.fill: parent
+                                anchors.margins: 14
+                                spacing: 10
+
+                                // Header
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 8
+
+                                    Text {
+                                        font.family: root.iconFont
+                                        font.pixelSize: 16
+                                        color: Theme.accent
+                                        text: "󰃮"
+                                    }
+
+                                    Text {
+                                        text: "Eventos: " + Qt.formatDateTime(root.calendarSelectedDate, "d 'de' MMMM")
+                                        color: Theme.textPrimary
+                                        font.pixelSize: 13
+                                        font.bold: true
+                                        elide: Text.ElideRight
+                                    }
+
+                                    Item { Layout.fillWidth: true }
+                                }
+
+                                // Quick Reminder Input Row
+                                Rectangle {
+                                    Layout.fillWidth: true
+                                    implicitHeight: 38
+                                    radius: 10
+                                    color: Theme.itemHover
+                                    border.color: Theme.islandSurfaceBorder
+                                    border.width: 1
+
+                                    RowLayout {
+                                        anchors.fill: parent
+                                        anchors.margins: 4
+                                        spacing: 6
+
+                                        TextInput {
+                                            id: newRemTitleInput
+                                            Layout.fillWidth: true
+                                            Layout.leftMargin: 6
+                                            color: Theme.textPrimary
+                                            font.pixelSize: 12
+                                            selectByMouse: true
+
+                                            Text {
+                                                anchors.fill: parent
+                                                visible: !newRemTitleInput.text && !newRemTitleInput.activeFocus
+                                                text: "Nuevo recordatorio..."
+                                                color: Theme.textSecondary
+                                                font.pixelSize: 12
+                                                verticalAlignment: Text.AlignVCenter
+                                            }
+                                        }
+
+                                        Rectangle {
+                                            implicitWidth: 54
+                                            implicitHeight: 28
+                                            radius: 6
+                                            color: Theme.islandSurface
+                                            border.color: Theme.islandSurfaceBorder
+                                            border.width: 1
+
+                                            TextInput {
+                                                id: newRemTimeInput
+                                                anchors.centerIn: parent
+                                                color: Theme.textPrimary
+                                                font.pixelSize: 11
+                                                font.family: "JetBrains Mono"
+                                                text: "12:00"
+                                                selectByMouse: true
+                                            }
+                                        }
+
+                                        // Add Button
+                                        Rectangle {
+                                            implicitWidth: 32
+                                            implicitHeight: 28
+                                            radius: 6
+                                            color: addRemMouse.containsMouse ? Theme.itemSelected : Theme.accent
+
+                                            Text {
+                                                anchors.centerIn: parent
+                                                font.family: root.iconFont
+                                                font.pixelSize: 13
+                                                color: Theme.textOnPrimary
+                                                text: "󰐕"
+                                            }
+
+                                            MouseArea {
+                                                id: addRemMouse
+                                                anchors.fill: parent
+                                                hoverEnabled: true
+                                                cursorShape: Qt.PointingHandCursor
+                                                z: 10
+                                                onClicked: {
+                                                    var sel = root.calendarSelectedDate;
+                                                    var y = sel.getFullYear();
+                                                    var m = ("0" + (sel.getMonth() + 1)).slice(-2);
+                                                    var d = ("0" + sel.getDate()).slice(-2);
+                                                    var dateKey = y + "-" + m + "-" + d;
+                                                    root.addCalendarEvent(newRemTitleInput.text, newRemTimeInput.text, dateKey);
+                                                    newRemTitleInput.text = "";
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+
+                                // Events List for the Selected Day
+                                Item {
+                                    Layout.fillWidth: true
+                                    Layout.fillHeight: true
+                                    clip: true
+
+                                    readonly property var dayEvents: {
+                                        var sel = root.calendarSelectedDate;
+                                        var y = sel.getFullYear();
+                                        var m = ("0" + (sel.getMonth() + 1)).slice(-2);
+                                        var d = ("0" + sel.getDate()).slice(-2);
+                                        var dateKey = y + "-" + m + "-" + d;
+                                        var list = [];
+                                        for (var i = 0; i < root.calendarEvents.length; i++) {
+                                            var ev = root.calendarEvents[i];
+                                            if (ev && ev.date === dateKey) list.push(ev);
+                                        }
+                                        return list;
+                                    }
+
+                                    Text {
+                                        anchors.centerIn: parent
+                                        visible: parent.dayEvents.length === 0
+                                        text: "Sin eventos para este día.\nUsa el campo arriba para agendar uno."
+                                        color: Theme.textSecondary
+                                        font.pixelSize: 12
+                                        horizontalAlignment: Text.AlignHCenter
+                                    }
+
+                                    ListView {
+                                        id: eventList
+                                        anchors.fill: parent
+                                        spacing: 6
+                                        clip: true
+                                        model: parent.dayEvents
+
+                                        delegate: Rectangle {
+                                            width: eventList.width
+                                            implicitHeight: 38
+                                            radius: 10
+                                            color: evMouse.containsMouse ? Theme.itemHover : Theme.islandSurface
+                                            border.color: Theme.islandSurfaceBorder
+                                            border.width: 1
+
+                                            RowLayout {
+                                                anchors.fill: parent
+                                                anchors.margins: 8
+                                                spacing: 8
+
+                                                Rectangle {
+                                                    implicitWidth: 46
+                                                    implicitHeight: 22
+                                                    radius: 6
+                                                    color: Theme.itemSelected
+
+                                                    Text {
+                                                        anchors.centerIn: parent
+                                                        text: modelData.time || "12:00"
+                                                        color: Theme.accent
+                                                        font.pixelSize: 11
+                                                        font.bold: true
+                                                        font.family: "JetBrains Mono"
+                                                    }
+                                                }
+
+                                                Text {
+                                                    Layout.fillWidth: true
+                                                    text: modelData.title || ""
+                                                    color: Theme.textPrimary
+                                                    font.pixelSize: 12
+                                                    elide: Text.ElideRight
+                                                }
+
+                                                Rectangle {
+                                                    implicitWidth: 22
+                                                    implicitHeight: 22
+                                                    radius: 11
+                                                    color: delEvMouse.containsMouse ? Theme.error : "transparent"
+
+                                                    Text {
+                                                        anchors.centerIn: parent
+                                                        font.family: root.iconFont
+                                                        font.pixelSize: 11
+                                                        color: delEvMouse.containsMouse ? Theme.textOnPrimary : Theme.textSecondary
+                                                        text: "󰅖"
+                                                    }
+
+                                                    MouseArea {
+                                                        id: delEvMouse
+                                                        anchors.fill: parent
+                                                        hoverEnabled: true
+                                                        cursorShape: Qt.PointingHandCursor
+                                                        z: 10
+                                                        onClicked: root.removeCalendarEvent(modelData.id)
+                                                    }
+                                                }
+                                            }
+
+                                            MouseArea {
+                                                id: evMouse
+                                                anchors.fill: parent
+                                                hoverEnabled: true
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // ══════════════════════════════════════════════════════════
+                // TAB 2: RENDIMIENTO (Hardware Monitor & Power Profiles)
+                // ══════════════════════════════════════════════════════════
+                Item {
+                    id: tab2View
+                    anchors.fill: parent
+                    visible: opacity > 0.001
+                    opacity: (root.selectedDashboardTab === 2) ? 1.0 : 0.0
+                    transform: Translate {
+                        y: (root.selectedDashboardTab === 2) ? 0 : 6
                         Behavior on y { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
                     }
                     Behavior on opacity {
@@ -2538,15 +3241,15 @@ PanelWindow {
                 }
 
                 // ══════════════════════════════════════════════════════════
-                // TAB 2: HERRAMIENTAS (Screen snip, color picker, night light, clipboard)
+                // TAB 3: HERRAMIENTAS (Screenshots, Color Picker, Night Light, Clipboard Manager)
                 // ══════════════════════════════════════════════════════════
                 Item {
-                    id: tab2View
+                    id: tab3View
                     anchors.fill: parent
                     visible: opacity > 0.001
-                    opacity: (root.selectedDashboardTab === 2) ? 1.0 : 0.0
+                    opacity: (root.selectedDashboardTab === 3) ? 1.0 : 0.0
                     transform: Translate {
-                        y: (root.selectedDashboardTab === 2) ? 0 : 6
+                        y: (root.selectedDashboardTab === 3) ? 0 : 6
                         Behavior on y { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
                     }
                     Behavior on opacity {
@@ -2568,7 +3271,7 @@ PanelWindow {
                                 Layout.fillWidth: true
                                 implicitHeight: 112
                                 radius: 10
-                                color: Theme.surfaceContainer
+                                color: Theme.islandSurface
                                 border.color: Theme.islandSurfaceBorder
                                 border.width: 1
 
@@ -2596,7 +3299,7 @@ PanelWindow {
 
                                     Text {
                                         text: "Guardar en Imágenes y copiar al portapapeles"
-                                        color: Theme.textMuted
+                                        color: Theme.textSecondary
                                         font.pixelSize: 11
                                     }
 
@@ -2609,7 +3312,7 @@ PanelWindow {
                                             Layout.fillWidth: true
                                             implicitHeight: 34
                                             radius: 10
-                                            color: areaMouse.containsMouse ? Theme.itemHover : Theme.cardBackground
+                                            color: areaMouse.containsMouse ? Theme.itemHover : Theme.islandSurface
                                             border.color: Theme.islandSurfaceBorder
                                             border.width: 1
 
@@ -2637,6 +3340,7 @@ PanelWindow {
                                                 anchors.fill: parent
                                                 hoverEnabled: true
                                                 cursorShape: Qt.PointingHandCursor
+                                                z: 10
                                                 onClicked: {
                                                     root.collapseToIdle();
                                                     Quickshell.execDetached([
@@ -2652,7 +3356,7 @@ PanelWindow {
                                             Layout.fillWidth: true
                                             implicitHeight: 34
                                             radius: 10
-                                            color: winMouse.containsMouse ? Theme.itemHover : Theme.cardBackground
+                                            color: winMouse.containsMouse ? Theme.itemHover : Theme.islandSurface
                                             border.color: Theme.islandSurfaceBorder
                                             border.width: 1
 
@@ -2680,6 +3384,7 @@ PanelWindow {
                                                 anchors.fill: parent
                                                 hoverEnabled: true
                                                 cursorShape: Qt.PointingHandCursor
+                                                z: 10
                                                 onClicked: {
                                                     root.collapseToIdle();
                                                     Quickshell.execDetached([
@@ -2695,7 +3400,7 @@ PanelWindow {
                                             Layout.fillWidth: true
                                             implicitHeight: 34
                                             radius: 10
-                                            color: fullMouse.containsMouse ? Theme.itemHover : Theme.cardBackground
+                                            color: fullMouse.containsMouse ? Theme.itemHover : Theme.islandSurface
                                             border.color: Theme.islandSurfaceBorder
                                             border.width: 1
 
@@ -2723,6 +3428,7 @@ PanelWindow {
                                                 anchors.fill: parent
                                                 hoverEnabled: true
                                                 cursorShape: Qt.PointingHandCursor
+                                                z: 10
                                                 onClicked: {
                                                     root.collapseToIdle();
                                                     Quickshell.execDetached([
@@ -2741,7 +3447,7 @@ PanelWindow {
                                 Layout.fillWidth: true
                                 implicitHeight: 76
                                 radius: 10
-                                color: pickerMouse.containsMouse ? Theme.itemHover : Theme.surfaceContainer
+                                color: pickerMouse.containsMouse ? Theme.itemHover : Theme.islandSurface
                                 border.color: Theme.islandSurfaceBorder
                                 border.width: 1
 
@@ -2778,7 +3484,7 @@ PanelWindow {
                                         }
                                         Text {
                                             text: "Copiar HEX con hyprpicker"
-                                            color: Theme.textMuted
+                                            color: Theme.textSecondary
                                             font.pixelSize: 11
                                         }
                                     }
@@ -2787,7 +3493,7 @@ PanelWindow {
                                         implicitWidth: 64
                                         implicitHeight: 28
                                         radius: 10
-                                        color: Theme.cardBackground
+                                        color: Theme.itemHover
                                         border.color: Theme.islandSurfaceBorder
                                         border.width: 1
 
@@ -2806,6 +3512,7 @@ PanelWindow {
                                     anchors.fill: parent
                                     hoverEnabled: true
                                     cursorShape: Qt.PointingHandCursor
+                                    z: 10
                                     onClicked: {
                                         root.collapseToIdle();
                                         Quickshell.execDetached([
@@ -2821,7 +3528,7 @@ PanelWindow {
                                 Layout.fillWidth: true
                                 implicitHeight: 76
                                 radius: 10
-                                color: root.nightLightActive ? Theme.itemSelected : (nightMouse.containsMouse ? Theme.itemHover : Theme.surfaceContainer)
+                                color: root.nightLightActive ? Theme.itemSelected : (nightMouse.containsMouse ? Theme.itemHover : Theme.islandSurface)
                                 border.color: Theme.islandSurfaceBorder
                                 border.width: 1
 
@@ -2836,7 +3543,7 @@ PanelWindow {
                                         implicitWidth: 40
                                         implicitHeight: 40
                                         radius: 10
-                                        color: root.nightLightActive ? Theme.accent : Theme.cardBackground
+                                        color: root.nightLightActive ? Theme.accent : Theme.itemHover
 
                                         Text {
                                             anchors.centerIn: parent
@@ -2858,7 +3565,7 @@ PanelWindow {
                                         }
                                         Text {
                                             text: root.nightLightActive ? "Cálido (4500K)" : "Neutro (6500K)"
-                                            color: root.nightLightActive ? Theme.accent : Theme.textMuted
+                                            color: root.nightLightActive ? Theme.accent : Theme.textSecondary
                                             font.pixelSize: 11
                                         }
                                     }
@@ -2867,14 +3574,14 @@ PanelWindow {
                                         implicitWidth: 54
                                         implicitHeight: 28
                                         radius: 14
-                                        color: root.nightLightActive ? Theme.accent : Theme.cardBackground
+                                        color: root.nightLightActive ? Theme.accent : Theme.itemHover
                                         border.color: Theme.islandSurfaceBorder
                                         border.width: 1
 
                                         Text {
                                             anchors.centerIn: parent
                                             text: root.nightLightActive ? "ON" : "OFF"
-                                            color: root.nightLightActive ? Theme.textOnPrimary : Theme.textMuted
+                                            color: root.nightLightActive ? Theme.textOnPrimary : Theme.textSecondary
                                             font.pixelSize: 11
                                             font.bold: true
                                         }
@@ -2886,6 +3593,7 @@ PanelWindow {
                                     anchors.fill: parent
                                     hoverEnabled: true
                                     cursorShape: Qt.PointingHandCursor
+                                    z: 10
                                     onClicked: root.toggleNightLight()
                                 }
                             }
@@ -2898,7 +3606,7 @@ PanelWindow {
                             Layout.fillWidth: true
                             Layout.fillHeight: true
                             radius: 10
-                            color: Theme.surfaceContainer
+                            color: Theme.islandSurface
                             border.color: Theme.islandSurfaceBorder
                             border.width: 1
 
@@ -2930,7 +3638,7 @@ PanelWindow {
                                         implicitWidth: countText.implicitWidth + 12
                                         implicitHeight: 20
                                         radius: 10
-                                        color: Theme.cardBackground
+                                        color: Theme.itemHover
                                         border.color: Theme.islandSurfaceBorder
                                         border.width: 1
 
@@ -2951,7 +3659,7 @@ PanelWindow {
                                         implicitWidth: 28
                                         implicitHeight: 28
                                         radius: 10
-                                        color: refClipMouse.containsMouse ? Theme.itemHover : Theme.cardBackground
+                                        color: refClipMouse.containsMouse ? Theme.itemSelected : Theme.itemHover
                                         border.color: Theme.islandSurfaceBorder
                                         border.width: 1
 
@@ -2970,6 +3678,7 @@ PanelWindow {
                                             anchors.fill: parent
                                             hoverEnabled: true
                                             cursorShape: Qt.PointingHandCursor
+                                            z: 10
                                             onClicked: root.refreshClipboard()
                                         }
                                     }
@@ -2979,7 +3688,7 @@ PanelWindow {
                                         implicitWidth: 28
                                         implicitHeight: 28
                                         radius: 10
-                                        color: wipeClipMouse.containsMouse ? Theme.itemHover : Theme.cardBackground
+                                        color: wipeClipMouse.containsMouse ? Theme.error : Theme.itemHover
                                         border.color: Theme.islandSurfaceBorder
                                         border.width: 1
 
@@ -2989,7 +3698,7 @@ PanelWindow {
                                             anchors.centerIn: parent
                                             font.family: root.iconFont
                                             font.pixelSize: 12
-                                            color: Theme.error
+                                            color: wipeClipMouse.containsMouse ? Theme.textOnPrimary : Theme.error
                                             text: "󰆴"
                                         }
 
@@ -2998,6 +3707,7 @@ PanelWindow {
                                             anchors.fill: parent
                                             hoverEnabled: true
                                             cursorShape: Qt.PointingHandCursor
+                                            z: 10
                                             onClicked: root.wipeClipboard()
                                         }
                                     }
@@ -3008,7 +3718,7 @@ PanelWindow {
                                     Layout.fillWidth: true
                                     implicitHeight: 32
                                     radius: 10
-                                    color: Theme.cardBackground
+                                    color: Theme.itemHover
                                     border.color: clipInput.activeFocus ? Theme.accent : Theme.islandSurfaceBorder
                                     border.width: 1
 
@@ -3021,7 +3731,7 @@ PanelWindow {
                                         Text {
                                             font.family: root.iconFont
                                             font.pixelSize: 13
-                                            color: Theme.textMuted
+                                            color: Theme.textSecondary
                                             text: "󰍉"
                                         }
 
@@ -3037,7 +3747,7 @@ PanelWindow {
                                                 anchors.fill: parent
                                                 visible: !clipInput.text && !clipInput.activeFocus
                                                 text: "Buscar en portapapeles..."
-                                                color: Theme.textMuted
+                                                color: Theme.textSecondary
                                                 font.pixelSize: 12
                                                 verticalAlignment: Text.AlignVCenter
                                             }
@@ -3047,12 +3757,13 @@ PanelWindow {
                                             visible: clipInput.text.length > 0
                                             font.family: root.iconFont
                                             font.pixelSize: 12
-                                            color: Theme.textMuted
+                                            color: Theme.textSecondary
                                             text: "󰅖"
 
                                             MouseArea {
                                                 anchors.fill: parent
                                                 cursorShape: Qt.PointingHandCursor
+                                                z: 10
                                                 onClicked: clipInput.text = ""
                                             }
                                         }
@@ -3069,7 +3780,7 @@ PanelWindow {
                                         anchors.centerIn: parent
                                         visible: root.filteredClipboardItems.length === 0
                                         text: root.clipboardItems.length === 0 ? "Historial vacío (ejecuta cliphist)" : "Sin coincidencias"
-                                        color: Theme.textMuted
+                                        color: Theme.textSecondary
                                         font.pixelSize: 12
                                     }
 
@@ -3084,7 +3795,7 @@ PanelWindow {
                                             width: clipListView.width
                                             implicitHeight: 34
                                             radius: 10
-                                            color: itemMouse.containsMouse ? Theme.itemHover : Theme.cardBackground
+                                            color: itemMouse.containsMouse ? Theme.itemHover : Theme.islandSurface
                                             border.color: Theme.islandSurfaceBorder
                                             border.width: 1
 
@@ -3099,7 +3810,7 @@ PanelWindow {
                                                 Text {
                                                     font.family: root.iconFont
                                                     font.pixelSize: 12
-                                                    color: Theme.textMuted
+                                                    color: Theme.textSecondary
                                                     text: "󰅍"
                                                 }
 
@@ -3126,6 +3837,7 @@ PanelWindow {
                                                 anchors.fill: parent
                                                 hoverEnabled: true
                                                 cursorShape: Qt.PointingHandCursor
+                                                z: 10
                                                 onClicked: root.copyClipItem(modelData.raw)
                                             }
                                         }
@@ -3137,15 +3849,15 @@ PanelWindow {
                 }
 
                 // ══════════════════════════════════════════════════════════
-                // TAB 3: HISTORIAL (Full Notifications Center)
+                // TAB 4: HISTORIAL (Full Notifications Center)
                 // ══════════════════════════════════════════════════════════
                 Item {
-                    id: tab3View
+                    id: tab4View
                     anchors.fill: parent
                     visible: opacity > 0.001
-                    opacity: (root.selectedDashboardTab === 3) ? 1.0 : 0.0
+                    opacity: (root.selectedDashboardTab === 4) ? 1.0 : 0.0
                     transform: Translate {
-                        y: (root.selectedDashboardTab === 3) ? 0 : 6
+                        y: (root.selectedDashboardTab === 4) ? 0 : 6
                         Behavior on y { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
                     }
                     Behavior on opacity {
@@ -3213,9 +3925,13 @@ PanelWindow {
                                     MouseArea {
                                         id: clearArea
                                         anchors.fill: parent
+                                        z: 10
                                         hoverEnabled: true
                                         cursorShape: Qt.PointingHandCursor
-                                        onClicked: root.clearAllNotifications()
+                                        onClicked: mouse => {
+                                            mouse.accepted = true;
+                                            root.clearAllNotifications();
+                                        }
                                     }
                                 }
                             }
@@ -3238,11 +3954,20 @@ PanelWindow {
                                     border.color: Theme.islandSurfaceBorder
                                     border.width: 1
 
+                                    MouseArea {
+                                        id: itemHoverArea
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        z: 0
+                                        propagateComposedEvents: true
+                                    }
+
                                     RowLayout {
                                         id: notifRow
                                         anchors.fill: parent
                                         anchors.margins: 10
                                         spacing: 10
+                                        z: 1
 
                                         // App Icon or Thumbnail
                                         Rectangle {
@@ -3311,9 +4036,11 @@ PanelWindow {
                                                     MouseArea {
                                                         id: copyHistArea
                                                         anchors.fill: parent
+                                                        z: 10
                                                         hoverEnabled: true
                                                         cursorShape: Qt.PointingHandCursor
-                                                        onClicked: {
+                                                        onClicked: mouse => {
+                                                            mouse.accepted = true;
                                                             Quickshell.execDetached(["wl-copy", modelData.body || modelData.summary || ""]);
                                                         }
                                                     }
@@ -3337,9 +4064,13 @@ PanelWindow {
                                                     MouseArea {
                                                         id: delArea
                                                         anchors.fill: parent
+                                                        z: 10
                                                         hoverEnabled: true
                                                         cursorShape: Qt.PointingHandCursor
-                                                        onClicked: root.removeNotification(modelData.id)
+                                                        onClicked: mouse => {
+                                                            mouse.accepted = true;
+                                                            root.removeNotification(modelData.id);
+                                                        }
                                                     }
                                                 }
                                             }
@@ -3381,9 +4112,11 @@ PanelWindow {
                                                         MouseArea {
                                                             id: histActMouse
                                                             anchors.fill: parent
+                                                            z: 10
                                                             hoverEnabled: true
                                                             cursorShape: Qt.PointingHandCursor
-                                                            onClicked: {
+                                                            onClicked: mouse => {
+                                                                mouse.accepted = true;
                                                                 if (modelData.actionRef && typeof modelData.actionRef.invoke === "function") {
                                                                     modelData.actionRef.invoke();
                                                                 }
@@ -3393,12 +4126,6 @@ PanelWindow {
                                                 }
                                             }
                                         }
-                                    }
-
-                                    MouseArea {
-                                        id: itemHoverArea
-                                        anchors.fill: parent
-                                        hoverEnabled: true
                                     }
                                 }
 

@@ -260,7 +260,11 @@ PanelWindow {
             border.color: Theme.islandSurfaceBorder
             border.width: 1
 
-            property bool trayExpanded: false
+            property bool trayExpanded: true
+
+            Behavior on implicitWidth {
+                NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
+            }
 
             RowLayout {
                 id: rightRow
@@ -304,12 +308,12 @@ PanelWindow {
                         Repeater {
                             model: SystemTray.items.values
 
-                            delegate: MouseArea {
+                            delegate: Rectangle {
                                 required property var modelData
-                                implicitWidth: 22
-                                implicitHeight: 22
-                                acceptedButtons: Qt.LeftButton | Qt.RightButton
-                                cursorShape: Qt.PointingHandCursor
+                                implicitWidth: 24
+                                implicitHeight: 24
+                                radius: 8
+                                color: trayItemArea.containsMouse ? Theme.itemHover : "transparent"
 
                                 IconImage {
                                     anchors.centerIn: parent
@@ -318,11 +322,18 @@ PanelWindow {
                                     implicitHeight: 16
                                 }
 
-                                onClicked: mouse => {
-                                    if (mouse.button === Qt.LeftButton) {
-                                        modelData.activate();
-                                    } else {
-                                        modelData.secondaryActivate();
+                                MouseArea {
+                                    id: trayItemArea
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    acceptedButtons: Qt.LeftButton | Qt.RightButton
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: mouse => {
+                                        if (mouse.button === Qt.LeftButton) {
+                                            modelData.activate();
+                                        } else {
+                                            modelData.secondaryActivate();
+                                        }
                                     }
                                 }
                             }

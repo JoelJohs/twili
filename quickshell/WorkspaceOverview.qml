@@ -161,6 +161,8 @@ PanelWindow {
             border.color: Theme.islandSurfaceBorder
             border.width: 1
 
+            transformOrigin: Item.Top
+
             Behavior on implicitHeight {
                 NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
             }
@@ -171,6 +173,7 @@ PanelWindow {
             // Absorbs inner clicks so clicking panel doesn't trigger backdropArea
             MouseArea {
                 anchors.fill: parent
+                z: -1
             }
 
             ColumnLayout {
