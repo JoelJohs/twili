@@ -441,8 +441,8 @@ PanelWindow {
             // Resting hardware capsule content when collapsed / expanding
             RowLayout {
                 id: restingCapsuleRow
-                anchors.fill: parent
-                anchors.leftMargin: 12
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.right: parent.right
                 anchors.rightMargin: 12
                 visible: !root.isExpanded
                 spacing: 10
@@ -497,16 +497,19 @@ PanelWindow {
                         color: root.batteryPercent <= 20 ? Theme.error : Theme.textPrimary
                     }
                 }
+            }
 
-                MouseArea {
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: root.open()
-                    onWheel: wheel => {
-                        var step = wheel.angleDelta.y > 0 ? 0.05 : -0.05;
-                        root.setVolume(root.volume + step);
-                    }
+            // Click & Volume wheel for hardware capsule in resting state
+            MouseArea {
+                id: restingCapsuleArea
+                anchors.fill: parent
+                enabled: !root.isExpanded
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: root.open()
+                onWheel: wheel => {
+                    var step = wheel.angleDelta.y > 0 ? 0.05 : -0.05;
+                    root.setVolume(root.volume + step);
                 }
             }
 

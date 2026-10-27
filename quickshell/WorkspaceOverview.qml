@@ -168,7 +168,7 @@ PanelWindow {
             anchors.topMargin: 6
             anchors.left: parent.left
             anchors.leftMargin: 12
-            width: root.isExpanded ? 380 : (restingPillRow.implicitWidth + 24)
+            width: root.isExpanded ? 380 : (restingPillRow.implicitWidth + 20)
             height: root.isExpanded ? (cardContent.implicitHeight + 28) : 32
             implicitHeight: cardContent.implicitHeight + 28
             radius: root.isExpanded ? 18 : 16
@@ -205,9 +205,9 @@ PanelWindow {
             // Resting pill row when collapsed / expanding
             RowLayout {
                 id: restingPillRow
-                anchors.fill: parent
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.left: parent.left
                 anchors.leftMargin: 10
-                anchors.rightMargin: 10
                 visible: !root.isExpanded
                 spacing: 8
 
@@ -248,7 +248,6 @@ PanelWindow {
                 // 2. Active Workspace & Window Info Pill ("Workspace 1 | {app}")
                 RowLayout {
                     id: wsContent
-                    Layout.fillHeight: true
                     spacing: 6
 
                     Text {
@@ -273,20 +272,25 @@ PanelWindow {
                         Layout.maximumWidth: 150
                     }
                 }
+            }
 
-                MouseArea {
-                    id: wsClickArea
-                    anchors.fill: parent
-                    anchors.leftMargin: 36
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: root.open()
-                    onWheel: wheel => {
-                        if (wheel.angleDelta.y > 0) {
-                            Hyprland.dispatch("workspace +1");
-                        } else {
-                            Hyprland.dispatch("workspace -1");
-                        }
+            // Click & Scroll area for Workspace Pill in resting state
+            MouseArea {
+                id: wsRestingClickArea
+                anchors.top: parent.top
+                anchors.bottom: parent.bottom
+                anchors.left: parent.left
+                anchors.leftMargin: 40 // Leave launcher button clickable
+                anchors.right: parent.right
+                enabled: !root.isExpanded
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: root.open()
+                onWheel: wheel => {
+                    if (wheel.angleDelta.y > 0) {
+                        Hyprland.dispatch("workspace +1");
+                    } else {
+                        Hyprland.dispatch("workspace -1");
                     }
                 }
             }
