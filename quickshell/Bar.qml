@@ -164,16 +164,26 @@ PanelWindow {
                         return Hyprland.workspaces.values.find(w => w.id === wsPill.activeWsId);
                     }
                     readonly property string activeAppName: {
-                        if (activeWsObj && activeWsObj.windows === 0) return "Vacío";
-                        var app = ToplevelManager.activeToplevel?.appId;
-                        if (app && app.length > 0) return app;
-                        var cls = Hyprland.activeToplevel?.lastIpcObject?.class;
-                        if (cls && cls.length > 0) return cls;
-                        var title = Hyprland.activeToplevel?.title;
-                        if (title && title.length > 0) return title;
-                        return (activeWsObj && activeWsObj.windows > 0)
-                            ? (activeWsObj.windows + (activeWsObj.windows === 1 ? " ventana" : " ventanas"))
-                            : "Vacío";
+                        if (activeWsObj && activeWsObj.windows === 0) return "desktop";
+
+                        var hyprTop = Hyprland.activeToplevel;
+                        if (hyprTop) {
+                            if (hyprTop.workspace && hyprTop.workspace.id !== wsPill.activeWsId) {
+                                return "desktop";
+                            }
+                            var cls = hyprTop.lastIpcObject ? hyprTop.lastIpcObject.class : "";
+                            if (cls && cls.length > 0) return cls;
+                            if (hyprTop.title && hyprTop.title.length > 0) return hyprTop.title;
+                        }
+
+                        var waylandTop = ToplevelManager.activeToplevel;
+                        if (waylandTop && waylandTop.activated) {
+                            var app = waylandTop.appId;
+                            if (app && app.length > 0) return app;
+                            if (waylandTop.title && waylandTop.title.length > 0) return waylandTop.title;
+                        }
+
+                        return "desktop";
                     }
 
                     Behavior on implicitWidth {
