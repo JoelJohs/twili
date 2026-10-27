@@ -22,6 +22,8 @@ ShellRoot {
         delegate: Bar {
             required property ShellScreen modelData
             screen: modelData
+            workspaceOverviewRef: workspaceOverviewOverlay
+            quickSettingsRef: quickSettingsOverlay
         }
     }
 

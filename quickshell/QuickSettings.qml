@@ -5,6 +5,7 @@ import Quickshell.Wayland
 import Quickshell.Io
 import Quickshell.Bluetooth
 import Quickshell.Services.Pipewire
+import Quickshell.Services.UPower
 
 // ============================================================
 // Twili Shell Quick Settings / Control Center (Dynamic Island)
@@ -32,7 +33,7 @@ PanelWindow {
     WlrLayershell.namespace: "twili:quicksettings"
     WlrLayershell.layer: WlrLayer.Overlay
     exclusionMode: ExclusionMode.Ignore
-    WlrLayershell.keyboardFocus: root.quickSettingsVisible ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    WlrLayershell.keyboardFocus: root.isExpanded ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
     anchors {
         top: true
@@ -42,16 +43,30 @@ PanelWindow {
     }
 
     color: "transparent"
-    visible: root.quickSettingsVisible
+    visible: true
 
     mask: Region {
-        item: root.quickSettingsVisible ? backdropArea : null
+        item: root.isExpanded ? backdropArea : panelCard
     }
 
     // ── Panel State & Accordions ──────────────────────────────
-    property bool quickSettingsVisible: false
     property bool isExpanded: false
+    readonly property bool quickSettingsVisible: isExpanded
     property bool dnd: notificationsRef ? notificationsRef.dnd : false
+
+    // ── Battery & Power Tracking (UPower) ─────────────────────
+    readonly property bool isCharging: !UPower.onBattery
+    readonly property int batteryPercent: Math.round((UPower.displayDevice?.percentage ?? 1.0) * 100)
+
+    function getBatteryIcon(pct, charging) {
+        if (charging) return "󰂄";
+        if (pct >= 90) return "󰁹";
+        if (pct >= 70) return "󰂀";
+        if (pct >= 50) return "󰁾";
+        if (pct >= 30) return "󰁼";
+        if (pct >= 15) return "󰁺";
+        return "󰂃";
+    }
 
     Timer {
         id: closeTimer
@@ -91,23 +106,21 @@ PanelWindow {
         if (root.launcherRef && root.launcherRef.launcherVisible) {
             root.launcherRef.close();
         }
-        closeTimer.stop();
-        root.quickSettingsVisible = true;
+        root.isExpanded = true;
         root.activeAccordion = "none";
         root.refreshWifi();
-        Qt.callLater(() => {
-            root.isExpanded = true;
-            panelCard.forceActiveFocus();
-        });
+        panelCard.forceActiveFocus();
     }
 
     function close(): void {
         root.isExpanded = false;
-        closeTimer.restart();
+        root.activeAccordion = "none";
+        root.wifiPasswordTargetSsid = "";
+        root.wifiPasswordText = "";
     }
 
     function toggle(): void {
-        if (root.quickSettingsVisible && root.isExpanded) {
+        if (root.isExpanded) {
             root.close();
         } else {
             root.open();
@@ -391,7 +404,7 @@ PanelWindow {
             anchors.topMargin: 6
             anchors.right: parent.right
             anchors.rightMargin: 12
-            width: root.isExpanded ? 440 : 180
+            width: root.isExpanded ? 440 : (restingCapsuleRow.implicitWidth + 24)
             height: root.isExpanded ? (cardContent.implicitHeight + 32) : 32
             implicitHeight: cardContent.implicitHeight + 32
             radius: root.isExpanded ? 18 : 16
@@ -434,25 +447,66 @@ PanelWindow {
                 visible: !root.isExpanded
                 spacing: 10
 
+                // 1. Bluetooth (visible ONLY if enabled)
+                Text {
+                    visible: Bluetooth.defaultAdapter ? Bluetooth.defaultAdapter.enabled : false
+                    font.family: root.iconFont
+                    font.pixelSize: 13
+                    color: Theme.accent
+                    text: "󰂯"
+                }
+
+                // 2. Wi-Fi / Red (Icon only)
                 Text {
                     font.family: root.iconFont
-                    font.pixelSize: 14
+                    font.pixelSize: 13
                     color: root.wifiEnabled ? Theme.accent : Theme.textMuted
                     text: root.wifiEnabled ? "󰤨" : "󰤮"
                 }
 
-                Text {
-                    font.family: root.iconFont
-                    font.pixelSize: 14
-                    color: Theme.accent
-                    text: "󰕾"
+                // 3. Audio & Volume (Icon + %)
+                RowLayout {
+                    spacing: 4
+                    Text {
+                        font.family: root.iconFont
+                        font.pixelSize: 13
+                        color: root.muted ? Theme.error : Theme.accent
+                        text: root.muted ? "󰝟" : (root.volume > 1.0 ? "󰕾" : (root.volume > 0.5 ? "󰕾" : (root.volume > 0 ? "󰖀" : "󰕿")))
+                    }
+                    Text {
+                        text: Math.round(root.volume * 100) + "%"
+                        font.pixelSize: 11
+                        font.bold: true
+                        color: Theme.textPrimary
+                    }
                 }
 
-                Text {
-                    font.family: root.iconFont
-                    font.pixelSize: 14
-                    color: Theme.accent
-                    text: "󰁹"
+                // 4. Battery (Icon + %)
+                RowLayout {
+                    spacing: 4
+                    Text {
+                        font.family: root.iconFont
+                        font.pixelSize: 13
+                        color: root.isCharging ? Theme.accent : (root.batteryPercent <= 20 ? Theme.error : Theme.textPrimary)
+                        text: root.getBatteryIcon(root.batteryPercent, root.isCharging)
+                    }
+                    Text {
+                        text: root.batteryPercent + "%"
+                        font.pixelSize: 11
+                        font.bold: true
+                        color: root.batteryPercent <= 20 ? Theme.error : Theme.textPrimary
+                    }
+                }
+
+                MouseArea {
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.open()
+                    onWheel: wheel => {
+                        var step = wheel.angleDelta.y > 0 ? 0.05 : -0.05;
+                        root.setVolume(root.volume + step);
+                    }
                 }
             }
 

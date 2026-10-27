@@ -597,6 +597,7 @@ PanelWindow {
         uptimeProc.running = true;
         hwStatsProc.running = false;
         hwStatsProc.running = true;
+        bentoInitialSampleTimer.restart();
     }
 
     property int hwCpuUsage: 0
@@ -627,6 +628,7 @@ PanelWindow {
 
     // Strict performance rule: timer runs ONLY when expanded AND tab is Rendimiento (Tab 2)
     readonly property bool isHwMonitorActive: (root.currentState === "expanded") && (root.selectedDashboardTab === 2)
+    readonly property bool isDashboardBentoActive: (root.currentState === "expanded") && (root.selectedDashboardTab === 0)
 
     Timer {
         id: hwPollTimer
@@ -634,6 +636,28 @@ PanelWindow {
         repeat: true
         running: root.isHwMonitorActive
         triggeredOnStart: true
+        onTriggered: {
+            hwStatsProc.running = false;
+            hwStatsProc.running = true;
+        }
+    }
+
+    Timer {
+        id: bentoHwPollTimer
+        interval: 2000
+        repeat: true
+        running: root.isDashboardBentoActive
+        triggeredOnStart: true
+        onTriggered: {
+            hwStatsProc.running = false;
+            hwStatsProc.running = true;
+        }
+    }
+
+    Timer {
+        id: bentoInitialSampleTimer
+        interval: 200
+        repeat: false
         onTriggered: {
             hwStatsProc.running = false;
             hwStatsProc.running = true;
@@ -1509,7 +1533,10 @@ PanelWindow {
                             // ── TOP ROW: Clima + Host / Perfil ────────────────────
                             RowLayout {
                                 Layout.fillWidth: true
-                                Layout.preferredHeight: 125
+                                Layout.fillHeight: false
+                                Layout.preferredHeight: 120
+                                Layout.maximumHeight: 120
+                                Layout.minimumHeight: 120
                                 spacing: 10
 
                                 // 1. Tarjeta de Clima
@@ -1743,11 +1770,14 @@ PanelWindow {
                             RowLayout {
                                 Layout.fillWidth: true
                                 Layout.fillHeight: true
+                                Layout.preferredHeight: 280
+                                Layout.minimumHeight: 275
+                                Layout.maximumHeight: 282
                                 spacing: 10
 
                                 // 1. Reloj Vertical
                                 Rectangle {
-                                    Layout.preferredWidth: 105
+                                    Layout.preferredWidth: 95
                                     Layout.fillHeight: true
                                     radius: 14
                                     color: Theme.surfaceContainer
@@ -1756,7 +1786,7 @@ PanelWindow {
 
                                     ColumnLayout {
                                         anchors.fill: parent
-                                        anchors.margins: 12
+                                        anchors.margins: 10
                                         spacing: 4
 
                                         Item { Layout.fillHeight: true }
@@ -1764,7 +1794,7 @@ PanelWindow {
                                         Text {
                                             Layout.alignment: Qt.AlignHCenter
                                             text: Qt.formatDateTime(root.currentTime, "hh")
-                                            font.pixelSize: 42
+                                            font.pixelSize: 36
                                             font.bold: true
                                             font.family: "JetBrains Mono"
                                             color: Theme.textPrimary
@@ -1772,7 +1802,7 @@ PanelWindow {
 
                                         Rectangle {
                                             Layout.alignment: Qt.AlignHCenter
-                                            implicitWidth: 24
+                                            implicitWidth: 22
                                             implicitHeight: 2
                                             radius: 1
                                             color: Theme.accent
@@ -1781,7 +1811,7 @@ PanelWindow {
                                         Text {
                                             Layout.alignment: Qt.AlignHCenter
                                             text: Qt.formatDateTime(root.currentTime, "mm")
-                                            font.pixelSize: 42
+                                            font.pixelSize: 36
                                             font.bold: true
                                             font.family: "JetBrains Mono"
                                             color: Theme.accent
@@ -1791,9 +1821,9 @@ PanelWindow {
 
                                         Rectangle {
                                             Layout.alignment: Qt.AlignHCenter
-                                            implicitHeight: 24
+                                            implicitHeight: 22
                                             implicitWidth: dateTxt.implicitWidth + 14
-                                            radius: 12
+                                            radius: 11
                                             color: Theme.itemHover
                                             border.color: Theme.islandSurfaceBorder
                                             border.width: 1

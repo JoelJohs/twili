@@ -24,7 +24,7 @@ PanelWindow {
     WlrLayershell.namespace: "twili:workspaceoverview"
     WlrLayershell.layer: WlrLayer.Overlay
     exclusionMode: ExclusionMode.Ignore
-    WlrLayershell.keyboardFocus: root.overviewVisible ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    WlrLayershell.keyboardFocus: root.isExpanded ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
     anchors {
         top: true
@@ -34,27 +34,18 @@ PanelWindow {
     }
 
     color: "transparent"
-    visible: root.overviewVisible
+    visible: true
 
     mask: Region {
-        item: root.overviewVisible ? backdropArea : null
+        item: root.isExpanded ? backdropArea : panelCard
     }
 
     // ── Panel State & Mutual Exclusion ────────────────────────
-    property bool overviewVisible: false
     property bool isExpanded: false
+    readonly property bool overviewVisible: isExpanded
     property var dynamicIslandRef: null
     property var quickSettingsRef: null
     property var launcherRef: null
-
-    Timer {
-        id: closeTimer
-        interval: 220
-        repeat: false
-        onTriggered: {
-            root.overviewVisible = false;
-        }
-    }
 
     function open(): void {
         if (root.dynamicIslandRef && root.dynamicIslandRef.currentState === "expanded") {
@@ -66,21 +57,16 @@ PanelWindow {
         if (root.launcherRef && root.launcherRef.launcherVisible) {
             root.launcherRef.close();
         }
-        closeTimer.stop();
-        root.overviewVisible = true;
-        Qt.callLater(() => {
-            root.isExpanded = true;
-            panelCard.forceActiveFocus();
-        });
+        root.isExpanded = true;
+        panelCard.forceActiveFocus();
     }
 
     function close(): void {
         root.isExpanded = false;
-        closeTimer.restart();
     }
 
     function toggle(): void {
-        if (root.overviewVisible && root.isExpanded) {
+        if (root.isExpanded) {
             root.close();
         } else {
             root.open();
@@ -182,7 +168,7 @@ PanelWindow {
             anchors.topMargin: 6
             anchors.left: parent.left
             anchors.leftMargin: 12
-            width: root.isExpanded ? 380 : 200
+            width: root.isExpanded ? 380 : (restingPillRow.implicitWidth + 24)
             height: root.isExpanded ? (cardContent.implicitHeight + 28) : 32
             implicitHeight: cardContent.implicitHeight + 28
             radius: root.isExpanded ? 18 : 16
@@ -220,37 +206,88 @@ PanelWindow {
             RowLayout {
                 id: restingPillRow
                 anchors.fill: parent
-                anchors.leftMargin: 12
-                anchors.rightMargin: 12
+                anchors.leftMargin: 10
+                anchors.rightMargin: 10
                 visible: !root.isExpanded
-                spacing: 6
+                spacing: 8
 
-                Text {
-                    font.family: root.iconFont
-                    font.pixelSize: 13
-                    color: Theme.accent
-                    text: "󰕮"
+                // 1. App Launcher Button
+                Rectangle {
+                    implicitWidth: 24
+                    implicitHeight: 24
+                    radius: 8
+                    color: launcherBtnArea.containsMouse ? Theme.itemHover : "transparent"
+
+                    Text {
+                        anchors.centerIn: parent
+                        font.family: root.iconFont
+                        font.pixelSize: 14
+                        color: Theme.accent
+                        text: "󰀻"
+                    }
+
+                    MouseArea {
+                        id: launcherBtnArea
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            if (root.launcherRef) root.launcherRef.toggle();
+                            else Quickshell.execDetached(["quickshell", "ipc", "call", "launcher", "toggle"]);
+                        }
+                    }
                 }
 
-                Text {
-                    text: "Workspace " + root.focusedWsId
-                    font.pixelSize: 11
-                    font.bold: true
-                    color: Theme.accent
+                // Separator
+                Rectangle {
+                    implicitWidth: 1
+                    implicitHeight: 14
+                    color: Theme.islandSurfaceBorder
                 }
 
-                Text {
-                    text: "|"
-                    font.pixelSize: 11
-                    color: Theme.textMuted
+                // 2. Active Workspace & Window Info Pill ("Workspace 1 | {app}")
+                RowLayout {
+                    id: wsContent
+                    Layout.fillHeight: true
+                    spacing: 6
+
+                    Text {
+                        text: "Workspace " + root.focusedWsId
+                        font.pixelSize: 11
+                        font.bold: true
+                        color: Theme.accent
+                    }
+
+                    Text {
+                        text: "|"
+                        font.pixelSize: 11
+                        color: Theme.textMuted
+                    }
+
+                    Text {
+                        text: root.activeAppName
+                        font.pixelSize: 11
+                        font.bold: false
+                        color: Theme.textPrimary
+                        elide: Text.ElideRight
+                        Layout.maximumWidth: 150
+                    }
                 }
 
-                Text {
-                    text: root.activeAppName
-                    font.pixelSize: 11
-                    color: Theme.textPrimary
-                    elide: Text.ElideRight
-                    Layout.maximumWidth: 120
+                MouseArea {
+                    id: wsClickArea
+                    anchors.fill: parent
+                    anchors.leftMargin: 36
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.open()
+                    onWheel: wheel => {
+                        if (wheel.angleDelta.y > 0) {
+                            Hyprland.dispatch("workspace +1");
+                        } else {
+                            Hyprland.dispatch("workspace -1");
+                        }
+                    }
                 }
             }
 

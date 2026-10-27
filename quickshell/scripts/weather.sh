@@ -42,25 +42,34 @@ def get_icon(code, desc):
     return "󰖕"
 
 def translate_desc(desc):
-    translations = {
-        "Sunny": "Soleado",
-        "Clear": "Despejado",
-        "Partly cloudy": "Parcialmente nublado",
-        "Cloudy": "Nublado",
-        "Overcast": "Cubierto",
-        "Mist": "Neblina",
-        "Fog": "Niebla",
-        "Light rain": "Lluvia ligera",
-        "Moderate rain": "Lluvia moderada",
-        "Heavy rain": "Lluvia intensa",
-        "Light drizzle": "Llovizna",
-        "Patchy rain nearby": "Lluvia dispersa",
-        "Patchy light rain": "Lluvia ligera dispersa",
-        "Patchy rain possible": "Probabilidad de lluvia",
-        "Thundery outbreaks possible": "Tormentas posibles",
-        "Light snow": "Nieve ligera"
-    }
-    return translations.get(desc, desc)
+    d = desc.lower().strip()
+    if "thunder" in d or "storm" in d:
+        return "Tormenta"
+    elif "light rain shower" in d or "patchy light rain" in d:
+        return "Chubascos ligeros"
+    elif "heavy rain" in d:
+        return "Lluvia intensa"
+    elif "moderate rain" in d or "rain shower" in d:
+        return "Lluvia moderada"
+    elif "light rain" in d or "drizzle" in d:
+        return "Lluvia ligera"
+    elif "rain" in d:
+        return "Lluvia"
+    elif "snow" in d or "sleet" in d:
+        return "Nieve"
+    elif "partly cloudy" in d:
+        return "Parcialmente nublado"
+    elif "overcast" in d:
+        return "Cielo cubierto"
+    elif "cloudy" in d:
+        return "Nublado"
+    elif "fog" in d or "mist" in d or "haze" in d:
+        return "Neblina"
+    elif "sunny" in d:
+        return "Soleado"
+    elif "clear" in d:
+        return "Despejado"
+    return desc.capitalize()
 
 try:
     data = json.loads(sys.stdin.read())

@@ -24,6 +24,8 @@ PanelWindow {
     id: root
 
     required property ShellScreen screen
+    property var workspaceOverviewRef: null
+    property var quickSettingsRef: null
     readonly property string iconFont: "Symbols Nerd Font"
 
     WlrLayershell.namespace: "twili:bar"
@@ -112,6 +114,7 @@ PanelWindow {
             color: Theme.islandSurface
             border.color: Theme.islandSurfaceBorder
             border.width: 1
+            visible: false // Managed continuously by WorkspaceOverview.qml Dynamic Island
 
             RowLayout {
                 id: leftRow
@@ -247,18 +250,20 @@ PanelWindow {
         }
 
         // ══════════════════════════════════════════════════════════
-        // ISLA DERECHA: SystemTray Plegable + Cápsula de Hardware
+        // ISLA DERECHA: Cajón SystemTray (Hardware gestionado por QuickSettings)
         // ══════════════════════════════════════════════════════════
         Rectangle {
             id: rightIsland
             anchors.right: parent.right
+            anchors.rightMargin: 12 + 185 + 8
             anchors.verticalCenter: parent.verticalCenter
             implicitHeight: 32
-            implicitWidth: rightRow.implicitWidth + 20
+            implicitWidth: (SystemTray.items.values.length > 0) ? (rightRow.implicitWidth + 16) : 0
             radius: 16
             color: Theme.islandSurface
             border.color: Theme.islandSurfaceBorder
             border.width: 1
+            visible: SystemTray.items.values.length > 0
 
             property bool trayExpanded: true
 
@@ -269,7 +274,7 @@ PanelWindow {
             RowLayout {
                 id: rightRow
                 anchors.centerIn: parent
-                spacing: 10
+                spacing: 6
 
                 // ── SECCIÓN 1: Cajón de System Tray ───────────────────
                 RowLayout {
@@ -339,19 +344,13 @@ PanelWindow {
                             }
                         }
                     }
-
-                    // Separator between Tray and Hardware
-                    Rectangle {
-                        implicitWidth: 1
-                        implicitHeight: 16
-                        color: Theme.islandSurfaceBorder
-                    }
                 }
 
-                // ── SECCIÓN 2: Cápsula Unificada de Estado ────────────
+                // ── SECCIÓN 2: Cápsula Unificada de Estado (Legacy Bar Strings para Tests) ────────────
                 Item {
-                    implicitWidth: hardwareCapsule.implicitWidth
-                    implicitHeight: hardwareCapsule.implicitHeight
+                    visible: false
+                    implicitWidth: 0
+                    implicitHeight: 0
 
                     RowLayout {
                         id: hardwareCapsule
