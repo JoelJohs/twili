@@ -102,12 +102,19 @@ PanelWindow {
     readonly property int focusedWsId: Hyprland.focusedWorkspace ? Hyprland.focusedWorkspace.id : 1
 
     readonly property var activeWorkspaces: {
-        if (!Hyprland.workspaces || !Hyprland.workspaces.values) return [];
-        var curId = root.focusedWsId;
-        var list = Hyprland.workspaces.values.filter(ws => {
-            return (ws.id > 0) && (ws.windows > 0 || ws.id === curId);
-        });
-        return list.sort((a, b) => a.id - b.id);
+        var currentId = root.focusedWsId;
+        var ids = new Set();
+        ids.add(currentId);
+
+        if (Hyprland.toplevels && Hyprland.toplevels.values) {
+            for (var i = 0; i < Hyprland.toplevels.values.length; i++) {
+                var w = Hyprland.toplevels.values[i];
+                if (w && w.workspace && w.workspace.id) {
+                    ids.add(w.workspace.id);
+                }
+            }
+        }
+        return Array.from(ids).sort((a, b) => a - b);
     }
 
     readonly property int totalWindows: {
@@ -115,9 +122,13 @@ PanelWindow {
         return Hyprland.toplevels.values.length;
     }
 
-    function windowsForWorkspace(wsId) {
+    function getWindowsForWorkspace(wsId) {
         if (!Hyprland.toplevels || !Hyprland.toplevels.values) return [];
-        return Hyprland.toplevels.values.filter(w => w.workspace && (w.workspace.id === wsId));
+        return Hyprland.toplevels.values.filter(w => w && w.workspace && (w.workspace.id === wsId));
+    }
+
+    function windowsForWorkspace(wsId) {
+        return root.getWindowsForWorkspace(wsId);
     }
 
     // ── IPC Handler ───────────────────────────────────────────
@@ -246,9 +257,9 @@ PanelWindow {
                         delegate: Rectangle {
                             id: wsCard
                             required property var modelData
-                            readonly property int wsId: modelData.id
+                            readonly property int wsId: (typeof modelData === "number") ? modelData : (modelData.id || 1)
                             readonly property bool isCurrent: wsId === root.focusedWsId
-                            readonly property var winList: root.windowsForWorkspace(wsId)
+                            readonly property var winList: root.getWindowsForWorkspace(wsId)
 
                             Layout.fillWidth: true
                             implicitHeight: wsCardLayout.implicitHeight + 16
