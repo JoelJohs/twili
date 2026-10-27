@@ -149,82 +149,73 @@ PanelWindow {
                     color: Theme.islandSurfaceBorder
                 }
 
-                // 2. Workspaces with Dynamic Stretched Pill (1-9 with Window Detection)
-                Item {
-                    implicitWidth: wsLayout.implicitWidth
-                    implicitHeight: wsLayout.implicitHeight
+                // 2. Active Workspace & Window Info Pill ("Workspace 1 | {app}")
+                Rectangle {
+                    id: wsPill
+                    implicitHeight: 26
+                    implicitWidth: wsContent.implicitWidth + 16
+                    radius: 13
+                    color: wsMouse.containsMouse ? Theme.itemHover : "transparent"
+
+                    readonly property var mon: Hyprland.monitorFor(root.screen)
+                    readonly property int activeWsId: mon?.activeWorkspace?.id ?? 1
+                    readonly property var activeWsObj: {
+                        if (!Hyprland.workspaces || !Hyprland.workspaces.values) return null;
+                        return Hyprland.workspaces.values.find(w => w.id === wsPill.activeWsId);
+                    }
+                    readonly property string activeAppName: {
+                        if (activeWsObj && activeWsObj.windows === 0) return "Vacío";
+                        var app = ToplevelManager.activeToplevel?.appId;
+                        if (app && app.length > 0) return app;
+                        var cls = Hyprland.activeToplevel?.lastIpcObject?.class;
+                        if (cls && cls.length > 0) return cls;
+                        var title = Hyprland.activeToplevel?.title;
+                        if (title && title.length > 0) return title;
+                        return (activeWsObj && activeWsObj.windows > 0)
+                            ? (activeWsObj.windows + (activeWsObj.windows === 1 ? " ventana" : " ventanas"))
+                            : "Vacío";
+                    }
+
+                    Behavior on implicitWidth {
+                        NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
+                    }
 
                     RowLayout {
-                        id: wsLayout
-                        anchors.fill: parent
+                        id: wsContent
+                        anchors.centerIn: parent
                         spacing: 6
 
-                        readonly property var mon: Hyprland.monitorFor(root.screen)
-                        readonly property int activeWsId: mon?.activeWorkspace?.id ?? 1
+                        Text {
+                            text: "Workspace " + wsPill.activeWsId
+                            font.pixelSize: 11
+                            font.bold: true
+                            color: Theme.accent
+                        }
 
-                        Repeater {
-                            model: 9
+                        Text {
+                            text: "|"
+                            font.pixelSize: 11
+                            color: Theme.textMuted
+                        }
 
-                            delegate: Rectangle {
-                                id: wsPill
-                                required property int index
-                                readonly property int wsId: index + 1
-                                readonly property bool isActive: (wsId === wsLayout.activeWsId)
-
-                                readonly property var wsObj: {
-                                    if (!Hyprland.workspaces || !Hyprland.workspaces.values) return null;
-                                    return Hyprland.workspaces.values.find(w => w.id === wsPill.wsId);
-                                }
-                                readonly property bool hasWindows: wsObj ? (wsObj.windows > 0) : false
-
-                                // Workspaces 1-5 fijos; 6-9 se muestran solo si estan activos o tienen ventanas
-                                visible: (wsId <= 5) || isActive || hasWindows
-
-                                implicitWidth: isActive ? 32 : (hasWindows ? 26 : 22)
-                                implicitHeight: 24
-                                radius: 8
-
-                                color: isActive
-                                    ? Theme.accent
-                                    : (wsMouse.containsMouse
-                                        ? Theme.itemHover
-                                        : (hasWindows ? Theme.itemHover : "transparent"))
-
-                                border.color: isActive ? Theme.accent : Theme.islandSurfaceBorder
-                                border.width: 1
-
-                                Layout.alignment: Qt.AlignVCenter
-
-                                Behavior on implicitWidth {
-                                    NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
-                                }
-                                Behavior on color {
-                                    ColorAnimation { duration: 150 }
-                                }
-
-                                Text {
-                                    anchors.centerIn: parent
-                                    text: wsPill.wsId.toString()
-                                    font.pixelSize: 11
-                                    font.bold: wsPill.isActive
-                                    color: wsPill.isActive
-                                        ? Theme.textOnPrimary
-                                        : (wsPill.hasWindows ? Theme.textPrimary : Theme.textMuted)
-                                }
-
-                                MouseArea {
-                                    id: wsMouse
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: Hyprland.dispatch("workspace " + wsPill.wsId)
-                                }
-                            }
+                        Text {
+                            text: wsPill.activeAppName
+                            font.pixelSize: 11
+                            font.bold: false
+                            color: Theme.textPrimary
+                            elide: Text.ElideRight
+                            Layout.maximumWidth: 160
                         }
                     }
 
                     MouseArea {
+                        id: wsMouse
                         anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            Hyprland.dispatch("workspace +1");
+                        }
                         onWheel: event => {
                             if (event.angleDelta.y < 0) {
                                 Hyprland.dispatch("workspace +1");
