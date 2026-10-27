@@ -99,16 +99,84 @@ PanelWindow {
         onTriggered: root.currentTime = new Date()
     }
 
-    // ── MPRIS Reactive Player ─────────────────────────────────
-    readonly property var activePlayer: {
-        if (!Mpris.players || Mpris.players.values.length === 0) return null;
+    // ── MPRIS Reactive Player & Deduplication ─────────────────
+    function isRealMprisPlayer(p) {
+        if (!p) return false;
+        var name = (p.dbusName || "").toLowerCase();
+        var id = (p.identity || "").toLowerCase();
+        if (name.indexOf("playerctld") !== -1 || id.indexOf("playerctld") !== -1) return false;
+        return true;
+    }
+
+    readonly property var realMprisPlayers: {
+        if (!Mpris.players || !Mpris.players.values) return [];
+        var list = [];
         for (var i = 0; i < Mpris.players.values.length; i++) {
             var p = Mpris.players.values[i];
-            if (p.playbackState === MprisPlaybackState.Playing) return p;
+            if (root.isRealMprisPlayer(p)) list.push(p);
         }
-        return Mpris.players.values[0];
+        return list;
     }
+
+    readonly property var activePlayer: {
+        var list = root.realMprisPlayers;
+        if (list.length === 0) return null;
+        for (var i = 0; i < list.length; i++) {
+            if (list[i].playbackState === MprisPlaybackState.Playing) return list[i];
+        }
+        return list[0];
+    }
+
+    onActivePlayerChanged: {
+        if (activePlayer) {
+            root.trackPosition = activePlayer.position || 0;
+        } else {
+            root.trackPosition = 0;
+        }
+    }
+
     readonly property bool isMediaPlaying: activePlayer ? (activePlayer.playbackState === MprisPlaybackState.Playing) : false
+    readonly property real trackLength: activePlayer ? (activePlayer.length || 0) : 0
+    property real trackPosition: 0
+    property bool isSeekingMpris: false
+
+    readonly property string trackArtist: {
+        if (!root.activePlayer) return "";
+        var a = root.activePlayer.trackArtists || root.activePlayer.trackArtist;
+        if (!a) return root.activePlayer.identity || "";
+        if (Array.isArray(a)) return a.join(", ");
+        return a.toString();
+    }
+    readonly property string trackAlbum: root.activePlayer?.trackAlbum || ""
+
+    Connections {
+        target: root.activePlayer
+        function onPositionChanged() {
+            if (!root.isSeekingMpris && root.activePlayer) {
+                root.trackPosition = root.activePlayer.position || 0;
+            }
+        }
+    }
+
+    Timer {
+        id: posTimer
+        interval: 1000
+        repeat: true
+        running: (root.currentState === "expanded") && root.isMediaPlaying && (root.trackLength > 0) && !root.isSeekingMpris
+        onTriggered: {
+            if (root.trackLength > 0) {
+                root.trackPosition = Math.min(root.trackPosition + 1.0, root.trackLength);
+            }
+        }
+    }
+
+    function formatTime(sec) {
+        if (!sec || isNaN(sec) || sec <= 0) return "0:00";
+        var total = Math.floor(sec);
+        var m = Math.floor(total / 60);
+        var s = total % 60;
+        return m + ":" + (s < 10 ? "0" + s : s);
+    }
 
     // ── OSD State & Logic ─────────────────────────────────────
     property string osdType: "volume" // "volume" | "brightness"
@@ -994,115 +1062,294 @@ PanelWindow {
                         // MPRIS Media Card (Bottom of Right Column)
                         Rectangle {
                             Layout.fillWidth: true
-                            implicitHeight: 68
-                            radius: 12
+                            implicitHeight: mprisCol.implicitHeight + 20
+                            radius: 14
                             color: Theme.surfaceContainer
                             border.color: Theme.islandSurfaceBorder
                             border.width: 1
 
-                            RowLayout {
+                            ColumnLayout {
+                                id: mprisCol
                                 anchors.fill: parent
                                 anchors.margins: 10
-                                spacing: 10
+                                spacing: 8
 
-                                Text {
-                                    font.family: root.iconFont
-                                    font.pixelSize: 24
-                                    color: root.isMediaPlaying ? Theme.accent : Theme.textMuted
-                                    text: "󰎆"
-                                }
-
-                                ColumnLayout {
-                                    Layout.fillWidth: true
-                                    spacing: 2
-
-                                    Text {
-                                        Layout.fillWidth: true
-                                        text: root.activePlayer ? (root.activePlayer.trackTitle || "Sin reproducción") : "Sin reproductor"
-                                        color: Theme.textPrimary
-                                        font.pixelSize: 12
-                                        font.bold: true
-                                        elide: Text.ElideRight
-                                    }
-
-                                    Text {
-                                        Layout.fillWidth: true
-                                        text: root.activePlayer ? (root.activePlayer.trackArtist || root.activePlayer.identity || "") : "MPRIS inactivo"
-                                        color: Theme.textSecondary
-                                        font.pixelSize: 11
-                                        elide: Text.ElideRight
-                                    }
-                                }
-
-                                // Controls: Prev, Play/Pause, Next
+                                // Top Row: Album Art + Info Column + Controls
                                 RowLayout {
-                                    spacing: 6
+                                    Layout.fillWidth: true
+                                    spacing: 10
 
+                                    // Album Art Container (48x48)
                                     Rectangle {
-                                        implicitWidth: 28
-                                        implicitHeight: 28
-                                        radius: 14
-                                        color: prevArea.containsMouse ? Theme.itemHover : "transparent"
+                                        implicitWidth: 48
+                                        implicitHeight: 48
+                                        radius: 10
+                                        color: Theme.surface
+                                        border.color: Theme.islandSurfaceBorder
+                                        border.width: 1
+                                        clip: true
+
+                                        Image {
+                                            id: coverImage
+                                            anchors.fill: parent
+                                            source: (root.activePlayer && root.activePlayer.trackArtUrl) ? root.activePlayer.trackArtUrl : ""
+                                            fillMode: Image.PreserveAspectCrop
+                                            asynchronous: true
+                                            smooth: true
+                                            visible: status === Image.Ready && source.toString().length > 0
+                                        }
+
                                         Text {
                                             anchors.centerIn: parent
+                                            visible: !coverImage.visible
                                             font.family: root.iconFont
-                                            font.pixelSize: 14
-                                            color: Theme.textPrimary
-                                            text: "󰒮"
+                                            font.pixelSize: 22
+                                            color: root.isMediaPlaying ? Theme.accent : Theme.textMuted
+                                            text: "󰎆"
                                         }
+                                    }
+
+                                    // Info Column: Title (Marquee) + Artist/Album
+                                    ColumnLayout {
+                                        Layout.fillWidth: true
+                                        spacing: 2
+
+                                        Item {
+                                            id: titleContainer
+                                            Layout.fillWidth: true
+                                            implicitHeight: 18
+                                            clip: true
+
+                                            TextMetrics {
+                                                id: titleMetrics
+                                                font: titleText.font
+                                                text: titleText.text
+                                            }
+
+                                            Text {
+                                                id: titleText
+                                                text: root.activePlayer ? (root.activePlayer.trackTitle || "Sin reproducción") : "Sin reproductor"
+                                                color: Theme.textPrimary
+                                                font.pixelSize: 12
+                                                font.bold: true
+
+                                                readonly property bool shouldMarquee: (titleMetrics.width > titleContainer.width) && root.isMediaPlaying
+
+                                                onShouldMarqueeChanged: {
+                                                    if (!shouldMarquee) x = 0;
+                                                }
+                                                onTextChanged: {
+                                                    x = 0;
+                                                    if (shouldMarquee) marqueeAnim.restart();
+                                                }
+
+                                                SequentialAnimation on x {
+                                                    id: marqueeAnim
+                                                    running: titleText.shouldMarquee
+                                                    loops: Animation.Infinite
+
+                                                    PauseAnimation { duration: 1500 }
+                                                    NumberAnimation {
+                                                        from: 0
+                                                        to: -(titleMetrics.width - titleContainer.width + 12)
+                                                        duration: Math.max(1000, (titleMetrics.width - titleContainer.width) * 35)
+                                                        easing.type: Easing.Linear
+                                                    }
+                                                    PauseAnimation { duration: 1500 }
+                                                    NumberAnimation {
+                                                        from: -(titleMetrics.width - titleContainer.width + 12)
+                                                        to: 0
+                                                        duration: 500
+                                                        easing.type: Easing.OutCubic
+                                                    }
+                                                }
+                                            }
+                                        }
+
+                                        Text {
+                                            Layout.fillWidth: true
+                                            text: {
+                                                if (!root.activePlayer) return "MPRIS inactivo";
+                                                var art = root.trackArtist;
+                                                var alb = root.trackAlbum;
+                                                if (art.length > 0 && alb.length > 0) return art + " · " + alb;
+                                                if (art.length > 0) return art;
+                                                if (alb.length > 0) return alb;
+                                                return root.activePlayer.identity || "Reproduciendo";
+                                            }
+                                            color: Theme.textSecondary
+                                            font.pixelSize: 11
+                                            elide: Text.ElideRight
+                                        }
+                                    }
+
+                                    // Controls: Prev, Play/Pause, Next
+                                    RowLayout {
+                                        spacing: 6
+
+                                        Rectangle {
+                                            implicitWidth: 28
+                                            implicitHeight: 28
+                                            radius: 14
+                                            color: prevArea.containsMouse ? Theme.itemHover : "transparent"
+                                            Text {
+                                                anchors.centerIn: parent
+                                                font.family: root.iconFont
+                                                font.pixelSize: 14
+                                                color: Theme.textPrimary
+                                                text: "󰒮"
+                                            }
+                                            MouseArea {
+                                                id: prevArea
+                                                anchors.fill: parent
+                                                hoverEnabled: true
+                                                cursorShape: Qt.PointingHandCursor
+                                                onClicked: if (root.activePlayer) root.activePlayer.previous()
+                                            }
+                                        }
+
+                                        Rectangle {
+                                            implicitWidth: 34
+                                            implicitHeight: 34
+                                            radius: 17
+                                            color: Theme.accent
+                                            Text {
+                                                anchors.centerIn: parent
+                                                font.family: root.iconFont
+                                                font.pixelSize: 16
+                                                color: Theme.textOnPrimary
+                                                text: root.isMediaPlaying ? "󰏤" : "󰐊"
+                                            }
+                                            MouseArea {
+                                                id: playArea
+                                                anchors.fill: parent
+                                                hoverEnabled: true
+                                                cursorShape: Qt.PointingHandCursor
+                                                onClicked: {
+                                                    if (root.activePlayer) {
+                                                        if (typeof root.activePlayer.playPause === "function") root.activePlayer.playPause();
+                                                        else if (root.isMediaPlaying) root.activePlayer.pause();
+                                                        else root.activePlayer.play();
+                                                    }
+                                                }
+                                            }
+                                        }
+
+                                        Rectangle {
+                                            implicitWidth: 28
+                                            implicitHeight: 28
+                                            radius: 14
+                                            color: nextArea.containsMouse ? Theme.itemHover : "transparent"
+                                            Text {
+                                                anchors.centerIn: parent
+                                                font.family: root.iconFont
+                                                font.pixelSize: 14
+                                                color: Theme.textPrimary
+                                                text: "󰒭"
+                                            }
+                                            MouseArea {
+                                                id: nextArea
+                                                anchors.fill: parent
+                                                hoverEnabled: true
+                                                cursorShape: Qt.PointingHandCursor
+                                                onClicked: if (root.activePlayer) root.activePlayer.next()
+                                            }
+                                        }
+                                    }
+                                }
+
+                                // Bottom Row: Scrubber Progress Track + Timestamps
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 8
+
+                                    Text {
+                                        text: root.formatTime(root.trackPosition)
+                                        color: Theme.textSecondary
+                                        font.pixelSize: 10
+                                        font.family: "JetBrains Mono"
+                                        Layout.preferredWidth: 32
+                                        horizontalAlignment: Text.AlignLeft
+                                    }
+
+                                    Rectangle {
+                                        id: scrubberTrack
+                                        Layout.fillWidth: true
+                                        implicitHeight: scrubHover.hovered || scrubberMouse.dragActive ? 6 : 4
+                                        radius: 3
+                                        color: Theme.islandSurfaceBorder
+
+                                        Behavior on implicitHeight {
+                                            NumberAnimation { duration: 120 }
+                                        }
+
+                                        HoverHandler {
+                                            id: scrubHover
+                                        }
+
+                                        Rectangle {
+                                            anchors.left: parent.left
+                                            anchors.top: parent.top
+                                            anchors.bottom: parent.bottom
+                                            width: root.trackLength > 0 ? Math.max(0, Math.min(parent.width, parent.width * (root.trackPosition / root.trackLength))) : 0
+                                            radius: 3
+                                            color: Theme.accent
+                                        }
+
+                                        Rectangle {
+                                            visible: (scrubHover.hovered || scrubberMouse.dragActive) && root.trackLength > 0
+                                            x: Math.max(0, Math.min(scrubberTrack.width - 10, (root.trackPosition / root.trackLength) * scrubberTrack.width - 5))
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            width: 10
+                                            height: 10
+                                            radius: 5
+                                            color: Theme.textPrimary
+                                            border.color: Theme.accent
+                                            border.width: 1
+                                        }
+
                                         MouseArea {
-                                            id: prevArea
+                                            id: scrubberMouse
                                             anchors.fill: parent
+                                            anchors.margins: -4
                                             hoverEnabled: true
                                             cursorShape: Qt.PointingHandCursor
-                                            onClicked: if (root.activePlayer) root.activePlayer.previous()
-                                        }
-                                    }
+                                            property bool dragActive: false
 
-                                    Rectangle {
-                                        implicitWidth: 32
-                                        implicitHeight: 32
-                                        radius: 16
-                                        color: Theme.accent
-                                        Text {
-                                            anchors.centerIn: parent
-                                            font.family: root.iconFont
-                                            font.pixelSize: 15
-                                            color: Theme.textOnPrimary
-                                            text: root.isMediaPlaying ? "󰏤" : "󰐊"
-                                        }
-                                        MouseArea {
-                                            anchors.fill: parent
-                                            cursorShape: Qt.PointingHandCursor
-                                            onClicked: {
-                                                if (root.activePlayer) {
-                                                    if (typeof root.activePlayer.playPause === "function") root.activePlayer.playPause();
-                                                    else if (root.isMediaPlaying) root.activePlayer.pause();
-                                                    else root.activePlayer.play();
+                                            function updateFromMouse(mouseX) {
+                                                if (!root.activePlayer || root.trackLength <= 0) return;
+                                                var frac = Math.max(0.0, Math.min(1.0, mouseX / scrubberTrack.width));
+                                                root.trackPosition = frac * root.trackLength;
+                                            }
+
+                                            onPressed: mouse => {
+                                                dragActive = true;
+                                                root.isSeekingMpris = true;
+                                                updateFromMouse(mouse.x);
+                                            }
+                                            onPositionChanged: mouse => {
+                                                if (dragActive) updateFromMouse(mouse.x);
+                                            }
+                                            onReleased: mouse => {
+                                                if (dragActive) {
+                                                    dragActive = false;
+                                                    root.isSeekingMpris = false;
+                                                    if (root.activePlayer && root.trackLength > 0) {
+                                                        var frac = Math.max(0.0, Math.min(1.0, mouse.x / scrubberTrack.width));
+                                                        root.activePlayer.position = frac * root.trackLength;
+                                                    }
                                                 }
                                             }
                                         }
                                     }
 
-                                    Rectangle {
-                                        implicitWidth: 28
-                                        implicitHeight: 28
-                                        radius: 14
-                                        color: nextArea.containsMouse ? Theme.itemHover : "transparent"
-                                        Text {
-                                            anchors.centerIn: parent
-                                            font.family: root.iconFont
-                                            font.pixelSize: 14
-                                            color: Theme.textPrimary
-                                            text: "󰒭"
-                                        }
-                                        MouseArea {
-                                            id: nextArea
-                                            anchors.fill: parent
-                                            hoverEnabled: true
-                                            cursorShape: Qt.PointingHandCursor
-                                            onClicked: if (root.activePlayer) root.activePlayer.next()
-                                        }
+                                    Text {
+                                        text: root.formatTime(root.trackLength)
+                                        color: Theme.textSecondary
+                                        font.pixelSize: 10
+                                        font.family: "JetBrains Mono"
+                                        Layout.preferredWidth: 32
+                                        horizontalAlignment: Text.AlignRight
                                     }
                                 }
                             }

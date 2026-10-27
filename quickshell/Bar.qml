@@ -150,39 +150,45 @@ PanelWindow {
                 }
 
                 // 2. Workspaces with Dynamic Stretched Pill
-                RowLayout {
-                    id: wsLayout
-                    spacing: 8
+                Item {
+                    implicitWidth: wsLayout.implicitWidth
+                    implicitHeight: wsLayout.implicitHeight
 
-                    readonly property var mon: Hyprland.monitorFor(root.screen)
-                    readonly property int activeWsId: mon?.activeWorkspace?.id ?? 1
+                    RowLayout {
+                        id: wsLayout
+                        anchors.fill: parent
+                        spacing: 8
 
-                    Repeater {
-                        model: 5
+                        readonly property var mon: Hyprland.monitorFor(root.screen)
+                        readonly property int activeWsId: mon?.activeWorkspace?.id ?? 1
 
-                        delegate: Rectangle {
-                            id: wsDot
-                            required property int index
-                            readonly property int wsId: index + 1
-                            readonly property bool isActive: (wsId === wsLayout.activeWsId)
+                        Repeater {
+                            model: 5
 
-                            implicitWidth: isActive ? 28 : 8
-                            implicitHeight: 8
-                            radius: 4
-                            color: isActive ? Theme.accent : Theme.surfaceContainer
+                            delegate: Rectangle {
+                                id: wsDot
+                                required property int index
+                                readonly property int wsId: index + 1
+                                readonly property bool isActive: (wsId === wsLayout.activeWsId)
 
-                            Behavior on implicitWidth {
-                                NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
-                            }
-                            Behavior on color {
-                                ColorAnimation { duration: 150 }
-                            }
+                                implicitWidth: isActive ? 28 : 8
+                                implicitHeight: 8
+                                radius: 4
+                                color: isActive ? Theme.accent : Theme.surfaceContainer
 
-                            MouseArea {
-                                anchors.fill: parent
-                                anchors.margins: -4
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: Hyprland.dispatch("workspace " + wsDot.wsId)
+                                Behavior on implicitWidth {
+                                    NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+                                }
+                                Behavior on color {
+                                    ColorAnimation { duration: 150 }
+                                }
+
+                                MouseArea {
+                                    anchors.fill: parent
+                                    anchors.margins: -4
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: Hyprland.dispatch("workspace " + wsDot.wsId)
+                                }
                             }
                         }
                     }
@@ -293,69 +299,75 @@ PanelWindow {
                 }
 
                 // ── SECCIÓN 2: Cápsula Unificada de Estado ────────────
-                RowLayout {
-                    id: hardwareCapsule
-                    spacing: 10
+                Item {
+                    implicitWidth: hardwareCapsule.implicitWidth
+                    implicitHeight: hardwareCapsule.implicitHeight
 
-                    // 1. Bluetooth (visible ONLY if enabled)
-                    Text {
-                        visible: Bluetooth.defaultAdapter ? Bluetooth.defaultAdapter.enabled : false
-                        font.family: root.iconFont
-                        font.pixelSize: 14
-                        color: Theme.accent
-                        text: "󰂯"
-                    }
-
-                    // 2. Wi-Fi / Red (Icon only)
-                    Text {
-                        font.family: root.iconFont
-                        font.pixelSize: 14
-                        color: root.wifiConnected ? Theme.accent : Theme.textMuted
-                        text: root.wifiConnected ? "󰤨" : "󰤮"
-                    }
-
-                    // 3. Audio (Icon with scroll wheel volume control)
-                    Text {
-                        id: audioIcon
-                        font.family: root.iconFont
-                        font.pixelSize: 14
-                        color: root.isAudioMuted ? Theme.error : Theme.accent
-                        text: {
-                            if (root.isAudioMuted || root.currentVolume === 0) return "󰝟";
-                            if (root.currentVolume < 0.33) return "󰕿";
-                            if (root.currentVolume < 0.66) return "󰖀";
-                            return "󰕾";
-                        }
-
-                        MouseArea {
-                            anchors.fill: parent
-                            anchors.margins: -4
-                            onWheel: event => {
-                                if (event.angleDelta.y > 0) {
-                                    Quickshell.execDetached(["wpctl", "set-volume", "-l", "1.5", "@DEFAULT_AUDIO_SINK@", "5%+"]);
-                                } else if (event.angleDelta.y < 0) {
-                                    Quickshell.execDetached(["wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", "5%-"]);
-                                }
-                            }
-                        }
-                    }
-
-                    // 4. Battery (Icon + Percentage, always at right end)
                     RowLayout {
-                        spacing: 4
+                        id: hardwareCapsule
+                        anchors.fill: parent
+                        spacing: 10
 
+                        // 1. Bluetooth (visible ONLY if enabled)
+                        Text {
+                            visible: Bluetooth.defaultAdapter ? Bluetooth.defaultAdapter.enabled : false
+                            font.family: root.iconFont
+                            font.pixelSize: 14
+                            color: Theme.accent
+                            text: "󰂯"
+                        }
+
+                        // 2. Wi-Fi / Red (Icon only)
                         Text {
                             font.family: root.iconFont
                             font.pixelSize: 14
-                            color: root.isCharging ? Theme.accent : (root.batteryPercent <= 20 ? Theme.error : Theme.textPrimary)
-                            text: root.getBatteryIcon(root.batteryPercent, root.isCharging)
+                            color: root.wifiConnected ? Theme.accent : Theme.textMuted
+                            text: root.wifiConnected ? "󰤨" : "󰤮"
                         }
 
+                        // 3. Audio (Icon with scroll wheel volume control)
                         Text {
-                            text: root.batteryPercent + "%"
-                            color: Theme.textPrimary
-                            font.pixelSize: 12
-                            font.bold: true
+                            id: audioIcon
+                            font.family: root.iconFont
+                            font.pixelSize: 14
+                            color: root.isAudioMuted ? Theme.error : Theme.accent
+                            text: {
+                                if (root.isAudioMuted || root.currentVolume === 0) return "󰝟";
+                                if (root.currentVolume < 0.33) return "󰕿";
+                                if (root.currentVolume < 0.66) return "󰖀";
+                                return "󰕾";
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                anchors.margins: -4
+                                onWheel: event => {
+                                    if (event.angleDelta.y > 0) {
+                                        Quickshell.execDetached(["wpctl", "set-volume", "-l", "1.5", "@DEFAULT_AUDIO_SINK@", "5%+"]);
+                                    } else if (event.angleDelta.y < 0) {
+                                        Quickshell.execDetached(["wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", "5%-"]);
+                                    }
+                                }
+                            }
+                        }
+
+                        // 4. Battery (Icon + Percentage, always at right end)
+                        RowLayout {
+                            spacing: 4
+
+                            Text {
+                                font.family: root.iconFont
+                                font.pixelSize: 14
+                                color: root.isCharging ? Theme.accent : (root.batteryPercent <= 20 ? Theme.error : Theme.textPrimary)
+                                text: root.getBatteryIcon(root.batteryPercent, root.isCharging)
+                            }
+
+                            Text {
+                                text: root.batteryPercent + "%"
+                                color: Theme.textPrimary
+                                font.pixelSize: 12
+                                font.bold: true
+                            }
                         }
                     }
 
