@@ -11,14 +11,13 @@ import Quickshell.Services.Pipewire
 // Features:
 // - Overlay Layer: exclusionMode: ExclusionMode.Ignore
 //   (strictly zero tiling resize on Hyprland open windows).
-// - Zero Polling: Event-driven via Quickshell.Bluetooth & Pipewire;
-//   Wi-Fi queried on-demand only when panel is visible.
-// - Strict Contrast: Semantic tokens from Theme.qml, zero cascade opacity.
-// - Hardware Toggles: Wi-Fi, Bluetooth, Do Not Disturb (DND).
-// - Audio Section: Master volume slider + Sink selector (Pipewire nodes).
+// - Full-Screen Backdrop: Closes on outside click, zero click blocking when closed.
+// - Split-Pills: Separated hardware toggle and expandable accordion triggers.
+// - Expandable Accordions with Mutual Exclusion (Wi-Fi, Bluetooth, Audio Sinks).
+// - Smooth Morphing Height: Behavior on implicitHeight (Easing.OutCubic).
+// - Audio Section: Master volume slider (0-150% boost) + Sink selector.
 // - Session Actions: Lock (hyprlock), Suspend, Reboot, Poweroff.
-// - IPC: 'quickshell ipc call quicksettings toggle/show/hide'
-// - Keyboard Dismiss: Escape key closes panel.
+// - Zero Polling: Network and Bluetooth scans occur on demand only.
 // ============================================================
 
 PanelWindow {
@@ -36,26 +35,37 @@ PanelWindow {
 
     anchors {
         top: true
+        bottom: true
+        left: true
         right: true
     }
-    margins {
-        top: 48
-        right: 16
-    }
 
-    implicitWidth: 400
-    implicitHeight: panelCard.implicitHeight + 10
     color: "transparent"
     visible: root.quickSettingsVisible
 
     mask: Region {
-        item: root.quickSettingsVisible ? panelCard : null
+        item: root.quickSettingsVisible ? backdropArea : null
     }
 
-    // ── Panel State ───────────────────────────────────────────
+    // ── Panel State & Accordions ──────────────────────────────
     property bool quickSettingsVisible: false
     property bool dnd: notificationsRef ? notificationsRef.dnd : false
-    property bool sinksExpanded: false
+
+    // "none" | "wifi" | "bluetooth" | "audio"
+    property string activeAccordion: "none"
+
+    function toggleAccordion(name): void {
+        if (root.activeAccordion === name) {
+            root.activeAccordion = "none";
+        } else {
+            root.activeAccordion = name;
+            if (name === "wifi") {
+                root.rescanWifi();
+            } else if (name === "bluetooth") {
+                root.scanBluetooth();
+            }
+        }
+    }
 
     function open(): void {
         if (root.dynamicIslandRef && root.dynamicIslandRef.currentState === "expanded") {
@@ -65,14 +75,16 @@ PanelWindow {
             root.launcherRef.close();
         }
         root.quickSettingsVisible = true;
-        root.sinksExpanded = false;
+        root.activeAccordion = "none";
         root.refreshWifi();
         panelCard.forceActiveFocus();
     }
 
     function close(): void {
         root.quickSettingsVisible = false;
-        root.sinksExpanded = false;
+        root.activeAccordion = "none";
+        root.wifiPasswordTargetSsid = "";
+        root.wifiPasswordText = "";
     }
 
     function toggle(): void {
@@ -92,9 +104,14 @@ PanelWindow {
         }
     }
 
-    // ── Wi-Fi State & Management (On-Demand) ──────────────────
+    // ── Wi-Fi Management (On-Demand & Accordion) ──────────────
     property bool wifiEnabled: true
     property string wifiSsid: ""
+    property var wifiNetworksList: []
+    property bool wifiScanning: false
+    property string wifiPasswordTargetSsid: ""
+    property string wifiPasswordText: ""
+    property string wifiConnectingStatus: ""
 
     Process {
         id: wifiCheckProc
@@ -119,9 +136,55 @@ PanelWindow {
         }
     }
 
+    Process {
+        id: wifiScanProc
+        command: ["nmcli", "-t", "-f", "IN-USE,SSID,SECURITY,SIGNAL", "dev", "wifi", "list", "--rescan", "auto"]
+        running: false
+        stdout: StdioCollector {
+            onTextChanged: {
+                root.wifiScanning = false;
+                var raw = text.trim().split("\n");
+                var list = [];
+                var seen = {};
+                for (var i = 0; i < raw.length; i++) {
+                    var line = raw[i].trim();
+                    if (!line) continue;
+                    var parts = line.split(":");
+                    if (parts.length < 4) continue;
+                    var inUse = (parts[0] === "*");
+                    var ssid = parts[1];
+                    var sec = parts[2];
+                    var sig = parseInt(parts[3]) || 0;
+                    if (!ssid || seen[ssid]) continue;
+                    seen[ssid] = true;
+                    list.push({
+                        inUse: inUse,
+                        ssid: ssid,
+                        secured: sec.length > 0 && sec !== "--",
+                        security: sec,
+                        signal: sig
+                    });
+                }
+                // Sort by connected first, then signal strength
+                list.sort((a, b) => {
+                    if (a.inUse) return -1;
+                    if (b.inUse) return 1;
+                    return b.signal - a.signal;
+                });
+                root.wifiNetworksList = list;
+            }
+        }
+    }
+
     function refreshWifi(): void {
         wifiCheckProc.running = false;
         wifiCheckProc.running = true;
+    }
+
+    function rescanWifi(): void {
+        root.wifiScanning = true;
+        wifiScanProc.running = false;
+        wifiScanProc.running = true;
     }
 
     function toggleWifi(): void {
@@ -131,20 +194,70 @@ PanelWindow {
         wifiRefreshTimer.restart();
     }
 
-    Timer {
-        id: wifiRefreshTimer
-        interval: 600
-        repeat: false
-        running: false
-        onTriggered: root.refreshWifi()
+    function connectWifiNetwork(net): void {
+        if (!net || !net.ssid) return;
+        if (net.inUse) {
+            // Disconnect
+            root.wifiConnectingStatus = "Desconectando...";
+            Quickshell.execDetached(["nmcli", "connection", "down", net.ssid]);
+            wifiRefreshTimer.restart();
+            return;
+        }
+
+        if (net.secured) {
+            // Check if user already inputted password or needs to show input
+            if (root.wifiPasswordTargetSsid === net.ssid && root.wifiPasswordText.length > 0) {
+                root.wifiConnectingStatus = "Conectando a " + net.ssid + "...";
+                Quickshell.execDetached([
+                    "nmcli", "dev", "wifi", "connect", net.ssid, "password", root.wifiPasswordText
+                ]);
+                root.wifiPasswordTargetSsid = "";
+                root.wifiPasswordText = "";
+                wifiRefreshTimer.restart();
+            } else {
+                root.wifiPasswordTargetSsid = net.ssid;
+                root.wifiPasswordText = "";
+            }
+        } else {
+            root.wifiConnectingStatus = "Conectando...";
+            Quickshell.execDetached(["nmcli", "dev", "wifi", "connect", net.ssid]);
+            wifiRefreshTimer.restart();
+        }
     }
 
-    // ── Bluetooth State & Management (Native Quickshell) ──────
+    Timer {
+        id: wifiRefreshTimer
+        interval: 1200
+        repeat: false
+        running: false
+        onTriggered: {
+            root.refreshWifi();
+            if (root.activeAccordion === "wifi") {
+                root.rescanWifi();
+            }
+        }
+    }
+
+    // ── Bluetooth Management (On-Demand & Accordion) ──────────
     readonly property bool bluetoothAvailable: (Bluetooth.adapters ? Bluetooth.adapters.values.length > 0 : false)
     readonly property bool bluetoothEnabled: (Bluetooth.defaultAdapter ? Bluetooth.defaultAdapter.enabled : false)
     readonly property int bluetoothConnectedCount: {
         if (!Bluetooth.devices) return 0;
         return Bluetooth.devices.values.filter(d => d.connected).length;
+    }
+    property bool bluetoothScanning: false
+
+    Process {
+        id: btScanProc
+        command: ["bluetoothctl", "--timeout", "8", "scan", "on"]
+        running: false
+        onExited: root.bluetoothScanning = false
+    }
+
+    function scanBluetooth(): void {
+        root.bluetoothScanning = true;
+        btScanProc.running = false;
+        btScanProc.running = true;
     }
 
     function toggleBluetooth(): void {
@@ -152,6 +265,23 @@ PanelWindow {
             Bluetooth.defaultAdapter.enabled = !Bluetooth.defaultAdapter.enabled;
         } else {
             Quickshell.execDetached(["bluetoothctl", "power", root.bluetoothEnabled ? "off" : "on"]);
+        }
+    }
+
+    function toggleDeviceConnection(device): void {
+        if (!device) return;
+        if (device.connected) {
+            if (typeof device.disconnect === "function") {
+                device.disconnect();
+            } else if (device.address) {
+                Quickshell.execDetached(["bluetoothctl", "disconnect", device.address]);
+            }
+        } else {
+            if (typeof device.connect === "function") {
+                device.connect();
+            } else if (device.address) {
+                Quickshell.execDetached(["bluetoothctl", "connect", device.address]);
+            }
         }
     }
 
@@ -200,7 +330,7 @@ PanelWindow {
         if (node.id) {
             Quickshell.execDetached(["wpctl", "set-default", node.id.toString()]);
         }
-        root.sinksExpanded = false;
+        root.activeAccordion = "none";
     }
 
     // ── Session Management (UWSM / systemctl) ─────────────────
@@ -208,17 +338,14 @@ PanelWindow {
         root.close();
         Quickshell.execDetached(["hyprlock"]);
     }
-
     function suspendSession(): void {
         root.close();
         Quickshell.execDetached(["systemctl", "suspend"]);
     }
-
     function rebootSession(): void {
         root.close();
         Quickshell.execDetached(["systemctl", "reboot"]);
     }
-
     function poweroffSession(): void {
         root.close();
         Quickshell.execDetached(["systemctl", "poweroff"]);
@@ -227,448 +354,593 @@ PanelWindow {
     // ── IPC Handler ───────────────────────────────────────────
     IpcHandler {
         target: "quicksettings"
-
-        function toggle(): void {
-            root.toggle();
-        }
-
-        function show(): void {
-            root.open();
-        }
-
-        function hide(): void {
-            root.close();
-        }
+        function toggle(): void { root.toggle(); }
+        function show(): void { root.open(); }
+        function hide(): void { root.close(); }
     }
 
-    // ── Bento Grid Main Container ─────────────────────────────
-    Rectangle {
-        id: panelCard
-        anchors.top: parent.top
-        anchors.right: parent.right
-        width: 400
-        implicitHeight: cardContent.implicitHeight + 28
-        radius: 18
-        clip: true
+    // ── Full-Screen Backdrop Area for Outside Clicks ─────────
+    MouseArea {
+        id: backdropArea
+        anchors.fill: parent
+        onClicked: root.close()
 
-        color: Theme.islandSurface
-        border.color: Theme.islandSurfaceBorder
-        border.width: 1
-
-        focus: true
-        Keys.onEscapePressed: root.close()
-
-        ColumnLayout {
-            id: cardContent
+        // ── Main Floating Panel Card ──────────────────────────
+        Rectangle {
+            id: panelCard
             anchors.top: parent.top
-            anchors.left: parent.left
+            anchors.topMargin: 48
             anchors.right: parent.right
-            anchors.margins: 14
-            spacing: 12
+            anchors.rightMargin: 16
+            width: 400
+            implicitHeight: cardContent.implicitHeight + 28
+            radius: 18
+            clip: true
 
-            // 1. Header Row
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: 8
+            color: Theme.islandSurface
+            border.color: Theme.islandSurfaceBorder
+            border.width: 1
 
-                Text {
-                    font.family: root.iconFont
-                    font.pixelSize: 16
-                    color: Theme.accent
-                    text: "󰒓"
-                }
-
-                Text {
-                    Layout.fillWidth: true
-                    text: "Panel de control"
-                    color: Theme.textPrimary
-                    font.pixelSize: 14
-                    font.bold: true
-                }
-
-                // Close Button
-                Rectangle {
-                    implicitWidth: 26
-                    implicitHeight: 26
-                    radius: 13
-                    color: closeArea.containsMouse ? Theme.itemHover : "transparent"
-
-                    Text {
-                        anchors.centerIn: parent
-                        font.family: root.iconFont
-                        font.pixelSize: 13
-                        color: Theme.textSecondary
-                        text: "󰅖"
-                    }
-
-                    MouseArea {
-                        id: closeArea
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: root.close()
-                    }
-                }
+            Behavior on implicitHeight {
+                NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
             }
 
-            // 2. Hardware Toggles Grid (Bento cards)
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: 8
+            focus: true
+            Keys.onEscapePressed: root.close()
 
-                // Wi-Fi Toggle Card
-                Rectangle {
-                    Layout.fillWidth: true
-                    implicitHeight: 64
-                    radius: 12
-                    color: root.wifiEnabled ? Theme.itemSelected : Theme.itemHover
-                    border.color: root.wifiEnabled ? Theme.accent : Theme.islandSurfaceBorder
-                    border.width: 1
-
-                    RowLayout {
-                        anchors.fill: parent
-                        anchors.margins: 10
-                        spacing: 8
-
-                        Text {
-                            font.family: root.iconFont
-                            font.pixelSize: 20
-                            color: root.wifiEnabled ? Theme.accent : Theme.textMuted
-                            text: root.wifiEnabled ? "󰤨" : "󰤮"
-                        }
-
-                        ColumnLayout {
-                            Layout.fillWidth: true
-                            spacing: 2
-
-                            Text {
-                                text: "Wi-Fi"
-                                color: Theme.textPrimary
-                                font.pixelSize: 13
-                                font.bold: true
-                                elide: Text.ElideRight
-                            }
-
-                            Text {
-                                Layout.fillWidth: true
-                                text: root.wifiEnabled ? (root.wifiSsid.length > 0 ? root.wifiSsid : "Conectado") : "Desactivado"
-                                color: Theme.textSecondary
-                                font.pixelSize: 11
-                                elide: Text.ElideRight
-                            }
-                        }
-                    }
-
-                    MouseArea {
-                        anchors.fill: parent
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: root.toggleWifi()
-                    }
-                }
-
-                // Bluetooth Toggle Card
-                Rectangle {
-                    Layout.fillWidth: true
-                    implicitHeight: 64
-                    radius: 12
-                    color: root.bluetoothEnabled ? Theme.itemSelected : Theme.itemHover
-                    border.color: root.bluetoothEnabled ? Theme.accent : Theme.islandSurfaceBorder
-                    border.width: 1
-
-                    RowLayout {
-                        anchors.fill: parent
-                        anchors.margins: 10
-                        spacing: 8
-
-                        Text {
-                            font.family: root.iconFont
-                            font.pixelSize: 20
-                            color: root.bluetoothEnabled ? Theme.accent : Theme.textMuted
-                            text: root.bluetoothEnabled ? "󰂯" : "󰂲"
-                        }
-
-                        ColumnLayout {
-                            Layout.fillWidth: true
-                            spacing: 2
-
-                            Text {
-                                text: "Bluetooth"
-                                color: Theme.textPrimary
-                                font.pixelSize: 13
-                                font.bold: true
-                                elide: Text.ElideRight
-                            }
-
-                            Text {
-                                Layout.fillWidth: true
-                                text: root.bluetoothEnabled ? (root.bluetoothConnectedCount > 0 ? (root.bluetoothConnectedCount + " disp.") : "Activo") : "Desactivado"
-                                color: Theme.textSecondary
-                                font.pixelSize: 11
-                                elide: Text.ElideRight
-                            }
-                        }
-                    }
-
-                    MouseArea {
-                        anchors.fill: parent
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: root.toggleBluetooth()
-                    }
-                }
-
-                // DND Toggle Card
-                Rectangle {
-                    Layout.fillWidth: true
-                    implicitHeight: 64
-                    radius: 12
-                    color: root.dnd ? Theme.itemSelected : Theme.itemHover
-                    border.color: root.dnd ? Theme.accent : Theme.islandSurfaceBorder
-                    border.width: 1
-
-                    RowLayout {
-                        anchors.fill: parent
-                        anchors.margins: 10
-                        spacing: 8
-
-                        Text {
-                            font.family: root.iconFont
-                            font.pixelSize: 20
-                            color: root.dnd ? Theme.accent : Theme.textMuted
-                            text: root.dnd ? "󰂛" : "󰂚"
-                        }
-
-                        ColumnLayout {
-                            Layout.fillWidth: true
-                            spacing: 2
-
-                            Text {
-                                text: "No molestar"
-                                color: Theme.textPrimary
-                                font.pixelSize: 13
-                                font.bold: true
-                                elide: Text.ElideRight
-                            }
-
-                            Text {
-                                Layout.fillWidth: true
-                                text: root.dnd ? "Silenciado" : "Normal"
-                                color: Theme.textSecondary
-                                font.pixelSize: 11
-                                elide: Text.ElideRight
-                            }
-                        }
-                    }
-
-                    MouseArea {
-                        anchors.fill: parent
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: root.toggleDnd()
-                    }
-                }
+            // Absorbs inner clicks so clicking inside panelCard does not close it
+            MouseArea {
+                anchors.fill: parent
             }
 
-            // 3. Audio & Volume Bento Section
-            Rectangle {
-                Layout.fillWidth: true
-                implicitHeight: audioCol.implicitHeight + 20
-                radius: 14
-                color: Theme.isDark ? Qt.rgba(1.0, 1.0, 1.0, 0.04) : Qt.rgba(0.0, 0.0, 0.0, 0.03)
-                border.color: Theme.islandSurfaceBorder
-                border.width: 1
+            ColumnLayout {
+                id: cardContent
+                anchors.top: parent.top
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.margins: 14
+                spacing: 12
 
-                ColumnLayout {
-                    id: audioCol
-                    anchors.top: parent.top
-                    anchors.left: parent.left
-                    anchors.right: parent.right
-                    anchors.margins: 10
+                // ══════════════════════════════════════════════════════
+                // 1. Header Row
+                // ══════════════════════════════════════════════════════
+                RowLayout {
+                    Layout.fillWidth: true
                     spacing: 8
 
-                    // Volume Header & Percentage
-                    RowLayout {
-                        Layout.fillWidth: true
-
-                        Text {
-                            text: "Volumen principal"
-                            color: Theme.textPrimary
-                            font.pixelSize: 12
-                            font.bold: true
-                        }
-
-                        Item { Layout.fillWidth: true }
-
-                        Text {
-                            text: root.muted ? "Silenciado" : Math.round(root.volume * 100) + "%"
-                            color: root.muted ? Theme.textMuted : Theme.accent
-                            font.pixelSize: 12
-                            font.bold: true
-                        }
+                    Text {
+                        font.family: root.iconFont
+                        font.pixelSize: 16
+                        color: Theme.accent
+                        text: "󰒓"
                     }
 
-                    // Volume Slider Row
-                    RowLayout {
+                    Text {
                         Layout.fillWidth: true
-                        spacing: 10
-
-                        // Mute Icon Button
-                        Rectangle {
-                            implicitWidth: 32
-                            implicitHeight: 32
-                            radius: 8
-                            color: muteArea.containsMouse ? Theme.itemHover : "transparent"
-
-                            Text {
-                                anchors.centerIn: parent
-                                font.family: root.iconFont
-                                font.pixelSize: 16
-                                color: root.muted ? Theme.textMuted : Theme.accent
-                                text: {
-                                    if (root.muted || root.volume === 0) return "󰝟";
-                                    if (root.volume < 0.33) return "󰕿";
-                                    if (root.volume < 0.66) return "󰖀";
-                                    return "󰕾";
-                                }
-                            }
-
-                            MouseArea {
-                                id: muteArea
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: root.toggleMute()
-                            }
-                        }
-
-                        // Interactive Slider Track
-                        Rectangle {
-                            id: sliderTrack
-                            Layout.fillWidth: true
-                            implicitHeight: 8
-                            radius: 4
-                            color: Theme.surfaceContainer
-
-                            // Base fill (0% - 100%)
-                            Rectangle {
-                                anchors.top: parent.top
-                                anchors.bottom: parent.bottom
-                                anchors.left: parent.left
-                                width: Math.max(0, Math.min(sliderTrack.width * (1.0 / 1.5), sliderTrack.width * (root.muted ? 0 : (root.volume / 1.5))))
-                                radius: 4
-                                color: root.muted ? Theme.error : Theme.accent
-                            }
-
-                            // Over-amplification boost fill (100% - 150%)
-                            Rectangle {
-                                visible: !root.muted && root.volume > 1.0
-                                anchors.top: parent.top
-                                anchors.bottom: parent.bottom
-                                x: sliderTrack.width * (1.0 / 1.5)
-                                width: Math.max(0, Math.min(sliderTrack.width * (0.5 / 1.5), sliderTrack.width * ((root.volume - 1.0) / 1.5)))
-                                radius: 4
-                                color: Theme.error
-                            }
-
-                            // 100% Marker tick line
-                            Rectangle {
-                                anchors.top: parent.top
-                                anchors.bottom: parent.bottom
-                                x: Math.round(sliderTrack.width * (1.0 / 1.5)) - 1
-                                width: 2
-                                color: Theme.islandSurfaceBorder
-                            }
-
-                            // Slider thumb
-                            Rectangle {
-                                x: Math.max(0, Math.min(sliderTrack.width - 14, sliderTrack.width * (root.muted ? 0 : (root.volume / 1.5)) - 7))
-                                anchors.verticalCenter: parent.verticalCenter
-                                width: 14
-                                height: 14
-                                radius: 7
-                                color: Theme.textPrimary
-                                border.color: root.volume > 1.0 ? Theme.error : Theme.accent
-                                border.width: 1
-                            }
-
-                            MouseArea {
-                                anchors.fill: parent
-                                anchors.margins: -6
-                                cursorShape: Qt.PointingHandCursor
-
-                                function updatePos(mouseX) {
-                                    var ratio = Math.max(0.0, Math.min(1.5, ((mouseX - 6) / sliderTrack.width) * 1.5));
-                                    root.setVolume(ratio);
-                                }
-
-                                onPressed: mouse => updatePos(mouse.x)
-                                onPositionChanged: mouse => {
-                                    if (pressed) updatePos(mouse.x);
-                                }
-                            }
-                        }
+                        text: "Panel de control"
+                        color: Theme.textPrimary
+                        font.pixelSize: 14
+                        font.bold: true
                     }
 
-                    // Sink Selector Pill
+                    // Close Button
+                    Rectangle {
+                        implicitWidth: 26
+                        implicitHeight: 26
+                        radius: 13
+                        color: closeArea.containsMouse ? Theme.itemHover : "transparent"
+
+                        Text {
+                            anchors.centerIn: parent
+                            font.family: root.iconFont
+                            font.pixelSize: 13
+                            color: Theme.textSecondary
+                            text: "󰅖"
+                        }
+
+                        MouseArea {
+                            id: closeArea
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.close()
+                        }
+                    }
+                }
+
+                // ══════════════════════════════════════════════════════
+                // 2. Hardware Split-Pills Grid
+                // ══════════════════════════════════════════════════════
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 8
+
+                    // ── A. Wi-Fi Split-Pill ───────────────────────────
                     Rectangle {
                         Layout.fillWidth: true
-                        implicitHeight: 36
-                        radius: 8
-                        color: sinkPillArea.containsMouse ? Theme.itemHover : Theme.surfaceContainer
-                        border.color: Theme.islandSurfaceBorder
+                        implicitHeight: 60
+                        radius: 12
+                        color: root.wifiEnabled ? Theme.itemSelected : Theme.itemHover
+                        border.color: root.wifiEnabled ? Theme.accent : Theme.islandSurfaceBorder
                         border.width: 1
 
                         RowLayout {
                             anchors.fill: parent
-                            anchors.leftMargin: 10
-                            anchors.rightMargin: 10
-                            spacing: 8
+                            spacing: 0
 
-                            Text {
-                                font.family: root.iconFont
-                                font.pixelSize: 14
-                                color: Theme.accent
-                                text: "󰓃"
+                            // Left Half: Power Toggle Button
+                            Item {
+                                implicitWidth: 48
+                                Layout.fillHeight: true
+
+                                Text {
+                                    anchors.centerIn: parent
+                                    font.family: root.iconFont
+                                    font.pixelSize: 20
+                                    color: root.wifiEnabled ? Theme.accent : Theme.textMuted
+                                    text: root.wifiEnabled ? "󰤨" : "󰤮"
+                                }
+
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: root.toggleWifi()
+                                }
                             }
 
-                            Text {
+                            // Vertical divider
+                            Rectangle {
+                                implicitWidth: 1
+                                Layout.fillHeight: true
+                                Layout.topMargin: 8
+                                Layout.bottomMargin: 8
+                                color: Theme.islandSurfaceBorder
+                            }
+
+                            // Right Half: Label & Accordion Toggle
+                            Item {
                                 Layout.fillWidth: true
-                                text: root.currentSinkName
-                                color: Theme.textPrimary
-                                font.pixelSize: 12
-                                elide: Text.ElideRight
+                                Layout.fillHeight: true
+
+                                RowLayout {
+                                    anchors.fill: parent
+                                    anchors.leftMargin: 8
+                                    anchors.rightMargin: 8
+                                    spacing: 4
+
+                                    ColumnLayout {
+                                        Layout.fillWidth: true
+                                        spacing: 1
+
+                                        Text {
+                                            text: "Wi-Fi"
+                                            color: Theme.textPrimary
+                                            font.pixelSize: 12
+                                            font.bold: true
+                                            elide: Text.ElideRight
+                                        }
+
+                                        Text {
+                                            Layout.fillWidth: true
+                                            text: root.wifiEnabled ? (root.wifiSsid.length > 0 ? root.wifiSsid : "Conectado") : "Desactivado"
+                                            color: Theme.textSecondary
+                                            font.pixelSize: 10
+                                            elide: Text.ElideRight
+                                        }
+                                    }
+
+                                    Text {
+                                        font.family: root.iconFont
+                                        font.pixelSize: 12
+                                        color: Theme.textSecondary
+                                        text: (root.activeAccordion === "wifi") ? "󰅃" : "󰅀"
+                                    }
+                                }
+
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: root.toggleAccordion("wifi")
+                                }
+                            }
+                        }
+                    }
+
+                    // ── B. Bluetooth Split-Pill ───────────────────────
+                    Rectangle {
+                        Layout.fillWidth: true
+                        implicitHeight: 60
+                        radius: 12
+                        color: root.bluetoothEnabled ? Theme.itemSelected : Theme.itemHover
+                        border.color: root.bluetoothEnabled ? Theme.accent : Theme.islandSurfaceBorder
+                        border.width: 1
+
+                        RowLayout {
+                            anchors.fill: parent
+                            spacing: 0
+
+                            // Left Half: Power Toggle Button
+                            Item {
+                                implicitWidth: 48
+                                Layout.fillHeight: true
+
+                                Text {
+                                    anchors.centerIn: parent
+                                    font.family: root.iconFont
+                                    font.pixelSize: 20
+                                    color: root.bluetoothEnabled ? Theme.accent : Theme.textMuted
+                                    text: root.bluetoothEnabled ? "󰂯" : "󰂲"
+                                }
+
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: root.toggleBluetooth()
+                                }
+                            }
+
+                            // Vertical divider
+                            Rectangle {
+                                implicitWidth: 1
+                                Layout.fillHeight: true
+                                Layout.topMargin: 8
+                                Layout.bottomMargin: 8
+                                color: Theme.islandSurfaceBorder
+                            }
+
+                            // Right Half: Label & Accordion Toggle
+                            Item {
+                                Layout.fillWidth: true
+                                Layout.fillHeight: true
+
+                                RowLayout {
+                                    anchors.fill: parent
+                                    anchors.leftMargin: 8
+                                    anchors.rightMargin: 8
+                                    spacing: 4
+
+                                    ColumnLayout {
+                                        Layout.fillWidth: true
+                                        spacing: 1
+
+                                        Text {
+                                            text: "Bluetooth"
+                                            color: Theme.textPrimary
+                                            font.pixelSize: 12
+                                            font.bold: true
+                                            elide: Text.ElideRight
+                                        }
+
+                                        Text {
+                                            Layout.fillWidth: true
+                                            text: root.bluetoothEnabled ? (root.bluetoothConnectedCount > 0 ? (root.bluetoothConnectedCount + " disp.") : "Activo") : "Desactivado"
+                                            color: Theme.textSecondary
+                                            font.pixelSize: 10
+                                            elide: Text.ElideRight
+                                        }
+                                    }
+
+                                    Text {
+                                        font.family: root.iconFont
+                                        font.pixelSize: 12
+                                        color: Theme.textSecondary
+                                        text: (root.activeAccordion === "bluetooth") ? "󰅃" : "󰅀"
+                                    }
+                                }
+
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: root.toggleAccordion("bluetooth")
+                                }
+                            }
+                        }
+                    }
+
+                    // ── C. DND Toggle Pill ────────────────────────────
+                    Rectangle {
+                        implicitWidth: 84
+                        implicitHeight: 60
+                        radius: 12
+                        color: root.dnd ? Theme.itemSelected : Theme.itemHover
+                        border.color: root.dnd ? Theme.accent : Theme.islandSurfaceBorder
+                        border.width: 1
+
+                        ColumnLayout {
+                            anchors.centerIn: parent
+                            spacing: 3
+
+                            Text {
+                                Layout.alignment: Qt.AlignHCenter
+                                font.family: root.iconFont
+                                font.pixelSize: 18
+                                color: root.dnd ? Theme.accent : Theme.textMuted
+                                text: root.dnd ? "󰂛" : "󰂚"
                             }
 
                             Text {
-                                font.family: root.iconFont
-                                font.pixelSize: 12
-                                color: Theme.textSecondary
-                                text: root.sinksExpanded ? "󰅃" : "󰅀"
+                                Layout.alignment: Qt.AlignHCenter
+                                text: root.dnd ? "Silencio" : "Avisos"
+                                color: Theme.textPrimary
+                                font.pixelSize: 10
+                                font.bold: true
                             }
                         }
 
                         MouseArea {
-                            id: sinkPillArea
                             anchors.fill: parent
-                            hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: root.sinksExpanded = !root.sinksExpanded
+                            onClicked: root.toggleDnd()
                         }
                     }
+                }
 
-                    // Expanded Sinks List
+                // ══════════════════════════════════════════════════════
+                // 3. Wi-Fi Accordion Sub-Panel
+                // ══════════════════════════════════════════════════════
+                Rectangle {
+                    visible: root.activeAccordion === "wifi"
+                    Layout.fillWidth: true
+                    implicitHeight: 220
+                    radius: 12
+                    color: Theme.surfaceContainer
+                    border.color: Theme.islandSurfaceBorder
+                    border.width: 1
+                    clip: true
+
                     ColumnLayout {
-                        Layout.fillWidth: true
-                        visible: root.sinksExpanded
-                        spacing: 4
+                        anchors.fill: parent
+                        anchors.margins: 10
+                        spacing: 6
 
-                        Repeater {
-                            model: root.availableSinks
+                        // Header
+                        RowLayout {
+                            Layout.fillWidth: true
+
+                            Text {
+                                text: "Redes Wi-Fi disponibles"
+                                color: Theme.textPrimary
+                                font.pixelSize: 11
+                                font.bold: true
+                            }
+
+                            Item { Layout.fillWidth: true }
+
+                            Rectangle {
+                                implicitWidth: 22
+                                implicitHeight: 22
+                                radius: 11
+                                color: rescanArea.containsMouse ? Theme.itemHover : "transparent"
+
+                                Text {
+                                    anchors.centerIn: parent
+                                    font.family: root.iconFont
+                                    font.pixelSize: 12
+                                    color: root.wifiScanning ? Theme.accent : Theme.textSecondary
+                                    text: "󰑐"
+                                }
+
+                                MouseArea {
+                                    id: rescanArea
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: root.rescanWifi()
+                                }
+                            }
+                        }
+
+                        // Networks ListView
+                        ListView {
+                            id: wifiList
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+                            clip: true
+                            spacing: 4
+                            model: root.wifiNetworksList
+
+                            delegate: ColumnLayout {
+                                required property var modelData
+                                width: wifiList.width
+                                spacing: 2
+
+                                Rectangle {
+                                    Layout.fillWidth: true
+                                    implicitHeight: 34
+                                    radius: 8
+                                    color: modelData.inUse ? Theme.itemSelected : (netItemArea.containsMouse ? Theme.itemHover : "transparent")
+
+                                    RowLayout {
+                                        anchors.fill: parent
+                                        anchors.leftMargin: 8
+                                        anchors.rightMargin: 8
+                                        spacing: 8
+
+                                        Text {
+                                            font.family: root.iconFont
+                                            font.pixelSize: 14
+                                            color: modelData.inUse ? Theme.accent : Theme.textPrimary
+                                            text: {
+                                                if (modelData.signal >= 70) return "󰤨";
+                                                if (modelData.signal >= 50) return "󰤥";
+                                                if (modelData.signal >= 25) return "󰤢";
+                                                return "󰤟";
+                                            }
+                                        }
+
+                                        Text {
+                                            Layout.fillWidth: true
+                                            text: modelData.ssid || "Red oculta"
+                                            color: Theme.textPrimary
+                                            font.pixelSize: 11
+                                            font.bold: modelData.inUse
+                                            elide: Text.ElideRight
+                                        }
+
+                                        Text {
+                                            visible: modelData.secured
+                                            font.family: root.iconFont
+                                            font.pixelSize: 11
+                                            color: Theme.textMuted
+                                            text: "󰌾"
+                                        }
+
+                                        Text {
+                                            visible: modelData.inUse
+                                            text: "Conectado"
+                                            color: Theme.accent
+                                            font.pixelSize: 10
+                                            font.bold: true
+                                        }
+                                    }
+
+                                    MouseArea {
+                                        id: netItemArea
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: root.connectWifiNetwork(modelData)
+                                    }
+                                }
+
+                                // Inline Password Input if selected
+                                Rectangle {
+                                    visible: (root.wifiPasswordTargetSsid === modelData.ssid)
+                                    Layout.fillWidth: true
+                                    implicitHeight: 32
+                                    radius: 6
+                                    color: Theme.surface
+                                    border.color: Theme.accent
+                                    border.width: 1
+
+                                    RowLayout {
+                                        anchors.fill: parent
+                                        anchors.margins: 4
+                                        spacing: 6
+
+                                        TextInput {
+                                            id: passInput
+                                            Layout.fillWidth: true
+                                            echoMode: TextInput.Password
+                                            color: Theme.textPrimary
+                                            font.pixelSize: 11
+                                            clip: true
+                                            onTextChanged: root.wifiPasswordText = text
+                                            onAccepted: root.connectWifiNetwork(modelData)
+
+                                            Text {
+                                                visible: passInput.text.length === 0
+                                                text: "Ingresa contraseña..."
+                                                color: Theme.textMuted
+                                                font.pixelSize: 10
+                                            }
+                                        }
+
+                                        Rectangle {
+                                            implicitWidth: 64
+                                            implicitHeight: 24
+                                            radius: 4
+                                            color: Theme.accent
+
+                                            Text {
+                                                anchors.centerIn: parent
+                                                text: "Conectar"
+                                                color: Theme.textOnPrimary
+                                                font.pixelSize: 10
+                                                font.bold: true
+                                            }
+
+                                            MouseArea {
+                                                anchors.fill: parent
+                                                cursorShape: Qt.PointingHandCursor
+                                                onClicked: root.connectWifiNetwork(modelData)
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            Text {
+                                visible: root.wifiNetworksList.length === 0
+                                anchors.centerIn: parent
+                                text: root.wifiScanning ? "Buscando redes..." : "No se encontraron redes"
+                                color: Theme.textMuted
+                                font.pixelSize: 11
+                            }
+                        }
+                    }
+                }
+
+                // ══════════════════════════════════════════════════════
+                // 4. Bluetooth Accordion Sub-Panel
+                // ══════════════════════════════════════════════════════
+                Rectangle {
+                    visible: root.activeAccordion === "bluetooth"
+                    Layout.fillWidth: true
+                    implicitHeight: 220
+                    radius: 12
+                    color: Theme.surfaceContainer
+                    border.color: Theme.islandSurfaceBorder
+                    border.width: 1
+                    clip: true
+
+                    ColumnLayout {
+                        anchors.fill: parent
+                        anchors.margins: 10
+                        spacing: 6
+
+                        // Header
+                        RowLayout {
+                            Layout.fillWidth: true
+
+                            Text {
+                                text: "Dispositivos Bluetooth"
+                                color: Theme.textPrimary
+                                font.pixelSize: 11
+                                font.bold: true
+                            }
+
+                            Item { Layout.fillWidth: true }
+
+                            Rectangle {
+                                implicitWidth: 22
+                                implicitHeight: 22
+                                radius: 11
+                                color: btScanArea.containsMouse ? Theme.itemHover : "transparent"
+
+                                Text {
+                                    anchors.centerIn: parent
+                                    font.family: root.iconFont
+                                    font.pixelSize: 12
+                                    color: root.bluetoothScanning ? Theme.accent : Theme.textSecondary
+                                    text: "󰍉"
+                                }
+
+                                MouseArea {
+                                    id: btScanArea
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: root.scanBluetooth()
+                                }
+                            }
+                        }
+
+                        // Devices ListView
+                        ListView {
+                            id: btList
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+                            clip: true
+                            spacing: 4
+                            model: Bluetooth.devices ? Bluetooth.devices.values : []
 
                             delegate: Rectangle {
                                 required property var modelData
-                                Layout.fillWidth: true
-                                implicitHeight: 32
-                                radius: 6
-                                color: (Pipewire.defaultAudioSink && Pipewire.defaultAudioSink.id === modelData.id) ? Theme.itemSelected : (sinkItemArea.containsMouse ? Theme.itemHover : "transparent")
+                                width: btList.width
+                                implicitHeight: 34
+                                radius: 8
+                                color: modelData.connected ? Theme.itemSelected : (devArea.containsMouse ? Theme.itemHover : "transparent")
 
                                 RowLayout {
                                     anchors.fill: parent
@@ -678,183 +950,438 @@ PanelWindow {
 
                                     Text {
                                         font.family: root.iconFont
-                                        font.pixelSize: 13
-                                        color: (Pipewire.defaultAudioSink && Pipewire.defaultAudioSink.id === modelData.id) ? Theme.accent : Theme.textMuted
-                                        text: (Pipewire.defaultAudioSink && Pipewire.defaultAudioSink.id === modelData.id) ? "󰄲" : "󰄱"
+                                        font.pixelSize: 14
+                                        color: modelData.connected ? Theme.accent : Theme.textSecondary
+                                        text: {
+                                            var n = (modelData.name || "").toLowerCase();
+                                            if (n.indexOf("mouse") !== -1) return "󰍽";
+                                            if (n.indexOf("headphone") !== -1 || n.indexOf("airpod") !== -1 || n.indexOf("buds") !== -1) return "󰋋";
+                                            if (n.indexOf("keyboard") !== -1) return "󰌌";
+                                            return "󰂯";
+                                        }
                                     }
 
                                     Text {
                                         Layout.fillWidth: true
-                                        text: modelData.description || modelData.name || "Dispositivo"
+                                        text: modelData.name || modelData.address || "Dispositivo"
                                         color: Theme.textPrimary
                                         font.pixelSize: 11
+                                        font.bold: modelData.connected
                                         elide: Text.ElideRight
+                                    }
+
+                                    Text {
+                                        text: modelData.connected ? "Conectado" : (modelData.paired ? "Emparejado" : "Disponible")
+                                        color: modelData.connected ? Theme.accent : Theme.textMuted
+                                        font.pixelSize: 10
                                     }
                                 }
 
                                 MouseArea {
-                                    id: sinkItemArea
+                                    id: devArea
                                     anchors.fill: parent
                                     hoverEnabled: true
                                     cursorShape: Qt.PointingHandCursor
-                                    onClicked: root.selectSink(modelData)
+                                    onClicked: root.toggleDeviceConnection(modelData)
+                                }
+                            }
+
+                            Text {
+                                visible: !Bluetooth.devices || Bluetooth.devices.values.length === 0
+                                anchors.centerIn: parent
+                                text: root.bluetoothScanning ? "Buscando dispositivos..." : "Sin dispositivos vinculados"
+                                color: Theme.textMuted
+                                font.pixelSize: 11
+                            }
+                        }
+                    }
+                }
+
+                // ══════════════════════════════════════════════════════
+                // 5. Audio & Volume Bento Section
+                // ══════════════════════════════════════════════════════
+                Rectangle {
+                    Layout.fillWidth: true
+                    implicitHeight: audioCol.implicitHeight + 20
+                    radius: 14
+                    color: Theme.isDark ? Qt.rgba(1.0, 1.0, 1.0, 0.04) : Qt.rgba(0.0, 0.0, 0.0, 0.03)
+                    border.color: Theme.islandSurfaceBorder
+                    border.width: 1
+
+                    ColumnLayout {
+                        id: audioCol
+                        anchors.top: parent.top
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.margins: 10
+                        spacing: 8
+
+                        // Volume Header & Percentage
+                        RowLayout {
+                            Layout.fillWidth: true
+
+                            Text {
+                                text: "Volumen principal"
+                                color: Theme.textPrimary
+                                font.pixelSize: 12
+                                font.bold: true
+                            }
+
+                            Item { Layout.fillWidth: true }
+
+                            Text {
+                                text: root.muted ? "Silenciado" : Math.round(root.volume * 100) + "%"
+                                color: root.muted ? Theme.textMuted : (root.volume > 1.0 ? Theme.error : Theme.accent)
+                                font.pixelSize: 12
+                                font.bold: true
+                            }
+                        }
+
+                        // Volume Slider Row
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 10
+
+                            // Mute Icon Button
+                            Rectangle {
+                                implicitWidth: 32
+                                implicitHeight: 32
+                                radius: 8
+                                color: muteArea.containsMouse ? Theme.itemHover : "transparent"
+
+                                Text {
+                                    anchors.centerIn: parent
+                                    font.family: root.iconFont
+                                    font.pixelSize: 16
+                                    color: root.muted ? Theme.textMuted : (root.volume > 1.0 ? Theme.error : Theme.accent)
+                                    text: {
+                                        if (root.muted || root.volume === 0) return "󰝟";
+                                        if (root.volume < 0.33) return "󰕿";
+                                        if (root.volume < 0.66) return "󰖀";
+                                        return "󰕾";
+                                    }
+                                }
+
+                                MouseArea {
+                                    id: muteArea
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: root.toggleMute()
+                                }
+                            }
+
+                            // Interactive Slider Track (0 - 150%)
+                            Rectangle {
+                                id: sliderTrack
+                                Layout.fillWidth: true
+                                implicitHeight: 8
+                                radius: 4
+                                color: Theme.surfaceContainer
+
+                                // Base fill (0% - 100%)
+                                Rectangle {
+                                    anchors.top: parent.top
+                                    anchors.bottom: parent.bottom
+                                    anchors.left: parent.left
+                                    width: Math.max(0, Math.min(sliderTrack.width * (1.0 / 1.5), sliderTrack.width * (root.muted ? 0 : (root.volume / 1.5))))
+                                    radius: 4
+                                    color: root.muted ? Theme.error : Theme.accent
+                                }
+
+                                // Over-amplification boost fill (100% - 150%)
+                                Rectangle {
+                                    visible: !root.muted && root.volume > 1.0
+                                    anchors.top: parent.top
+                                    anchors.bottom: parent.bottom
+                                    x: sliderTrack.width * (1.0 / 1.5)
+                                    width: Math.max(0, Math.min(sliderTrack.width * (0.5 / 1.5), sliderTrack.width * ((root.volume - 1.0) / 1.5)))
+                                    radius: 4
+                                    color: Theme.error
+                                }
+
+                                // 100% Marker tick line
+                                Rectangle {
+                                    anchors.top: parent.top
+                                    anchors.bottom: parent.bottom
+                                    x: Math.round(sliderTrack.width * (1.0 / 1.5)) - 1
+                                    width: 2
+                                    color: Theme.islandSurfaceBorder
+                                }
+
+                                // Slider thumb
+                                Rectangle {
+                                    x: Math.max(0, Math.min(sliderTrack.width - 14, sliderTrack.width * (root.muted ? 0 : (root.volume / 1.5)) - 7))
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: 14
+                                    height: 14
+                                    radius: 7
+                                    color: Theme.textPrimary
+                                    border.color: root.volume > 1.0 ? Theme.error : Theme.accent
+                                    border.width: 1
+                                }
+
+                                MouseArea {
+                                    anchors.fill: parent
+                                    anchors.margins: -6
+                                    cursorShape: Qt.PointingHandCursor
+
+                                    function updatePos(mouseX) {
+                                        var ratio = Math.max(0.0, Math.min(1.5, ((mouseX - 6) / sliderTrack.width) * 1.5));
+                                        root.setVolume(ratio);
+                                    }
+
+                                    onPressed: mouse => updatePos(mouse.x)
+                                    onPositionChanged: mouse => {
+                                        if (pressed) updatePos(mouse.x);
+                                    }
+                                }
+                            }
+                        }
+
+                        // Sink Selector Pill (Toggles Audio Accordion)
+                        Rectangle {
+                            Layout.fillWidth: true
+                            implicitHeight: 36
+                            radius: 8
+                            color: sinkPillArea.containsMouse ? Theme.itemHover : Theme.surfaceContainer
+                            border.color: Theme.islandSurfaceBorder
+                            border.width: 1
+
+                            RowLayout {
+                                anchors.fill: parent
+                                anchors.leftMargin: 10
+                                anchors.rightMargin: 10
+                                spacing: 8
+
+                                Text {
+                                    font.family: root.iconFont
+                                    font.pixelSize: 14
+                                    color: Theme.accent
+                                    text: "󰓃"
+                                }
+
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: root.currentSinkName
+                                    color: Theme.textPrimary
+                                    font.pixelSize: 12
+                                    elide: Text.ElideRight
+                                }
+
+                                Text {
+                                    font.family: root.iconFont
+                                    font.pixelSize: 12
+                                    color: Theme.textSecondary
+                                    text: (root.activeAccordion === "audio") ? "󰅃" : "󰅀"
+                                }
+                            }
+
+                            MouseArea {
+                                id: sinkPillArea
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: root.toggleAccordion("audio")
+                            }
+                        }
+
+                        // Expanded Sinks Accordion List
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            visible: root.activeAccordion === "audio"
+                            spacing: 4
+
+                            Repeater {
+                                model: root.availableSinks
+
+                                delegate: Rectangle {
+                                    required property var modelData
+                                    Layout.fillWidth: true
+                                    implicitHeight: 32
+                                    radius: 6
+                                    color: (Pipewire.defaultAudioSink && Pipewire.defaultAudioSink.id === modelData.id) ? Theme.itemSelected : (sinkItemArea.containsMouse ? Theme.itemHover : "transparent")
+
+                                    RowLayout {
+                                        anchors.fill: parent
+                                        anchors.leftMargin: 8
+                                        anchors.rightMargin: 8
+                                        spacing: 8
+
+                                        Text {
+                                            font.family: root.iconFont
+                                            font.pixelSize: 13
+                                            color: (Pipewire.defaultAudioSink && Pipewire.defaultAudioSink.id === modelData.id) ? Theme.accent : Theme.textMuted
+                                            text: (Pipewire.defaultAudioSink && Pipewire.defaultAudioSink.id === modelData.id) ? "󰄲" : "󰄱"
+                                        }
+
+                                        Text {
+                                            Layout.fillWidth: true
+                                            text: modelData.description || modelData.name || "Dispositivo"
+                                            color: Theme.textPrimary
+                                            font.pixelSize: 11
+                                            elide: Text.ElideRight
+                                        }
+                                    }
+
+                                    MouseArea {
+                                        id: sinkItemArea
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: root.selectSink(modelData)
+                                    }
                                 }
                             }
                         }
                     }
                 }
-            }
 
-            // 4. Session Action Buttons (Bento Footer)
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: 8
-
-                // Lock button
-                Rectangle {
+                // ══════════════════════════════════════════════════════
+                // 6. Session Action Buttons (Bento Footer)
+                // ══════════════════════════════════════════════════════
+                RowLayout {
                     Layout.fillWidth: true
-                    implicitHeight: 44
-                    radius: 10
-                    color: lockArea.containsMouse ? Theme.itemSelected : Theme.itemHover
-                    border.color: Theme.islandSurfaceBorder
-                    border.width: 1
+                    spacing: 8
 
-                    RowLayout {
-                        anchors.centerIn: parent
-                        spacing: 6
+                    // Lock button
+                    Rectangle {
+                        Layout.fillWidth: true
+                        implicitHeight: 44
+                        radius: 10
+                        color: lockArea.containsMouse ? Theme.itemSelected : Theme.itemHover
+                        border.color: Theme.islandSurfaceBorder
+                        border.width: 1
 
-                        Text {
-                            font.family: root.iconFont
-                            font.pixelSize: 15
-                            color: Theme.textPrimary
-                            text: "󰌾"
+                        RowLayout {
+                            anchors.centerIn: parent
+                            spacing: 6
+                            Text {
+                                font.family: root.iconFont
+                                font.pixelSize: 15
+                                color: Theme.textPrimary
+                                text: "󰌾"
+                            }
+                            Text {
+                                text: "Bloquear"
+                                color: Theme.textPrimary
+                                font.pixelSize: 11
+                                font.bold: true
+                            }
                         }
 
-                        Text {
-                            text: "Bloquear"
-                            color: Theme.textPrimary
-                            font.pixelSize: 11
-                            font.bold: true
-                        }
-                    }
-
-                    MouseArea {
-                        id: lockArea
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: root.lockSession()
-                    }
-                }
-
-                // Suspend button
-                Rectangle {
-                    Layout.fillWidth: true
-                    implicitHeight: 44
-                    radius: 10
-                    color: suspArea.containsMouse ? Theme.itemSelected : Theme.itemHover
-                    border.color: Theme.islandSurfaceBorder
-                    border.width: 1
-
-                    RowLayout {
-                        anchors.centerIn: parent
-                        spacing: 6
-
-                        Text {
-                            font.family: root.iconFont
-                            font.pixelSize: 15
-                            color: Theme.textPrimary
-                            text: "󰤄"
-                        }
-
-                        Text {
-                            text: "Suspender"
-                            color: Theme.textPrimary
-                            font.pixelSize: 11
-                            font.bold: true
+                        MouseArea {
+                            id: lockArea
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.lockSession()
                         }
                     }
 
-                    MouseArea {
-                        id: suspArea
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: root.suspendSession()
-                    }
-                }
+                    // Suspend button
+                    Rectangle {
+                        Layout.fillWidth: true
+                        implicitHeight: 44
+                        radius: 10
+                        color: suspArea.containsMouse ? Theme.itemSelected : Theme.itemHover
+                        border.color: Theme.islandSurfaceBorder
+                        border.width: 1
 
-                // Reboot button
-                Rectangle {
-                    Layout.fillWidth: true
-                    implicitHeight: 44
-                    radius: 10
-                    color: rebootArea.containsMouse ? Theme.itemSelected : Theme.itemHover
-                    border.color: Theme.islandSurfaceBorder
-                    border.width: 1
-
-                    RowLayout {
-                        anchors.centerIn: parent
-                        spacing: 6
-
-                        Text {
-                            font.family: root.iconFont
-                            font.pixelSize: 15
-                            color: Theme.textPrimary
-                            text: "󰑐"
+                        RowLayout {
+                            anchors.centerIn: parent
+                            spacing: 6
+                            Text {
+                                font.family: root.iconFont
+                                font.pixelSize: 15
+                                color: Theme.textPrimary
+                                text: "󰤄"
+                            }
+                            Text {
+                                text: "Suspender"
+                                color: Theme.textPrimary
+                                font.pixelSize: 11
+                                font.bold: true
+                            }
                         }
 
-                        Text {
-                            text: "Reiniciar"
-                            color: Theme.textPrimary
-                            font.pixelSize: 11
-                            font.bold: true
+                        MouseArea {
+                            id: suspArea
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.suspendSession()
                         }
                     }
 
-                    MouseArea {
-                        id: rebootArea
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: root.rebootSession()
-                    }
-                }
+                    // Reboot button
+                    Rectangle {
+                        Layout.fillWidth: true
+                        implicitHeight: 44
+                        radius: 10
+                        color: rebootArea.containsMouse ? Theme.itemSelected : Theme.itemHover
+                        border.color: Theme.islandSurfaceBorder
+                        border.width: 1
 
-                // Poweroff button
-                Rectangle {
-                    Layout.fillWidth: true
-                    implicitHeight: 44
-                    radius: 10
-                    color: pwrArea.containsMouse ? Qt.rgba(Theme.error.r, Theme.error.g, Theme.error.b, 0.22) : Theme.itemHover
-                    border.color: Theme.islandSurfaceBorder
-                    border.width: 1
-
-                    RowLayout {
-                        anchors.centerIn: parent
-                        spacing: 6
-
-                        Text {
-                            font.family: root.iconFont
-                            font.pixelSize: 15
-                            color: pwrArea.containsMouse ? Theme.error : Theme.textPrimary
-                            text: "󰐥"
+                        RowLayout {
+                            anchors.centerIn: parent
+                            spacing: 6
+                            Text {
+                                font.family: root.iconFont
+                                font.pixelSize: 15
+                                color: Theme.textPrimary
+                                text: "󰑐"
+                            }
+                            Text {
+                                text: "Reiniciar"
+                                color: Theme.textPrimary
+                                font.pixelSize: 11
+                                font.bold: true
+                            }
                         }
 
-                        Text {
-                            text: "Apagar"
-                            color: pwrArea.containsMouse ? Theme.error : Theme.textPrimary
-                            font.pixelSize: 11
-                            font.bold: true
+                        MouseArea {
+                            id: rebootArea
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.rebootSession()
                         }
                     }
 
-                    MouseArea {
-                        id: pwrArea
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: root.poweroffSession()
+                    // Poweroff button
+                    Rectangle {
+                        Layout.fillWidth: true
+                        implicitHeight: 44
+                        radius: 10
+                        color: pwrArea.containsMouse ? Qt.rgba(Theme.error.r, Theme.error.g, Theme.error.b, 0.22) : Theme.itemHover
+                        border.color: Theme.islandSurfaceBorder
+                        border.width: 1
+
+                        RowLayout {
+                            anchors.centerIn: parent
+                            spacing: 6
+                            Text {
+                                font.family: root.iconFont
+                                font.pixelSize: 15
+                                color: pwrArea.containsMouse ? Theme.error : Theme.textPrimary
+                                text: "󰐥"
+                            }
+                            Text {
+                                text: "Apagar"
+                                color: pwrArea.containsMouse ? Theme.error : Theme.textPrimary
+                                font.pixelSize: 11
+                                font.bold: true
+                            }
+                        }
+
+                        MouseArea {
+                            id: pwrArea
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.poweroffSession()
+                        }
                     }
                 }
             }

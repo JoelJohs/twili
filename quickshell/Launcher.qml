@@ -32,21 +32,18 @@ PanelWindow {
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.keyboardFocus: root.launcherVisible ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
-    // Fixed bounding-box anchored to upper-center
     anchors {
         top: true
-    }
-    margins {
-        top: 80
+        bottom: true
+        left: true
+        right: true
     }
 
-    implicitWidth: 720
-    implicitHeight: 580
     color: "transparent"
     visible: root.launcherVisible
 
     mask: Region {
-        item: root.launcherVisible ? islandContainer : null
+        item: root.launcherVisible ? backdropArea : null
     }
 
     // ── Favorites Management & Persistence ───────────────────
@@ -348,11 +345,24 @@ PanelWindow {
         }
     }
 
+    // ── Full-Screen Backdrop Area for Outside Clicks ─────────
+    MouseArea {
+        id: backdropArea
+        anchors.fill: parent
+        onClicked: root.close()
+    }
+
     // ── Physical Dynamic Island Card ──────────────────────────
     Rectangle {
         id: islandContainer
         anchors.top: parent.top
+        anchors.topMargin: 80
         anchors.horizontalCenter: parent.horizontalCenter
+
+        // Absorbs inner clicks so they don't propagate to backdropArea
+        MouseArea {
+            anchors.fill: parent
+        }
         width: 720
         height: root.targetHeight
         radius: 20

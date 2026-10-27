@@ -31,17 +31,15 @@ PanelWindow {
 
     anchors {
         top: true
-    }
-    margins {
-        top: 6
+        bottom: true
+        left: true
+        right: true
     }
 
-    implicitWidth: 740
-    implicitHeight: 460
     color: "transparent"
 
     mask: Region {
-        item: islandCard
+        item: (root.currentState === "expanded") ? backdropArea : islandCard
     }
 
     // ── Island State Machine ──────────────────────────────────
@@ -283,11 +281,25 @@ PanelWindow {
         }
     }
 
+    // ── Full-Screen Backdrop Area for Outside Clicks ─────────
+    MouseArea {
+        id: backdropArea
+        anchors.fill: parent
+        enabled: root.currentState === "expanded"
+        onClicked: root.collapseToIdle()
+    }
+
     // ── Physical Dynamic Island Card ──────────────────────────
     Rectangle {
         id: islandCard
         anchors.top: parent.top
+        anchors.topMargin: 6
         anchors.horizontalCenter: parent.horizontalCenter
+
+        // Absorbs inner clicks so they don't propagate to backdropArea
+        MouseArea {
+            anchors.fill: parent
+        }
 
         width: {
             if (root.currentState === "expanded") return 680;
