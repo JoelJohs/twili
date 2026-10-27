@@ -302,20 +302,20 @@ PanelWindow {
         }
 
         width: {
-            if (root.currentState === "expanded") return 680;
-            if (root.currentState === "toast") return 380;
-            if (root.currentState === "osd") return 280;
-            return idleContent.implicitWidth + 24;
+            if (root.currentState === "expanded") return 760;
+            if (root.currentState === "toast") return 420;
+            if (root.currentState === "osd") return 300;
+            return idleContent.implicitWidth + 28;
         }
 
         height: {
-            if (root.currentState === "expanded") return 420;
-            if (root.currentState === "toast") return Math.max(68, toastLayout.implicitHeight + 16);
-            if (root.currentState === "osd") return 38;
-            return 32;
+            if (root.currentState === "expanded") return 460;
+            if (root.currentState === "toast") return Math.max(74, toastLayout.implicitHeight + 20);
+            if (root.currentState === "osd") return 40;
+            return 34;
         }
 
-        radius: (root.currentState === "expanded") ? 20 : 16
+        radius: (root.currentState === "expanded") ? 22 : 17
         color: Theme.islandSurface
         border.color: Theme.islandSurfaceBorder
         border.width: 1
@@ -383,13 +383,13 @@ PanelWindow {
             id: osdContent
             visible: root.currentState === "osd"
             anchors.fill: parent
-            anchors.leftMargin: 12
-            anchors.rightMargin: 12
+            anchors.leftMargin: 14
+            anchors.rightMargin: 14
             spacing: 10
 
             Text {
                 font.family: root.iconFont
-                font.pixelSize: 16
+                font.pixelSize: 17
                 color: root.osdMuted ? Theme.error : ((root.osdType === "volume" && root.osdValue > 100) ? Theme.error : Theme.accent)
                 text: {
                     if (root.osdType === "brightness") return "󰃠";
@@ -404,8 +404,8 @@ PanelWindow {
             Rectangle {
                 id: osdTrack
                 Layout.fillWidth: true
-                implicitHeight: 6
-                radius: 3
+                implicitHeight: 8
+                radius: 4
                 color: Theme.surfaceContainer
                 clip: true
 
@@ -414,7 +414,7 @@ PanelWindow {
                     anchors.top: parent.top
                     anchors.bottom: parent.bottom
                     anchors.left: parent.left
-                    radius: 3
+                    radius: 4
                     color: root.osdMuted ? Theme.error : Theme.accent
                     width: {
                         if (root.osdType === "volume") {
@@ -432,7 +432,7 @@ PanelWindow {
                     anchors.bottom: parent.bottom
                     x: parent.width * (100.0 / 150.0)
                     width: Math.max(0, parent.width * ((root.osdValue - 100) / 150.0))
-                    radius: 3
+                    radius: 4
                     color: Theme.error
                 }
 
@@ -450,9 +450,9 @@ PanelWindow {
             Text {
                 text: root.osdMuted ? "Mute" : root.osdValue + "%"
                 color: (root.osdType === "volume" && root.osdValue > 100) ? Theme.error : Theme.textPrimary
-                font.pixelSize: 11
+                font.pixelSize: 12
                 font.bold: true
-                Layout.preferredWidth: 36
+                Layout.preferredWidth: 38
                 horizontalAlignment: Text.AlignRight
             }
         }
@@ -543,8 +543,8 @@ PanelWindow {
             id: dashboardContent
             visible: root.currentState === "expanded"
             anchors.fill: parent
-            anchors.margins: 14
-            spacing: 12
+            anchors.margins: 16
+            spacing: 14
 
             // Dashboard Header Row
             RowLayout {
@@ -553,7 +553,7 @@ PanelWindow {
 
                 Text {
                     font.family: root.iconFont
-                    font.pixelSize: 16
+                    font.pixelSize: 18
                     color: Theme.accent
                     text: "󰃮"
                 }
@@ -561,22 +561,22 @@ PanelWindow {
                 Text {
                     text: "Dashboard Central"
                     color: Theme.textPrimary
-                    font.pixelSize: 14
+                    font.pixelSize: 15
                     font.bold: true
                 }
 
                 Item { Layout.fillWidth: true }
 
                 Rectangle {
-                    implicitWidth: 26
-                    implicitHeight: 26
-                    radius: 13
+                    implicitWidth: 28
+                    implicitHeight: 28
+                    radius: 14
                     color: dashCloseArea.containsMouse ? Theme.itemHover : "transparent"
 
                     Text {
                         anchors.centerIn: parent
                         font.family: root.iconFont
-                        font.pixelSize: 13
+                        font.pixelSize: 14
                         color: Theme.textSecondary
                         text: "󰅖"
                     }
@@ -595,13 +595,13 @@ PanelWindow {
             RowLayout {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                spacing: 12
+                spacing: 14
 
                 // ── LEFT COLUMN: Calendar & Quick Timer ────────────────
                 Rectangle {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    Layout.preferredWidth: 320
+                    Layout.preferredWidth: 360
                     radius: 14
                     color: Theme.isDark ? Qt.rgba(1.0, 1.0, 1.0, 0.04) : Qt.rgba(0.0, 0.0, 0.0, 0.03)
                     border.color: Theme.islandSurfaceBorder
@@ -609,8 +609,8 @@ PanelWindow {
 
                     ColumnLayout {
                         anchors.fill: parent
-                        anchors.margins: 10
-                        spacing: 8
+                        anchors.margins: 12
+                        spacing: 10
 
                         // Interactive Month Header
                         RowLayout {
@@ -620,14 +620,14 @@ PanelWindow {
                             property date viewDate: root.currentTime
 
                             Rectangle {
-                                implicitWidth: 24
-                                implicitHeight: 24
-                                radius: 12
+                                implicitWidth: 26
+                                implicitHeight: 26
+                                radius: 13
                                 color: calPrevArea.containsMouse ? Theme.itemHover : "transparent"
                                 Text {
                                     anchors.centerIn: parent
                                     font.family: root.iconFont
-                                    font.pixelSize: 12
+                                    font.pixelSize: 13
                                     color: Theme.textSecondary
                                     text: "󰅁"
                                 }
@@ -649,19 +649,19 @@ PanelWindow {
                                 horizontalAlignment: Text.AlignHCenter
                                 text: Qt.formatDateTime(parent.viewDate, "MMMM yyyy").toUpperCase()
                                 color: Theme.textPrimary
-                                font.pixelSize: 12
+                                font.pixelSize: 13
                                 font.bold: true
                             }
 
                             Rectangle {
-                                implicitWidth: 24
-                                implicitHeight: 24
-                                radius: 12
+                                implicitWidth: 26
+                                implicitHeight: 26
+                                radius: 13
                                 color: calNextArea.containsMouse ? Theme.itemHover : "transparent"
                                 Text {
                                     anchors.centerIn: parent
                                     font.family: root.iconFont
-                                    font.pixelSize: 12
+                                    font.pixelSize: 13
                                     color: Theme.textSecondary
                                     text: "󰅂"
                                 }
@@ -690,7 +690,7 @@ PanelWindow {
                                     horizontalAlignment: Text.AlignHCenter
                                     text: modelData
                                     color: Theme.textMuted
-                                    font.pixelSize: 10
+                                    font.pixelSize: 11
                                     font.bold: true
                                 }
                             }
@@ -702,15 +702,15 @@ PanelWindow {
                             Layout.fillWidth: true
                             Layout.fillHeight: true
                             columns: 7
-                            rowSpacing: 2
-                            columnSpacing: 0
+                            rowSpacing: 4
+                            columnSpacing: 2
 
                             Repeater {
                                 model: 35 // 5 weeks view
                                 delegate: Rectangle {
                                     Layout.fillWidth: true
                                     Layout.fillHeight: true
-                                    radius: 6
+                                    radius: 8
 
                                     // Calculate day number relative to current viewDate
                                     readonly property int dayNumber: {
@@ -729,7 +729,7 @@ PanelWindow {
                                         visible: parent.dayNumber > 0
                                         text: parent.dayNumber.toString()
                                         color: parent.isToday ? Theme.textOnPrimary : Theme.textPrimary
-                                        font.pixelSize: 11
+                                        font.pixelSize: 12
                                         font.bold: parent.isToday
                                     }
                                 }
@@ -739,20 +739,20 @@ PanelWindow {
                         // Quick Timer / Pomodoro Widget
                         Rectangle {
                             Layout.fillWidth: true
-                            implicitHeight: 46
-                            radius: 10
+                            implicitHeight: 52
+                            radius: 12
                             color: Theme.surfaceContainer
                             border.color: Theme.islandSurfaceBorder
                             border.width: 1
 
                             RowLayout {
                                 anchors.fill: parent
-                                anchors.margins: 6
-                                spacing: 6
+                                anchors.margins: 8
+                                spacing: 8
 
                                 Text {
                                     font.family: root.iconFont
-                                    font.pixelSize: 14
+                                    font.pixelSize: 16
                                     color: Theme.accent
                                     text: "󰄉"
                                 }
@@ -768,7 +768,7 @@ PanelWindow {
                                         return (m < 10 ? "0" + m : m) + ":" + (s < 10 ? "0" + s : s);
                                     }
                                     color: running ? Theme.accent : Theme.textPrimary
-                                    font.pixelSize: 11
+                                    font.pixelSize: 12
                                     font.bold: true
                                 }
 
@@ -795,16 +795,16 @@ PanelWindow {
                                         { label: "25m", sec: 1500 }
                                     ]
                                     delegate: Rectangle {
-                                        implicitWidth: 32
-                                        implicitHeight: 24
-                                        radius: 6
+                                        implicitWidth: 38
+                                        implicitHeight: 28
+                                        radius: 8
                                         color: timerBtnArea.containsMouse ? Theme.itemSelected : Theme.itemHover
 
                                         Text {
                                             anchors.centerIn: parent
                                             text: modelData.label
                                             color: Theme.textPrimary
-                                            font.pixelSize: 10
+                                            font.pixelSize: 11
                                             font.bold: true
                                         }
 
@@ -829,7 +829,7 @@ PanelWindow {
                 Rectangle {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    Layout.preferredWidth: 340
+                    Layout.preferredWidth: 370
                     radius: 14
                     color: Theme.isDark ? Qt.rgba(1.0, 1.0, 1.0, 0.04) : Qt.rgba(0.0, 0.0, 0.0, 0.03)
                     border.color: Theme.islandSurfaceBorder
@@ -837,8 +837,8 @@ PanelWindow {
 
                     ColumnLayout {
                         anchors.fill: parent
-                        anchors.margins: 10
-                        spacing: 8
+                        anchors.margins: 12
+                        spacing: 10
 
                         // Notifications Header
                         RowLayout {
@@ -847,7 +847,7 @@ PanelWindow {
 
                             Text {
                                 font.family: root.iconFont
-                                font.pixelSize: 14
+                                font.pixelSize: 16
                                 color: Theme.accent
                                 text: "󰂚"
                             }
@@ -855,7 +855,7 @@ PanelWindow {
                             Text {
                                 text: "Notificaciones (" + root.notificationsHistory.length + ")"
                                 color: Theme.textPrimary
-                                font.pixelSize: 12
+                                font.pixelSize: 13
                                 font.bold: true
                             }
 
@@ -864,8 +864,8 @@ PanelWindow {
                             // Clear All Button
                             Rectangle {
                                 visible: root.notificationsHistory.length > 0
-                                implicitWidth: 72
-                                implicitHeight: 22
+                                implicitWidth: 76
+                                implicitHeight: 24
                                 radius: 6
                                 color: clearArea.containsMouse ? Theme.itemSelected : "transparent"
 
@@ -874,14 +874,14 @@ PanelWindow {
                                     spacing: 4
                                     Text {
                                         font.family: root.iconFont
-                                        font.pixelSize: 11
+                                        font.pixelSize: 12
                                         color: Theme.textSecondary
                                         text: "󰎟"
                                     }
                                     Text {
                                         text: "Limpiar"
                                         color: Theme.textSecondary
-                                        font.pixelSize: 10
+                                        font.pixelSize: 11
                                     }
                                 }
 
@@ -901,39 +901,39 @@ PanelWindow {
                             Layout.fillWidth: true
                             Layout.fillHeight: true
                             clip: true
-                            spacing: 4
+                            spacing: 6
                             model: root.notificationsHistory
 
                             delegate: Rectangle {
                                 required property var modelData
                                 width: notifList.width
-                                implicitHeight: notifRow.implicitHeight + 10
-                                radius: 8
+                                implicitHeight: notifRow.implicitHeight + 14
+                                radius: 10
                                 color: itemHoverArea.containsMouse ? Theme.itemHover : Theme.surfaceContainer
 
                                 RowLayout {
                                     id: notifRow
                                     anchors.fill: parent
-                                    anchors.margins: 6
+                                    anchors.margins: 8
                                     spacing: 8
 
                                     ColumnLayout {
                                         Layout.fillWidth: true
-                                        spacing: 1
+                                        spacing: 2
 
                                         RowLayout {
                                             Layout.fillWidth: true
                                             Text {
                                                 text: modelData.appName || "App"
                                                 color: Theme.accent
-                                                font.pixelSize: 10
+                                                font.pixelSize: 11
                                                 font.bold: true
                                             }
                                             Item { Layout.fillWidth: true }
                                             Text {
                                                 text: modelData.summary || ""
                                                 color: Theme.textPrimary
-                                                font.pixelSize: 11
+                                                font.pixelSize: 12
                                                 font.bold: true
                                                 elide: Text.ElideRight
                                             }
@@ -944,7 +944,7 @@ PanelWindow {
                                             Layout.fillWidth: true
                                             text: modelData.body || ""
                                             color: Theme.textSecondary
-                                            font.pixelSize: 10
+                                            font.pixelSize: 11
                                             elide: Text.ElideRight
                                             maximumLineCount: 1
                                         }
@@ -952,15 +952,15 @@ PanelWindow {
 
                                     // Dismiss button
                                     Rectangle {
-                                        implicitWidth: 18
-                                        implicitHeight: 18
-                                        radius: 9
+                                        implicitWidth: 22
+                                        implicitHeight: 22
+                                        radius: 11
                                         color: delArea.containsMouse ? Theme.itemSelected : "transparent"
 
                                         Text {
                                             anchors.centerIn: parent
                                             font.family: root.iconFont
-                                            font.pixelSize: 10
+                                            font.pixelSize: 11
                                             color: Theme.textMuted
                                             text: "󰅖"
                                         }
@@ -987,27 +987,27 @@ PanelWindow {
                                 anchors.centerIn: parent
                                 text: "No hay notificaciones"
                                 color: Theme.textMuted
-                                font.pixelSize: 11
+                                font.pixelSize: 12
                             }
                         }
 
                         // MPRIS Media Card (Bottom of Right Column)
                         Rectangle {
                             Layout.fillWidth: true
-                            implicitHeight: 56
-                            radius: 10
+                            implicitHeight: 68
+                            radius: 12
                             color: Theme.surfaceContainer
                             border.color: Theme.islandSurfaceBorder
                             border.width: 1
 
                             RowLayout {
                                 anchors.fill: parent
-                                anchors.margins: 8
-                                spacing: 8
+                                anchors.margins: 10
+                                spacing: 10
 
                                 Text {
                                     font.family: root.iconFont
-                                    font.pixelSize: 22
+                                    font.pixelSize: 24
                                     color: root.isMediaPlaying ? Theme.accent : Theme.textMuted
                                     text: "󰎆"
                                 }
@@ -1020,7 +1020,7 @@ PanelWindow {
                                         Layout.fillWidth: true
                                         text: root.activePlayer ? (root.activePlayer.trackTitle || "Sin reproducción") : "Sin reproductor"
                                         color: Theme.textPrimary
-                                        font.pixelSize: 11
+                                        font.pixelSize: 12
                                         font.bold: true
                                         elide: Text.ElideRight
                                     }
@@ -1029,24 +1029,24 @@ PanelWindow {
                                         Layout.fillWidth: true
                                         text: root.activePlayer ? (root.activePlayer.trackArtist || root.activePlayer.identity || "") : "MPRIS inactivo"
                                         color: Theme.textSecondary
-                                        font.pixelSize: 10
+                                        font.pixelSize: 11
                                         elide: Text.ElideRight
                                     }
                                 }
 
                                 // Controls: Prev, Play/Pause, Next
                                 RowLayout {
-                                    spacing: 4
+                                    spacing: 6
 
                                     Rectangle {
-                                        implicitWidth: 26
-                                        implicitHeight: 26
-                                        radius: 13
+                                        implicitWidth: 28
+                                        implicitHeight: 28
+                                        radius: 14
                                         color: prevArea.containsMouse ? Theme.itemHover : "transparent"
                                         Text {
                                             anchors.centerIn: parent
                                             font.family: root.iconFont
-                                            font.pixelSize: 13
+                                            font.pixelSize: 14
                                             color: Theme.textPrimary
                                             text: "󰒮"
                                         }
@@ -1060,14 +1060,14 @@ PanelWindow {
                                     }
 
                                     Rectangle {
-                                        implicitWidth: 28
-                                        implicitHeight: 28
-                                        radius: 14
+                                        implicitWidth: 32
+                                        implicitHeight: 32
+                                        radius: 16
                                         color: Theme.accent
                                         Text {
                                             anchors.centerIn: parent
                                             font.family: root.iconFont
-                                            font.pixelSize: 14
+                                            font.pixelSize: 15
                                             color: Theme.textOnPrimary
                                             text: root.isMediaPlaying ? "󰏤" : "󰐊"
                                         }
@@ -1085,14 +1085,14 @@ PanelWindow {
                                     }
 
                                     Rectangle {
-                                        implicitWidth: 26
-                                        implicitHeight: 26
-                                        radius: 13
+                                        implicitWidth: 28
+                                        implicitHeight: 28
+                                        radius: 14
                                         color: nextArea.containsMouse ? Theme.itemHover : "transparent"
                                         Text {
                                             anchors.centerIn: parent
                                             font.family: root.iconFont
-                                            font.pixelSize: 13
+                                            font.pixelSize: 14
                                             color: Theme.textPrimary
                                             text: "󰒭"
                                         }

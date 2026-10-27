@@ -134,10 +134,10 @@ PanelWindow {
     property int selectedIndex: 0
     property var filteredApps: []
 
-    readonly property int headerHeight: 52
-    readonly property int chipsHeight: 34
-    readonly property int paddingY: 24
-    readonly property int itemHeight: 50
+    readonly property int headerHeight: 56
+    readonly property int chipsHeight: 38
+    readonly property int paddingY: 28
+    readonly property int itemHeight: 54
     readonly property int maxVisibleResults: 6
 
     readonly property int targetHeight: {
@@ -363,9 +363,9 @@ PanelWindow {
         MouseArea {
             anchors.fill: parent
         }
-        width: 720
+        width: 820
         height: root.targetHeight
-        radius: 20
+        radius: 22
         clip: true
 
         // Solid background with alpha; text/icons retain solid 1.0 opacity
@@ -385,13 +385,13 @@ PanelWindow {
 
         ColumnLayout {
             anchors.fill: parent
-            anchors.margins: 10
-            spacing: 8
+            anchors.margins: 14
+            spacing: 10
 
             // Search Header Pill
             Rectangle {
                 Layout.fillWidth: true
-                implicitHeight: 46
+                implicitHeight: 50
                 radius: 14
                 color: Theme.isDark ? Qt.rgba(1.0, 1.0, 1.0, 0.06) : Qt.rgba(0.0, 0.0, 0.0, 0.05)
                 border.color: searchField.activeFocus ? Theme.accent : "transparent"
@@ -405,7 +405,7 @@ PanelWindow {
 
                     Text {
                         font.family: root.iconFont
-                        font.pixelSize: 16
+                        font.pixelSize: 18
                         color: Theme.accent
                         text: "󰍉"
                     }
@@ -486,7 +486,7 @@ PanelWindow {
             // Category Chips Bar
             RowLayout {
                 Layout.fillWidth: true
-                spacing: 5
+                spacing: 6
 
                 Repeater {
                     model: root.categoriesList
@@ -496,7 +496,7 @@ PanelWindow {
                         required property var modelData
                         required property int index
 
-                        implicitHeight: 28
+                        implicitHeight: 32
                         Layout.fillWidth: true
                         radius: 8
                         color: index === root.selectedCategoryIndex ? Theme.itemSelected : (chipHover.hovered ? Theme.itemHover : "transparent")
@@ -519,13 +519,13 @@ PanelWindow {
 
                         RowLayout {
                             anchors.fill: parent
-                            anchors.leftMargin: 6
-                            anchors.rightMargin: 6
+                            anchors.leftMargin: 8
+                            anchors.rightMargin: 8
                             spacing: 4
 
                             Text {
                                 font.family: root.iconFont
-                                font.pixelSize: 11
+                                font.pixelSize: 12
                                 color: index === root.selectedCategoryIndex ? Theme.accent : Theme.textSecondary
                                 text: modelData.icon
                             }
@@ -551,7 +551,7 @@ PanelWindow {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 clip: true
-                spacing: 4
+                spacing: 6
                 model: root.filteredApps
                 visible: root.filteredApps.length > 0
 
@@ -561,8 +561,8 @@ PanelWindow {
                     required property int index
 
                     width: appList.width
-                    implicitHeight: 46
-                    radius: 10
+                    implicitHeight: 52
+                    radius: 12
                     color: index === root.selectedIndex ? Theme.itemSelected : (itemHover.hovered ? Theme.itemHover : "transparent")
                     border.color: index === root.selectedIndex ? Theme.islandSurfaceBorder : "transparent"
                     border.width: 1
@@ -581,21 +581,21 @@ PanelWindow {
 
                     RowLayout {
                         anchors.fill: parent
-                        anchors.leftMargin: 12
-                        anchors.rightMargin: 12
-                        spacing: 12
+                        anchors.leftMargin: 14
+                        anchors.rightMargin: 14
+                        spacing: 14
 
                         IconImage {
                             id: appIcon
-                            Layout.preferredWidth: 28
-                            Layout.preferredHeight: 28
+                            Layout.preferredWidth: 32
+                            Layout.preferredHeight: 32
                             source: Quickshell.iconPath(modelData.icon, "application-x-executable")
                         }
 
                         ColumnLayout {
                             Layout.fillWidth: true
                             Layout.minimumWidth: 0
-                            spacing: 1
+                            spacing: 2
 
                             Text {
                                 Layout.fillWidth: true
@@ -621,8 +621,8 @@ PanelWindow {
                         // Favorite star toggle button
                         MouseArea {
                             id: favBtn
-                            Layout.preferredWidth: 26
-                            Layout.preferredHeight: 26
+                            Layout.preferredWidth: 28
+                            Layout.preferredHeight: 28
                             cursorShape: Qt.PointingHandCursor
                             hoverEnabled: true
 
@@ -633,7 +633,7 @@ PanelWindow {
                             Text {
                                 anchors.centerIn: parent
                                 font.family: root.iconFont
-                                font.pixelSize: 14
+                                font.pixelSize: 15
                                 color: root.isFavorite(modelData) ? Theme.accent : (favBtn.containsMouse ? Theme.textPrimary : Theme.textSecondary)
                                 text: root.isFavorite(modelData) ? "󰓎" : "󰓒"
                                 visible: root.isFavorite(modelData) || itemHover.hovered || favBtn.containsMouse

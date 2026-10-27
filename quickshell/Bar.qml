@@ -106,9 +106,9 @@ PanelWindow {
             id: leftIsland
             anchors.left: parent.left
             anchors.verticalCenter: parent.verticalCenter
-            implicitHeight: 32
-            implicitWidth: leftRow.implicitWidth + 18
-            radius: 16
+            implicitHeight: 34
+            implicitWidth: leftRow.implicitWidth + 20
+            radius: 17
             color: Theme.islandSurface
             border.color: Theme.islandSurfaceBorder
             border.width: 1
@@ -116,19 +116,19 @@ PanelWindow {
             RowLayout {
                 id: leftRow
                 anchors.centerIn: parent
-                spacing: 8
+                spacing: 10
 
                 // 1. App Launcher Button
                 Rectangle {
-                    implicitWidth: 24
-                    implicitHeight: 24
-                    radius: 12
+                    implicitWidth: 26
+                    implicitHeight: 26
+                    radius: 13
                     color: launcherBtnArea.containsMouse ? Theme.itemHover : "transparent"
 
                     Text {
                         anchors.centerIn: parent
                         font.family: root.iconFont
-                        font.pixelSize: 14
+                        font.pixelSize: 15
                         color: Theme.accent
                         text: "󰀻"
                     }
@@ -145,14 +145,14 @@ PanelWindow {
                 // Separator
                 Rectangle {
                     implicitWidth: 1
-                    implicitHeight: 14
+                    implicitHeight: 16
                     color: Theme.islandSurfaceBorder
                 }
 
                 // 2. Workspaces with Dynamic Stretched Pill
                 RowLayout {
                     id: wsLayout
-                    spacing: 6
+                    spacing: 8
 
                     readonly property var mon: Hyprland.monitorFor(root.screen)
                     readonly property int activeWsId: mon?.activeWorkspace?.id ?? 1
@@ -166,7 +166,7 @@ PanelWindow {
                             readonly property int wsId: index + 1
                             readonly property bool isActive: (wsId === wsLayout.activeWsId)
 
-                            implicitWidth: isActive ? 24 : 8
+                            implicitWidth: isActive ? 28 : 8
                             implicitHeight: 8
                             radius: 4
                             color: isActive ? Theme.accent : Theme.surfaceContainer
@@ -208,9 +208,9 @@ PanelWindow {
             id: rightIsland
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
-            implicitHeight: 32
-            implicitWidth: rightRow.implicitWidth + 16
-            radius: 16
+            implicitHeight: 34
+            implicitWidth: rightRow.implicitWidth + 20
+            radius: 17
             color: Theme.islandSurface
             border.color: Theme.islandSurfaceBorder
             border.width: 1
@@ -220,7 +220,7 @@ PanelWindow {
             RowLayout {
                 id: rightRow
                 anchors.centerIn: parent
-                spacing: 8
+                spacing: 10
 
                 // ── SECCIÓN 1: Cajón de System Tray ───────────────────
                 RowLayout {
@@ -229,15 +229,15 @@ PanelWindow {
 
                     // Expand / Collapse Arrow Button
                     Rectangle {
-                        implicitWidth: 20
-                        implicitHeight: 20
-                        radius: 10
+                        implicitWidth: 22
+                        implicitHeight: 22
+                        radius: 11
                         color: trayToggleArea.containsMouse ? Theme.itemHover : "transparent"
 
                         Text {
                             anchors.centerIn: parent
                             font.family: root.iconFont
-                            font.pixelSize: 11
+                            font.pixelSize: 12
                             color: Theme.textSecondary
                             text: rightIsland.trayExpanded ? "󰅂" : "󰅁"
                         }
@@ -261,8 +261,8 @@ PanelWindow {
 
                             delegate: MouseArea {
                                 required property var modelData
-                                implicitWidth: 20
-                                implicitHeight: 20
+                                implicitWidth: 22
+                                implicitHeight: 22
                                 acceptedButtons: Qt.LeftButton | Qt.RightButton
                                 cursorShape: Qt.PointingHandCursor
 
@@ -287,7 +287,7 @@ PanelWindow {
                     // Separator between Tray and Hardware
                     Rectangle {
                         implicitWidth: 1
-                        implicitHeight: 14
+                        implicitHeight: 16
                         color: Theme.islandSurfaceBorder
                     }
                 }
@@ -295,13 +295,13 @@ PanelWindow {
                 // ── SECCIÓN 2: Cápsula Unificada de Estado ────────────
                 RowLayout {
                     id: hardwareCapsule
-                    spacing: 8
+                    spacing: 10
 
                     // 1. Bluetooth (visible ONLY if enabled)
                     Text {
                         visible: Bluetooth.defaultAdapter ? Bluetooth.defaultAdapter.enabled : false
                         font.family: root.iconFont
-                        font.pixelSize: 13
+                        font.pixelSize: 14
                         color: Theme.accent
                         text: "󰂯"
                     }
@@ -309,7 +309,7 @@ PanelWindow {
                     // 2. Wi-Fi / Red (Icon only)
                     Text {
                         font.family: root.iconFont
-                        font.pixelSize: 13
+                        font.pixelSize: 14
                         color: root.wifiConnected ? Theme.accent : Theme.textMuted
                         text: root.wifiConnected ? "󰤨" : "󰤮"
                     }
@@ -318,7 +318,7 @@ PanelWindow {
                     Text {
                         id: audioIcon
                         font.family: root.iconFont
-                        font.pixelSize: 13
+                        font.pixelSize: 14
                         color: root.isAudioMuted ? Theme.error : Theme.accent
                         text: {
                             if (root.isAudioMuted || root.currentVolume === 0) return "󰝟";
@@ -346,7 +346,7 @@ PanelWindow {
 
                         Text {
                             font.family: root.iconFont
-                            font.pixelSize: 13
+                            font.pixelSize: 14
                             color: root.isCharging ? Theme.accent : (root.batteryPercent <= 20 ? Theme.error : Theme.textPrimary)
                             text: root.getBatteryIcon(root.batteryPercent, root.isCharging)
                         }
@@ -354,7 +354,7 @@ PanelWindow {
                         Text {
                             text: root.batteryPercent + "%"
                             color: Theme.textPrimary
-                            font.pixelSize: 11
+                            font.pixelSize: 12
                             font.bold: true
                         }
                     }

@@ -372,9 +372,9 @@ PanelWindow {
             anchors.topMargin: 48
             anchors.right: parent.right
             anchors.rightMargin: 16
-            width: 400
-            implicitHeight: cardContent.implicitHeight + 28
-            radius: 18
+            width: 440
+            implicitHeight: cardContent.implicitHeight + 32
+            radius: 20
             clip: true
 
             color: Theme.islandSurface
@@ -398,8 +398,8 @@ PanelWindow {
                 anchors.top: parent.top
                 anchors.left: parent.left
                 anchors.right: parent.right
-                anchors.margins: 14
-                spacing: 12
+                anchors.margins: 16
+                spacing: 14
 
                 // ══════════════════════════════════════════════════════
                 // 1. Header Row
@@ -410,7 +410,7 @@ PanelWindow {
 
                     Text {
                         font.family: root.iconFont
-                        font.pixelSize: 16
+                        font.pixelSize: 18
                         color: Theme.accent
                         text: "󰒓"
                     }
@@ -419,21 +419,21 @@ PanelWindow {
                         Layout.fillWidth: true
                         text: "Panel de control"
                         color: Theme.textPrimary
-                        font.pixelSize: 14
+                        font.pixelSize: 15
                         font.bold: true
                     }
 
                     // Close Button
                     Rectangle {
-                        implicitWidth: 26
-                        implicitHeight: 26
-                        radius: 13
+                        implicitWidth: 28
+                        implicitHeight: 28
+                        radius: 14
                         color: closeArea.containsMouse ? Theme.itemHover : "transparent"
 
                         Text {
                             anchors.centerIn: parent
                             font.family: root.iconFont
-                            font.pixelSize: 13
+                            font.pixelSize: 14
                             color: Theme.textSecondary
                             text: "󰅖"
                         }
@@ -449,17 +449,18 @@ PanelWindow {
                 }
 
                 // ══════════════════════════════════════════════════════
-                // 2. Hardware Split-Pills Grid
+                // 2. Hardware Split-Pills Bento Grid
                 // ══════════════════════════════════════════════════════
+                // Row 1: Wi-Fi Split-Pill & Bluetooth Split-Pill
                 RowLayout {
                     Layout.fillWidth: true
-                    spacing: 8
+                    spacing: 10
 
                     // ── A. Wi-Fi Split-Pill ───────────────────────────
                     Rectangle {
                         Layout.fillWidth: true
-                        implicitHeight: 60
-                        radius: 12
+                        implicitHeight: 64
+                        radius: 14
                         color: root.wifiEnabled ? Theme.itemSelected : Theme.itemHover
                         border.color: root.wifiEnabled ? Theme.accent : Theme.islandSurfaceBorder
                         border.width: 1
@@ -470,13 +471,13 @@ PanelWindow {
 
                             // Left Half: Power Toggle Button
                             Item {
-                                implicitWidth: 48
+                                implicitWidth: 50
                                 Layout.fillHeight: true
 
                                 Text {
                                     anchors.centerIn: parent
                                     font.family: root.iconFont
-                                    font.pixelSize: 20
+                                    font.pixelSize: 22
                                     color: root.wifiEnabled ? Theme.accent : Theme.textMuted
                                     text: root.wifiEnabled ? "󰤨" : "󰤮"
                                 }
@@ -504,18 +505,18 @@ PanelWindow {
 
                                 RowLayout {
                                     anchors.fill: parent
-                                    anchors.leftMargin: 8
-                                    anchors.rightMargin: 8
+                                    anchors.leftMargin: 10
+                                    anchors.rightMargin: 10
                                     spacing: 4
 
                                     ColumnLayout {
                                         Layout.fillWidth: true
-                                        spacing: 1
+                                        spacing: 2
 
                                         Text {
                                             text: "Wi-Fi"
                                             color: Theme.textPrimary
-                                            font.pixelSize: 12
+                                            font.pixelSize: 13
                                             font.bold: true
                                             elide: Text.ElideRight
                                         }
@@ -524,14 +525,14 @@ PanelWindow {
                                             Layout.fillWidth: true
                                             text: root.wifiEnabled ? (root.wifiSsid.length > 0 ? root.wifiSsid : "Conectado") : "Desactivado"
                                             color: Theme.textSecondary
-                                            font.pixelSize: 10
+                                            font.pixelSize: 11
                                             elide: Text.ElideRight
                                         }
                                     }
 
                                     Text {
                                         font.family: root.iconFont
-                                        font.pixelSize: 12
+                                        font.pixelSize: 13
                                         color: Theme.textSecondary
                                         text: (root.activeAccordion === "wifi") ? "󰅃" : "󰅀"
                                     }
@@ -549,8 +550,8 @@ PanelWindow {
                     // ── B. Bluetooth Split-Pill ───────────────────────
                     Rectangle {
                         Layout.fillWidth: true
-                        implicitHeight: 60
-                        radius: 12
+                        implicitHeight: 64
+                        radius: 14
                         color: root.bluetoothEnabled ? Theme.itemSelected : Theme.itemHover
                         border.color: root.bluetoothEnabled ? Theme.accent : Theme.islandSurfaceBorder
                         border.width: 1
@@ -561,13 +562,13 @@ PanelWindow {
 
                             // Left Half: Power Toggle Button
                             Item {
-                                implicitWidth: 48
+                                implicitWidth: 50
                                 Layout.fillHeight: true
 
                                 Text {
                                     anchors.centerIn: parent
                                     font.family: root.iconFont
-                                    font.pixelSize: 20
+                                    font.pixelSize: 22
                                     color: root.bluetoothEnabled ? Theme.accent : Theme.textMuted
                                     text: root.bluetoothEnabled ? "󰂯" : "󰂲"
                                 }
@@ -595,18 +596,18 @@ PanelWindow {
 
                                 RowLayout {
                                     anchors.fill: parent
-                                    anchors.leftMargin: 8
-                                    anchors.rightMargin: 8
+                                    anchors.leftMargin: 10
+                                    anchors.rightMargin: 10
                                     spacing: 4
 
                                     ColumnLayout {
                                         Layout.fillWidth: true
-                                        spacing: 1
+                                        spacing: 2
 
                                         Text {
                                             text: "Bluetooth"
                                             color: Theme.textPrimary
-                                            font.pixelSize: 12
+                                            font.pixelSize: 13
                                             font.bold: true
                                             elide: Text.ElideRight
                                         }
@@ -615,14 +616,14 @@ PanelWindow {
                                             Layout.fillWidth: true
                                             text: root.bluetoothEnabled ? (root.bluetoothConnectedCount > 0 ? (root.bluetoothConnectedCount + " disp.") : "Activo") : "Desactivado"
                                             color: Theme.textSecondary
-                                            font.pixelSize: 10
+                                            font.pixelSize: 11
                                             elide: Text.ElideRight
                                         }
                                     }
 
                                     Text {
                                         font.family: root.iconFont
-                                        font.pixelSize: 12
+                                        font.pixelSize: 13
                                         color: Theme.textSecondary
                                         text: (root.activeAccordion === "bluetooth") ? "󰅃" : "󰅀"
                                     }
@@ -636,42 +637,73 @@ PanelWindow {
                             }
                         }
                     }
+                }
 
-                    // ── C. DND Toggle Pill ────────────────────────────
-                    Rectangle {
-                        implicitWidth: 84
-                        implicitHeight: 60
-                        radius: 12
-                        color: root.dnd ? Theme.itemSelected : Theme.itemHover
-                        border.color: root.dnd ? Theme.accent : Theme.islandSurfaceBorder
-                        border.width: 1
+                // Row 2: No Molestar / Avisos Bento Pill
+                Rectangle {
+                    Layout.fillWidth: true
+                    implicitHeight: 46
+                    radius: 12
+                    color: root.dnd ? Theme.itemSelected : Theme.itemHover
+                    border.color: root.dnd ? Theme.accent : Theme.islandSurfaceBorder
+                    border.width: 1
 
-                        ColumnLayout {
-                            anchors.centerIn: parent
-                            spacing: 3
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: 14
+                        anchors.rightMargin: 14
+                        spacing: 10
 
-                            Text {
-                                Layout.alignment: Qt.AlignHCenter
-                                font.family: root.iconFont
-                                font.pixelSize: 18
-                                color: root.dnd ? Theme.accent : Theme.textMuted
-                                text: root.dnd ? "󰂛" : "󰂚"
-                            }
-
-                            Text {
-                                Layout.alignment: Qt.AlignHCenter
-                                text: root.dnd ? "Silencio" : "Avisos"
-                                color: Theme.textPrimary
-                                font.pixelSize: 10
-                                font.bold: true
-                            }
+                        Text {
+                            font.family: root.iconFont
+                            font.pixelSize: 18
+                            color: root.dnd ? Theme.accent : Theme.textMuted
+                            text: root.dnd ? "󰂛" : "󰂚"
                         }
 
-                        MouseArea {
-                            anchors.fill: parent
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: root.toggleDnd()
+                        Text {
+                            text: "No Molestar"
+                            color: Theme.textPrimary
+                            font.pixelSize: 12
+                            font.bold: true
                         }
+
+                        Item { Layout.fillWidth: true }
+
+                        Text {
+                            text: root.dnd ? "Silenciado" : "Avisos activos"
+                            color: root.dnd ? Theme.accent : Theme.textSecondary
+                            font.pixelSize: 11
+                            font.bold: root.dnd
+                        }
+
+                        Rectangle {
+                            implicitWidth: 34
+                            implicitHeight: 18
+                            radius: 9
+                            color: root.dnd ? Theme.accent : Theme.surfaceContainer
+                            border.color: Theme.islandSurfaceBorder
+                            border.width: 1
+
+                            Rectangle {
+                                width: 12
+                                height: 12
+                                radius: 6
+                                anchors.verticalCenter: parent.verticalCenter
+                                x: root.dnd ? 18 : 3
+                                color: root.dnd ? Theme.textOnPrimary : Theme.textSecondary
+
+                                Behavior on x {
+                                    NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
+                                }
+                            }
+                        }
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.toggleDnd()
                     }
                 }
 
@@ -681,8 +713,8 @@ PanelWindow {
                 Rectangle {
                     visible: root.activeAccordion === "wifi"
                     Layout.fillWidth: true
-                    implicitHeight: 220
-                    radius: 12
+                    implicitHeight: 250
+                    radius: 14
                     color: Theme.surfaceContainer
                     border.color: Theme.islandSurfaceBorder
                     border.width: 1
@@ -690,8 +722,8 @@ PanelWindow {
 
                     ColumnLayout {
                         anchors.fill: parent
-                        anchors.margins: 10
-                        spacing: 6
+                        anchors.margins: 12
+                        spacing: 8
 
                         // Header
                         RowLayout {
@@ -700,22 +732,22 @@ PanelWindow {
                             Text {
                                 text: "Redes Wi-Fi disponibles"
                                 color: Theme.textPrimary
-                                font.pixelSize: 11
+                                font.pixelSize: 12
                                 font.bold: true
                             }
 
                             Item { Layout.fillWidth: true }
 
                             Rectangle {
-                                implicitWidth: 22
-                                implicitHeight: 22
-                                radius: 11
+                                implicitWidth: 26
+                                implicitHeight: 26
+                                radius: 13
                                 color: rescanArea.containsMouse ? Theme.itemHover : "transparent"
 
                                 Text {
                                     anchors.centerIn: parent
                                     font.family: root.iconFont
-                                    font.pixelSize: 12
+                                    font.pixelSize: 13
                                     color: root.wifiScanning ? Theme.accent : Theme.textSecondary
                                     text: "󰑐"
                                 }
@@ -742,23 +774,23 @@ PanelWindow {
                             delegate: ColumnLayout {
                                 required property var modelData
                                 width: wifiList.width
-                                spacing: 2
+                                spacing: 3
 
                                 Rectangle {
                                     Layout.fillWidth: true
-                                    implicitHeight: 34
+                                    implicitHeight: 38
                                     radius: 8
                                     color: modelData.inUse ? Theme.itemSelected : (netItemArea.containsMouse ? Theme.itemHover : "transparent")
 
                                     RowLayout {
                                         anchors.fill: parent
-                                        anchors.leftMargin: 8
-                                        anchors.rightMargin: 8
-                                        spacing: 8
+                                        anchors.leftMargin: 10
+                                        anchors.rightMargin: 10
+                                        spacing: 10
 
                                         Text {
                                             font.family: root.iconFont
-                                            font.pixelSize: 14
+                                            font.pixelSize: 15
                                             color: modelData.inUse ? Theme.accent : Theme.textPrimary
                                             text: {
                                                 if (modelData.signal >= 70) return "󰤨";
@@ -772,7 +804,7 @@ PanelWindow {
                                             Layout.fillWidth: true
                                             text: modelData.ssid || "Red oculta"
                                             color: Theme.textPrimary
-                                            font.pixelSize: 11
+                                            font.pixelSize: 12
                                             font.bold: modelData.inUse
                                             elide: Text.ElideRight
                                         }
@@ -780,7 +812,7 @@ PanelWindow {
                                         Text {
                                             visible: modelData.secured
                                             font.family: root.iconFont
-                                            font.pixelSize: 11
+                                            font.pixelSize: 12
                                             color: Theme.textMuted
                                             text: "󰌾"
                                         }
@@ -789,7 +821,7 @@ PanelWindow {
                                             visible: modelData.inUse
                                             text: "Conectado"
                                             color: Theme.accent
-                                            font.pixelSize: 10
+                                            font.pixelSize: 11
                                             font.bold: true
                                         }
                                     }
@@ -807,8 +839,8 @@ PanelWindow {
                                 Rectangle {
                                     visible: (root.wifiPasswordTargetSsid === modelData.ssid)
                                     Layout.fillWidth: true
-                                    implicitHeight: 32
-                                    radius: 6
+                                    implicitHeight: 36
+                                    radius: 8
                                     color: Theme.surface
                                     border.color: Theme.accent
                                     border.width: 1
@@ -816,14 +848,14 @@ PanelWindow {
                                     RowLayout {
                                         anchors.fill: parent
                                         anchors.margins: 4
-                                        spacing: 6
+                                        spacing: 8
 
                                         TextInput {
                                             id: passInput
                                             Layout.fillWidth: true
                                             echoMode: TextInput.Password
                                             color: Theme.textPrimary
-                                            font.pixelSize: 11
+                                            font.pixelSize: 12
                                             clip: true
                                             onTextChanged: root.wifiPasswordText = text
                                             onAccepted: root.connectWifiNetwork(modelData)
@@ -832,21 +864,21 @@ PanelWindow {
                                                 visible: passInput.text.length === 0
                                                 text: "Ingresa contraseña..."
                                                 color: Theme.textMuted
-                                                font.pixelSize: 10
+                                                font.pixelSize: 11
                                             }
                                         }
 
                                         Rectangle {
-                                            implicitWidth: 64
-                                            implicitHeight: 24
-                                            radius: 4
+                                            implicitWidth: 70
+                                            implicitHeight: 26
+                                            radius: 6
                                             color: Theme.accent
 
                                             Text {
                                                 anchors.centerIn: parent
                                                 text: "Conectar"
                                                 color: Theme.textOnPrimary
-                                                font.pixelSize: 10
+                                                font.pixelSize: 11
                                                 font.bold: true
                                             }
 
@@ -865,7 +897,7 @@ PanelWindow {
                                 anchors.centerIn: parent
                                 text: root.wifiScanning ? "Buscando redes..." : "No se encontraron redes"
                                 color: Theme.textMuted
-                                font.pixelSize: 11
+                                font.pixelSize: 12
                             }
                         }
                     }
@@ -877,8 +909,8 @@ PanelWindow {
                 Rectangle {
                     visible: root.activeAccordion === "bluetooth"
                     Layout.fillWidth: true
-                    implicitHeight: 220
-                    radius: 12
+                    implicitHeight: 250
+                    radius: 14
                     color: Theme.surfaceContainer
                     border.color: Theme.islandSurfaceBorder
                     border.width: 1
@@ -886,8 +918,8 @@ PanelWindow {
 
                     ColumnLayout {
                         anchors.fill: parent
-                        anchors.margins: 10
-                        spacing: 6
+                        anchors.margins: 12
+                        spacing: 8
 
                         // Header
                         RowLayout {
@@ -896,22 +928,22 @@ PanelWindow {
                             Text {
                                 text: "Dispositivos Bluetooth"
                                 color: Theme.textPrimary
-                                font.pixelSize: 11
+                                font.pixelSize: 12
                                 font.bold: true
                             }
 
                             Item { Layout.fillWidth: true }
 
                             Rectangle {
-                                implicitWidth: 22
-                                implicitHeight: 22
-                                radius: 11
+                                implicitWidth: 26
+                                implicitHeight: 26
+                                radius: 13
                                 color: btScanArea.containsMouse ? Theme.itemHover : "transparent"
 
                                 Text {
                                     anchors.centerIn: parent
                                     font.family: root.iconFont
-                                    font.pixelSize: 12
+                                    font.pixelSize: 13
                                     color: root.bluetoothScanning ? Theme.accent : Theme.textSecondary
                                     text: "󰍉"
                                 }
@@ -938,19 +970,19 @@ PanelWindow {
                             delegate: Rectangle {
                                 required property var modelData
                                 width: btList.width
-                                implicitHeight: 34
+                                implicitHeight: 38
                                 radius: 8
                                 color: modelData.connected ? Theme.itemSelected : (devArea.containsMouse ? Theme.itemHover : "transparent")
 
                                 RowLayout {
                                     anchors.fill: parent
-                                    anchors.leftMargin: 8
-                                    anchors.rightMargin: 8
-                                    spacing: 8
+                                    anchors.leftMargin: 10
+                                    anchors.rightMargin: 10
+                                    spacing: 10
 
                                     Text {
                                         font.family: root.iconFont
-                                        font.pixelSize: 14
+                                        font.pixelSize: 15
                                         color: modelData.connected ? Theme.accent : Theme.textSecondary
                                         text: {
                                             var n = (modelData.name || "").toLowerCase();
@@ -965,7 +997,7 @@ PanelWindow {
                                         Layout.fillWidth: true
                                         text: modelData.name || modelData.address || "Dispositivo"
                                         color: Theme.textPrimary
-                                        font.pixelSize: 11
+                                        font.pixelSize: 12
                                         font.bold: modelData.connected
                                         elide: Text.ElideRight
                                     }
@@ -973,7 +1005,7 @@ PanelWindow {
                                     Text {
                                         text: modelData.connected ? "Conectado" : (modelData.paired ? "Emparejado" : "Disponible")
                                         color: modelData.connected ? Theme.accent : Theme.textMuted
-                                        font.pixelSize: 10
+                                        font.pixelSize: 11
                                     }
                                 }
 
@@ -991,7 +1023,7 @@ PanelWindow {
                                 anchors.centerIn: parent
                                 text: root.bluetoothScanning ? "Buscando dispositivos..." : "Sin dispositivos vinculados"
                                 color: Theme.textMuted
-                                font.pixelSize: 11
+                                font.pixelSize: 12
                             }
                         }
                     }
@@ -1002,7 +1034,7 @@ PanelWindow {
                 // ══════════════════════════════════════════════════════
                 Rectangle {
                     Layout.fillWidth: true
-                    implicitHeight: audioCol.implicitHeight + 20
+                    implicitHeight: audioCol.implicitHeight + 24
                     radius: 14
                     color: Theme.isDark ? Qt.rgba(1.0, 1.0, 1.0, 0.04) : Qt.rgba(0.0, 0.0, 0.0, 0.03)
                     border.color: Theme.islandSurfaceBorder
@@ -1013,8 +1045,8 @@ PanelWindow {
                         anchors.top: parent.top
                         anchors.left: parent.left
                         anchors.right: parent.right
-                        anchors.margins: 10
-                        spacing: 8
+                        anchors.margins: 12
+                        spacing: 10
 
                         // Volume Header & Percentage
                         RowLayout {
@@ -1023,7 +1055,7 @@ PanelWindow {
                             Text {
                                 text: "Volumen principal"
                                 color: Theme.textPrimary
-                                font.pixelSize: 12
+                                font.pixelSize: 13
                                 font.bold: true
                             }
 
@@ -1032,7 +1064,7 @@ PanelWindow {
                             Text {
                                 text: root.muted ? "Silenciado" : Math.round(root.volume * 100) + "%"
                                 color: root.muted ? Theme.textMuted : (root.volume > 1.0 ? Theme.error : Theme.accent)
-                                font.pixelSize: 12
+                                font.pixelSize: 13
                                 font.bold: true
                             }
                         }
@@ -1044,15 +1076,15 @@ PanelWindow {
 
                             // Mute Icon Button
                             Rectangle {
-                                implicitWidth: 32
-                                implicitHeight: 32
-                                radius: 8
+                                implicitWidth: 36
+                                implicitHeight: 36
+                                radius: 10
                                 color: muteArea.containsMouse ? Theme.itemHover : "transparent"
 
                                 Text {
                                     anchors.centerIn: parent
                                     font.family: root.iconFont
-                                    font.pixelSize: 16
+                                    font.pixelSize: 18
                                     color: root.muted ? Theme.textMuted : (root.volume > 1.0 ? Theme.error : Theme.accent)
                                     text: {
                                         if (root.muted || root.volume === 0) return "󰝟";
@@ -1075,8 +1107,8 @@ PanelWindow {
                             Rectangle {
                                 id: sliderTrack
                                 Layout.fillWidth: true
-                                implicitHeight: 8
-                                radius: 4
+                                implicitHeight: 10
+                                radius: 5
                                 color: Theme.surfaceContainer
 
                                 // Base fill (0% - 100%)
@@ -1085,7 +1117,7 @@ PanelWindow {
                                     anchors.bottom: parent.bottom
                                     anchors.left: parent.left
                                     width: Math.max(0, Math.min(sliderTrack.width * (1.0 / 1.5), sliderTrack.width * (root.muted ? 0 : (root.volume / 1.5))))
-                                    radius: 4
+                                    radius: 5
                                     color: root.muted ? Theme.error : Theme.accent
                                 }
 
@@ -1096,7 +1128,7 @@ PanelWindow {
                                     anchors.bottom: parent.bottom
                                     x: sliderTrack.width * (1.0 / 1.5)
                                     width: Math.max(0, Math.min(sliderTrack.width * (0.5 / 1.5), sliderTrack.width * ((root.volume - 1.0) / 1.5)))
-                                    radius: 4
+                                    radius: 5
                                     color: Theme.error
                                 }
 
@@ -1111,11 +1143,11 @@ PanelWindow {
 
                                 // Slider thumb
                                 Rectangle {
-                                    x: Math.max(0, Math.min(sliderTrack.width - 14, sliderTrack.width * (root.muted ? 0 : (root.volume / 1.5)) - 7))
+                                    x: Math.max(0, Math.min(sliderTrack.width - 16, sliderTrack.width * (root.muted ? 0 : (root.volume / 1.5)) - 8))
                                     anchors.verticalCenter: parent.verticalCenter
-                                    width: 14
-                                    height: 14
-                                    radius: 7
+                                    width: 16
+                                    height: 16
+                                    radius: 8
                                     color: Theme.textPrimary
                                     border.color: root.volume > 1.0 ? Theme.error : Theme.accent
                                     border.width: 1
@@ -1142,21 +1174,21 @@ PanelWindow {
                         // Sink Selector Pill (Toggles Audio Accordion)
                         Rectangle {
                             Layout.fillWidth: true
-                            implicitHeight: 36
-                            radius: 8
+                            implicitHeight: 40
+                            radius: 10
                             color: sinkPillArea.containsMouse ? Theme.itemHover : Theme.surfaceContainer
                             border.color: Theme.islandSurfaceBorder
                             border.width: 1
 
                             RowLayout {
                                 anchors.fill: parent
-                                anchors.leftMargin: 10
-                                anchors.rightMargin: 10
-                                spacing: 8
+                                anchors.leftMargin: 12
+                                anchors.rightMargin: 12
+                                spacing: 10
 
                                 Text {
                                     font.family: root.iconFont
-                                    font.pixelSize: 14
+                                    font.pixelSize: 15
                                     color: Theme.accent
                                     text: "󰓃"
                                 }
@@ -1166,12 +1198,13 @@ PanelWindow {
                                     text: root.currentSinkName
                                     color: Theme.textPrimary
                                     font.pixelSize: 12
+                                    font.bold: true
                                     elide: Text.ElideRight
                                 }
 
                                 Text {
                                     font.family: root.iconFont
-                                    font.pixelSize: 12
+                                    font.pixelSize: 13
                                     color: Theme.textSecondary
                                     text: (root.activeAccordion === "audio") ? "󰅃" : "󰅀"
                                 }
@@ -1198,19 +1231,19 @@ PanelWindow {
                                 delegate: Rectangle {
                                     required property var modelData
                                     Layout.fillWidth: true
-                                    implicitHeight: 32
-                                    radius: 6
+                                    implicitHeight: 36
+                                    radius: 8
                                     color: (Pipewire.defaultAudioSink && Pipewire.defaultAudioSink.id === modelData.id) ? Theme.itemSelected : (sinkItemArea.containsMouse ? Theme.itemHover : "transparent")
 
                                     RowLayout {
                                         anchors.fill: parent
-                                        anchors.leftMargin: 8
-                                        anchors.rightMargin: 8
-                                        spacing: 8
+                                        anchors.leftMargin: 10
+                                        anchors.rightMargin: 10
+                                        spacing: 10
 
                                         Text {
                                             font.family: root.iconFont
-                                            font.pixelSize: 13
+                                            font.pixelSize: 14
                                             color: (Pipewire.defaultAudioSink && Pipewire.defaultAudioSink.id === modelData.id) ? Theme.accent : Theme.textMuted
                                             text: (Pipewire.defaultAudioSink && Pipewire.defaultAudioSink.id === modelData.id) ? "󰄲" : "󰄱"
                                         }
@@ -1219,7 +1252,7 @@ PanelWindow {
                                             Layout.fillWidth: true
                                             text: modelData.description || modelData.name || "Dispositivo"
                                             color: Theme.textPrimary
-                                            font.pixelSize: 11
+                                            font.pixelSize: 12
                                             elide: Text.ElideRight
                                         }
                                     }
@@ -1247,8 +1280,8 @@ PanelWindow {
                     // Lock button
                     Rectangle {
                         Layout.fillWidth: true
-                        implicitHeight: 44
-                        radius: 10
+                        implicitHeight: 46
+                        radius: 12
                         color: lockArea.containsMouse ? Theme.itemSelected : Theme.itemHover
                         border.color: Theme.islandSurfaceBorder
                         border.width: 1
@@ -1258,14 +1291,14 @@ PanelWindow {
                             spacing: 6
                             Text {
                                 font.family: root.iconFont
-                                font.pixelSize: 15
+                                font.pixelSize: 16
                                 color: Theme.textPrimary
                                 text: "󰌾"
                             }
                             Text {
                                 text: "Bloquear"
                                 color: Theme.textPrimary
-                                font.pixelSize: 11
+                                font.pixelSize: 12
                                 font.bold: true
                             }
                         }
@@ -1282,8 +1315,8 @@ PanelWindow {
                     // Suspend button
                     Rectangle {
                         Layout.fillWidth: true
-                        implicitHeight: 44
-                        radius: 10
+                        implicitHeight: 46
+                        radius: 12
                         color: suspArea.containsMouse ? Theme.itemSelected : Theme.itemHover
                         border.color: Theme.islandSurfaceBorder
                         border.width: 1
@@ -1293,14 +1326,14 @@ PanelWindow {
                             spacing: 6
                             Text {
                                 font.family: root.iconFont
-                                font.pixelSize: 15
+                                font.pixelSize: 16
                                 color: Theme.textPrimary
                                 text: "󰤄"
                             }
                             Text {
                                 text: "Suspender"
                                 color: Theme.textPrimary
-                                font.pixelSize: 11
+                                font.pixelSize: 12
                                 font.bold: true
                             }
                         }
@@ -1317,8 +1350,8 @@ PanelWindow {
                     // Reboot button
                     Rectangle {
                         Layout.fillWidth: true
-                        implicitHeight: 44
-                        radius: 10
+                        implicitHeight: 46
+                        radius: 12
                         color: rebootArea.containsMouse ? Theme.itemSelected : Theme.itemHover
                         border.color: Theme.islandSurfaceBorder
                         border.width: 1
@@ -1328,14 +1361,14 @@ PanelWindow {
                             spacing: 6
                             Text {
                                 font.family: root.iconFont
-                                font.pixelSize: 15
+                                font.pixelSize: 16
                                 color: Theme.textPrimary
                                 text: "󰑐"
                             }
                             Text {
                                 text: "Reiniciar"
                                 color: Theme.textPrimary
-                                font.pixelSize: 11
+                                font.pixelSize: 12
                                 font.bold: true
                             }
                         }
@@ -1352,8 +1385,8 @@ PanelWindow {
                     // Poweroff button
                     Rectangle {
                         Layout.fillWidth: true
-                        implicitHeight: 44
-                        radius: 10
+                        implicitHeight: 46
+                        radius: 12
                         color: pwrArea.containsMouse ? Qt.rgba(Theme.error.r, Theme.error.g, Theme.error.b, 0.22) : Theme.itemHover
                         border.color: Theme.islandSurfaceBorder
                         border.width: 1
@@ -1363,14 +1396,14 @@ PanelWindow {
                             spacing: 6
                             Text {
                                 font.family: root.iconFont
-                                font.pixelSize: 15
+                                font.pixelSize: 16
                                 color: pwrArea.containsMouse ? Theme.error : Theme.textPrimary
                                 text: "󰐥"
                             }
                             Text {
                                 text: "Apagar"
                                 color: pwrArea.containsMouse ? Theme.error : Theme.textPrimary
-                                font.pixelSize: 11
+                                font.pixelSize: 12
                                 font.bold: true
                             }
                         }
