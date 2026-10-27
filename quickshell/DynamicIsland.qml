@@ -64,6 +64,10 @@ PanelWindow {
         }
         dismissTimer.stop();
         root.currentState = "expanded";
+        if (root.selectedDashboardTab === 2) {
+            root.refreshClipboard();
+            root.checkNightLightStatus();
+        }
         islandCard.forceActiveFocus();
     }
 
@@ -396,6 +400,30 @@ PanelWindow {
     // ── Dashboard Tabs & Hardware Monitoring State ─────────────
     property int selectedDashboardTab: 0 // 0: Resumen, 1: Rendimiento, 2: Herramientas, 3: Historial
     property bool nightLightActive: false
+    property var clipboardItems: []
+    property string clipSearchQuery: ""
+
+    readonly property var filteredClipboardItems: {
+        if (!root.clipSearchQuery || root.clipSearchQuery.trim() === "") {
+            return root.clipboardItems;
+        }
+        var q = root.clipSearchQuery.trim().toLowerCase();
+        var res = [];
+        for (var i = 0; i < root.clipboardItems.length; i++) {
+            var item = root.clipboardItems[i];
+            if (item && item.text && item.text.toLowerCase().indexOf(q) !== -1) {
+                res.push(item);
+            }
+        }
+        return res;
+    }
+
+    onSelectedDashboardTabChanged: {
+        if (root.currentState === "expanded" && root.selectedDashboardTab === 2) {
+            root.refreshClipboard();
+            root.checkNightLightStatus();
+        }
+    }
 
     property int hwCpuUsage: 0
     property real prevCpuTotal: 0
@@ -531,12 +559,79 @@ PanelWindow {
         return (bytesPerSec / (1024 * 1024)).toFixed(2) + " MB/s";
     }
 
+    Process {
+        id: cliphistProc
+        command: [
+            "bash", "-c",
+            "if command -v cliphist >/dev/null 2>&1; then cliphist list 2>/dev/null | head -n 30; else echo -e \"0\\tcliphist no instalado (sudo pacman -S cliphist)\"; fi"
+        ]
+        running: false
+        stdout: StdioCollector {
+            onStreamFinished: {
+                if (!text || text.trim().length === 0) {
+                    root.clipboardItems = [];
+                    return;
+                }
+                var lines = text.trim().split("\n");
+                var list = [];
+                for (var i = 0; i < lines.length; i++) {
+                    var l = lines[i].trim();
+                    if (!l) continue;
+                    var tabIdx = l.indexOf("\t");
+                    var cleanText = (tabIdx !== -1) ? l.substring(tabIdx + 1) : l.replace(/^\d+\s+/, "");
+                    list.push({ raw: l, text: cleanText });
+                }
+                root.clipboardItems = list;
+            }
+        }
+    }
+
+    Process {
+        id: nightLightCheckProc
+        command: ["bash", "-c", "pgrep -x hyprsunset >/dev/null 2>&1 || pgrep -x gammastep >/dev/null 2>&1 || pgrep -x wlsunset >/dev/null 2>&1"]
+        running: false
+        onExited: (code, status) => {
+            root.nightLightActive = (code === 0);
+        }
+    }
+
+    function refreshClipboard() {
+        cliphistProc.running = false;
+        cliphistProc.running = true;
+    }
+
+    function wipeClipboard() {
+        Quickshell.execDetached(["bash", "-c", "if command -v cliphist >/dev/null 2>&1; then cliphist wipe 2>/dev/null || true; fi"]);
+        root.clipboardItems = [];
+        root.triggerToast("󰆴", "Portapapeles", "Historial borrado");
+    }
+
+    function copyClipItem(rawItem) {
+        root.collapseToIdle();
+        Quickshell.execDetached([
+            "bash", "-c",
+            "if command -v cliphist >/dev/null 2>&1; then printf '%s' " + JSON.stringify(rawItem) + " | cliphist decode | wl-copy 2>/dev/null || printf '%s' " + JSON.stringify(rawItem) + " | wl-copy; else printf '%s' " + JSON.stringify(rawItem) + " | wl-copy; fi"
+        ]);
+        root.triggerToast("󰅍", "Portapapeles", "Copiado al portapapeles");
+    }
+
+    function checkNightLightStatus() {
+        nightLightCheckProc.running = false;
+        nightLightCheckProc.running = true;
+    }
+
     function toggleNightLight() {
         root.nightLightActive = !root.nightLightActive;
         if (root.nightLightActive) {
-            Quickshell.execDetached(["sh", "-c", "wlsunset -T 4500 &"]);
+            Quickshell.execDetached([
+                "bash", "-c",
+                "if command -v hyprsunset >/dev/null 2>&1; then hyprsunset -t 4500 & elif command -v gammastep >/dev/null 2>&1; then gammastep -O 4500 & elif command -v wlsunset >/dev/null 2>&1; then wlsunset -T 4500 & else notify-send -a 'Twili' 'Luz Nocturna' 'Instala hyprsunset (sudo pacman -S hyprsunset)'; fi"
+            ]);
         } else {
-            Quickshell.execDetached(["sh", "-c", "pkill wlsunset 2>/dev/null || true"]);
+            Quickshell.execDetached([
+                "bash", "-c",
+                "pkill -x hyprsunset 2>/dev/null; pkill -x gammastep 2>/dev/null; pkill -x wlsunset 2>/dev/null || true"
+            ]);
         }
     }
 
@@ -571,20 +666,20 @@ PanelWindow {
             if (root.currentState === "expanded") return 490;
             if (root.currentState === "toast") return Math.max(74, toastLayout.implicitHeight + 20);
             if (root.currentState === "osd") return 40;
-            return 34;
+            return 32;
         }
 
-        radius: (root.currentState === "expanded") ? 22 : 17
+        radius: (root.currentState === "expanded") ? 18 : 16
         color: Theme.islandSurface
         border.color: Theme.islandSurfaceBorder
         border.width: 1
         clip: true
 
         Behavior on width {
-            NumberAnimation { duration: 240; easing.type: Easing.OutCubic }
+            NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
         }
         Behavior on height {
-            NumberAnimation { duration: 240; easing.type: Easing.OutCubic }
+            NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
         }
 
         focus: true
@@ -1082,10 +1177,10 @@ PanelWindow {
                         }
 
                         Behavior on x {
-                            NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+                            NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
                         }
                         Behavior on width {
-                            NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+                            NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
                         }
                     }
 
@@ -1207,10 +1302,10 @@ PanelWindow {
                     opacity: (root.selectedDashboardTab === 0) ? 1.0 : 0.0
                     transform: Translate {
                         y: (root.selectedDashboardTab === 0) ? 0 : 6
-                        Behavior on y { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                        Behavior on y { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
                     }
                     Behavior on opacity {
-                        NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+                        NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
                     }
 
                     RowLayout {
@@ -1842,10 +1937,10 @@ PanelWindow {
                     opacity: (root.selectedDashboardTab === 1) ? 1.0 : 0.0
                     transform: Translate {
                         y: (root.selectedDashboardTab === 1) ? 0 : 6
-                        Behavior on y { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                        Behavior on y { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
                     }
                     Behavior on opacity {
-                        NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+                        NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
                     }
 
                     RowLayout {
@@ -2452,238 +2547,589 @@ PanelWindow {
                     opacity: (root.selectedDashboardTab === 2) ? 1.0 : 0.0
                     transform: Translate {
                         y: (root.selectedDashboardTab === 2) ? 0 : 6
-                        Behavior on y { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                        Behavior on y { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
                     }
                     Behavior on opacity {
-                        NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+                        NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
                     }
 
-                    GridLayout {
+                    RowLayout {
                         anchors.fill: parent
-                        columns: 2
-                        rowSpacing: 12
-                        columnSpacing: 12
+                        spacing: 14
 
-                        // Tool 1: Captura de pantalla
-                        Rectangle {
-                            Layout.fillWidth: true
+                        // ── Left Column (320px): Action Tools ─────────────
+                        ColumnLayout {
+                            Layout.preferredWidth: 320
                             Layout.fillHeight: true
-                            radius: 14
-                            color: t1Mouse.containsMouse ? Theme.itemHover : Theme.surfaceContainer
-                            border.color: Theme.islandSurfaceBorder
-                            border.width: 1
+                            spacing: 12
 
-                            ColumnLayout {
-                                anchors.centerIn: parent
-                                spacing: 8
+                            // Tool 1: Screenshots Card
+                            Rectangle {
+                                Layout.fillWidth: true
+                                implicitHeight: 112
+                                radius: 10
+                                color: Theme.surfaceContainer
+                                border.color: Theme.islandSurfaceBorder
+                                border.width: 1
 
-                                Rectangle {
-                                    Layout.alignment: Qt.AlignHCenter
-                                    implicitWidth: 48
-                                    implicitHeight: 48
-                                    radius: 24
-                                    color: Theme.itemSelected
+                                ColumnLayout {
+                                    anchors.fill: parent
+                                    anchors.margins: 12
+                                    spacing: 8
+
+                                    RowLayout {
+                                        spacing: 8
+                                        Text {
+                                            font.family: root.iconFont
+                                            font.pixelSize: 15
+                                            color: Theme.accent
+                                            text: "󰄀"
+                                        }
+                                        Text {
+                                            text: "Captura de Pantalla"
+                                            color: Theme.textPrimary
+                                            font.pixelSize: 13
+                                            font.bold: true
+                                        }
+                                        Item { Layout.fillWidth: true }
+                                    }
 
                                     Text {
-                                        anchors.centerIn: parent
-                                        font.family: root.iconFont
-                                        font.pixelSize: 22
-                                        color: Theme.accent
-                                        text: "󰄀"
+                                        text: "Guardar en Imágenes y copiar al portapapeles"
+                                        color: Theme.textMuted
+                                        font.pixelSize: 11
+                                    }
+
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        spacing: 8
+
+                                        // Area Snip Button
+                                        Rectangle {
+                                            Layout.fillWidth: true
+                                            implicitHeight: 34
+                                            radius: 10
+                                            color: areaMouse.containsMouse ? Theme.itemHover : Theme.cardBackground
+                                            border.color: Theme.islandSurfaceBorder
+                                            border.width: 1
+
+                                            Behavior on color { ColorAnimation { duration: 120 } }
+
+                                            RowLayout {
+                                                anchors.centerIn: parent
+                                                spacing: 6
+                                                Text {
+                                                    font.family: root.iconFont
+                                                    font.pixelSize: 13
+                                                    color: Theme.accent
+                                                    text: "󰒉"
+                                                }
+                                                Text {
+                                                    text: "Área"
+                                                    color: Theme.textPrimary
+                                                    font.pixelSize: 12
+                                                    font.bold: true
+                                                }
+                                            }
+
+                                            MouseArea {
+                                                id: areaMouse
+                                                anchors.fill: parent
+                                                hoverEnabled: true
+                                                cursorShape: Qt.PointingHandCursor
+                                                onClicked: {
+                                                    root.collapseToIdle();
+                                                    Quickshell.execDetached([
+                                                        "bash", "-c",
+                                                        "sleep 0.2; if [ -x ~/.config/hypr/binds/screenshot.sh ]; then ~/.config/hypr/binds/screenshot.sh region; elif [ -x ~/Twili/src/hyprland/files/binds/screenshot.sh ]; then ~/Twili/src/hyprland/files/binds/screenshot.sh region; fi"
+                                                    ]);
+                                                }
+                                            }
+                                        }
+
+                                        // Window Snip Button
+                                        Rectangle {
+                                            Layout.fillWidth: true
+                                            implicitHeight: 34
+                                            radius: 10
+                                            color: winMouse.containsMouse ? Theme.itemHover : Theme.cardBackground
+                                            border.color: Theme.islandSurfaceBorder
+                                            border.width: 1
+
+                                            Behavior on color { ColorAnimation { duration: 120 } }
+
+                                            RowLayout {
+                                                anchors.centerIn: parent
+                                                spacing: 6
+                                                Text {
+                                                    font.family: root.iconFont
+                                                    font.pixelSize: 13
+                                                    color: Theme.accent
+                                                    text: "󰖲"
+                                                }
+                                                Text {
+                                                    text: "Ventana"
+                                                    color: Theme.textPrimary
+                                                    font.pixelSize: 12
+                                                    font.bold: true
+                                                }
+                                            }
+
+                                            MouseArea {
+                                                id: winMouse
+                                                anchors.fill: parent
+                                                hoverEnabled: true
+                                                cursorShape: Qt.PointingHandCursor
+                                                onClicked: {
+                                                    root.collapseToIdle();
+                                                    Quickshell.execDetached([
+                                                        "bash", "-c",
+                                                        "sleep 0.2; if [ -x ~/.config/hypr/binds/screenshot.sh ]; then ~/.config/hypr/binds/screenshot.sh window; elif [ -x ~/Twili/src/hyprland/files/binds/screenshot.sh ]; then ~/Twili/src/hyprland/files/binds/screenshot.sh window; fi"
+                                                    ]);
+                                                }
+                                            }
+                                        }
+
+                                        // Full Screen Button
+                                        Rectangle {
+                                            Layout.fillWidth: true
+                                            implicitHeight: 34
+                                            radius: 10
+                                            color: fullMouse.containsMouse ? Theme.itemHover : Theme.cardBackground
+                                            border.color: Theme.islandSurfaceBorder
+                                            border.width: 1
+
+                                            Behavior on color { ColorAnimation { duration: 120 } }
+
+                                            RowLayout {
+                                                anchors.centerIn: parent
+                                                spacing: 6
+                                                Text {
+                                                    font.family: root.iconFont
+                                                    font.pixelSize: 13
+                                                    color: Theme.accent
+                                                    text: "󰍹"
+                                                }
+                                                Text {
+                                                    text: "Completa"
+                                                    color: Theme.textPrimary
+                                                    font.pixelSize: 12
+                                                    font.bold: true
+                                                }
+                                            }
+
+                                            MouseArea {
+                                                id: fullMouse
+                                                anchors.fill: parent
+                                                hoverEnabled: true
+                                                cursorShape: Qt.PointingHandCursor
+                                                onClicked: {
+                                                    root.collapseToIdle();
+                                                    Quickshell.execDetached([
+                                                        "bash", "-c",
+                                                        "sleep 0.2; if [ -x ~/.config/hypr/binds/screenshot.sh ]; then ~/.config/hypr/binds/screenshot.sh full; elif [ -x ~/Twili/src/hyprland/files/binds/screenshot.sh ]; then ~/Twili/src/hyprland/files/binds/screenshot.sh full; fi"
+                                                    ]);
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            // Tool 2: Color Picker Card
+                            Rectangle {
+                                Layout.fillWidth: true
+                                implicitHeight: 76
+                                radius: 10
+                                color: pickerMouse.containsMouse ? Theme.itemHover : Theme.surfaceContainer
+                                border.color: Theme.islandSurfaceBorder
+                                border.width: 1
+
+                                Behavior on color { ColorAnimation { duration: 120 } }
+
+                                RowLayout {
+                                    anchors.fill: parent
+                                    anchors.margins: 12
+                                    spacing: 12
+
+                                    Rectangle {
+                                        implicitWidth: 40
+                                        implicitHeight: 40
+                                        radius: 10
+                                        color: Theme.itemSelected
+
+                                        Text {
+                                            anchors.centerIn: parent
+                                            font.family: root.iconFont
+                                            font.pixelSize: 18
+                                            color: Theme.accent
+                                            text: "󰈊"
+                                        }
+                                    }
+
+                                    ColumnLayout {
+                                        Layout.fillWidth: true
+                                        spacing: 2
+                                        Text {
+                                            text: "Selector de Color"
+                                            color: Theme.textPrimary
+                                            font.pixelSize: 13
+                                            font.bold: true
+                                        }
+                                        Text {
+                                            text: "Copiar HEX con hyprpicker"
+                                            color: Theme.textMuted
+                                            font.pixelSize: 11
+                                        }
+                                    }
+
+                                    Rectangle {
+                                        implicitWidth: 64
+                                        implicitHeight: 28
+                                        radius: 10
+                                        color: Theme.cardBackground
+                                        border.color: Theme.islandSurfaceBorder
+                                        border.width: 1
+
+                                        Text {
+                                            anchors.centerIn: parent
+                                            text: "Tomar"
+                                            color: Theme.accent
+                                            font.pixelSize: 11
+                                            font.bold: true
+                                        }
                                     }
                                 }
 
-                                Text {
-                                    Layout.alignment: Qt.AlignHCenter
-                                    text: "Captura de Región"
-                                    color: Theme.textPrimary
-                                    font.pixelSize: 13
-                                    font.bold: true
-                                }
-
-                                Text {
-                                    Layout.alignment: Qt.AlignHCenter
-                                    text: "Seleccionar área con ratón"
-                                    color: Theme.textMuted
-                                    font.pixelSize: 11
-                                }
-                            }
-
-                            MouseArea {
-                                id: t1Mouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    root.collapseToIdle();
-                                    Quickshell.execDetached(["sh", "-c", "sleep 0.2; grim -g \"$(slurp)\" \"$HOME/Imágenes/Screenshots/captura_$(date +%Y%m%d_%H%M%S).png\" 2>/dev/null || true"]);
+                                MouseArea {
+                                    id: pickerMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        root.collapseToIdle();
+                                        Quickshell.execDetached([
+                                            "bash", "-c",
+                                            "sleep 0.2; if command -v hyprpicker >/dev/null 2>&1; then col=$(hyprpicker -a) && [ -n \"$col\" ] && notify-send -a 'Twili' 'Color Picker' \"HEX copiado: $col\"; else notify-send -a 'Twili' 'Color Picker' 'hyprpicker no disponible'; fi"
+                                        ]);
+                                    }
                                 }
                             }
-                        }
 
-                        // Tool 2: Color Picker
-                        Rectangle {
-                            Layout.fillWidth: true
-                            Layout.fillHeight: true
-                            radius: 14
-                            color: t2Mouse.containsMouse ? Theme.itemHover : Theme.surfaceContainer
-                            border.color: Theme.islandSurfaceBorder
-                            border.width: 1
+                            // Tool 3: Night Light Card
+                            Rectangle {
+                                Layout.fillWidth: true
+                                implicitHeight: 76
+                                radius: 10
+                                color: root.nightLightActive ? Theme.itemSelected : (nightMouse.containsMouse ? Theme.itemHover : Theme.surfaceContainer)
+                                border.color: Theme.islandSurfaceBorder
+                                border.width: 1
 
-                            ColumnLayout {
-                                anchors.centerIn: parent
-                                spacing: 8
+                                Behavior on color { ColorAnimation { duration: 120 } }
 
-                                Rectangle {
-                                    Layout.alignment: Qt.AlignHCenter
-                                    implicitWidth: 48
-                                    implicitHeight: 48
-                                    radius: 24
-                                    color: Theme.itemSelected
+                                RowLayout {
+                                    anchors.fill: parent
+                                    anchors.margins: 12
+                                    spacing: 12
 
-                                    Text {
-                                        anchors.centerIn: parent
-                                        font.family: root.iconFont
-                                        font.pixelSize: 22
-                                        color: Theme.accent
-                                        text: "󰈊"
+                                    Rectangle {
+                                        implicitWidth: 40
+                                        implicitHeight: 40
+                                        radius: 10
+                                        color: root.nightLightActive ? Theme.accent : Theme.cardBackground
+
+                                        Text {
+                                            anchors.centerIn: parent
+                                            font.family: root.iconFont
+                                            font.pixelSize: 18
+                                            color: root.nightLightActive ? Theme.textOnPrimary : Theme.accent
+                                            text: "󰖔"
+                                        }
+                                    }
+
+                                    ColumnLayout {
+                                        Layout.fillWidth: true
+                                        spacing: 2
+                                        Text {
+                                            text: "Luz Nocturna"
+                                            color: Theme.textPrimary
+                                            font.pixelSize: 13
+                                            font.bold: true
+                                        }
+                                        Text {
+                                            text: root.nightLightActive ? "Cálido (4500K)" : "Neutro (6500K)"
+                                            color: root.nightLightActive ? Theme.accent : Theme.textMuted
+                                            font.pixelSize: 11
+                                        }
+                                    }
+
+                                    Rectangle {
+                                        implicitWidth: 54
+                                        implicitHeight: 28
+                                        radius: 14
+                                        color: root.nightLightActive ? Theme.accent : Theme.cardBackground
+                                        border.color: Theme.islandSurfaceBorder
+                                        border.width: 1
+
+                                        Text {
+                                            anchors.centerIn: parent
+                                            text: root.nightLightActive ? "ON" : "OFF"
+                                            color: root.nightLightActive ? Theme.textOnPrimary : Theme.textMuted
+                                            font.pixelSize: 11
+                                            font.bold: true
+                                        }
                                     }
                                 }
 
-                                Text {
-                                    Layout.alignment: Qt.AlignHCenter
-                                    text: "Selector de Color"
-                                    color: Theme.textPrimary
-                                    font.pixelSize: 13
-                                    font.bold: true
-                                }
-
-                                Text {
-                                    Layout.alignment: Qt.AlignHCenter
-                                    text: "Copiar HEX al portapapeles"
-                                    color: Theme.textMuted
-                                    font.pixelSize: 11
+                                MouseArea {
+                                    id: nightMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: root.toggleNightLight()
                                 }
                             }
 
-                            MouseArea {
-                                id: t2Mouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    root.collapseToIdle();
-                                    Quickshell.execDetached(["sh", "-c", "sleep 0.2; hyprpicker -a 2>/dev/null || notify-send 'Color Picker' 'hyprpicker no disponible'"]);
-                                }
-                            }
+                            Item { Layout.fillHeight: true }
                         }
 
-                        // Tool 3: Luz Nocturna
+                        // ── Right Column: Clipboard Manager ───────────────
                         Rectangle {
                             Layout.fillWidth: true
                             Layout.fillHeight: true
-                            radius: 14
-                            color: root.nightLightActive ? Theme.itemSelected : (t3Mouse.containsMouse ? Theme.itemHover : Theme.surfaceContainer)
+                            radius: 10
+                            color: Theme.surfaceContainer
                             border.color: Theme.islandSurfaceBorder
                             border.width: 1
 
                             ColumnLayout {
-                                anchors.centerIn: parent
-                                spacing: 8
-
-                                Rectangle {
-                                    Layout.alignment: Qt.AlignHCenter
-                                    implicitWidth: 48
-                                    implicitHeight: 48
-                                    radius: 24
-                                    color: root.nightLightActive ? Theme.accent : Theme.itemHover
-
-                                    Text {
-                                        anchors.centerIn: parent
-                                        font.family: root.iconFont
-                                        font.pixelSize: 22
-                                        color: root.nightLightActive ? Theme.textOnPrimary : Theme.accent
-                                        text: "󰖔"
-                                    }
-                                }
-
-                                Text {
-                                    Layout.alignment: Qt.AlignHCenter
-                                    text: "Luz Nocturna"
-                                    color: Theme.textPrimary
-                                    font.pixelSize: 13
-                                    font.bold: true
-                                }
-
-                                Text {
-                                    Layout.alignment: Qt.AlignHCenter
-                                    text: root.nightLightActive ? "Activo (4500K)" : "Desactivado"
-                                    color: root.nightLightActive ? Theme.accent : Theme.textMuted
-                                    font.pixelSize: 11
-                                }
-                            }
-
-                            MouseArea {
-                                id: t3Mouse
                                 anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: root.toggleNightLight()
-                            }
-                        }
-
-                        // Tool 4: Historial de Portapapeles
-                        Rectangle {
-                            Layout.fillWidth: true
-                            Layout.fillHeight: true
-                            radius: 14
-                            color: t4Mouse.containsMouse ? Theme.itemHover : Theme.surfaceContainer
-                            border.color: Theme.islandSurfaceBorder
-                            border.width: 1
-
-                            ColumnLayout {
-                                anchors.centerIn: parent
+                                anchors.margins: 12
                                 spacing: 8
 
-                                Rectangle {
-                                    Layout.alignment: Qt.AlignHCenter
-                                    implicitWidth: 48
-                                    implicitHeight: 48
-                                    radius: 24
-                                    color: Theme.itemSelected
+                                // Clipboard Header
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 8
 
                                     Text {
-                                        anchors.centerIn: parent
                                         font.family: root.iconFont
-                                        font.pixelSize: 22
+                                        font.pixelSize: 15
                                         color: Theme.accent
                                         text: "󰅍"
                                     }
+
+                                    Text {
+                                        text: "Portapapeles"
+                                        color: Theme.textPrimary
+                                        font.pixelSize: 13
+                                        font.bold: true
+                                    }
+
+                                    Rectangle {
+                                        implicitWidth: countText.implicitWidth + 12
+                                        implicitHeight: 20
+                                        radius: 10
+                                        color: Theme.cardBackground
+                                        border.color: Theme.islandSurfaceBorder
+                                        border.width: 1
+
+                                        Text {
+                                            id: countText
+                                            anchors.centerIn: parent
+                                            text: root.filteredClipboardItems.length
+                                            color: Theme.accent
+                                            font.pixelSize: 10
+                                            font.bold: true
+                                        }
+                                    }
+
+                                    Item { Layout.fillWidth: true }
+
+                                    // Refresh button
+                                    Rectangle {
+                                        implicitWidth: 28
+                                        implicitHeight: 28
+                                        radius: 10
+                                        color: refClipMouse.containsMouse ? Theme.itemHover : Theme.cardBackground
+                                        border.color: Theme.islandSurfaceBorder
+                                        border.width: 1
+
+                                        Behavior on color { ColorAnimation { duration: 120 } }
+
+                                        Text {
+                                            anchors.centerIn: parent
+                                            font.family: root.iconFont
+                                            font.pixelSize: 12
+                                            color: Theme.textSecondary
+                                            text: "󰑐"
+                                        }
+
+                                        MouseArea {
+                                            id: refClipMouse
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: root.refreshClipboard()
+                                        }
+                                    }
+
+                                    // Wipe button
+                                    Rectangle {
+                                        implicitWidth: 28
+                                        implicitHeight: 28
+                                        radius: 10
+                                        color: wipeClipMouse.containsMouse ? Theme.itemHover : Theme.cardBackground
+                                        border.color: Theme.islandSurfaceBorder
+                                        border.width: 1
+
+                                        Behavior on color { ColorAnimation { duration: 120 } }
+
+                                        Text {
+                                            anchors.centerIn: parent
+                                            font.family: root.iconFont
+                                            font.pixelSize: 12
+                                            color: Theme.error
+                                            text: "󰆴"
+                                        }
+
+                                        MouseArea {
+                                            id: wipeClipMouse
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: root.wipeClipboard()
+                                        }
+                                    }
                                 }
 
-                                Text {
-                                    Layout.alignment: Qt.AlignHCenter
-                                    text: "Portapapeles"
-                                    color: Theme.textPrimary
-                                    font.pixelSize: 13
-                                    font.bold: true
+                                // Search Field
+                                Rectangle {
+                                    Layout.fillWidth: true
+                                    implicitHeight: 32
+                                    radius: 10
+                                    color: Theme.cardBackground
+                                    border.color: clipInput.activeFocus ? Theme.accent : Theme.islandSurfaceBorder
+                                    border.width: 1
+
+                                    RowLayout {
+                                        anchors.fill: parent
+                                        anchors.leftMargin: 8
+                                        anchors.rightMargin: 8
+                                        spacing: 6
+
+                                        Text {
+                                            font.family: root.iconFont
+                                            font.pixelSize: 13
+                                            color: Theme.textMuted
+                                            text: "󰍉"
+                                        }
+
+                                        TextInput {
+                                            id: clipInput
+                                            Layout.fillWidth: true
+                                            color: Theme.textPrimary
+                                            font.pixelSize: 12
+                                            selectByMouse: true
+                                            onTextChanged: root.clipSearchQuery = text
+
+                                            Text {
+                                                anchors.fill: parent
+                                                visible: !clipInput.text && !clipInput.activeFocus
+                                                text: "Buscar en portapapeles..."
+                                                color: Theme.textMuted
+                                                font.pixelSize: 12
+                                                verticalAlignment: Text.AlignVCenter
+                                            }
+                                        }
+
+                                        Text {
+                                            visible: clipInput.text.length > 0
+                                            font.family: root.iconFont
+                                            font.pixelSize: 12
+                                            color: Theme.textMuted
+                                            text: "󰅖"
+
+                                            MouseArea {
+                                                anchors.fill: parent
+                                                cursorShape: Qt.PointingHandCursor
+                                                onClicked: clipInput.text = ""
+                                            }
+                                        }
+                                    }
                                 }
 
-                                Text {
-                                    Layout.alignment: Qt.AlignHCenter
-                                    text: "Consultar clips guardados"
-                                    color: Theme.textMuted
-                                    font.pixelSize: 11
-                                }
-                            }
+                                // Items ListView
+                                Item {
+                                    Layout.fillWidth: true
+                                    Layout.fillHeight: true
+                                    clip: true
 
-                            MouseArea {
-                                id: t4Mouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    Quickshell.execDetached(["sh", "-c", "wl-paste 2>/dev/null || true"]);
+                                    Text {
+                                        anchors.centerIn: parent
+                                        visible: root.filteredClipboardItems.length === 0
+                                        text: root.clipboardItems.length === 0 ? "Historial vacío (ejecuta cliphist)" : "Sin coincidencias"
+                                        color: Theme.textMuted
+                                        font.pixelSize: 12
+                                    }
+
+                                    ListView {
+                                        id: clipListView
+                                        anchors.fill: parent
+                                        spacing: 4
+                                        clip: true
+                                        model: root.filteredClipboardItems
+
+                                        delegate: Rectangle {
+                                            width: clipListView.width
+                                            implicitHeight: 34
+                                            radius: 10
+                                            color: itemMouse.containsMouse ? Theme.itemHover : Theme.cardBackground
+                                            border.color: Theme.islandSurfaceBorder
+                                            border.width: 1
+
+                                            Behavior on color { ColorAnimation { duration: 120 } }
+
+                                            RowLayout {
+                                                anchors.fill: parent
+                                                anchors.leftMargin: 10
+                                                anchors.rightMargin: 10
+                                                spacing: 8
+
+                                                Text {
+                                                    font.family: root.iconFont
+                                                    font.pixelSize: 12
+                                                    color: Theme.textMuted
+                                                    text: "󰅍"
+                                                }
+
+                                                Text {
+                                                    Layout.fillWidth: true
+                                                    text: modelData.text || ""
+                                                    color: Theme.textPrimary
+                                                    font.pixelSize: 12
+                                                    elide: Text.ElideRight
+                                                    maximumLineCount: 1
+                                                }
+
+                                                Text {
+                                                    visible: itemMouse.containsMouse
+                                                    font.family: root.iconFont
+                                                    font.pixelSize: 12
+                                                    color: Theme.accent
+                                                    text: "󰆏"
+                                                }
+                                            }
+
+                                            MouseArea {
+                                                id: itemMouse
+                                                anchors.fill: parent
+                                                hoverEnabled: true
+                                                cursorShape: Qt.PointingHandCursor
+                                                onClicked: root.copyClipItem(modelData.raw)
+                                            }
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -2700,10 +3146,10 @@ PanelWindow {
                     opacity: (root.selectedDashboardTab === 3) ? 1.0 : 0.0
                     transform: Translate {
                         y: (root.selectedDashboardTab === 3) ? 0 : 6
-                        Behavior on y { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                        Behavior on y { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
                     }
                     Behavior on opacity {
-                        NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+                        NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
                     }
 
                     Rectangle {

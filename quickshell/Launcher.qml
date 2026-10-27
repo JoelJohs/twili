@@ -369,7 +369,7 @@ PanelWindow {
         }
         width: 820
         height: root.targetHeight
-        radius: 22
+        radius: 18
         clip: true
 
         // Solid background with alpha; text/icons retain solid 1.0 opacity
@@ -380,11 +380,11 @@ PanelWindow {
         y: root.launcherVisible ? 0 : -12
 
         Behavior on y {
-            NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+            NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
         }
 
         Behavior on height {
-            NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
+            NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
         }
 
         ColumnLayout {
@@ -396,7 +396,7 @@ PanelWindow {
             Rectangle {
                 Layout.fillWidth: true
                 implicitHeight: 50
-                radius: 14
+                radius: 10
                 color: Theme.isDark ? Qt.rgba(1.0, 1.0, 1.0, 0.06) : Qt.rgba(0.0, 0.0, 0.0, 0.05)
                 border.color: searchField.activeFocus ? Theme.accent : "transparent"
                 border.width: 1
@@ -502,7 +502,7 @@ PanelWindow {
 
                         implicitHeight: 32
                         Layout.fillWidth: true
-                        radius: 8
+                        radius: 10
                         color: index === root.selectedCategoryIndex ? Theme.itemSelected : (chipHover.hovered ? Theme.itemHover : "transparent")
                         border.color: index === root.selectedCategoryIndex ? Theme.accent : Theme.islandSurfaceBorder
                         border.width: 1
@@ -566,7 +566,7 @@ PanelWindow {
 
                     width: appList.width
                     implicitHeight: 52
-                    radius: 12
+                    radius: 10
                     color: index === root.selectedIndex ? Theme.itemSelected : (itemHover.hovered ? Theme.itemHover : "transparent")
                     border.color: index === root.selectedIndex ? Theme.islandSurfaceBorder : "transparent"
                     border.width: 1

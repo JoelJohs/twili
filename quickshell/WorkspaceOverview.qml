@@ -263,7 +263,7 @@ PanelWindow {
 
                             Layout.fillWidth: true
                             implicitHeight: wsCardLayout.implicitHeight + 16
-                            radius: 12
+                            radius: 10
                             color: wsCardMouse.containsMouse
                                 ? Theme.itemHover
                                 : (isCurrent ? Theme.surfaceContainer : "transparent")
@@ -372,7 +372,7 @@ PanelWindow {
 
                                                 implicitHeight: 22
                                                 implicitWidth: winRow.implicitWidth + 12
-                                                radius: 6
+                                                radius: 10
                                                 color: winMouse.containsMouse
                                                     ? Theme.itemHover
                                                     : (isWinActive ? Theme.accent : Theme.islandSurface)

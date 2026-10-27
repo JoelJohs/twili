@@ -378,7 +378,7 @@ PanelWindow {
             anchors.rightMargin: 16
             width: 440
             implicitHeight: cardContent.implicitHeight + 32
-            radius: 20
+            radius: 18
             clip: true
 
             color: Theme.islandSurface
@@ -386,7 +386,7 @@ PanelWindow {
             border.width: 1
 
             Behavior on implicitHeight {
-                NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
+                NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
             }
 
             focus: true
@@ -464,7 +464,7 @@ PanelWindow {
                     Rectangle {
                         Layout.fillWidth: true
                         implicitHeight: 64
-                        radius: 14
+                        radius: 10
                         color: root.wifiEnabled ? Theme.itemSelected : Theme.itemHover
                         border.color: root.wifiEnabled ? Theme.accent : Theme.islandSurfaceBorder
                         border.width: 1
@@ -555,7 +555,7 @@ PanelWindow {
                     Rectangle {
                         Layout.fillWidth: true
                         implicitHeight: 64
-                        radius: 14
+                        radius: 10
                         color: root.bluetoothEnabled ? Theme.itemSelected : Theme.itemHover
                         border.color: root.bluetoothEnabled ? Theme.accent : Theme.islandSurfaceBorder
                         border.width: 1
@@ -647,7 +647,7 @@ PanelWindow {
                 Rectangle {
                     Layout.fillWidth: true
                     implicitHeight: 46
-                    radius: 12
+                    radius: 10
                     color: root.dnd ? Theme.itemSelected : Theme.itemHover
                     border.color: root.dnd ? Theme.accent : Theme.islandSurfaceBorder
                     border.width: 1
@@ -1285,7 +1285,7 @@ PanelWindow {
                     Rectangle {
                         Layout.fillWidth: true
                         implicitHeight: 46
-                        radius: 12
+                        radius: 10
                         color: lockArea.containsMouse ? Theme.itemSelected : Theme.itemHover
                         border.color: Theme.islandSurfaceBorder
                         border.width: 1
@@ -1320,7 +1320,7 @@ PanelWindow {
                     Rectangle {
                         Layout.fillWidth: true
                         implicitHeight: 46
-                        radius: 12
+                        radius: 10
                         color: suspArea.containsMouse ? Theme.itemSelected : Theme.itemHover
                         border.color: Theme.islandSurfaceBorder
                         border.width: 1
@@ -1355,7 +1355,7 @@ PanelWindow {
                     Rectangle {
                         Layout.fillWidth: true
                         implicitHeight: 46
-                        radius: 12
+                        radius: 10
                         color: rebootArea.containsMouse ? Theme.itemSelected : Theme.itemHover
                         border.color: Theme.islandSurfaceBorder
                         border.width: 1
@@ -1390,7 +1390,7 @@ PanelWindow {
                     Rectangle {
                         Layout.fillWidth: true
                         implicitHeight: 46
-                        radius: 12
+                        radius: 10
                         color: pwrArea.containsMouse ? Qt.rgba(Theme.error.r, Theme.error.g, Theme.error.b, 0.22) : Theme.itemHover
                         border.color: Theme.islandSurfaceBorder
                         border.width: 1

@@ -106,9 +106,9 @@ PanelWindow {
             id: leftIsland
             anchors.left: parent.left
             anchors.verticalCenter: parent.verticalCenter
-            implicitHeight: 34
+            implicitHeight: 32
             implicitWidth: leftRow.implicitWidth + 20
-            radius: 17
+            radius: 16
             color: Theme.islandSurface
             border.color: Theme.islandSurfaceBorder
             border.width: 1
@@ -122,7 +122,7 @@ PanelWindow {
                 Rectangle {
                     implicitWidth: 26
                     implicitHeight: 26
-                    radius: 13
+                    radius: 10
                     color: launcherBtnArea.containsMouse ? Theme.itemHover : "transparent"
 
                     Text {
@@ -154,7 +154,7 @@ PanelWindow {
                     id: wsPill
                     implicitHeight: 26
                     implicitWidth: wsContent.implicitWidth + 16
-                    radius: 13
+                    radius: 10
                     color: wsMouse.containsMouse ? Theme.itemHover : "transparent"
 
                     readonly property var mon: Hyprland.monitorFor(root.screen)
@@ -187,7 +187,7 @@ PanelWindow {
                     }
 
                     Behavior on implicitWidth {
-                        NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
+                        NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
                     }
 
                     RowLayout {
@@ -253,9 +253,9 @@ PanelWindow {
             id: rightIsland
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
-            implicitHeight: 34
+            implicitHeight: 32
             implicitWidth: rightRow.implicitWidth + 20
-            radius: 17
+            radius: 16
             color: Theme.islandSurface
             border.color: Theme.islandSurfaceBorder
             border.width: 1
@@ -276,7 +276,7 @@ PanelWindow {
                     Rectangle {
                         implicitWidth: 22
                         implicitHeight: 22
-                        radius: 11
+                        radius: 10
                         color: trayToggleArea.containsMouse ? Theme.itemHover : "transparent"
 
                         Text {

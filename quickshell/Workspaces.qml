@@ -49,15 +49,15 @@ Rectangle {
     }
 
     implicitWidth: wsContent.implicitWidth + 24
-    implicitHeight: 28
-    radius: 14
+    implicitHeight: 32
+    radius: 16
 
     color: wsMouse.containsMouse ? Theme.itemHover : Theme.islandSurface
     border.color: Theme.islandSurfaceBorder
     border.width: 1
 
     Behavior on implicitWidth {
-        NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
+        NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
     }
 
     RowLayout {
