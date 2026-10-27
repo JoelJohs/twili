@@ -1,0 +1,427 @@
+import QtQuick
+import QtQuick.Layouts
+import Quickshell
+import Quickshell.Io
+import Quickshell.Wayland
+import Quickshell.Hyprland
+
+// ============================================================
+// Twili Shell Workspace Overview (Dynamic Island Expansion)
+// Features:
+// - Expands smoothly from the Left Island under [ Workspace X | app ].
+// - Zero polling timers: reads Quickshell.Hyprland.workspaces & toplevels.
+// - Full-screen backdrop catcher for outside clicks & Escape key dismiss.
+// - Strict mutual exclusion with DynamicIsland, QuickSettings & Launcher.
+// - Displays all active workspaces and their open windows.
+// - One-click jump to workspace or focus directly to a specific window.
+// ============================================================
+
+PanelWindow {
+    id: root
+
+    readonly property string iconFont: "Symbols Nerd Font"
+
+    WlrLayershell.namespace: "twili:workspaceoverview"
+    WlrLayershell.layer: WlrLayer.Overlay
+    exclusionMode: ExclusionMode.Ignore
+    WlrLayershell.keyboardFocus: root.overviewVisible ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+
+    anchors {
+        top: true
+        bottom: true
+        left: true
+        right: true
+    }
+
+    color: "transparent"
+    visible: root.overviewVisible
+
+    mask: Region {
+        item: root.overviewVisible ? backdropArea : null
+    }
+
+    // ── Panel State & Mutual Exclusion ────────────────────────
+    property bool overviewVisible: false
+    property var dynamicIslandRef: null
+    property var quickSettingsRef: null
+    property var launcherRef: null
+
+    function open(): void {
+        if (root.dynamicIslandRef && root.dynamicIslandRef.currentState === "expanded") {
+            root.dynamicIslandRef.collapseToIdle();
+        }
+        if (root.quickSettingsRef && root.quickSettingsRef.quickSettingsVisible) {
+            root.quickSettingsRef.close();
+        }
+        if (root.launcherRef && root.launcherRef.launcherVisible) {
+            root.launcherRef.close();
+        }
+        root.overviewVisible = true;
+        panelCard.forceActiveFocus();
+    }
+
+    function close(): void {
+        root.overviewVisible = false;
+    }
+
+    function toggle(): void {
+        if (root.overviewVisible) {
+            root.close();
+        } else {
+            root.open();
+        }
+    }
+
+    // ── Dispatch & Focus Helpers (Lua & Conf Hyprland Support) ─
+    function changeWorkspace(wsId): void {
+        if (Hyprland.usingLua) {
+            Hyprland.dispatch('hl.dsp.focus({ workspace = "' + wsId + '" })');
+        } else {
+            Hyprland.dispatch("workspace " + wsId);
+        }
+    }
+
+    function focusWindow(win): void {
+        if (!win) return;
+        if (win.workspace) {
+            root.changeWorkspace(win.workspace.id);
+        }
+        if (typeof win.activate === "function") {
+            win.activate();
+        } else if (win.address) {
+            var addr = "0x" + win.address.toString().replace(/^0x/, '');
+            if (Hyprland.usingLua) {
+                Hyprland.dispatch('hl.dsp.focus({ window = "address:' + addr + '" })');
+            } else {
+                Hyprland.dispatch("focuswindow address:" + addr);
+            }
+        }
+    }
+
+    // ── Reactive Workspaces & Toplevels Data ──────────────────
+    readonly property int focusedWsId: Hyprland.focusedWorkspace ? Hyprland.focusedWorkspace.id : 1
+
+    readonly property var activeWorkspaces: {
+        if (!Hyprland.workspaces || !Hyprland.workspaces.values) return [];
+        var curId = root.focusedWsId;
+        var list = Hyprland.workspaces.values.filter(ws => {
+            return (ws.id > 0) && (ws.windows > 0 || ws.id === curId);
+        });
+        return list.sort((a, b) => a.id - b.id);
+    }
+
+    readonly property int totalWindows: {
+        if (!Hyprland.toplevels || !Hyprland.toplevels.values) return 0;
+        return Hyprland.toplevels.values.length;
+    }
+
+    function windowsForWorkspace(wsId) {
+        if (!Hyprland.toplevels || !Hyprland.toplevels.values) return [];
+        return Hyprland.toplevels.values.filter(w => w.workspace && (w.workspace.id === wsId));
+    }
+
+    // ── IPC Handler ───────────────────────────────────────────
+    IpcHandler {
+        target: "workspaceoverview"
+        function toggle(): void { root.toggle(); }
+        function show(): void { root.open(); }
+        function hide(): void { root.close(); }
+    }
+
+    // ── Full-Screen Backdrop Area for Outside Clicks ──────────
+    MouseArea {
+        id: backdropArea
+        anchors.fill: parent
+        onClicked: root.close()
+
+        // ── Main Floating Overview Card ───────────────────────
+        Rectangle {
+            id: panelCard
+            anchors.top: parent.top
+            anchors.topMargin: 48
+            anchors.left: parent.left
+            anchors.leftMargin: 16
+            width: 360
+            implicitHeight: cardContent.implicitHeight + 28
+            radius: 18
+            clip: true
+
+            color: Theme.islandSurface
+            border.color: Theme.islandSurfaceBorder
+            border.width: 1
+
+            Behavior on implicitHeight {
+                NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
+            }
+
+            focus: true
+            Keys.onEscapePressed: root.close()
+
+            // Absorbs inner clicks so clicking panel doesn't trigger backdropArea
+            MouseArea {
+                anchors.fill: parent
+            }
+
+            ColumnLayout {
+                id: cardContent
+                anchors.top: parent.top
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.margins: 14
+                spacing: 12
+
+                // ── 1. Header Row ─────────────────────────────
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 8
+
+                    Text {
+                        font.family: root.iconFont
+                        font.pixelSize: 15
+                        color: Theme.accent
+                        text: "󰕮"
+                    }
+
+                    Text {
+                        text: "Espacios de Trabajo"
+                        font.pixelSize: 13
+                        font.bold: true
+                        color: Theme.textPrimary
+                    }
+
+                    Item { Layout.fillWidth: true }
+
+                    // Total windows badge
+                    Rectangle {
+                        implicitHeight: 20
+                        implicitWidth: badgeText.implicitWidth + 12
+                        radius: 10
+                        color: Theme.surfaceContainer
+                        border.color: Theme.islandSurfaceBorder
+                        border.width: 1
+
+                        Text {
+                            id: badgeText
+                            anchors.centerIn: parent
+                            text: root.totalWindows + (root.totalWindows === 1 ? " ventana" : " ventanas")
+                            font.pixelSize: 10
+                            color: Theme.textSecondary
+                        }
+                    }
+
+                    // Close button
+                    MouseArea {
+                        id: closeBtn
+                        implicitWidth: 20
+                        implicitHeight: 20
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.close()
+
+                        Text {
+                            anchors.centerIn: parent
+                            font.family: root.iconFont
+                            font.pixelSize: 13
+                            color: closeBtn.containsMouse ? Theme.error : Theme.textMuted
+                            text: "󰅖"
+                        }
+                    }
+                }
+
+                // Separator
+                Rectangle {
+                    Layout.fillWidth: true
+                    implicitHeight: 1
+                    color: Theme.islandSurfaceBorder
+                }
+
+                // ── 2. Workspaces List ────────────────────────
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 10
+
+                    Repeater {
+                        model: root.activeWorkspaces
+
+                        delegate: Rectangle {
+                            id: wsCard
+                            required property var modelData
+                            readonly property int wsId: modelData.id
+                            readonly property bool isCurrent: wsId === root.focusedWsId
+                            readonly property var winList: root.windowsForWorkspace(wsId)
+
+                            Layout.fillWidth: true
+                            implicitHeight: wsCardLayout.implicitHeight + 16
+                            radius: 12
+                            color: wsCardMouse.containsMouse
+                                ? Theme.itemHover
+                                : (isCurrent ? Theme.surfaceContainer : "transparent")
+                            border.color: isCurrent ? Theme.accent : Theme.islandSurfaceBorder
+                            border.width: isCurrent ? 2 : 1
+
+                            ColumnLayout {
+                                id: wsCardLayout
+                                anchors.fill: parent
+                                anchors.margins: 10
+                                spacing: 8
+
+                                // Workspace Card Header
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 6
+
+                                    Text {
+                                        font.family: root.iconFont
+                                        font.pixelSize: 13
+                                        color: isCurrent ? Theme.accent : Theme.textMuted
+                                        text: isCurrent ? "󰄯" : "󰄰"
+                                    }
+
+                                    Text {
+                                        text: "Workspace " + wsCard.wsId
+                                        font.pixelSize: 12
+                                        font.bold: true
+                                        color: isCurrent ? Theme.textPrimary : Theme.textSecondary
+                                    }
+
+                                    // Badge "Activo"
+                                    Rectangle {
+                                        visible: wsCard.isCurrent
+                                        implicitHeight: 16
+                                        implicitWidth: actBadgeText.implicitWidth + 8
+                                        radius: 4
+                                        color: Theme.accent
+
+                                        Text {
+                                            id: actBadgeText
+                                            anchors.centerIn: parent
+                                            text: "Activo"
+                                            font.pixelSize: 9
+                                            font.bold: true
+                                            color: Theme.textOnPrimary
+                                        }
+                                    }
+
+                                    Item { Layout.fillWidth: true }
+
+                                    Text {
+                                        text: wsCard.winList.length + (wsCard.winList.length === 1 ? " app" : " apps")
+                                        font.pixelSize: 10
+                                        color: Theme.textMuted
+                                    }
+                                }
+
+                                // Windows Container
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 4
+
+                                    // Empty state
+                                    Text {
+                                        visible: wsCard.winList.length === 0
+                                        text: "Escritorio vacío"
+                                        font.pixelSize: 11
+                                        font.italic: true
+                                        color: Theme.textMuted
+                                    }
+
+                                    // Windows Flow / Repeater
+                                    Flow {
+                                        visible: wsCard.winList.length > 0
+                                        Layout.fillWidth: true
+                                        spacing: 6
+
+                                        Repeater {
+                                            model: wsCard.winList
+
+                                            delegate: Rectangle {
+                                                id: winPill
+                                                required property var modelData
+                                                readonly property bool isWinActive: {
+                                                    var top = Hyprland.activeToplevel;
+                                                    if (!top) return false;
+                                                    if (top.address && modelData.address) {
+                                                        return top.address === modelData.address;
+                                                    }
+                                                    return top === modelData;
+                                                }
+
+                                                readonly property string winApp: {
+                                                    if (modelData.lastIpcObject && modelData.lastIpcObject.class) {
+                                                        return modelData.lastIpcObject.class;
+                                                    }
+                                                    if (modelData.appId && modelData.appId.length > 0) {
+                                                        return modelData.appId;
+                                                    }
+                                                    if (modelData.title && modelData.title.length > 0) {
+                                                        return modelData.title;
+                                                    }
+                                                    return "app";
+                                                }
+
+                                                implicitHeight: 22
+                                                implicitWidth: winRow.implicitWidth + 12
+                                                radius: 6
+                                                color: winMouse.containsMouse
+                                                    ? Theme.itemHover
+                                                    : (isWinActive ? Theme.accent : Theme.islandSurface)
+                                                border.color: isWinActive ? Theme.accent : Theme.islandSurfaceBorder
+                                                border.width: 1
+
+                                                RowLayout {
+                                                    id: winRow
+                                                    anchors.centerIn: parent
+                                                    spacing: 4
+
+                                                    Text {
+                                                        font.family: root.iconFont
+                                                        font.pixelSize: 11
+                                                        color: winPill.isWinActive ? Theme.textOnPrimary : Theme.accent
+                                                        text: "󰣆"
+                                                    }
+
+                                                    Text {
+                                                        text: winPill.winApp
+                                                        font.pixelSize: 10
+                                                        font.bold: winPill.isWinActive
+                                                        color: winPill.isWinActive ? Theme.textOnPrimary : Theme.textPrimary
+                                                        elide: Text.ElideRight
+                                                        Layout.maximumWidth: 100
+                                                    }
+                                                }
+
+                                                MouseArea {
+                                                    id: winMouse
+                                                    anchors.fill: parent
+                                                    hoverEnabled: true
+                                                    cursorShape: Qt.PointingHandCursor
+                                                    onClicked: {
+                                                        root.focusWindow(winPill.modelData);
+                                                        root.close();
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            // Click on card background switches workspace
+                            MouseArea {
+                                id: wsCardMouse
+                                anchors.fill: parent
+                                z: -1
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    root.changeWorkspace(wsCard.wsId);
+                                    root.close();
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

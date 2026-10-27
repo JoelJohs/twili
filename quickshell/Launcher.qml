@@ -130,6 +130,7 @@ PanelWindow {
     property bool launcherVisible: false
     property var dynamicIslandRef: null
     property var quickSettingsRef: null
+    property var workspaceOverviewRef: null
     property string searchQuery: ""
     property int selectedIndex: 0
     property var filteredApps: []
@@ -152,6 +153,9 @@ PanelWindow {
     }
 
     function open() {
+        if (root.workspaceOverviewRef && root.workspaceOverviewRef.overviewVisible) {
+            root.workspaceOverviewRef.close();
+        }
         if (root.dynamicIslandRef && root.dynamicIslandRef.currentState === "expanded") {
             root.dynamicIslandRef.collapseToIdle();
         }

@@ -49,9 +49,13 @@ PanelWindow {
     // References for mutual exclusion
     property var quickSettingsRef: null
     property var launcherRef: null
+    property var workspaceOverviewRef: null
     property bool dnd: false
 
     function showDashboard(): void {
+        if (root.workspaceOverviewRef && root.workspaceOverviewRef.overviewVisible) {
+            root.workspaceOverviewRef.close();
+        }
         if (root.quickSettingsRef && root.quickSettingsRef.quickSettingsVisible) {
             root.quickSettingsRef.close();
         }

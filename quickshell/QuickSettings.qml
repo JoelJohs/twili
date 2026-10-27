@@ -26,6 +26,7 @@ PanelWindow {
     property var notificationsRef: null
     property var dynamicIslandRef: null
     property var launcherRef: null
+    property var workspaceOverviewRef: null
     readonly property string iconFont: "Symbols Nerd Font"
 
     WlrLayershell.namespace: "twili:quicksettings"
@@ -68,6 +69,9 @@ PanelWindow {
     }
 
     function open(): void {
+        if (root.workspaceOverviewRef && root.workspaceOverviewRef.overviewVisible) {
+            root.workspaceOverviewRef.close();
+        }
         if (root.dynamicIslandRef && root.dynamicIslandRef.currentState === "expanded") {
             root.dynamicIslandRef.collapseToIdle();
         }

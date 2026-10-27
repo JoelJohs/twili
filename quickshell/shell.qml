@@ -25,16 +25,25 @@ ShellRoot {
         }
     }
 
+    WorkspaceOverview {
+        id: workspaceOverviewOverlay
+        dynamicIslandRef: dynamicIslandOverlay
+        quickSettingsRef: quickSettingsOverlay
+        launcherRef: launcherOverlay
+    }
+
     DynamicIsland {
         id: dynamicIslandOverlay
         quickSettingsRef: quickSettingsOverlay
         launcherRef: launcherOverlay
+        workspaceOverviewRef: workspaceOverviewOverlay
     }
 
     Launcher {
         id: launcherOverlay
         dynamicIslandRef: dynamicIslandOverlay
         quickSettingsRef: quickSettingsOverlay
+        workspaceOverviewRef: workspaceOverviewOverlay
     }
 
     QuickSettings {
@@ -42,6 +51,7 @@ ShellRoot {
         dynamicIslandRef: dynamicIslandOverlay
         launcherRef: launcherOverlay
         notificationsRef: dynamicIslandOverlay
+        workspaceOverviewRef: workspaceOverviewOverlay
     }
 
     // ── Automatic AC / Battery Brightness Watcher ─────────────

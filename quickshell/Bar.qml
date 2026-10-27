@@ -224,13 +224,21 @@ PanelWindow {
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
-                            Hyprland.dispatch("workspace +1");
+                            Quickshell.execDetached(["quickshell", "ipc", "call", "workspaceoverview", "toggle"]);
                         }
                         onWheel: event => {
                             if (event.angleDelta.y < 0) {
-                                Hyprland.dispatch("workspace +1");
+                                if (Hyprland.usingLua) {
+                                    Hyprland.dispatch('hl.dsp.focus({ workspace = "r+1" })');
+                                } else {
+                                    Hyprland.dispatch("workspace +1");
+                                }
                             } else if (event.angleDelta.y > 0) {
-                                Hyprland.dispatch("workspace -1");
+                                if (Hyprland.usingLua) {
+                                    Hyprland.dispatch('hl.dsp.focus({ workspace = "r-1" })');
+                                } else {
+                                    Hyprland.dispatch("workspace -1");
+                                }
                             }
                         }
                     }
