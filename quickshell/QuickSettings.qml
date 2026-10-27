@@ -25,6 +25,8 @@ PanelWindow {
     id: root
 
     property var notificationsRef: null
+    property var dynamicIslandRef: null
+    property var launcherRef: null
     readonly property string iconFont: "Symbols Nerd Font"
 
     WlrLayershell.namespace: "twili:quicksettings"
@@ -56,6 +58,12 @@ PanelWindow {
     property bool sinksExpanded: false
 
     function open(): void {
+        if (root.dynamicIslandRef && root.dynamicIslandRef.currentState === "expanded") {
+            root.dynamicIslandRef.collapseToIdle();
+        }
+        if (root.launcherRef && root.launcherRef.launcherVisible) {
+            root.launcherRef.close();
+        }
         root.quickSettingsVisible = true;
         root.sinksExpanded = false;
         root.refreshWifi();

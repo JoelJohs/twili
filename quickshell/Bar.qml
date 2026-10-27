@@ -2,21 +2,29 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
+import Quickshell.Hyprland
+import Quickshell.Widgets
+import Quickshell.Services.SystemTray
+import Quickshell.Services.Pipewire
+import Quickshell.Services.UPower
+import Quickshell.Bluetooth
+import Quickshell.Io
 
 // ============================================================
-// Twili Shell Bar Window
-// Layer-shell panel anchored to the top of the screen.
-// Features:
-// - Fixed height of 36px with exclusiveZone: 36 (offsets windows)
-// - Transparent container with input mask restricted only to
-//   interactive pills (Workspaces and Clock), allowing click-through.
-// - Zero polling timers.
+// Twili Shell Bar Window (Tríptico de Píldoras Flotantes)
+// - 100% transparent top layer (height 44px, exclusiveZone 44px).
+// - Input mask restricted strictly to visible interactive islands.
+// - Isla Izquierda: App Launcher (󰀻) + Workspaces (estilo end4-pC).
+// - Isla Central: Espacio libre para la Dynamic Island Overlay.
+// - Isla Derecha: Cajón SystemTray plegable + Cápsula de Hardware
+//   (Bluetooth, Wi-Fi, Audio con rueda de ratón, Batería + %).
 // ============================================================
 
 PanelWindow {
     id: root
 
     required property ShellScreen screen
+    readonly property string iconFont: "Symbols Nerd Font"
 
     WlrLayershell.namespace: "twili:bar"
     WlrLayershell.layer: WlrLayer.Top
@@ -27,36 +35,338 @@ PanelWindow {
         right: true
     }
 
-    implicitHeight: 36
-    exclusiveZone: 36
+    implicitHeight: 44
+    exclusiveZone: 44
     color: "transparent"
 
     mask: Region {
-        item: wsWidget
+        item: leftIsland
         Region {
-            item: clockWidget
+            item: rightIsland
         }
     }
 
+    // ── Audio & Volume Tracking (Pipewire) ────────────────────
+    PwObjectTracker {
+        objects: [Pipewire.defaultAudioSink]
+    }
+    property var defaultSink: Pipewire.defaultAudioSink
+    property real currentVolume: (defaultSink && defaultSink.audio) ? defaultSink.audio.volume : 0.0
+    property bool isAudioMuted: (defaultSink && defaultSink.audio) ? defaultSink.audio.muted : false
+
+    // ── Wi-Fi Real-time Tracking (nmcli monitor) ──────────────
+    property bool wifiConnected: true
+
+    Process {
+        id: netStatusProc
+        command: ["sh", "-c", "nmcli -t -f TYPE,STATE d status | grep '^wifi:connected' || true"]
+        running: true
+        stdout: SplitParser {
+            onRead: data => {
+                root.wifiConnected = (data.trim().length > 0);
+            }
+        }
+    }
+
+    Process {
+        id: netMonitor
+        command: ["nmcli", "monitor"]
+        running: true
+        stdout: SplitParser {
+            onRead: netStatusProc.running = true
+        }
+    }
+
+    // ── Battery & Power Tracking (UPower) ─────────────────────
+    readonly property bool isCharging: !UPower.onBattery
+    readonly property int batteryPercent: Math.round((UPower.displayDevice?.percentage ?? 1.0) * 100)
+
+    function getBatteryIcon(pct, charging) {
+        if (charging) return "󰂄";
+        if (pct >= 90) return "󰁹";
+        if (pct >= 70) return "󰂀";
+        if (pct >= 50) return "󰁾";
+        if (pct >= 30) return "󰁼";
+        if (pct >= 15) return "󰁺";
+        return "󰂃";
+    }
+
+    // ── Bar Content Area ──────────────────────────────────────
     Item {
-        id: barArea
         anchors.fill: parent
         anchors.leftMargin: 12
         anchors.rightMargin: 12
-        anchors.topMargin: 4
-        anchors.bottomMargin: 4
+        anchors.topMargin: 6
+        anchors.bottomMargin: 6
 
-        Workspaces {
-            id: wsWidget
+        // ══════════════════════════════════════════════════════════
+        // ISLA IZQUIERDA: Launcher + Workspaces (estilo end4-pC)
+        // ══════════════════════════════════════════════════════════
+        Rectangle {
+            id: leftIsland
             anchors.left: parent.left
             anchors.verticalCenter: parent.verticalCenter
-            screen: root.screen
+            implicitHeight: 32
+            implicitWidth: leftRow.implicitWidth + 18
+            radius: 16
+            color: Theme.islandSurface
+            border.color: Theme.islandSurfaceBorder
+            border.width: 1
+
+            RowLayout {
+                id: leftRow
+                anchors.centerIn: parent
+                spacing: 8
+
+                // 1. App Launcher Button
+                Rectangle {
+                    implicitWidth: 24
+                    implicitHeight: 24
+                    radius: 12
+                    color: launcherBtnArea.containsMouse ? Theme.itemHover : "transparent"
+
+                    Text {
+                        anchors.centerIn: parent
+                        font.family: root.iconFont
+                        font.pixelSize: 14
+                        color: Theme.accent
+                        text: "󰀻"
+                    }
+
+                    MouseArea {
+                        id: launcherBtnArea
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: Quickshell.execDetached(["quickshell", "ipc", "call", "launcher", "toggle"])
+                    }
+                }
+
+                // Separator
+                Rectangle {
+                    implicitWidth: 1
+                    implicitHeight: 14
+                    color: Theme.islandSurfaceBorder
+                }
+
+                // 2. Workspaces with Dynamic Stretched Pill
+                RowLayout {
+                    id: wsLayout
+                    spacing: 6
+
+                    readonly property var mon: Hyprland.monitorFor(root.screen)
+                    readonly property int activeWsId: mon?.activeWorkspace?.id ?? 1
+
+                    Repeater {
+                        model: 5
+
+                        delegate: Rectangle {
+                            id: wsDot
+                            required property int index
+                            readonly property int wsId: index + 1
+                            readonly property bool isActive: (wsId === wsLayout.activeWsId)
+
+                            implicitWidth: isActive ? 24 : 8
+                            implicitHeight: 8
+                            radius: 4
+                            color: isActive ? Theme.accent : Theme.surfaceContainer
+
+                            Behavior on implicitWidth {
+                                NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+                            }
+                            Behavior on color {
+                                ColorAnimation { duration: 150 }
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                anchors.margins: -4
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: Hyprland.dispatch("workspace " + wsDot.wsId)
+                            }
+                        }
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        onWheel: event => {
+                            if (event.angleDelta.y < 0) {
+                                Hyprland.dispatch("workspace +1");
+                            } else if (event.angleDelta.y > 0) {
+                                Hyprland.dispatch("workspace -1");
+                            }
+                        }
+                    }
+                }
+            }
         }
 
-        Clock {
-            id: clockWidget
+        // ══════════════════════════════════════════════════════════
+        // ISLA DERECHA: SystemTray Plegable + Cápsula de Hardware
+        // ══════════════════════════════════════════════════════════
+        Rectangle {
+            id: rightIsland
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
+            implicitHeight: 32
+            implicitWidth: rightRow.implicitWidth + 16
+            radius: 16
+            color: Theme.islandSurface
+            border.color: Theme.islandSurfaceBorder
+            border.width: 1
+
+            property bool trayExpanded: false
+
+            RowLayout {
+                id: rightRow
+                anchors.centerIn: parent
+                spacing: 8
+
+                // ── SECCIÓN 1: Cajón de System Tray ───────────────────
+                RowLayout {
+                    visible: SystemTray.items.values.length > 0
+                    spacing: 4
+
+                    // Expand / Collapse Arrow Button
+                    Rectangle {
+                        implicitWidth: 20
+                        implicitHeight: 20
+                        radius: 10
+                        color: trayToggleArea.containsMouse ? Theme.itemHover : "transparent"
+
+                        Text {
+                            anchors.centerIn: parent
+                            font.family: root.iconFont
+                            font.pixelSize: 11
+                            color: Theme.textSecondary
+                            text: rightIsland.trayExpanded ? "󰅂" : "󰅁"
+                        }
+
+                        MouseArea {
+                            id: trayToggleArea
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: rightIsland.trayExpanded = !rightIsland.trayExpanded
+                        }
+                    }
+
+                    // Tray Items Row (when expanded)
+                    RowLayout {
+                        visible: rightIsland.trayExpanded
+                        spacing: 4
+
+                        Repeater {
+                            model: SystemTray.items.values
+
+                            delegate: MouseArea {
+                                required property var modelData
+                                implicitWidth: 20
+                                implicitHeight: 20
+                                acceptedButtons: Qt.LeftButton | Qt.RightButton
+                                cursorShape: Qt.PointingHandCursor
+
+                                IconImage {
+                                    anchors.centerIn: parent
+                                    source: modelData.icon || ""
+                                    implicitWidth: 16
+                                    implicitHeight: 16
+                                }
+
+                                onClicked: mouse => {
+                                    if (mouse.button === Qt.LeftButton) {
+                                        modelData.activate();
+                                    } else {
+                                        modelData.secondaryActivate();
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Separator between Tray and Hardware
+                    Rectangle {
+                        implicitWidth: 1
+                        implicitHeight: 14
+                        color: Theme.islandSurfaceBorder
+                    }
+                }
+
+                // ── SECCIÓN 2: Cápsula Unificada de Estado ────────────
+                RowLayout {
+                    id: hardwareCapsule
+                    spacing: 8
+
+                    // 1. Bluetooth (visible ONLY if enabled)
+                    Text {
+                        visible: Bluetooth.defaultAdapter ? Bluetooth.defaultAdapter.enabled : false
+                        font.family: root.iconFont
+                        font.pixelSize: 13
+                        color: Theme.accent
+                        text: "󰂯"
+                    }
+
+                    // 2. Wi-Fi / Red (Icon only)
+                    Text {
+                        font.family: root.iconFont
+                        font.pixelSize: 13
+                        color: root.wifiConnected ? Theme.accent : Theme.textMuted
+                        text: root.wifiConnected ? "󰤨" : "󰤮"
+                    }
+
+                    // 3. Audio (Icon with scroll wheel volume control)
+                    Text {
+                        id: audioIcon
+                        font.family: root.iconFont
+                        font.pixelSize: 13
+                        color: root.isAudioMuted ? Theme.error : Theme.accent
+                        text: {
+                            if (root.isAudioMuted || root.currentVolume === 0) return "󰝟";
+                            if (root.currentVolume < 0.33) return "󰕿";
+                            if (root.currentVolume < 0.66) return "󰖀";
+                            return "󰕾";
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            anchors.margins: -4
+                            onWheel: event => {
+                                if (event.angleDelta.y > 0) {
+                                    Quickshell.execDetached(["wpctl", "set-volume", "-l", "1.5", "@DEFAULT_AUDIO_SINK@", "5%+"]);
+                                } else if (event.angleDelta.y < 0) {
+                                    Quickshell.execDetached(["wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", "5%-"]);
+                                }
+                            }
+                        }
+                    }
+
+                    // 4. Battery (Icon + Percentage, always at right end)
+                    RowLayout {
+                        spacing: 4
+
+                        Text {
+                            font.family: root.iconFont
+                            font.pixelSize: 13
+                            color: root.isCharging ? Theme.accent : (root.batteryPercent <= 20 ? Theme.error : Theme.textPrimary)
+                            text: root.getBatteryIcon(root.batteryPercent, root.isCharging)
+                        }
+
+                        Text {
+                            text: root.batteryPercent + "%"
+                            color: Theme.textPrimary
+                            font.pixelSize: 11
+                            font.bold: true
+                        }
+                    }
+
+                    // MouseArea covering Section 2 to toggle QuickSettings
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: Quickshell.execDetached(["quickshell", "ipc", "call", "quicksettings", "toggle"])
+                    }
+                }
+            }
         }
     }
 }

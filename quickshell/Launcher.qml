@@ -131,6 +131,8 @@ PanelWindow {
 
     // ── Launcher State ────────────────────────────────────────
     property bool launcherVisible: false
+    property var dynamicIslandRef: null
+    property var quickSettingsRef: null
     property string searchQuery: ""
     property int selectedIndex: 0
     property var filteredApps: []
@@ -153,6 +155,12 @@ PanelWindow {
     }
 
     function open() {
+        if (root.dynamicIslandRef && root.dynamicIslandRef.currentState === "expanded") {
+            root.dynamicIslandRef.collapseToIdle();
+        }
+        if (root.quickSettingsRef && root.quickSettingsRef.quickSettingsVisible) {
+            root.quickSettingsRef.close();
+        }
         root.searchQuery = "";
         root.selectedIndex = 0;
         root.selectedCategoryIndex = 0;
