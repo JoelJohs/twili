@@ -16,60 +16,76 @@ Rectangle {
     property var monitor: Hyprland.monitorFor(screen)
     property int activeWorkspaceId: (monitor && monitor.activeWorkspace) ? monitor.activeWorkspace.id : 1
 
-    implicitWidth: layout.implicitWidth + 12
+    implicitWidth: layout.implicitWidth + 14
     implicitHeight: 28
     radius: 14
 
-    color: Theme.surface
-    border.color: Theme.outlineVariant
+    color: Theme.islandSurface
+    border.color: Theme.islandSurfaceBorder
     border.width: 1
 
     RowLayout {
         id: layout
         anchors.centerIn: parent
-        spacing: 4
+        spacing: 6
 
         Repeater {
-            model: [1, 2, 3, 4, 5]
+            model: 9
 
             delegate: Rectangle {
                 id: wsButton
-                required property int modelData
+                required property int index
+                readonly property int wsId: index + 1
+                readonly property bool isActive: wsId === root.activeWorkspaceId
 
-                readonly property bool isActive: modelData === root.activeWorkspaceId
-                property bool isHovered: false
+                readonly property var wsObj: {
+                    if (!Hyprland.workspaces || !Hyprland.workspaces.values) return null;
+                    return Hyprland.workspaces.values.find(w => w.id === wsButton.wsId);
+                }
+                readonly property bool hasWindows: wsObj ? (wsObj.windows > 0) : false
 
-                implicitWidth: isActive ? 28 : 22
-                implicitHeight: 20
-                radius: 10
+                // Si un workspace > 5 está vacío y no está activo, se colapsa
+                visible: (wsId <= 5) || isActive || hasWindows
 
-                color: isActive ? Theme.primary : (isHovered ? Theme.surfaceContainer : "transparent")
+                implicitWidth: isActive ? 24 : (hasWindows ? 8 : 4)
+                implicitHeight: isActive ? 8 : (hasWindows ? 8 : 4)
+                radius: isActive ? 4 : (hasWindows ? 4 : 2)
+
+                color: isActive
+                    ? Theme.accent
+                    : (hasWindows ? Theme.textPrimary : Theme.islandSurfaceBorder)
+
+                Layout.alignment: Qt.AlignVCenter
 
                 Behavior on implicitWidth {
-                    NumberAnimation { duration: 150; easing.type: Easing.OutQuad }
+                    NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+                }
+                Behavior on implicitHeight {
+                    NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
                 }
                 Behavior on color {
                     ColorAnimation { duration: 150 }
                 }
 
-                Text {
-                    anchors.centerIn: parent
-                    text: wsButton.modelData.toString()
-                    color: wsButton.isActive ? Theme.textOnPrimary : Theme.textOnSurfaceVariant
-                    font.pixelSize: 11
-                    font.bold: wsButton.isActive
-                }
-
                 MouseArea {
                     anchors.fill: parent
-                    hoverEnabled: true
+                    anchors.margins: -4
                     cursorShape: Qt.PointingHandCursor
-                    onEntered: wsButton.isHovered = true
-                    onExited: wsButton.isHovered = false
                     onClicked: {
-                        Hyprland.dispatch("workspace " + wsButton.modelData);
+                        Hyprland.dispatch("workspace " + wsButton.wsId);
                     }
                 }
+            }
+        }
+    }
+
+    MouseArea {
+        anchors.fill: parent
+        onWheel: event => {
+            if (event.angleDelta.y < 0) {
+                Hyprland.dispatch("workspace +1");
+            } else if (event.angleDelta.y > 0) {
+                Hyprland.dispatch("workspace -1");
             }
         }
     }

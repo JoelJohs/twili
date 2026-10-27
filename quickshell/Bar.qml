@@ -149,7 +149,7 @@ PanelWindow {
                     color: Theme.islandSurfaceBorder
                 }
 
-                // 2. Workspaces with Dynamic Stretched Pill
+                // 2. Workspaces with Dynamic Stretched Pill (1-9 with Window Detection)
                 Item {
                     implicitWidth: wsLayout.implicitWidth
                     implicitHeight: wsLayout.implicitHeight
@@ -157,13 +157,13 @@ PanelWindow {
                     RowLayout {
                         id: wsLayout
                         anchors.fill: parent
-                        spacing: 8
+                        spacing: 6
 
                         readonly property var mon: Hyprland.monitorFor(root.screen)
                         readonly property int activeWsId: mon?.activeWorkspace?.id ?? 1
 
                         Repeater {
-                            model: 5
+                            model: 9
 
                             delegate: Rectangle {
                                 id: wsDot
@@ -171,12 +171,29 @@ PanelWindow {
                                 readonly property int wsId: index + 1
                                 readonly property bool isActive: (wsId === wsLayout.activeWsId)
 
-                                implicitWidth: isActive ? 28 : 8
-                                implicitHeight: 8
-                                radius: 4
-                                color: isActive ? Theme.accent : Theme.surfaceContainer
+                                readonly property var wsObj: {
+                                    if (!Hyprland.workspaces || !Hyprland.workspaces.values) return null;
+                                    return Hyprland.workspaces.values.find(w => w.id === wsDot.wsId);
+                                }
+                                readonly property bool hasWindows: wsObj ? (wsObj.windows > 0) : false
+
+                                // Si un workspace > 5 está vacío y no está activo, se colapsa
+                                visible: (wsId <= 5) || isActive || hasWindows
+
+                                implicitWidth: isActive ? 24 : (hasWindows ? 8 : 4)
+                                implicitHeight: isActive ? 8 : (hasWindows ? 8 : 4)
+                                radius: isActive ? 4 : (hasWindows ? 4 : 2)
+
+                                color: isActive
+                                    ? Theme.accent
+                                    : (hasWindows ? Theme.textPrimary : Theme.islandSurfaceBorder)
+
+                                Layout.alignment: Qt.AlignVCenter
 
                                 Behavior on implicitWidth {
+                                    NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+                                }
+                                Behavior on implicitHeight {
                                     NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
                                 }
                                 Behavior on color {
