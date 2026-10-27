@@ -216,10 +216,31 @@ PanelWindow {
         root.triggerOsd("volume", Math.round(root.currentVolume * 100), root.isAudioMuted);
     }
 
+    // ── Timer State (Elevated to root for Active Ambient Island) ─
+    property int timerSecondsLeft: 0
+    property bool isTimerRunning: false
+    readonly property bool isTimerUrgent: isTimerRunning && timerSecondsLeft <= 30 && timerSecondsLeft > 0
+
+    Timer {
+        id: islandQuickTimer
+        interval: 1000
+        repeat: true
+        running: root.isTimerRunning && root.timerSecondsLeft > 0
+        onTriggered: {
+            root.timerSecondsLeft--;
+            if (root.timerSecondsLeft <= 0) {
+                root.isTimerRunning = false;
+            }
+        }
+    }
+
     // ── Notification Server & Toast State ─────────────────────
     property string toastAppName: ""
+    property string toastAppIcon: ""
+    property string toastImage: ""
     property string toastSummary: ""
     property string toastBody: ""
+    property var toastActions: []
     property var notificationsHistory: []
     property int notifCounter: 0
     property string pendingJson: ""
@@ -285,13 +306,29 @@ PanelWindow {
             notif.tracked = true;
             root.notifCounter++;
             var uniqueId = Date.now() * 1000 + (root.notifCounter % 1000);
+
+            var actionList = [];
+            if (notif.actions) {
+                for (var i = 0; i < notif.actions.length; i++) {
+                    var a = notif.actions[i];
+                    actionList.push({
+                        "id": a.id || ("act_" + i),
+                        "text": a.text || a.label || "Acción",
+                        "actionRef": a
+                    });
+                }
+            }
+
             var entry = {
                 "id": uniqueId,
                 "time": Date.now(),
                 "appName": notif.appName || "Sistema",
+                "appIcon": notif.appIcon || notif.icon || "",
+                "image": notif.image || "",
                 "summary": notif.summary || "",
                 "body": notif.body || "",
-                "urgency": notif.urgency ? notif.urgency.toString() : "normal"
+                "urgency": notif.urgency ? notif.urgency.toString() : "normal",
+                "actions": actionList
             };
 
             var updated = [entry].concat(root.notificationsHistory);
@@ -302,10 +339,13 @@ PanelWindow {
             // Display toast if DND is inactive and not in expanded dashboard
             if (!root.dnd && root.currentState !== "expanded") {
                 root.toastAppName = entry.appName;
+                root.toastAppIcon = entry.appIcon;
+                root.toastImage = entry.image;
                 root.toastSummary = entry.summary;
                 root.toastBody = entry.body;
+                root.toastActions = entry.actions;
                 root.currentState = "toast";
-                dismissTimer.interval = 3800;
+                dismissTimer.interval = 4500;
                 dismissTimer.restart();
             }
         }
@@ -518,9 +558,9 @@ PanelWindow {
 
         width: {
             if (root.currentState === "expanded") return 760;
-            if (root.currentState === "toast") return 420;
+            if (root.currentState === "toast") return Math.max(380, toastLayout.implicitWidth + 30);
             if (root.currentState === "osd") return 300;
-            return idleContent.implicitWidth + 28;
+            return Math.max(idleContent.implicitWidth + 28, root.isMediaPlaying ? 260 : 130);
         }
 
         height: {
@@ -564,7 +604,7 @@ PanelWindow {
         }
 
         // ══════════════════════════════════════════════════════════
-        // VIEW 1: IDLE COMPACT PILL
+        // VIEW 1: IDLE COMPACT PILL (Active Ambient Island)
         // ══════════════════════════════════════════════════════════
         RowLayout {
             id: idleContent
@@ -572,24 +612,100 @@ PanelWindow {
             anchors.centerIn: parent
             spacing: 8
 
-            // Media Active Indicator
-            Text {
-                visible: root.isMediaPlaying
-                font.family: root.iconFont
-                font.pixelSize: 13
-                color: Theme.accent
-                text: "󰎆"
+            // 1. Multimedia Active State
+            RowLayout {
+                visible: root.isMediaPlaying && !root.isTimerUrgent
+                spacing: 7
+
+                // Album Art / Mini Icon (18x18 px, radius: 4)
+                Rectangle {
+                    implicitWidth: 18
+                    implicitHeight: 18
+                    radius: 4
+                    color: Theme.surface
+                    border.color: Theme.islandSurfaceBorder
+                    border.width: 1
+                    clip: true
+
+                    Image {
+                        anchors.fill: parent
+                        source: root.activePlayer?.trackArtUrl || ""
+                        fillMode: Image.PreserveAspectCrop
+                        asynchronous: true
+                        smooth: true
+                        visible: status === Image.Ready && source.toString().length > 0
+                    }
+
+                    Text {
+                        anchors.centerIn: parent
+                        visible: !(root.activePlayer?.trackArtUrl && root.activePlayer.trackArtUrl.length > 0)
+                        font.family: root.iconFont
+                        font.pixelSize: 11
+                        color: Theme.accent
+                        text: "󰎆"
+                    }
+                }
+
+                // Track title with compact width
+                Item {
+                    implicitWidth: Math.min(130, ambientTitle.implicitWidth)
+                    implicitHeight: 16
+                    clip: true
+
+                    Text {
+                        id: ambientTitle
+                        text: root.activePlayer ? (root.activePlayer.trackTitle || "Música") : ""
+                        color: Theme.textPrimary
+                        font.pixelSize: 11
+                        font.bold: true
+                        elide: Text.ElideRight
+                    }
+                }
+
+                Text {
+                    text: "|"
+                    color: Theme.islandSurfaceBorder
+                    font.pixelSize: 11
+                }
             }
 
-            // Time and Date string (e.g. "18:35 · Lun 26")
+            // 2. Timer Active State
+            RowLayout {
+                visible: root.isTimerRunning
+                spacing: 6
+
+                Text {
+                    font.family: root.iconFont
+                    font.pixelSize: 13
+                    color: root.isTimerUrgent ? Theme.error : Theme.accent
+                    text: "󰄉"
+                }
+
+                Text {
+                    text: root.formatTime(root.timerSecondsLeft)
+                    color: root.isTimerUrgent ? Theme.error : Theme.accent
+                    font.pixelSize: 11
+                    font.bold: true
+                }
+
+                Text {
+                    text: "|"
+                    color: Theme.islandSurfaceBorder
+                    font.pixelSize: 11
+                }
+            }
+
+            // 3. Time & Date string
             Text {
-                text: Qt.formatDateTime(root.currentTime, "hh:mm · ddd d")
+                text: (root.isMediaPlaying || root.isTimerRunning)
+                    ? Qt.formatDateTime(root.currentTime, "hh:mm")
+                    : Qt.formatDateTime(root.currentTime, "hh:mm · ddd d")
                 color: Theme.textPrimary
                 font.pixelSize: 12
                 font.bold: true
             }
 
-            // Notification / DND status dot
+            // 4. Notification / DND status dot
             Text {
                 visible: root.dnd || root.notificationsHistory.length > 0
                 font.family: root.iconFont
@@ -605,7 +721,10 @@ PanelWindow {
             anchors.fill: parent
             cursorShape: Qt.PointingHandCursor
             hoverEnabled: true
-            onClicked: root.showDashboard()
+            onClicked: {
+                root.selectedDashboardTab = 0;
+                root.showDashboard();
+            }
         }
 
         // ══════════════════════════════════════════════════════════
@@ -690,7 +809,7 @@ PanelWindow {
         }
 
         // ══════════════════════════════════════════════════════════
-        // VIEW 3: TRANSIENT NOTIFICATION TOAST
+        // VIEW 3: TRANSIENT NOTIFICATION TOAST (Rich Notifications)
         // ══════════════════════════════════════════════════════════
         RowLayout {
             id: toastLayout
@@ -699,14 +818,37 @@ PanelWindow {
             anchors.margins: 10
             spacing: 10
 
+            HoverHandler {
+                id: toastHover
+                onHoveredChanged: {
+                    if (hovered) {
+                        dismissTimer.stop();
+                    } else {
+                        dismissTimer.interval = 2400;
+                        dismissTimer.restart();
+                    }
+                }
+            }
+
+            // Left App Icon or Thumbnail
             Rectangle {
                 implicitWidth: 32
                 implicitHeight: 32
                 radius: 16
                 color: Theme.itemSelected
+                clip: true
+
+                Image {
+                    anchors.fill: parent
+                    source: root.toastAppIcon || root.toastImage
+                    fillMode: Image.PreserveAspectFit
+                    asynchronous: true
+                    visible: status === Image.Ready && source.toString().length > 0
+                }
 
                 Text {
                     anchors.centerIn: parent
+                    visible: !(root.toastAppIcon.length > 0 || root.toastImage.length > 0)
                     font.family: root.iconFont
                     font.pixelSize: 16
                     color: Theme.accent
@@ -716,8 +858,9 @@ PanelWindow {
 
             ColumnLayout {
                 Layout.fillWidth: true
-                spacing: 2
+                spacing: 4
 
+                // Header Row (App name, time, copy button, close button)
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: 6
@@ -737,8 +880,59 @@ PanelWindow {
                         color: Theme.textMuted
                         font.pixelSize: 10
                     }
+
+                    // Copy body button
+                    Rectangle {
+                        implicitWidth: 20
+                        implicitHeight: 20
+                        radius: 10
+                        color: copyToastArea.containsMouse ? Theme.itemHover : "transparent"
+
+                        Text {
+                            anchors.centerIn: parent
+                            font.family: root.iconFont
+                            font.pixelSize: 11
+                            color: Theme.textSecondary
+                            text: "󰅍"
+                        }
+
+                        MouseArea {
+                            id: copyToastArea
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                Quickshell.execDetached(["wl-copy", root.toastBody || root.toastSummary]);
+                            }
+                        }
+                    }
+
+                    // Close button
+                    Rectangle {
+                        implicitWidth: 20
+                        implicitHeight: 20
+                        radius: 10
+                        color: closeToastArea.containsMouse ? Theme.itemHover : "transparent"
+
+                        Text {
+                            anchors.centerIn: parent
+                            font.family: root.iconFont
+                            font.pixelSize: 12
+                            color: Theme.textMuted
+                            text: "󰅖"
+                        }
+
+                        MouseArea {
+                            id: closeToastArea
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.collapseToIdle()
+                        }
+                    }
                 }
 
+                // Summary
                 Text {
                     Layout.fillWidth: true
                     text: root.toastSummary
@@ -748,6 +942,7 @@ PanelWindow {
                     elide: Text.ElideRight
                 }
 
+                // Body
                 Text {
                     visible: root.toastBody.length > 0
                     Layout.fillWidth: true
@@ -755,7 +950,47 @@ PanelWindow {
                     color: Theme.textSecondary
                     font.pixelSize: 11
                     elide: Text.ElideRight
-                    maximumLineCount: 1
+                    maximumLineCount: 2
+                }
+
+                // Action Buttons Row
+                RowLayout {
+                    visible: root.toastActions.length > 0
+                    spacing: 6
+
+                    Repeater {
+                        model: root.toastActions
+                        delegate: Rectangle {
+                            implicitHeight: 22
+                            implicitWidth: actText.implicitWidth + 14
+                            radius: 6
+                            color: actMouse.containsMouse ? Theme.accent : Theme.surfaceContainer
+                            border.color: Theme.islandSurfaceBorder
+                            border.width: 1
+
+                            Text {
+                                id: actText
+                                anchors.centerIn: parent
+                                text: modelData.text
+                                font.pixelSize: 10
+                                font.bold: true
+                                color: actMouse.containsMouse ? Theme.textOnPrimary : Theme.textPrimary
+                            }
+
+                            MouseArea {
+                                id: actMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    if (modelData.actionRef && typeof modelData.actionRef.invoke === "function") {
+                                        modelData.actionRef.invoke();
+                                    }
+                                    root.collapseToIdle();
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -1139,30 +1374,13 @@ PanelWindow {
 
                                         Text {
                                             id: timerDisplay
-                                            property int secondsLeft: 0
-                                            property bool running: false
                                             text: {
-                                                if (secondsLeft <= 0) return "Timer: Listo";
-                                                var m = Math.floor(secondsLeft / 60);
-                                                var s = secondsLeft % 60;
-                                                return (m < 10 ? "0" + m : m) + ":" + (s < 10 ? "0" + s : s);
+                                                if (root.timerSecondsLeft <= 0) return "Timer: Listo";
+                                                return "Timer: " + root.formatTime(root.timerSecondsLeft);
                                             }
-                                            color: running ? Theme.accent : Theme.textPrimary
+                                            color: root.isTimerRunning ? (root.isTimerUrgent ? Theme.error : Theme.accent) : Theme.textPrimary
                                             font.pixelSize: 12
                                             font.bold: true
-                                        }
-
-                                        Timer {
-                                            id: quickTimer
-                                            interval: 1000
-                                            repeat: true
-                                            running: timerDisplay.running && timerDisplay.secondsLeft > 0
-                                            onTriggered: {
-                                                timerDisplay.secondsLeft--;
-                                                if (timerDisplay.secondsLeft <= 0) {
-                                                    timerDisplay.running = false;
-                                                }
-                                            }
                                         }
 
                                         Item { Layout.fillWidth: true }
@@ -1194,8 +1412,8 @@ PanelWindow {
                                                     hoverEnabled: true
                                                     cursorShape: Qt.PointingHandCursor
                                                     onClicked: {
-                                                        timerDisplay.secondsLeft = modelData.sec;
-                                                        timerDisplay.running = true;
+                                                        root.timerSecondsLeft = modelData.sec;
+                                                        root.isTimerRunning = true;
                                                     }
                                                 }
                                             }
@@ -2576,13 +2794,25 @@ PanelWindow {
                                         anchors.margins: 10
                                         spacing: 10
 
+                                        // App Icon or Thumbnail
                                         Rectangle {
                                             implicitWidth: 32
                                             implicitHeight: 32
                                             radius: 16
                                             color: Theme.itemSelected
+                                            clip: true
+
+                                            Image {
+                                                anchors.fill: parent
+                                                source: modelData.appIcon || modelData.image || ""
+                                                fillMode: Image.PreserveAspectFit
+                                                asynchronous: true
+                                                visible: status === Image.Ready && source.toString().length > 0
+                                            }
+
                                             Text {
                                                 anchors.centerIn: parent
+                                                visible: !(modelData.appIcon && modelData.appIcon.length > 0)
                                                 font.family: root.iconFont
                                                 font.pixelSize: 16
                                                 color: Theme.accent
@@ -2592,10 +2822,12 @@ PanelWindow {
 
                                         ColumnLayout {
                                             Layout.fillWidth: true
-                                            spacing: 2
+                                            spacing: 4
 
                                             RowLayout {
                                                 Layout.fillWidth: true
+                                                spacing: 6
+
                                                 Text {
                                                     text: modelData.appName || "App"
                                                     color: Theme.accent
@@ -2610,6 +2842,56 @@ PanelWindow {
                                                     font.bold: true
                                                     elide: Text.ElideRight
                                                 }
+
+                                                // Copy body button
+                                                Rectangle {
+                                                    implicitWidth: 22
+                                                    implicitHeight: 22
+                                                    radius: 11
+                                                    color: copyHistArea.containsMouse ? Theme.itemHover : "transparent"
+
+                                                    Text {
+                                                        anchors.centerIn: parent
+                                                        font.family: root.iconFont
+                                                        font.pixelSize: 11
+                                                        color: Theme.textSecondary
+                                                        text: "󰅍"
+                                                    }
+
+                                                    MouseArea {
+                                                        id: copyHistArea
+                                                        anchors.fill: parent
+                                                        hoverEnabled: true
+                                                        cursorShape: Qt.PointingHandCursor
+                                                        onClicked: {
+                                                            Quickshell.execDetached(["wl-copy", modelData.body || modelData.summary || ""]);
+                                                        }
+                                                    }
+                                                }
+
+                                                // Dismiss button
+                                                Rectangle {
+                                                    implicitWidth: 22
+                                                    implicitHeight: 22
+                                                    radius: 11
+                                                    color: delArea.containsMouse ? Theme.itemSelected : "transparent"
+
+                                                    Text {
+                                                        anchors.centerIn: parent
+                                                        font.family: root.iconFont
+                                                        font.pixelSize: 11
+                                                        color: Theme.textMuted
+                                                        text: "󰅖"
+                                                    }
+
+                                                    MouseArea {
+                                                        id: delArea
+                                                        anchors.fill: parent
+                                                        hoverEnabled: true
+                                                        cursorShape: Qt.PointingHandCursor
+                                                        onClicked: root.removeNotification(modelData.id)
+                                                    }
+                                                }
                                             }
 
                                             Text {
@@ -2621,29 +2903,44 @@ PanelWindow {
                                                 elide: Text.ElideRight
                                                 maximumLineCount: 2
                                             }
-                                        }
 
-                                        // Dismiss button
-                                        Rectangle {
-                                            implicitWidth: 26
-                                            implicitHeight: 26
-                                            radius: 13
-                                            color: delArea.containsMouse ? Theme.itemSelected : "transparent"
+                                            // Action Buttons in History
+                                            RowLayout {
+                                                visible: modelData.actions && modelData.actions.length > 0
+                                                spacing: 6
 
-                                            Text {
-                                                anchors.centerIn: parent
-                                                font.family: root.iconFont
-                                                font.pixelSize: 12
-                                                color: Theme.textMuted
-                                                text: "󰅖"
-                                            }
+                                                Repeater {
+                                                    model: modelData.actions || []
+                                                    delegate: Rectangle {
+                                                        implicitHeight: 22
+                                                        implicitWidth: histActText.implicitWidth + 12
+                                                        radius: 6
+                                                        color: histActMouse.containsMouse ? Theme.accent : Theme.surface
+                                                        border.color: Theme.islandSurfaceBorder
+                                                        border.width: 1
 
-                                            MouseArea {
-                                                id: delArea
-                                                anchors.fill: parent
-                                                hoverEnabled: true
-                                                cursorShape: Qt.PointingHandCursor
-                                                onClicked: root.removeNotification(modelData.id)
+                                                        Text {
+                                                            id: histActText
+                                                            anchors.centerIn: parent
+                                                            text: modelData.text
+                                                            font.pixelSize: 10
+                                                            font.bold: true
+                                                            color: histActMouse.containsMouse ? Theme.textOnPrimary : Theme.textPrimary
+                                                        }
+
+                                                        MouseArea {
+                                                            id: histActMouse
+                                                            anchors.fill: parent
+                                                            hoverEnabled: true
+                                                            cursorShape: Qt.PointingHandCursor
+                                                            onClicked: {
+                                                                if (modelData.actionRef && typeof modelData.actionRef.invoke === "function") {
+                                                                    modelData.actionRef.invoke();
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                }
                                             }
                                         }
                                     }

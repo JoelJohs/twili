@@ -33,43 +33,56 @@ Rectangle {
             model: 9
 
             delegate: Rectangle {
-                id: wsButton
+                id: wsPill
                 required property int index
                 readonly property int wsId: index + 1
                 readonly property bool isActive: wsId === root.activeWorkspaceId
 
                 readonly property var wsObj: {
                     if (!Hyprland.workspaces || !Hyprland.workspaces.values) return null;
-                    return Hyprland.workspaces.values.find(w => w.id === wsButton.wsId);
+                    return Hyprland.workspaces.values.find(w => w.id === wsPill.wsId);
                 }
                 readonly property bool hasWindows: wsObj ? (wsObj.windows > 0) : false
 
-                // Si un workspace > 5 está vacío y no está activo, se colapsa
+                // Workspaces 1-5 fijos; 6-9 se muestran solo si estan activos o tienen ventanas
                 visible: (wsId <= 5) || isActive || hasWindows
 
-                implicitWidth: isActive ? 24 : (hasWindows ? 8 : 4)
-                implicitHeight: isActive ? 8 : (hasWindows ? 8 : 4)
-                radius: isActive ? 4 : (hasWindows ? 4 : 2)
+                implicitWidth: isActive ? 32 : (hasWindows ? 26 : 22)
+                implicitHeight: 24
+                radius: 8
 
                 color: isActive
                     ? Theme.accent
-                    : (hasWindows ? Theme.textPrimary : Theme.islandSurfaceBorder)
+                    : (wsBtnMouse.containsMouse
+                        ? Theme.itemHover
+                        : (hasWindows ? Theme.itemHover : "transparent"))
+
+                border.color: isActive ? Theme.accent : Theme.islandSurfaceBorder
+                border.width: 1
 
                 Layout.alignment: Qt.AlignVCenter
 
                 Behavior on implicitWidth {
                     NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
                 }
-                Behavior on implicitHeight {
-                    NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
-                }
                 Behavior on color {
                     ColorAnimation { duration: 150 }
                 }
 
+                Text {
+                    anchors.centerIn: parent
+                    text: wsButton.wsId.toString()
+                    font.pixelSize: 11
+                    font.bold: wsButton.isActive
+                    color: wsButton.isActive
+                        ? Theme.textOnPrimary
+                        : (wsButton.hasWindows ? Theme.textPrimary : Theme.textMuted)
+                }
+
                 MouseArea {
+                    id: wsBtnMouse
                     anchors.fill: parent
-                    anchors.margins: -4
+                    hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     onClicked: {
                         Hyprland.dispatch("workspace " + wsButton.wsId);
