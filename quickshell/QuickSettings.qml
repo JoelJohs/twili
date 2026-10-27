@@ -50,7 +50,20 @@ PanelWindow {
 
     // ── Panel State & Accordions ──────────────────────────────
     property bool quickSettingsVisible: false
+    property bool isExpanded: false
     property bool dnd: notificationsRef ? notificationsRef.dnd : false
+
+    Timer {
+        id: closeTimer
+        interval: 220
+        repeat: false
+        onTriggered: {
+            root.quickSettingsVisible = false;
+            root.activeAccordion = "none";
+            root.wifiPasswordTargetSsid = "";
+            root.wifiPasswordText = "";
+        }
+    }
 
     // "none" | "wifi" | "bluetooth" | "audio"
     property string activeAccordion: "none"
@@ -78,21 +91,23 @@ PanelWindow {
         if (root.launcherRef && root.launcherRef.launcherVisible) {
             root.launcherRef.close();
         }
+        closeTimer.stop();
         root.quickSettingsVisible = true;
         root.activeAccordion = "none";
         root.refreshWifi();
-        panelCard.forceActiveFocus();
+        Qt.callLater(() => {
+            root.isExpanded = true;
+            panelCard.forceActiveFocus();
+        });
     }
 
     function close(): void {
-        root.quickSettingsVisible = false;
-        root.activeAccordion = "none";
-        root.wifiPasswordTargetSsid = "";
-        root.wifiPasswordText = "";
+        root.isExpanded = false;
+        closeTimer.restart();
     }
 
     function toggle(): void {
-        if (root.quickSettingsVisible) {
+        if (root.quickSettingsVisible && root.isExpanded) {
             root.close();
         } else {
             root.open();
@@ -369,25 +384,35 @@ PanelWindow {
         anchors.fill: parent
         onClicked: root.close()
 
-        // ── Main Floating Panel Card ──────────────────────────
+        // ── Main Physical Dynamic Island Card ─────────────────
         Rectangle {
             id: panelCard
             anchors.top: parent.top
-            anchors.topMargin: 48
+            anchors.topMargin: 6
             anchors.right: parent.right
-            anchors.rightMargin: 16
-            width: 440
+            anchors.rightMargin: 12
+            width: root.isExpanded ? 440 : 180
+            height: root.isExpanded ? (cardContent.implicitHeight + 32) : 32
             implicitHeight: cardContent.implicitHeight + 32
-            radius: 18
+            radius: root.isExpanded ? 18 : 16
             clip: true
 
             color: Theme.islandSurface
             border.color: Theme.islandSurfaceBorder
             border.width: 1
 
-            transformOrigin: Item.Top
+            transformOrigin: Item.TopRight
 
+            Behavior on width {
+                NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
+            }
+            Behavior on height {
+                NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
+            }
             Behavior on implicitHeight {
+                NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
+            }
+            Behavior on radius {
                 NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
             }
 
@@ -400,6 +425,37 @@ PanelWindow {
                 z: -1
             }
 
+            // Resting hardware capsule content when collapsed / expanding
+            RowLayout {
+                id: restingCapsuleRow
+                anchors.fill: parent
+                anchors.leftMargin: 12
+                anchors.rightMargin: 12
+                visible: !root.isExpanded
+                spacing: 10
+
+                Text {
+                    font.family: root.iconFont
+                    font.pixelSize: 14
+                    color: root.wifiEnabled ? Theme.accent : Theme.textMuted
+                    text: root.wifiEnabled ? "󰤨" : "󰤮"
+                }
+
+                Text {
+                    font.family: root.iconFont
+                    font.pixelSize: 14
+                    color: Theme.accent
+                    text: "󰕾"
+                }
+
+                Text {
+                    font.family: root.iconFont
+                    font.pixelSize: 14
+                    color: Theme.accent
+                    text: "󰁹"
+                }
+            }
+
             ColumnLayout {
                 id: cardContent
                 anchors.top: parent.top
@@ -407,6 +463,7 @@ PanelWindow {
                 anchors.right: parent.right
                 anchors.margins: 16
                 spacing: 14
+                visible: root.isExpanded
 
                 // ══════════════════════════════════════════════════════
                 // 1. Header Row

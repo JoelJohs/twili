@@ -42,9 +42,19 @@ PanelWindow {
 
     // ── Panel State & Mutual Exclusion ────────────────────────
     property bool overviewVisible: false
+    property bool isExpanded: false
     property var dynamicIslandRef: null
     property var quickSettingsRef: null
     property var launcherRef: null
+
+    Timer {
+        id: closeTimer
+        interval: 220
+        repeat: false
+        onTriggered: {
+            root.overviewVisible = false;
+        }
+    }
 
     function open(): void {
         if (root.dynamicIslandRef && root.dynamicIslandRef.currentState === "expanded") {
@@ -56,16 +66,21 @@ PanelWindow {
         if (root.launcherRef && root.launcherRef.launcherVisible) {
             root.launcherRef.close();
         }
+        closeTimer.stop();
         root.overviewVisible = true;
-        panelCard.forceActiveFocus();
+        Qt.callLater(() => {
+            root.isExpanded = true;
+            panelCard.forceActiveFocus();
+        });
     }
 
     function close(): void {
-        root.overviewVisible = false;
+        root.isExpanded = false;
+        closeTimer.restart();
     }
 
     function toggle(): void {
-        if (root.overviewVisible) {
+        if (root.overviewVisible && root.isExpanded) {
             root.close();
         } else {
             root.open();
@@ -100,6 +115,21 @@ PanelWindow {
 
     // ── Reactive Workspaces & Toplevels Data ──────────────────
     readonly property int focusedWsId: Hyprland.focusedWorkspace ? Hyprland.focusedWorkspace.id : 1
+    readonly property string activeAppName: {
+        var hyprTop = Hyprland.activeToplevel;
+        if (hyprTop) {
+            var cls = hyprTop.lastIpcObject ? hyprTop.lastIpcObject.class : "";
+            if (cls && cls.length > 0) return cls;
+            if (hyprTop.title && hyprTop.title.length > 0) return hyprTop.title;
+        }
+        var waylandTop = ToplevelManager.activeToplevel;
+        if (waylandTop && waylandTop.activated) {
+            var app = waylandTop.appId;
+            if (app && app.length > 0) return app;
+            if (waylandTop.title && waylandTop.title.length > 0) return waylandTop.title;
+        }
+        return "desktop";
+    }
 
     readonly property var activeWorkspaces: {
         var currentId = root.focusedWsId;
@@ -145,25 +175,35 @@ PanelWindow {
         anchors.fill: parent
         onClicked: root.close()
 
-        // ── Main Floating Overview Card ───────────────────────
+        // ── Main Physical Dynamic Island Card ─────────────────
         Rectangle {
             id: panelCard
             anchors.top: parent.top
-            anchors.topMargin: 48
+            anchors.topMargin: 6
             anchors.left: parent.left
-            anchors.leftMargin: 16
-            width: 360
+            anchors.leftMargin: 12
+            width: root.isExpanded ? 380 : 200
+            height: root.isExpanded ? (cardContent.implicitHeight + 28) : 32
             implicitHeight: cardContent.implicitHeight + 28
-            radius: 18
+            radius: root.isExpanded ? 18 : 16
             clip: true
 
             color: Theme.islandSurface
             border.color: Theme.islandSurfaceBorder
             border.width: 1
 
-            transformOrigin: Item.Top
+            transformOrigin: Item.TopLeft
 
+            Behavior on width {
+                NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
+            }
+            Behavior on height {
+                NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
+            }
             Behavior on implicitHeight {
+                NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
+            }
+            Behavior on radius {
                 NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
             }
 
@@ -176,6 +216,44 @@ PanelWindow {
                 z: -1
             }
 
+            // Resting pill row when collapsed / expanding
+            RowLayout {
+                id: restingPillRow
+                anchors.fill: parent
+                anchors.leftMargin: 12
+                anchors.rightMargin: 12
+                visible: !root.isExpanded
+                spacing: 6
+
+                Text {
+                    font.family: root.iconFont
+                    font.pixelSize: 13
+                    color: Theme.accent
+                    text: "󰕮"
+                }
+
+                Text {
+                    text: "Workspace " + root.focusedWsId
+                    font.pixelSize: 11
+                    font.bold: true
+                    color: Theme.accent
+                }
+
+                Text {
+                    text: "|"
+                    font.pixelSize: 11
+                    color: Theme.textMuted
+                }
+
+                Text {
+                    text: root.activeAppName
+                    font.pixelSize: 11
+                    color: Theme.textPrimary
+                    elide: Text.ElideRight
+                    Layout.maximumWidth: 120
+                }
+            }
+
             ColumnLayout {
                 id: cardContent
                 anchors.top: parent.top
@@ -183,6 +261,7 @@ PanelWindow {
                 anchors.right: parent.right
                 anchors.margins: 14
                 spacing: 12
+                visible: root.isExpanded
 
                 // ── 1. Header Row ─────────────────────────────
                 RowLayout {

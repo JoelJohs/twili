@@ -6,6 +6,7 @@ import Quickshell.Io
 import Quickshell.Services.Pipewire
 import Quickshell.Services.Mpris
 import Quickshell.Services.Notifications
+import Quickshell.Services.UPower
 
 // ============================================================
 // Twili Shell Dynamic Island (Unified Central Island)
@@ -67,7 +68,9 @@ PanelWindow {
         }
         dismissTimer.stop();
         root.currentState = "expanded";
-        if (root.selectedDashboardTab === 3) {
+        if (root.selectedDashboardTab === 0) {
+            root.refreshDashboardBento();
+        } else if (root.selectedDashboardTab === 3) {
             root.refreshClipboard();
             root.checkNightLightStatus();
         }
@@ -517,10 +520,83 @@ PanelWindow {
     }
 
     onSelectedDashboardTabChanged: {
-        if (root.currentState === "expanded" && root.selectedDashboardTab === 3) {
-            root.refreshClipboard();
-            root.checkNightLightStatus();
+        if (root.currentState === "expanded") {
+            if (root.selectedDashboardTab === 0) {
+                root.refreshDashboardBento();
+            } else if (root.selectedDashboardTab === 3) {
+                root.refreshClipboard();
+                root.checkNightLightStatus();
+            }
         }
+    }
+
+    // ── Bento Dashboard (Tab 0) Weather & Uptime State ────────
+    property string weatherTemp: "--"
+    property string weatherCond: "Cargando..."
+    property string weatherIcon: "󰖐"
+    property string weatherCity: "Local"
+    property string weatherHumidity: "--"
+    property string weatherFeels: "--"
+
+    Process {
+        id: weatherProc
+        command: [
+            "bash", "-c",
+            "if [ -x ~/.config/quickshell/scripts/weather.sh ]; then ~/.config/quickshell/scripts/weather.sh; elif [ -x ~/Twili/src/quickshell/files/scripts/weather.sh ]; then ~/Twili/src/quickshell/files/scripts/weather.sh; fi"
+        ]
+        running: false
+        stdout: StdioCollector {
+            onStreamFinished: {
+                if (!text || text.trim().length === 0) return;
+                try {
+                    var w = JSON.parse(text);
+                    root.weatherTemp = w.temp || "--";
+                    root.weatherCond = w.condition || "Despejado";
+                    root.weatherIcon = w.icon || "󰖕";
+                    root.weatherCity = w.city || "Local";
+                    root.weatherHumidity = w.humidity || "--";
+                    root.weatherFeels = w.feels_like || "--";
+                } catch (e) {}
+            }
+        }
+    }
+
+    property string hostUptime: "Calculando..."
+
+    readonly property bool isCharging: !UPower.onBattery
+    readonly property int batteryPercent: Math.round((UPower.displayDevice?.percentage ?? 1.0) * 100)
+
+    function getBatteryIcon(pct, charging) {
+        if (charging) return "󰂄";
+        if (pct >= 90) return "󰁹";
+        if (pct >= 70) return "󰂀";
+        if (pct >= 50) return "󰁾";
+        if (pct >= 30) return "󰁼";
+        if (pct >= 15) return "󰁺";
+        return "󰂃";
+    }
+
+    Process {
+        id: uptimeProc
+        command: ["uptime", "-p"]
+        running: false
+        stdout: SplitParser {
+            onRead: data => {
+                var s = data.trim();
+                s = s.replace(/^up\s+/, "");
+                s = s.replace(/hours?/, "h").replace(/minutes?/, "m").replace(/days?/, "d").replace(/,\s*/g, " ");
+                root.hostUptime = "Activo " + s;
+            }
+        }
+    }
+
+    function refreshDashboardBento(): void {
+        weatherProc.running = false;
+        weatherProc.running = true;
+        uptimeProc.running = false;
+        uptimeProc.running = true;
+        hwStatsProc.running = false;
+        hwStatsProc.running = true;
     }
 
     property int hwCpuUsage: 0
@@ -1262,21 +1338,22 @@ PanelWindow {
                         }
                     }
 
-                    // Animated Active Tab Indicator Pill
+                    // Animated Active Tab Indicator Line at Bottom
                     Rectangle {
                         id: tabIndicator
-                        y: 3
-                        height: parent.height - 6
-                        radius: 14
+                        anchors.bottom: parent.bottom
+                        anchors.bottomMargin: 2
+                        height: 3
+                        radius: 1.5
                         color: Theme.accent
 
                         x: {
                             var it = tabRepeater.itemAt(root.selectedDashboardTab);
-                            return it ? (it.x + 4) : 4;
+                            return it ? (it.x + 8) : 8;
                         }
                         width: {
                             var it = tabRepeater.itemAt(root.selectedDashboardTab);
-                            return it ? it.width : 0;
+                            return it ? Math.max(0, it.width - 16) : 0;
                         }
 
                         Behavior on x {
@@ -1297,7 +1374,7 @@ PanelWindow {
                         Repeater {
                             id: tabRepeater
                             model: [
-                                { id: 0, label: "Resumen", icon: "󰕮" },
+                                { id: 0, label: "Dashboard", icon: "⊞" }, // Tab 0: Dashboard (Resumen)
                                 { id: 1, label: "Calendario", icon: "󰃮" },
                                 { id: 2, label: "Rendimiento", icon: "󰍛" },
                                 { id: 3, label: "Herramientas", icon: "󰢏" },
@@ -1309,6 +1386,13 @@ PanelWindow {
                                 implicitWidth: tabItemRow.implicitWidth + 20
                                 Layout.fillHeight: true
 
+                                Rectangle {
+                                    anchors.fill: parent
+                                    anchors.bottomMargin: 4
+                                    radius: 10
+                                    color: tabItemMouse.containsMouse ? Theme.itemHover : "transparent"
+                                }
+
                                 RowLayout {
                                     id: tabItemRow
                                     anchors.centerIn: parent
@@ -1319,7 +1403,7 @@ PanelWindow {
                                         font.pixelSize: 13
                                         text: modelData.icon
                                         color: (root.selectedDashboardTab === modelData.id)
-                                            ? Theme.textOnPrimary
+                                            ? Theme.accent
                                             : (tabItemMouse.containsMouse ? Theme.textPrimary : Theme.textSecondary)
                                     }
 
@@ -1328,7 +1412,7 @@ PanelWindow {
                                         font.pixelSize: 12
                                         font.bold: root.selectedDashboardTab === modelData.id
                                         color: (root.selectedDashboardTab === modelData.id)
-                                            ? Theme.textOnPrimary
+                                            ? Theme.accent
                                             : (tabItemMouse.containsMouse ? Theme.textPrimary : Theme.textSecondary)
                                     }
 
@@ -1397,7 +1481,7 @@ PanelWindow {
                 Layout.fillHeight: true
 
                 // ══════════════════════════════════════════════════════════
-                // TAB 0: RESUMEN (Calendar + Timer | Enriched MPRIS + System Info)
+                // TAB 0: DASHBOARD (Caelestia Bento Grid Replica)
                 // ══════════════════════════════════════════════════════════
                 Item {
                     id: tab0View
@@ -1414,647 +1498,21 @@ PanelWindow {
 
                     RowLayout {
                         anchors.fill: parent
-                        spacing: 14
+                        spacing: 12
 
-                        // ── Left Column: Executive Clock, Timer & Status ────────
+                        // ── Left & Center Columns (Span Top & Bottom rows) ────────
                         ColumnLayout {
                             Layout.fillWidth: true
                             Layout.fillHeight: true
-                            Layout.preferredWidth: 350
-                            spacing: 12
+                            spacing: 10
 
-                            // 1. Executive Clock & Date Banner
-                            Rectangle {
+                            // ── TOP ROW: Clima + Host / Perfil ────────────────────
+                            RowLayout {
                                 Layout.fillWidth: true
-                                implicitHeight: 112
-                                radius: 12
-                                color: Theme.islandSurface
-                                border.color: Theme.islandSurfaceBorder
-                                border.width: 1
+                                Layout.preferredHeight: 125
+                                spacing: 10
 
-                                ColumnLayout {
-                                    anchors.fill: parent
-                                    anchors.margins: 14
-                                    spacing: 6
-
-                                    RowLayout {
-                                        Layout.fillWidth: true
-                                        spacing: 14
-
-                                        Text {
-                                            text: Qt.formatDateTime(root.currentTime, "hh:mm")
-                                            color: Theme.textPrimary
-                                            font.pixelSize: 34
-                                            font.bold: true
-                                            font.family: "JetBrains Mono"
-                                        }
-
-                                        ColumnLayout {
-                                            Layout.fillWidth: true
-                                            spacing: 2
-
-                                            Text {
-                                                text: Qt.formatDateTime(root.currentTime, "dddd, d 'de' MMMM")
-                                                color: Theme.accent
-                                                font.pixelSize: 13
-                                                font.bold: true
-                                                elide: Text.ElideRight
-                                            }
-
-                                            Text {
-                                                text: Qt.formatDateTime(root.currentTime, "yyyy") + " · Sesión Twili OS"
-                                                color: Theme.textSecondary
-                                                font.pixelSize: 11
-                                            }
-                                        }
-                                    }
-
-                                    Item { Layout.fillHeight: true }
-
-                                    RowLayout {
-                                        Layout.fillWidth: true
-                                        spacing: 8
-
-                                        Text {
-                                            font.family: root.iconFont
-                                            font.pixelSize: 12
-                                            color: Theme.accent
-                                            text: "󰥔"
-                                        }
-
-                                        Text {
-                                            text: "Progreso del día: " + Math.round((root.currentTime.getHours() * 60 + root.currentTime.getMinutes()) / 14.4) + "%"
-                                            color: Theme.textSecondary
-                                            font.pixelSize: 11
-                                        }
-
-                                        Item { Layout.fillWidth: true }
-
-                                        Text {
-                                            text: root.currentTime.toLocaleTimeString(Qt.locale(), "ss") + "s"
-                                            color: Theme.textMuted
-                                            font.pixelSize: 11
-                                            font.family: "JetBrains Mono"
-                                        }
-                                    }
-                                }
-                            }
-
-                            // 2. Pomodoro / Temporizador Activo
-                            Rectangle {
-                                Layout.fillWidth: true
-                                implicitHeight: 112
-                                radius: 12
-                                color: Theme.islandSurface
-                                border.color: Theme.islandSurfaceBorder
-                                border.width: 1
-
-                                ColumnLayout {
-                                    anchors.fill: parent
-                                    anchors.margins: 12
-                                    spacing: 8
-
-                                    RowLayout {
-                                        Layout.fillWidth: true
-                                        spacing: 8
-
-                                        Text {
-                                            font.family: root.iconFont
-                                            font.pixelSize: 15
-                                            color: Theme.accent
-                                            text: "󰄉"
-                                        }
-
-                                        Text {
-                                            text: "Temporizador Pomodoro"
-                                            color: Theme.textPrimary
-                                            font.pixelSize: 13
-                                            font.bold: true
-                                        }
-
-                                        Item { Layout.fillWidth: true }
-
-                                        Text {
-                                            text: root.timerSecondsLeft <= 0 ? "Listo" : root.formatTime(root.timerSecondsLeft)
-                                            color: root.isTimerRunning ? (root.isTimerUrgent ? Theme.error : Theme.accent) : Theme.textSecondary
-                                            font.pixelSize: 13
-                                            font.bold: true
-                                            font.family: "JetBrains Mono"
-                                        }
-                                    }
-
-                                    Text {
-                                        text: root.isTimerRunning ? "Enfoque en progreso... ¡continúa!" : "Selecciona un bloque de enfoque:"
-                                        color: Theme.textSecondary
-                                        font.pixelSize: 11
-                                    }
-
-                                    RowLayout {
-                                        Layout.fillWidth: true
-                                        spacing: 6
-
-                                        Repeater {
-                                            model: [
-                                                { label: "5m", sec: 300 },
-                                                { label: "15m", sec: 900 },
-                                                { label: "25m", sec: 1500 },
-                                                { label: "45m", sec: 2700 }
-                                            ]
-
-                                            delegate: Rectangle {
-                                                Layout.fillWidth: true
-                                                implicitHeight: 30
-                                                radius: 8
-                                                color: presetBtnMouse.containsMouse ? Theme.itemSelected : Theme.itemHover
-                                                border.color: Theme.islandSurfaceBorder
-                                                border.width: 1
-
-                                                Behavior on color { ColorAnimation { duration: 120 } }
-
-                                                Text {
-                                                    anchors.centerIn: parent
-                                                    text: modelData.label
-                                                    color: Theme.textPrimary
-                                                    font.pixelSize: 11
-                                                    font.bold: true
-                                                }
-
-                                                MouseArea {
-                                                    id: presetBtnMouse
-                                                    anchors.fill: parent
-                                                    hoverEnabled: true
-                                                    cursorShape: Qt.PointingHandCursor
-                                                    z: 10
-                                                    onClicked: {
-                                                        root.timerTotalSeconds = modelData.sec;
-                                                        root.timerSecondsLeft = modelData.sec;
-                                                        root.isTimerRunning = true;
-                                                    }
-                                                }
-                                            }
-                                        }
-
-                                        Rectangle {
-                                            implicitWidth: 32
-                                            implicitHeight: 30
-                                            radius: 8
-                                            color: resetTimerMouse.containsMouse ? Theme.error : Theme.itemHover
-                                            border.color: Theme.islandSurfaceBorder
-                                            border.width: 1
-
-                                            Behavior on color { ColorAnimation { duration: 120 } }
-
-                                            Text {
-                                                anchors.centerIn: parent
-                                                font.family: root.iconFont
-                                                font.pixelSize: 12
-                                                color: resetTimerMouse.containsMouse ? Theme.textOnPrimary : Theme.textSecondary
-                                                text: "󰜉"
-                                            }
-
-                                            MouseArea {
-                                                id: resetTimerMouse
-                                                anchors.fill: parent
-                                                hoverEnabled: true
-                                                cursorShape: Qt.PointingHandCursor
-                                                z: 10
-                                                onClicked: {
-                                                    root.isTimerRunning = false;
-                                                    root.timerSecondsLeft = 0;
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-
-                            // 3. Resumen Breve de Estado
-                            Rectangle {
-                                Layout.fillWidth: true
-                                Layout.fillHeight: true
-                                radius: 12
-                                color: Theme.islandSurface
-                                border.color: Theme.islandSurfaceBorder
-                                border.width: 1
-
-                                ColumnLayout {
-                                    anchors.fill: parent
-                                    anchors.margins: 12
-                                    spacing: 8
-
-                                    RowLayout {
-                                        Layout.fillWidth: true
-                                        spacing: 8
-                                        Text {
-                                            font.family: root.iconFont
-                                            font.pixelSize: 15
-                                            color: Theme.accent
-                                            text: "󰣇"
-                                        }
-                                        Text {
-                                            text: "Estado del Entorno"
-                                            color: Theme.textPrimary
-                                            font.pixelSize: 13
-                                            font.bold: true
-                                        }
-                                        Item { Layout.fillWidth: true }
-                                        Text {
-                                            text: "Twili OS"
-                                            color: Theme.textSecondary
-                                            font.pixelSize: 11
-                                        }
-                                    }
-
-                                    Rectangle {
-                                        Layout.fillWidth: true
-                                        height: 1
-                                        color: Theme.islandSurfaceBorder
-                                    }
-
-                                    RowLayout {
-                                        Layout.fillWidth: true
-                                        spacing: 8
-                                        Text {
-                                            font.family: root.iconFont
-                                            font.pixelSize: 13
-                                            color: Theme.textSecondary
-                                            text: "󰌪"
-                                        }
-                                        Text {
-                                            text: "Perfil de energía:"
-                                            color: Theme.textSecondary
-                                            font.pixelSize: 11
-                                        }
-                                        Item { Layout.fillWidth: true }
-                                        Text {
-                                            text: root.hwProfile.toUpperCase()
-                                            color: Theme.accent
-                                            font.pixelSize: 11
-                                            font.bold: true
-                                        }
-                                    }
-
-                                    RowLayout {
-                                        Layout.fillWidth: true
-                                        spacing: 8
-                                        Text {
-                                            font.family: root.iconFont
-                                            font.pixelSize: 13
-                                            color: Theme.textSecondary
-                                            text: "󰂚"
-                                        }
-                                        Text {
-                                            text: "Historial de notificaciones:"
-                                            color: Theme.textSecondary
-                                            font.pixelSize: 11
-                                        }
-                                        Item { Layout.fillWidth: true }
-                                        Text {
-                                            text: root.notificationsHistory.length + " en cola"
-                                            color: Theme.textPrimary
-                                            font.pixelSize: 11
-                                            font.bold: true
-                                        }
-                                    }
-
-                                    RowLayout {
-                                        Layout.fillWidth: true
-                                        spacing: 8
-                                        Text {
-                                            font.family: root.iconFont
-                                            font.pixelSize: 13
-                                            color: Theme.textSecondary
-                                            text: "󰃮"
-                                        }
-                                        Text {
-                                            text: "Eventos programados:"
-                                            color: Theme.textSecondary
-                                            font.pixelSize: 11
-                                        }
-                                        Item { Layout.fillWidth: true }
-                                        Text {
-                                            text: root.calendarEvents.length + " activos"
-                                            color: Theme.textPrimary
-                                            font.pixelSize: 11
-                                            font.bold: true
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
-                        // ── Right Column: MPRIS Player & System Status ─────────
-                        Rectangle {
-                            Layout.fillWidth: true
-                            Layout.fillHeight: true
-                            Layout.preferredWidth: 360
-                            radius: 14
-                            color: Theme.isDark ? Qt.rgba(1.0, 1.0, 1.0, 0.04) : Qt.rgba(0.0, 0.0, 0.0, 0.03)
-                            border.color: Theme.islandSurfaceBorder
-                            border.width: 1
-
-                            ColumnLayout {
-                                anchors.fill: parent
-                                anchors.margins: 12
-                                spacing: 12
-
-                                // Enriched MPRIS Media Card
-                                Rectangle {
-                                    Layout.fillWidth: true
-                                    implicitHeight: mprisCol.implicitHeight + 20
-                                    radius: 14
-                                    color: Theme.surfaceContainer
-                                    border.color: Theme.islandSurfaceBorder
-                                    border.width: 1
-
-                                    ColumnLayout {
-                                        id: mprisCol
-                                        anchors.fill: parent
-                                        anchors.margins: 10
-                                        spacing: 8
-
-                                        // Album Art + Info + Controls
-                                        RowLayout {
-                                            Layout.fillWidth: true
-                                            spacing: 10
-
-                                            // Album Art Container (48x48)
-                                            Rectangle {
-                                                implicitWidth: 48
-                                                implicitHeight: 48
-                                                radius: 10
-                                                color: Theme.surface
-                                                border.color: Theme.islandSurfaceBorder
-                                                border.width: 1
-                                                clip: true
-
-                                                Image {
-                                                    id: coverImage
-                                                    anchors.fill: parent
-                                                    source: (root.activePlayer && root.activePlayer.trackArtUrl) ? root.activePlayer.trackArtUrl : ""
-                                                    fillMode: Image.PreserveAspectCrop
-                                                    asynchronous: true
-                                                    smooth: true
-                                                    visible: status === Image.Ready && source.toString().length > 0
-                                                }
-
-                                                Text {
-                                                    anchors.centerIn: parent
-                                                    visible: !coverImage.visible
-                                                    font.family: root.iconFont
-                                                    font.pixelSize: 22
-                                                    color: root.isMediaPlaying ? Theme.accent : Theme.textMuted
-                                                    text: "󰎆"
-                                                }
-                                            }
-
-                                            // Info Column: Title (Marquee) + Artist/Album
-                                            ColumnLayout {
-                                                Layout.fillWidth: true
-                                                spacing: 2
-
-                                                Item {
-                                                    id: titleContainer
-                                                    Layout.fillWidth: true
-                                                    implicitHeight: 18
-                                                    clip: true
-
-                                                    TextMetrics {
-                                                        id: titleMetrics
-                                                        font: titleText.font
-                                                        text: titleText.text
-                                                    }
-
-                                                    Text {
-                                                        id: titleText
-                                                        text: root.activePlayer ? (root.activePlayer.trackTitle || "Sin reproducción") : "Sin reproductor"
-                                                        color: Theme.textPrimary
-                                                        font.pixelSize: 12
-                                                        font.bold: true
-
-                                                        readonly property bool shouldMarquee: (titleMetrics.width > titleContainer.width) && root.isMediaPlaying
-
-                                                        onShouldMarqueeChanged: {
-                                                            if (!shouldMarquee) x = 0;
-                                                        }
-                                                        onTextChanged: {
-                                                            x = 0;
-                                                            if (shouldMarquee) marqueeAnim.restart();
-                                                        }
-
-                                                        SequentialAnimation on x {
-                                                            id: marqueeAnim
-                                                            running: titleText.shouldMarquee
-                                                            loops: Animation.Infinite
-
-                                                            PauseAnimation { duration: 1500 }
-                                                            NumberAnimation {
-                                                                from: 0
-                                                                to: -(titleMetrics.width - titleContainer.width + 12)
-                                                                duration: Math.max(1000, (titleMetrics.width - titleContainer.width) * 35)
-                                                                easing.type: Easing.Linear
-                                                            }
-                                                            PauseAnimation { duration: 1500 }
-                                                            NumberAnimation {
-                                                                from: -(titleMetrics.width - titleContainer.width + 12)
-                                                                to: 0
-                                                                duration: 500
-                                                                easing.type: Easing.OutCubic
-                                                            }
-                                                        }
-                                                    }
-                                                }
-
-                                                Text {
-                                                    Layout.fillWidth: true
-                                                    text: {
-                                                        if (!root.activePlayer) return "MPRIS inactivo";
-                                                        var art = root.trackArtist;
-                                                        var alb = root.trackAlbum;
-                                                        if (art.length > 0 && alb.length > 0) return art + " · " + alb;
-                                                        if (art.length > 0) return art;
-                                                        if (alb.length > 0) return alb;
-                                                        return root.activePlayer.identity || "Reproduciendo";
-                                                    }
-                                                    color: Theme.textSecondary
-                                                    font.pixelSize: 11
-                                                    elide: Text.ElideRight
-                                                }
-                                            }
-
-                                            // Controls
-                                            RowLayout {
-                                                spacing: 6
-
-                                                Rectangle {
-                                                    implicitWidth: 28
-                                                    implicitHeight: 28
-                                                    radius: 14
-                                                    color: prevArea.containsMouse ? Theme.itemHover : "transparent"
-                                                    Text {
-                                                        anchors.centerIn: parent
-                                                        font.family: root.iconFont
-                                                        font.pixelSize: 14
-                                                        color: Theme.textPrimary
-                                                        text: "󰒮"
-                                                    }
-                                                    MouseArea {
-                                                        id: prevArea
-                                                        anchors.fill: parent
-                                                        hoverEnabled: true
-                                                        cursorShape: Qt.PointingHandCursor
-                                                        onClicked: if (root.activePlayer) root.activePlayer.previous()
-                                                    }
-                                                }
-
-                                                Rectangle {
-                                                    implicitWidth: 34
-                                                    implicitHeight: 34
-                                                    radius: 17
-                                                    color: Theme.accent
-                                                    Text {
-                                                        anchors.centerIn: parent
-                                                        font.family: root.iconFont
-                                                        font.pixelSize: 16
-                                                        color: Theme.textOnPrimary
-                                                        text: root.isMediaPlaying ? "󰏤" : "󰐊"
-                                                    }
-                                                    MouseArea {
-                                                        id: playArea
-                                                        anchors.fill: parent
-                                                        hoverEnabled: true
-                                                        cursorShape: Qt.PointingHandCursor
-                                                        onClicked: {
-                                                            if (root.activePlayer) {
-                                                                if (typeof root.activePlayer.playPause === "function") root.activePlayer.playPause();
-                                                                else if (root.isMediaPlaying) root.activePlayer.pause();
-                                                                else root.activePlayer.play();
-                                                            }
-                                                        }
-                                                    }
-                                                }
-
-                                                Rectangle {
-                                                    implicitWidth: 28
-                                                    implicitHeight: 28
-                                                    radius: 14
-                                                    color: nextArea.containsMouse ? Theme.itemHover : "transparent"
-                                                    Text {
-                                                        anchors.centerIn: parent
-                                                        font.family: root.iconFont
-                                                        font.pixelSize: 14
-                                                        color: Theme.textPrimary
-                                                        text: "󰒭"
-                                                    }
-                                                    MouseArea {
-                                                        id: nextArea
-                                                        anchors.fill: parent
-                                                        hoverEnabled: true
-                                                        cursorShape: Qt.PointingHandCursor
-                                                        onClicked: if (root.activePlayer) root.activePlayer.next()
-                                                    }
-                                                }
-                                            }
-                                        }
-
-                                        // Progress Scrubber + Timestamps
-                                        RowLayout {
-                                            Layout.fillWidth: true
-                                            spacing: 8
-
-                                            Text {
-                                                text: root.formatTime(root.trackPosition)
-                                                color: Theme.textSecondary
-                                                font.pixelSize: 10
-                                                font.family: "JetBrains Mono"
-                                                Layout.preferredWidth: 32
-                                                horizontalAlignment: Text.AlignLeft
-                                            }
-
-                                            Rectangle {
-                                                id: scrubberTrack
-                                                Layout.fillWidth: true
-                                                implicitHeight: scrubHover.hovered || scrubberMouse.dragActive ? 6 : 4
-                                                radius: 3
-                                                color: Theme.islandSurfaceBorder
-
-                                                Behavior on implicitHeight {
-                                                    NumberAnimation { duration: 120 }
-                                                }
-
-                                                HoverHandler {
-                                                    id: scrubHover
-                                                }
-
-                                                Rectangle {
-                                                    anchors.left: parent.left
-                                                    anchors.top: parent.top
-                                                    anchors.bottom: parent.bottom
-                                                    width: root.trackLength > 0 ? Math.max(0, Math.min(parent.width, parent.width * (root.trackPosition / root.trackLength))) : 0
-                                                    radius: 3
-                                                    color: Theme.accent
-                                                }
-
-                                                Rectangle {
-                                                    visible: (scrubHover.hovered || scrubberMouse.dragActive) && root.trackLength > 0
-                                                    x: Math.max(0, Math.min(scrubberTrack.width - 10, (root.trackPosition / root.trackLength) * scrubberTrack.width - 5))
-                                                    anchors.verticalCenter: parent.verticalCenter
-                                                    width: 10
-                                                    height: 10
-                                                    radius: 5
-                                                    color: Theme.textPrimary
-                                                    border.color: Theme.accent
-                                                    border.width: 1
-                                                }
-
-                                                MouseArea {
-                                                    id: scrubberMouse
-                                                    anchors.fill: parent
-                                                    anchors.margins: -4
-                                                    hoverEnabled: true
-                                                    cursorShape: Qt.PointingHandCursor
-                                                    property bool dragActive: false
-
-                                                    function updateFromMouse(mouseX) {
-                                                        if (!root.activePlayer || root.trackLength <= 0) return;
-                                                        var frac = Math.max(0.0, Math.min(1.0, mouseX / scrubberTrack.width));
-                                                        root.trackPosition = frac * root.trackLength;
-                                                    }
-
-                                                    onPressed: mouse => {
-                                                        dragActive = true;
-                                                        root.isSeekingMpris = true;
-                                                        updateFromMouse(mouse.x);
-                                                    }
-                                                    onPositionChanged: mouse => {
-                                                        if (dragActive) updateFromMouse(mouse.x);
-                                                    }
-                                                    onReleased: mouse => {
-                                                        if (dragActive) {
-                                                            dragActive = false;
-                                                            root.isSeekingMpris = false;
-                                                            if (root.activePlayer && root.trackLength > 0) {
-                                                                var frac = Math.max(0.0, Math.min(1.0, mouse.x / scrubberTrack.width));
-                                                                root.activePlayer.position = frac * root.trackLength;
-                                                            }
-                                                        }
-                                                    }
-                                                }
-                                            }
-
-                                            Text {
-                                                text: root.formatTime(root.trackLength)
-                                                color: Theme.textSecondary
-                                                font.pixelSize: 10
-                                                font.family: "JetBrains Mono"
-                                                Layout.preferredWidth: 32
-                                                horizontalAlignment: Text.AlignRight
-                                            }
-                                        }
-                                    }
-                                }
-
-                                // Quick System Info & Status Card
+                                // 1. Tarjeta de Clima
                                 Rectangle {
                                     Layout.fillWidth: true
                                     Layout.fillHeight: true
@@ -2066,79 +1524,1015 @@ PanelWindow {
                                     ColumnLayout {
                                         anchors.fill: parent
                                         anchors.margins: 12
-                                        spacing: 8
+                                        spacing: 6
 
                                         RowLayout {
                                             Layout.fillWidth: true
-                                            spacing: 8
+                                            spacing: 10
+
+                                            Rectangle {
+                                                implicitWidth: 42
+                                                implicitHeight: 42
+                                                radius: 12
+                                                color: Theme.itemHover
+                                                border.color: Theme.islandSurfaceBorder
+                                                border.width: 1
+
+                                                Text {
+                                                    anchors.centerIn: parent
+                                                    font.family: root.iconFont
+                                                    font.pixelSize: 22
+                                                    color: Theme.accent
+                                                    text: root.weatherIcon
+                                                }
+                                            }
+
+                                            ColumnLayout {
+                                                Layout.fillWidth: true
+                                                spacing: 1
+
+                                                Text {
+                                                    text: root.weatherTemp
+                                                    font.pixelSize: 22
+                                                    font.bold: true
+                                                    font.family: "JetBrains Mono"
+                                                    color: Theme.textPrimary
+                                                }
+
+                                                Text {
+                                                    text: root.weatherCond
+                                                    font.pixelSize: 11
+                                                    font.bold: true
+                                                    color: Theme.accent
+                                                    elide: Text.ElideRight
+                                                    Layout.maximumWidth: 150
+                                                }
+                                            }
+                                        }
+
+                                        Item { Layout.fillHeight: true }
+
+                                        RowLayout {
+                                            Layout.fillWidth: true
+                                            spacing: 6
+
                                             Text {
                                                 font.family: root.iconFont
-                                                font.pixelSize: 16
-                                                color: Theme.accent
-                                                text: "󰣇"
-                                            }
-                                            Text {
-                                                text: "Twili OS"
-                                                color: Theme.textPrimary
-                                                font.pixelSize: 13
-                                                font.bold: true
-                                            }
-                                            Item { Layout.fillWidth: true }
-                                            Text {
-                                                text: "Hyprland Wayland"
-                                                color: Theme.textSecondary
                                                 font.pixelSize: 11
+                                                color: Theme.textMuted
+                                                text: "󰍎"
                                             }
+
+                                            Text {
+                                                text: root.weatherCity + " · " + (root.weatherHumidity.length > 0 && root.weatherHumidity !== "--" ? root.weatherHumidity : "Clima")
+                                                font.pixelSize: 10
+                                                color: Theme.textSecondary
+                                                elide: Text.ElideRight
+                                            }
+
+                                            Item { Layout.fillWidth: true }
+
+                                            // Refresh button
+                                            Rectangle {
+                                                implicitWidth: 18
+                                                implicitHeight: 18
+                                                radius: 9
+                                                color: weatherRefreshArea.containsMouse ? Theme.itemHover : "transparent"
+
+                                                Text {
+                                                    anchors.centerIn: parent
+                                                    font.family: root.iconFont
+                                                    font.pixelSize: 10
+                                                    color: Theme.textMuted
+                                                    text: "󰑐"
+                                                }
+
+                                                MouseArea {
+                                                    id: weatherRefreshArea
+                                                    anchors.fill: parent
+                                                    hoverEnabled: true
+                                                    cursorShape: Qt.PointingHandCursor
+                                                    onClicked: {
+                                                        weatherProc.running = false;
+                                                        weatherProc.running = true;
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+
+                                // 2. Tarjeta Host / Perfil
+                                Rectangle {
+                                    Layout.fillWidth: true
+                                    Layout.fillHeight: true
+                                    radius: 14
+                                    color: Theme.surfaceContainer
+                                    border.color: Theme.islandSurfaceBorder
+                                    border.width: 1
+
+                                    ColumnLayout {
+                                        anchors.fill: parent
+                                        anchors.margins: 12
+                                        spacing: 6
+
+                                        RowLayout {
+                                            Layout.fillWidth: true
+                                            spacing: 10
+
+                                            // Avatar
+                                            Rectangle {
+                                                implicitWidth: 42
+                                                implicitHeight: 42
+                                                radius: 21
+                                                color: Theme.itemHover
+                                                border.color: Theme.accent
+                                                border.width: 1.5
+                                                clip: true
+
+                                                Image {
+                                                    anchors.fill: parent
+                                                    source: ""
+                                                    fillMode: Image.PreserveAspectCrop
+                                                    visible: status === Image.Ready && source.toString().length > 0
+                                                }
+
+                                                Text {
+                                                    anchors.centerIn: parent
+                                                    font.family: root.iconFont
+                                                    font.pixelSize: 22
+                                                    color: Theme.accent
+                                                    text: "󰀉"
+                                                }
+                                            }
+
+                                            ColumnLayout {
+                                                Layout.fillWidth: true
+                                                spacing: 1
+
+                                                Text {
+                                                    text: Quickshell.env("USER") || "Usuario"
+                                                    font.pixelSize: 14
+                                                    font.bold: true
+                                                    color: Theme.textPrimary
+                                                    elide: Text.ElideRight
+                                                }
+
+                                                RowLayout {
+                                                    spacing: 4
+                                                    Text {
+                                                        font.family: root.iconFont
+                                                        font.pixelSize: 11
+                                                        color: Theme.accent
+                                                        text: "󰣇"
+                                                    }
+                                                    Text {
+                                                        text: "Arch Linux"
+                                                        font.pixelSize: 11
+                                                        color: Theme.textSecondary
+                                                    }
+                                                }
+                                            }
+                                        }
+
+                                        Item { Layout.fillHeight: true }
+
+                                        RowLayout {
+                                            Layout.fillWidth: true
+                                            spacing: 6
+
+                                            Text {
+                                                font.family: root.iconFont
+                                                font.pixelSize: 11
+                                                color: Theme.textMuted
+                                                text: "󰖲"
+                                            }
+
+                                            Text {
+                                                text: "Hyprland"
+                                                font.pixelSize: 10
+                                                color: Theme.textSecondary
+                                            }
+
+                                            Text {
+                                                text: "·"
+                                                color: Theme.islandSurfaceBorder
+                                                font.pixelSize: 10
+                                            }
+
+                                            Text {
+                                                font.family: root.iconFont
+                                                font.pixelSize: 11
+                                                color: Theme.accent
+                                                text: "󰥔"
+                                            }
+
+                                            Text {
+                                                text: root.hostUptime
+                                                font.pixelSize: 10
+                                                color: Theme.textSecondary
+                                                elide: Text.ElideRight
+                                                Layout.fillWidth: true
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            // ── BOTTOM ROW: Reloj Vertical + Calendario + Gauges ──
+                            RowLayout {
+                                Layout.fillWidth: true
+                                Layout.fillHeight: true
+                                spacing: 10
+
+                                // 1. Reloj Vertical
+                                Rectangle {
+                                    Layout.preferredWidth: 105
+                                    Layout.fillHeight: true
+                                    radius: 14
+                                    color: Theme.surfaceContainer
+                                    border.color: Theme.islandSurfaceBorder
+                                    border.width: 1
+
+                                    ColumnLayout {
+                                        anchors.fill: parent
+                                        anchors.margins: 12
+                                        spacing: 4
+
+                                        Item { Layout.fillHeight: true }
+
+                                        Text {
+                                            Layout.alignment: Qt.AlignHCenter
+                                            text: Qt.formatDateTime(root.currentTime, "hh")
+                                            font.pixelSize: 42
+                                            font.bold: true
+                                            font.family: "JetBrains Mono"
+                                            color: Theme.textPrimary
                                         }
 
                                         Rectangle {
-                                            Layout.fillWidth: true
-                                            height: 1
-                                            color: Theme.islandSurfaceBorder
+                                            Layout.alignment: Qt.AlignHCenter
+                                            implicitWidth: 24
+                                            implicitHeight: 2
+                                            radius: 1
+                                            color: Theme.accent
                                         }
 
-                                        RowLayout {
-                                            Layout.fillWidth: true
-                                            spacing: 8
+                                        Text {
+                                            Layout.alignment: Qt.AlignHCenter
+                                            text: Qt.formatDateTime(root.currentTime, "mm")
+                                            font.pixelSize: 42
+                                            font.bold: true
+                                            font.family: "JetBrains Mono"
+                                            color: Theme.accent
+                                        }
+
+                                        Item { Layout.fillHeight: true }
+
+                                        Rectangle {
+                                            Layout.alignment: Qt.AlignHCenter
+                                            implicitHeight: 24
+                                            implicitWidth: dateTxt.implicitWidth + 14
+                                            radius: 12
+                                            color: Theme.itemHover
+                                            border.color: Theme.islandSurfaceBorder
+                                            border.width: 1
+
                                             Text {
-                                                font.family: root.iconFont
-                                                font.pixelSize: 14
-                                                color: Theme.textMuted
-                                                text: "󰌪"
-                                            }
-                                            Text {
-                                                text: "Perfil de energía:"
-                                                color: Theme.textSecondary
-                                                font.pixelSize: 11
-                                            }
-                                            Item { Layout.fillWidth: true }
-                                            Text {
-                                                text: root.hwProfile
-                                                color: Theme.accent
-                                                font.pixelSize: 11
+                                                id: dateTxt
+                                                anchors.centerIn: parent
+                                                text: Qt.formatDateTime(root.currentTime, "ddd, d")
+                                                font.pixelSize: 10
                                                 font.bold: true
+                                                color: Theme.textSecondary
                                             }
+                                        }
+                                    }
+                                }
+
+                                // 2. Calendario Mensual
+                                Rectangle {
+                                    id: bentoCalendarCard
+                                    Layout.fillWidth: true
+                                    Layout.fillHeight: true
+                                    radius: 14
+                                    color: Theme.surfaceContainer
+                                    border.color: Theme.islandSurfaceBorder
+                                    border.width: 1
+
+                                    property int calYear: root.currentTime.getFullYear()
+                                    property int calMonth: root.currentTime.getMonth()
+
+                                    readonly property var monthNames: [
+                                        "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
+                                        "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"
+                                    ]
+
+                                    readonly property var calDaysModel: {
+                                        var yr = bentoCalendarCard.calYear;
+                                        var mo = bentoCalendarCard.calMonth;
+                                        var firstDay = new Date(yr, mo, 1).getDay(); // 0: Sun
+                                        var daysInMonth = new Date(yr, mo + 1, 0).getDate();
+                                        var daysInPrevMonth = new Date(yr, mo, 0).getDate();
+
+                                        var list = [];
+                                        for (var i = firstDay - 1; i >= 0; i--) {
+                                            list.push({ day: daysInPrevMonth - i, currentMonth: false, isToday: false });
+                                        }
+                                        var today = new Date();
+                                        var isCurrentYearMonth = (today.getFullYear() === yr && today.getMonth() === mo);
+                                        for (var d = 1; d <= daysInMonth; d++) {
+                                            var isToday = isCurrentYearMonth && (d === today.getDate());
+                                            list.push({ day: d, currentMonth: true, isToday: isToday });
+                                        }
+                                        var rem = 42 - list.length;
+                                        for (var n = 1; n <= rem; n++) {
+                                            list.push({ day: n, currentMonth: false, isToday: false });
+                                        }
+                                        return list;
+                                    }
+
+                                    ColumnLayout {
+                                        anchors.fill: parent
+                                        anchors.margins: 10
+                                        spacing: 6
+
+                                        // Month Header & Navigation
+                                        RowLayout {
+                                            Layout.fillWidth: true
+                                            spacing: 4
+
+                                            Text {
+                                                text: bentoCalendarCard.monthNames[bentoCalendarCard.calMonth] + " " + bentoCalendarCard.calYear
+                                                font.pixelSize: 12
+                                                font.bold: true
+                                                color: Theme.textPrimary
+                                            }
+
+                                            Item { Layout.fillWidth: true }
+
+                                            Rectangle {
+                                                implicitWidth: 20
+                                                implicitHeight: 20
+                                                radius: 10
+                                                color: prevMonthArea.containsMouse ? Theme.itemHover : "transparent"
+
+                                                Text {
+                                                    anchors.centerIn: parent
+                                                    font.family: root.iconFont
+                                                    font.pixelSize: 11
+                                                    color: Theme.textSecondary
+                                                    text: "󰅁"
+                                                }
+
+                                                MouseArea {
+                                                    id: prevMonthArea
+                                                    anchors.fill: parent
+                                                    hoverEnabled: true
+                                                    cursorShape: Qt.PointingHandCursor
+                                                    onClicked: {
+                                                        if (bentoCalendarCard.calMonth === 0) {
+                                                            bentoCalendarCard.calMonth = 11;
+                                                            bentoCalendarCard.calYear--;
+                                                        } else {
+                                                            bentoCalendarCard.calMonth--;
+                                                        }
+                                                    }
+                                                }
+                                            }
+
+                                            Rectangle {
+                                                implicitWidth: 20
+                                                implicitHeight: 20
+                                                radius: 10
+                                                color: nextMonthArea.containsMouse ? Theme.itemHover : "transparent"
+
+                                                Text {
+                                                    anchors.centerIn: parent
+                                                    font.family: root.iconFont
+                                                    font.pixelSize: 11
+                                                    color: Theme.textSecondary
+                                                    text: "󰅂"
+                                                }
+
+                                                MouseArea {
+                                                    id: nextMonthArea
+                                                    anchors.fill: parent
+                                                    hoverEnabled: true
+                                                    cursorShape: Qt.PointingHandCursor
+                                                    onClicked: {
+                                                        if (bentoCalendarCard.calMonth === 11) {
+                                                            bentoCalendarCard.calMonth = 0;
+                                                            bentoCalendarCard.calYear++;
+                                                        } else {
+                                                            bentoCalendarCard.calMonth++;
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+
+                                        // Weekdays Row (Sun Mon Tue Wed Thu Fri Sat)
+                                        RowLayout {
+                                            Layout.fillWidth: true
+                                            spacing: 0
+
+                                            Repeater {
+                                                model: ["D", "L", "M", "M", "J", "V", "S"]
+                                                delegate: Item {
+                                                    Layout.fillWidth: true
+                                                    implicitHeight: 16
+
+                                                    Text {
+                                                        anchors.centerIn: parent
+                                                        text: modelData
+                                                        font.pixelSize: 9
+                                                        font.bold: true
+                                                        color: index === 0 ? Theme.accent : Theme.textMuted
+                                                    }
+                                                }
+                                            }
+                                        }
+
+                                        // Days Grid (6 rows x 7 cols)
+                                        GridLayout {
+                                            Layout.fillWidth: true
+                                            Layout.fillHeight: true
+                                            columns: 7
+                                            columnSpacing: 0
+                                            rowSpacing: 2
+
+                                            Repeater {
+                                                model: bentoCalendarCard.calDaysModel
+
+                                                delegate: Item {
+                                                    Layout.fillWidth: true
+                                                    Layout.fillHeight: true
+
+                                                    Rectangle {
+                                                        anchors.centerIn: parent
+                                                        implicitWidth: 20
+                                                        implicitHeight: 20
+                                                        radius: 10
+                                                        color: modelData.isToday ? Theme.accent : (dayHover.containsMouse ? Theme.itemHover : "transparent")
+
+                                                        Text {
+                                                            anchors.centerIn: parent
+                                                            text: modelData.day
+                                                            font.pixelSize: 9
+                                                            font.bold: modelData.isToday
+                                                            color: modelData.isToday
+                                                                ? Theme.textOnPrimary
+                                                                : (modelData.currentMonth ? Theme.textPrimary : Theme.textMuted)
+                                                            opacity: modelData.isToday ? 1.0 : (modelData.currentMonth ? 1.0 : 0.35)
+                                                        }
+
+                                                        HoverHandler {
+                                                            id: dayHover
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+
+                                // 3. Barras de Gauges Verticales
+                                Rectangle {
+                                    Layout.preferredWidth: 88
+                                    Layout.fillHeight: true
+                                    radius: 14
+                                    color: Theme.surfaceContainer
+                                    border.color: Theme.islandSurfaceBorder
+                                    border.width: 1
+
+                                    ColumnLayout {
+                                        anchors.fill: parent
+                                        anchors.margins: 10
+                                        spacing: 6
+
+                                        Text {
+                                            Layout.alignment: Qt.AlignHCenter
+                                            text: "Métricas"
+                                            font.pixelSize: 10
+                                            font.bold: true
+                                            color: Theme.textMuted
                                         }
 
                                         RowLayout {
                                             Layout.fillWidth: true
-                                            spacing: 8
+                                            Layout.fillHeight: true
+                                            spacing: 6
+
+                                            // Gauge 1: CPU
+                                            ColumnLayout {
+                                                Layout.fillWidth: true
+                                                Layout.fillHeight: true
+                                                spacing: 4
+
+                                                Text {
+                                                    Layout.alignment: Qt.AlignHCenter
+                                                    text: root.hwCpuUsage + "%"
+                                                    font.pixelSize: 8
+                                                    font.family: "JetBrains Mono"
+                                                    color: root.hwCpuUsage > 80 ? Theme.error : Theme.textSecondary
+                                                }
+
+                                                Rectangle {
+                                                    Layout.fillWidth: true
+                                                    Layout.fillHeight: true
+                                                    radius: 6
+                                                    color: Theme.itemHover
+                                                    border.color: Theme.islandSurfaceBorder
+                                                    border.width: 1
+                                                    clip: true
+
+                                                    Rectangle {
+                                                        anchors.bottom: parent.bottom
+                                                        anchors.left: parent.left
+                                                        anchors.right: parent.right
+                                                        height: Math.max(4, parent.height * Math.min(1.0, root.hwCpuUsage / 100))
+                                                        radius: 6
+                                                        color: root.hwCpuUsage > 80 ? Theme.error : Theme.accent
+
+                                                        Behavior on height {
+                                                            NumberAnimation { duration: 250; easing.type: Easing.OutCubic }
+                                                        }
+                                                    }
+                                                }
+
+                                                Text {
+                                                    Layout.alignment: Qt.AlignHCenter
+                                                    font.family: root.iconFont
+                                                    font.pixelSize: 11
+                                                    color: Theme.accent
+                                                    text: "󰍛"
+                                                }
+                                            }
+
+                                            // Gauge 2: RAM
+                                            ColumnLayout {
+                                                Layout.fillWidth: true
+                                                Layout.fillHeight: true
+                                                spacing: 4
+
+                                                Text {
+                                                    Layout.alignment: Qt.AlignHCenter
+                                                    text: Math.round(root.hwMemPct * 100) + "%"
+                                                    font.pixelSize: 8
+                                                    font.family: "JetBrains Mono"
+                                                    color: Theme.textSecondary
+                                                }
+
+                                                Rectangle {
+                                                    Layout.fillWidth: true
+                                                    Layout.fillHeight: true
+                                                    radius: 6
+                                                    color: Theme.itemHover
+                                                    border.color: Theme.islandSurfaceBorder
+                                                    border.width: 1
+                                                    clip: true
+
+                                                    Rectangle {
+                                                        anchors.bottom: parent.bottom
+                                                        anchors.left: parent.left
+                                                        anchors.right: parent.right
+                                                        height: Math.max(4, parent.height * Math.min(1.0, root.hwMemPct))
+                                                        radius: 6
+                                                        color: Theme.accent
+
+                                                        Behavior on height {
+                                                            NumberAnimation { duration: 250; easing.type: Easing.OutCubic }
+                                                        }
+                                                    }
+                                                }
+
+                                                Text {
+                                                    Layout.alignment: Qt.AlignHCenter
+                                                    font.family: root.iconFont
+                                                    font.pixelSize: 11
+                                                    color: Theme.accent
+                                                    text: "󰘚"
+                                                }
+                                            }
+
+                                            // Gauge 3: Battery or Volume
+                                            ColumnLayout {
+                                                Layout.fillWidth: true
+                                                Layout.fillHeight: true
+                                                spacing: 4
+
+                                                Text {
+                                                    Layout.alignment: Qt.AlignHCenter
+                                                    text: root.batteryPercent + "%"
+                                                    font.pixelSize: 8
+                                                    font.family: "JetBrains Mono"
+                                                    color: Theme.textSecondary
+                                                }
+
+                                                Rectangle {
+                                                    Layout.fillWidth: true
+                                                    Layout.fillHeight: true
+                                                    radius: 6
+                                                    color: Theme.itemHover
+                                                    border.color: Theme.islandSurfaceBorder
+                                                    border.width: 1
+                                                    clip: true
+
+                                                    Rectangle {
+                                                        anchors.bottom: parent.bottom
+                                                        anchors.left: parent.left
+                                                        anchors.right: parent.right
+                                                        height: Math.max(4, parent.height * Math.min(1.0, root.batteryPercent / 100))
+                                                        radius: 6
+                                                        color: root.isCharging ? Theme.accent : (root.batteryPercent <= 20 ? Theme.error : Theme.accent)
+
+                                                        Behavior on height {
+                                                            NumberAnimation { duration: 250; easing.type: Easing.OutCubic }
+                                                        }
+                                                    }
+                                                }
+
+                                                Text {
+                                                    Layout.alignment: Qt.AlignHCenter
+                                                    font.family: root.iconFont
+                                                    font.pixelSize: 11
+                                                    color: Theme.accent
+                                                    text: root.getBatteryIcon(root.batteryPercent, root.isCharging)
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        // ── RIGHT COLUMN: Vinyl Player + Radial Progress + Bongo Cat ──
+                        Rectangle {
+                            Layout.preferredWidth: 265
+                            Layout.fillHeight: true
+                            radius: 14
+                            color: Theme.surfaceContainer
+                            border.color: Theme.islandSurfaceBorder
+                            border.width: 1
+
+                            ColumnLayout {
+                                anchors.fill: parent
+                                anchors.margins: 12
+                                spacing: 8
+
+                                // 1. Vinyl Record with Radial Progress
+                                Item {
+                                    Layout.alignment: Qt.AlignHCenter
+                                    implicitWidth: 140
+                                    implicitHeight: 140
+
+                                    // Radial progress canvas
+                                    Canvas {
+                                        id: radialProgressCanvas
+                                        anchors.fill: parent
+                                        antialiasing: true
+
+                                        property real progress: (root.trackLength > 0) ? Math.max(0.0, Math.min(1.0, root.trackPosition / root.trackLength)) : 0.0
+                                        property color trackColor: Theme.islandSurfaceBorder
+                                        property color progressColor: Theme.accent
+
+                                        onProgressChanged: requestPaint()
+                                        onTrackColorChanged: requestPaint()
+                                        onProgressColorChanged: requestPaint()
+
+                                        onPaint: {
+                                            var ctx = getContext("2d");
+                                            ctx.reset();
+                                            var centerX = width / 2;
+                                            var centerY = height / 2;
+                                            var radius = width / 2 - 4;
+                                            var startAngle = -Math.PI / 2;
+                                            var endAngle = startAngle + (2 * Math.PI * progress);
+
+                                            // Track ring
+                                            ctx.beginPath();
+                                            ctx.arc(centerX, centerY, radius, 0, 2 * Math.PI, false);
+                                            ctx.lineWidth = 4;
+                                            ctx.strokeStyle = trackColor;
+                                            ctx.stroke();
+
+                                            // Progress arc
+                                            if (progress > 0) {
+                                                ctx.beginPath();
+                                                ctx.arc(centerX, centerY, radius, startAngle, endAngle, false);
+                                                ctx.lineWidth = 4;
+                                                ctx.strokeStyle = progressColor;
+                                                ctx.lineCap = "round";
+                                                ctx.stroke();
+                                            }
+                                        }
+                                    }
+
+                                    // Vinyl disk container (rotates when playing)
+                                    Rectangle {
+                                        id: vinylDisk
+                                        anchors.centerIn: parent
+                                        implicitWidth: 124
+                                        implicitHeight: 124
+                                        radius: 62
+                                        color: "#121216"
+                                        border.color: "#24242c"
+                                        border.width: 1.5
+
+                                        RotationAnimation on rotation {
+                                            from: 0
+                                            to: 360
+                                            duration: 8000
+                                            loops: Animation.Infinite
+                                            running: root.isMediaPlaying
+                                        }
+
+                                        // Concentric vinyl grooves
+                                        Rectangle {
+                                            anchors.centerIn: parent
+                                            implicitWidth: 104
+                                            implicitHeight: 104
+                                            radius: 52
+                                            color: "transparent"
+                                            border.color: Qt.rgba(1, 1, 1, 0.05)
+                                            border.width: 1
+                                        }
+                                        Rectangle {
+                                            anchors.centerIn: parent
+                                            implicitWidth: 84
+                                            implicitHeight: 84
+                                            radius: 42
+                                            color: "transparent"
+                                            border.color: Qt.rgba(1, 1, 1, 0.05)
+                                            border.width: 1
+                                        }
+
+                                        // Album Art Center Label
+                                        Rectangle {
+                                            anchors.centerIn: parent
+                                            implicitWidth: 54
+                                            implicitHeight: 54
+                                            radius: 27
+                                            color: Theme.surface
+                                            border.color: Theme.islandSurfaceBorder
+                                            border.width: 1
+                                            clip: true
+
+                                            Image {
+                                                anchors.fill: parent
+                                                source: (root.activePlayer && root.activePlayer.trackArtUrl) ? root.activePlayer.trackArtUrl : ""
+                                                fillMode: Image.PreserveAspectCrop
+                                                smooth: true
+                                                asynchronous: true
+                                                visible: status === Image.Ready && source.toString().length > 0
+                                            }
+
                                             Text {
+                                                anchors.centerIn: parent
+                                                visible: !(root.activePlayer && root.activePlayer.trackArtUrl && root.activePlayer.trackArtUrl.length > 0)
                                                 font.family: root.iconFont
-                                                font.pixelSize: 14
-                                                color: Theme.textMuted
-                                                text: "󰂚"
+                                                font.pixelSize: 18
+                                                color: root.isMediaPlaying ? Theme.accent : Theme.textMuted
+                                                text: "󰎆"
                                             }
-                                            Text {
-                                                text: "Notificaciones activas:"
-                                                color: Theme.textSecondary
-                                                font.pixelSize: 11
+                                        }
+
+                                        // Center Spindle Hole
+                                        Rectangle {
+                                            anchors.centerIn: parent
+                                            implicitWidth: 8
+                                            implicitHeight: 8
+                                            radius: 4
+                                            color: Theme.surfaceContainer
+                                            border.color: Theme.islandSurfaceBorder
+                                            border.width: 1
+                                        }
+                                    }
+                                }
+
+                                // 2. Metadata Column (Title, Artist, Album)
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 2
+
+                                    Text {
+                                        Layout.fillWidth: true
+                                        text: root.activePlayer ? (root.activePlayer.trackTitle || "Sin reproducción") : "Sin reproductor"
+                                        font.pixelSize: 12
+                                        font.bold: true
+                                        color: Theme.textPrimary
+                                        horizontalAlignment: Text.AlignHCenter
+                                        elide: Text.ElideRight
+                                    }
+
+                                    Text {
+                                        Layout.fillWidth: true
+                                        text: {
+                                            if (!root.activePlayer) return "MPRIS inactivo";
+                                            var art = root.trackArtist;
+                                            var alb = root.trackAlbum;
+                                            if (art.length > 0 && alb.length > 0) return art + " · " + alb;
+                                            if (art.length > 0) return art;
+                                            if (alb.length > 0) return alb;
+                                            return root.activePlayer.identity || "Reproduciendo";
+                                        }
+                                        font.pixelSize: 10
+                                        color: Theme.accent
+                                        horizontalAlignment: Text.AlignHCenter
+                                        elide: Text.ElideRight
+                                    }
+
+                                    // Time Row
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        spacing: 4
+
+                                        Text {
+                                            text: root.formatTime(root.trackPosition)
+                                            font.pixelSize: 9
+                                            font.family: "JetBrains Mono"
+                                            color: Theme.textMuted
+                                        }
+
+                                        Item { Layout.fillWidth: true }
+
+                                        Text {
+                                            text: root.formatTime(root.trackLength)
+                                            font.pixelSize: 9
+                                            font.family: "JetBrains Mono"
+                                            color: Theme.textMuted
+                                        }
+                                    }
+                                }
+
+                                // 3. Controls Row (⏮ ⏯ ⏭)
+                                RowLayout {
+                                    Layout.alignment: Qt.AlignHCenter
+                                    spacing: 12
+
+                                    Rectangle {
+                                        implicitWidth: 28
+                                        implicitHeight: 28
+                                        radius: 14
+                                        color: bentoPrevMouse.containsMouse ? Theme.itemHover : "transparent"
+
+                                        Text {
+                                            anchors.centerIn: parent
+                                            font.family: root.iconFont
+                                            font.pixelSize: 13
+                                            color: Theme.textPrimary
+                                            text: "󰒮"
+                                        }
+
+                                        MouseArea {
+                                            id: bentoPrevMouse
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: if (root.activePlayer) root.activePlayer.previous()
+                                        }
+                                    }
+
+                                    Rectangle {
+                                        implicitWidth: 34
+                                        implicitHeight: 34
+                                        radius: 17
+                                        color: Theme.accent
+
+                                        Text {
+                                            anchors.centerIn: parent
+                                            font.family: root.iconFont
+                                            font.pixelSize: 15
+                                            color: Theme.textOnPrimary
+                                            text: root.isMediaPlaying ? "󰏤" : "󰐊"
+                                        }
+
+                                        MouseArea {
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: {
+                                                if (root.activePlayer) {
+                                                    if (typeof root.activePlayer.playPause === "function") root.activePlayer.playPause();
+                                                    else if (root.isMediaPlaying) root.activePlayer.pause();
+                                                    else root.activePlayer.play();
+                                                }
                                             }
-                                            Item { Layout.fillWidth: true }
-                                            Text {
-                                                text: root.notificationsHistory.length + " almacenadas"
-                                                color: Theme.textPrimary
-                                                font.pixelSize: 11
+                                        }
+                                    }
+
+                                    Rectangle {
+                                        implicitWidth: 28
+                                        implicitHeight: 28
+                                        radius: 14
+                                        color: bentoNextMouse.containsMouse ? Theme.itemHover : "transparent"
+
+                                        Text {
+                                            anchors.centerIn: parent
+                                            font.family: root.iconFont
+                                            font.pixelSize: 13
+                                            color: Theme.textPrimary
+                                            text: "󰒭"
+                                        }
+
+                                        MouseArea {
+                                            id: bentoNextMouse
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: if (root.activePlayer) root.activePlayer.next()
+                                        }
+                                    }
+                                }
+
+                                Item { Layout.fillHeight: true }
+
+                                // 4. Widget Decorativo Reactivo al pie (Bongo Cat)
+                                Rectangle {
+                                    Layout.fillWidth: true
+                                    implicitHeight: 68
+                                    radius: 10
+                                    color: Theme.itemHover
+                                    border.color: Theme.islandSurfaceBorder
+                                    border.width: 1
+                                    clip: true
+
+                                    Item {
+                                        anchors.centerIn: parent
+                                        implicitWidth: 120
+                                        implicitHeight: 52
+
+                                        // Cat Face & Ears
+                                        Text {
+                                            anchors.horizontalCenter: parent.horizontalCenter
+                                            y: 4
+                                            text: root.isMediaPlaying ? "(=^･ω･^=)" : "(=^-ω-^=)"
+                                            font.pixelSize: 11
+                                            font.bold: true
+                                            color: root.isMediaPlaying ? Theme.accent : Theme.textSecondary
+                                        }
+
+                                        // Bongos Base
+                                        RowLayout {
+                                            anchors.bottom: parent.bottom
+                                            anchors.bottomMargin: 6
+                                            anchors.horizontalCenter: parent.horizontalCenter
+                                            spacing: 16
+
+                                            Rectangle {
+                                                implicitWidth: 28
+                                                implicitHeight: 14
+                                                radius: 7
+                                                color: Theme.surfaceContainer
+                                                border.color: Theme.islandSurfaceBorder
+                                                border.width: 1
+                                            }
+
+                                            Rectangle {
+                                                implicitWidth: 28
+                                                implicitHeight: 14
+                                                radius: 7
+                                                color: Theme.surfaceContainer
+                                                border.color: Theme.islandSurfaceBorder
+                                                border.width: 1
+                                            }
+                                        }
+
+                                        // Left Paw
+                                        Rectangle {
+                                            id: leftPaw
+                                            x: 32
+                                            y: 22
+                                            width: 12
+                                            height: 10
+                                            radius: 5
+                                            color: Theme.textPrimary
+                                        }
+
+                                        // Right Paw
+                                        Rectangle {
+                                            id: rightPaw
+                                            x: 76
+                                            y: 22
+                                            width: 12
+                                            height: 10
+                                            radius: 5
+                                            color: Theme.textPrimary
+                                        }
+
+                                        // Paw Tapping Animation when music plays
+                                        SequentialAnimation {
+                                            running: root.isMediaPlaying
+                                            loops: Animation.Infinite
+
+                                            ParallelAnimation {
+                                                NumberAnimation { target: leftPaw; property: "y"; to: 28; duration: 120; easing.type: Easing.OutQuad }
+                                                NumberAnimation { target: rightPaw; property: "y"; to: 20; duration: 120; easing.type: Easing.OutQuad }
+                                            }
+                                            ParallelAnimation {
+                                                NumberAnimation { target: leftPaw; property: "y"; to: 20; duration: 120; easing.type: Easing.OutQuad }
+                                                NumberAnimation { target: rightPaw; property: "y"; to: 28; duration: 120; easing.type: Easing.OutQuad }
                                             }
                                         }
                                     }
