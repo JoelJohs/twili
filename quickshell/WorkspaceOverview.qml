@@ -242,16 +242,32 @@ PanelWindow {
         transformOrigin: Item.TopLeft
 
         Behavior on width {
-            NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
+            NumberAnimation {
+                duration: root.isExpanded ? Theme.animDurationSpatial : Theme.animDurationNormal
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: root.isExpanded ? Theme.curveFastSpatial : Theme.curveAccel
+            }
         }
         Behavior on height {
-            NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
+            NumberAnimation {
+                duration: root.isExpanded ? Theme.animDurationSpatial : Theme.animDurationNormal
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: root.isExpanded ? Theme.curveFastSpatial : Theme.curveAccel
+            }
         }
         Behavior on implicitHeight {
-            NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
+            NumberAnimation {
+                duration: root.isExpanded ? Theme.animDurationSpatial : Theme.animDurationNormal
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: root.isExpanded ? Theme.curveFastSpatial : Theme.curveAccel
+            }
         }
         Behavior on radius {
-            NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
+            NumberAnimation {
+                duration: Theme.animDurationNormal
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Theme.curveEffects
+            }
         }
 
         focus: true

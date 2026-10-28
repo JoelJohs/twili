@@ -41,6 +41,20 @@ QtObject {
     readonly property color itemSelected: isDark ? Qt.rgba(root.primary.r, root.primary.g, root.primary.b, 0.22) : Qt.rgba(root.primary.r, root.primary.g, root.primary.b, 0.16)
     readonly property color accent: root.primary
 
+    // ── Kinematic & Animation Tokens (Calibrated from end4-pC & Caelestia) ─
+    readonly property int animDurationFast: 120
+    readonly property int animDurationNormal: 220
+    readonly property int animDurationSpatial: 350
+    readonly property int animDurationSlow: 450
+
+    // Bezier Curves (Cubic Bezier Spline control points for Easing.BezierSpline)
+    readonly property var curveFastSpatial: [0.42, 1.67, 0.21, 0.90, 1.0, 1.0]
+    readonly property var curveDefaultSpatial: [0.38, 1.21, 0.22, 1.00, 1.0, 1.0]
+    readonly property var curveSlowSpatial: [0.39, 1.29, 0.35, 0.98, 1.0, 1.0]
+    readonly property var curveEffects: [0.34, 0.80, 0.34, 1.00, 1.0, 1.0]
+    readonly property var curveAccel: [0.30, 0.00, 0.80, 0.15, 1.0, 1.0]
+    readonly property var curveDecel: [0.05, 0.70, 0.10, 1.00, 1.0, 1.0]
+
     // ── Active Theme State & Metadata ────────────────────────
     property string activeMode: "dark"
     property string modeOverride: "auto"

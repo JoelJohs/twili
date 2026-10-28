@@ -880,10 +880,18 @@ PanelWindow {
         clip: true
 
         Behavior on width {
-            NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
+            NumberAnimation {
+                duration: (root.currentState === "idle") ? Theme.animDurationNormal : Theme.animDurationSpatial
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: (root.currentState === "idle") ? Theme.curveAccel : Theme.curveFastSpatial
+            }
         }
         Behavior on height {
-            NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
+            NumberAnimation {
+                duration: (root.currentState === "idle") ? Theme.animDurationNormal : Theme.animDurationSpatial
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: (root.currentState === "idle") ? Theme.curveAccel : Theme.curveFastSpatial
+            }
         }
 
         focus: true
@@ -1385,10 +1393,18 @@ PanelWindow {
                         }
 
                         Behavior on x {
-                            NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
+                            NumberAnimation {
+                                duration: Theme.animDurationNormal
+                                easing.type: Easing.BezierSpline
+                                easing.bezierCurve: Theme.curveDefaultSpatial
+                            }
                         }
                         Behavior on width {
-                            NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
+                            NumberAnimation {
+                                duration: Theme.animDurationNormal
+                                easing.type: Easing.BezierSpline
+                                easing.bezierCurve: Theme.curveDefaultSpatial
+                            }
                         }
                     }
 

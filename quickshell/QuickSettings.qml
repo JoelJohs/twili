@@ -423,16 +423,32 @@ PanelWindow {
         transformOrigin: Item.TopRight
 
         Behavior on width {
-            NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
+            NumberAnimation {
+                duration: root.isExpanded ? Theme.animDurationSpatial : Theme.animDurationNormal
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: root.isExpanded ? Theme.curveFastSpatial : Theme.curveAccel
+            }
         }
         Behavior on height {
-            NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
+            NumberAnimation {
+                duration: root.isExpanded ? Theme.animDurationSpatial : Theme.animDurationNormal
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: root.isExpanded ? Theme.curveFastSpatial : Theme.curveAccel
+            }
         }
         Behavior on implicitHeight {
-            NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
+            NumberAnimation {
+                duration: root.isExpanded ? Theme.animDurationSpatial : Theme.animDurationNormal
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: root.isExpanded ? Theme.curveFastSpatial : Theme.curveAccel
+            }
         }
         Behavior on radius {
-            NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
+            NumberAnimation {
+                duration: Theme.animDurationNormal
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Theme.curveEffects
+            }
         }
 
         focus: true
@@ -1258,9 +1274,13 @@ PanelWindow {
                             Rectangle {
                                 id: sliderTrack
                                 Layout.fillWidth: true
-                                implicitHeight: 10
-                                radius: 5
+                                implicitHeight: (sliderMouseArea.containsMouse || sliderMouseArea.pressed) ? 14 : 10
+                                radius: implicitHeight / 2
                                 color: Theme.surfaceContainer
+
+                                Behavior on implicitHeight {
+                                    NumberAnimation { duration: Theme.animDurationFast; easing.type: Easing.OutCubic }
+                                }
 
                                 // Base fill (0% - 100%)
                                 Rectangle {
@@ -1268,7 +1288,7 @@ PanelWindow {
                                     anchors.bottom: parent.bottom
                                     anchors.left: parent.left
                                     width: Math.max(0, Math.min(sliderTrack.width * (1.0 / 1.5), sliderTrack.width * (root.muted ? 0 : (root.volume / 1.5))))
-                                    radius: 5
+                                    radius: parent.radius
                                     color: root.muted ? Theme.error : Theme.accent
                                 }
 
@@ -1277,9 +1297,10 @@ PanelWindow {
                                     visible: !root.muted && root.volume > 1.0
                                     anchors.top: parent.top
                                     anchors.bottom: parent.bottom
-                                    x: sliderTrack.width * (1.0 / 1.5)
+                                    anchors.left: parent.left
+                                    anchors.leftMargin: sliderTrack.width * (1.0 / 1.5)
                                     width: Math.max(0, Math.min(sliderTrack.width * (0.5 / 1.5), sliderTrack.width * ((root.volume - 1.0) / 1.5)))
-                                    radius: 5
+                                    radius: parent.radius
                                     color: Theme.error
                                 }
 
@@ -1294,19 +1315,30 @@ PanelWindow {
 
                                 // Slider thumb
                                 Rectangle {
-                                    x: Math.max(0, Math.min(sliderTrack.width - 16, sliderTrack.width * (root.muted ? 0 : (root.volume / 1.5)) - 8))
+                                    id: sliderThumb
+                                    x: Math.max(0, Math.min(sliderTrack.width - width, sliderTrack.width * (root.muted ? 0 : (root.volume / 1.5)) - (width / 2)))
                                     anchors.verticalCenter: parent.verticalCenter
-                                    width: 16
-                                    height: 16
-                                    radius: 8
+                                    width: (sliderMouseArea.containsMouse || sliderMouseArea.pressed) ? 18 : 14
+                                    height: width
+                                    radius: width / 2
                                     color: Theme.textPrimary
                                     border.color: root.volume > 1.0 ? Theme.error : Theme.accent
-                                    border.width: 1
+                                    border.width: (sliderMouseArea.pressed) ? 2 : 1
+
+                                    scale: sliderMouseArea.pressed ? 1.15 : 1.0
+                                    Behavior on scale {
+                                        NumberAnimation { duration: Theme.animDurationFast; easing.type: Easing.OutCubic }
+                                    }
+                                    Behavior on width {
+                                        NumberAnimation { duration: Theme.animDurationFast; easing.type: Easing.OutCubic }
+                                    }
                                 }
 
                                 MouseArea {
+                                    id: sliderMouseArea
                                     anchors.fill: parent
                                     anchors.margins: -6
+                                    hoverEnabled: true
                                     cursorShape: Qt.PointingHandCursor
 
                                     function updatePos(mouseX) {
@@ -1433,6 +1465,8 @@ PanelWindow {
                         Layout.fillWidth: true
                         implicitHeight: 46
                         radius: 10
+                        scale: lockArea.pressed ? 0.96 : (lockArea.containsMouse ? 1.02 : 1.0)
+                        Behavior on scale { NumberAnimation { duration: Theme.animDurationFast; easing.type: Easing.OutCubic } }
                         color: lockArea.containsMouse ? Theme.itemSelected : Theme.itemHover
                         border.color: Theme.islandSurfaceBorder
                         border.width: 1
@@ -1468,6 +1502,8 @@ PanelWindow {
                         Layout.fillWidth: true
                         implicitHeight: 46
                         radius: 10
+                        scale: suspArea.pressed ? 0.96 : (suspArea.containsMouse ? 1.02 : 1.0)
+                        Behavior on scale { NumberAnimation { duration: Theme.animDurationFast; easing.type: Easing.OutCubic } }
                         color: suspArea.containsMouse ? Theme.itemSelected : Theme.itemHover
                         border.color: Theme.islandSurfaceBorder
                         border.width: 1
@@ -1503,6 +1539,8 @@ PanelWindow {
                         Layout.fillWidth: true
                         implicitHeight: 46
                         radius: 10
+                        scale: rebootArea.pressed ? 0.96 : (rebootArea.containsMouse ? 1.02 : 1.0)
+                        Behavior on scale { NumberAnimation { duration: Theme.animDurationFast; easing.type: Easing.OutCubic } }
                         color: rebootArea.containsMouse ? Theme.itemSelected : Theme.itemHover
                         border.color: Theme.islandSurfaceBorder
                         border.width: 1
@@ -1538,6 +1576,8 @@ PanelWindow {
                         Layout.fillWidth: true
                         implicitHeight: 46
                         radius: 10
+                        scale: pwrArea.pressed ? 0.96 : (pwrArea.containsMouse ? 1.02 : 1.0)
+                        Behavior on scale { NumberAnimation { duration: Theme.animDurationFast; easing.type: Easing.OutCubic } }
                         color: pwrArea.containsMouse ? Qt.rgba(Theme.error.r, Theme.error.g, Theme.error.b, 0.22) : Theme.itemHover
                         border.color: Theme.islandSurfaceBorder
                         border.width: 1

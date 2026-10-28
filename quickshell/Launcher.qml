@@ -381,14 +381,31 @@ PanelWindow {
         border.color: Theme.islandSurfaceBorder
         border.width: 1
 
-        y: root.launcherVisible ? 0 : -12
+        y: root.launcherVisible ? 0 : -16
+        opacity: root.launcherVisible ? 1.0 : 0.0
 
         Behavior on y {
-            NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
+            NumberAnimation {
+                duration: Theme.animDurationNormal
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: root.launcherVisible ? Theme.curveFastSpatial : Theme.curveAccel
+            }
+        }
+
+        Behavior on opacity {
+            NumberAnimation {
+                duration: Theme.animDurationFast
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Theme.curveEffects
+            }
         }
 
         Behavior on height {
-            NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
+            NumberAnimation {
+                duration: Theme.animDurationNormal
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Theme.curveDefaultSpatial
+            }
         }
 
         ColumnLayout {
@@ -507,6 +524,8 @@ PanelWindow {
                         implicitHeight: 32
                         Layout.fillWidth: true
                         radius: 10
+                        scale: chipArea.pressed ? 0.95 : (chipHover.hovered ? 1.02 : 1.0)
+                        Behavior on scale { NumberAnimation { duration: Theme.animDurationFast; easing.type: Easing.OutCubic } }
                         color: index === root.selectedCategoryIndex ? Theme.itemSelected : (chipHover.hovered ? Theme.itemHover : "transparent")
                         border.color: index === root.selectedCategoryIndex ? Theme.accent : Theme.islandSurfaceBorder
                         border.width: 1
@@ -516,6 +535,7 @@ PanelWindow {
                         }
 
                         MouseArea {
+                            id: chipArea
                             anchors.fill: parent
                             cursorShape: Qt.PointingHandCursor
                             onClicked: {

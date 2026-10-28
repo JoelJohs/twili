@@ -108,6 +108,24 @@ PanelWindow {
         radius: 20
         clip: true
 
+        scale: root.settingsVisible ? 1.0 : 0.94
+        opacity: root.settingsVisible ? 1.0 : 0.0
+
+        Behavior on scale {
+            NumberAnimation {
+                duration: root.settingsVisible ? Theme.animDurationSpatial : Theme.animDurationFast
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: root.settingsVisible ? Theme.curveFastSpatial : Theme.curveAccel
+            }
+        }
+        Behavior on opacity {
+            NumberAnimation {
+                duration: Theme.animDurationFast
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Theme.curveEffects
+            }
+        }
+
         color: Theme.islandSurface
         border.color: Theme.islandSurfaceBorder
         border.width: 1
@@ -227,6 +245,9 @@ PanelWindow {
                             implicitHeight: 44
                             radius: 12
 
+                            scale: modeArea.pressed ? 0.96 : (modeArea.containsMouse ? 1.02 : 1.0)
+                            Behavior on scale { NumberAnimation { duration: Theme.animDurationFast; easing.type: Easing.OutCubic } }
+
                             readonly property bool isSelected: (Theme.modeOverride === modelData.id) || (Theme.modeOverride === "auto" && modelData.id === "auto")
                             color: isSelected ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.22) : (modeArea.containsMouse ? Theme.itemHover : Qt.rgba(Theme.islandSurfaceBorder.r, Theme.islandSurfaceBorder.g, Theme.islandSurfaceBorder.b, 0.08))
                             border.color: isSelected ? Theme.accent : Theme.islandSurfaceBorder
@@ -301,6 +322,9 @@ PanelWindow {
                             implicitWidth: presetRow.implicitWidth + 24
                             implicitHeight: 36
                             radius: 10
+
+                            scale: pArea.pressed ? 0.95 : (pArea.containsMouse ? 1.03 : 1.0)
+                            Behavior on scale { NumberAnimation { duration: Theme.animDurationFast; easing.type: Easing.OutCubic } }
 
                             readonly property bool isSelected: (Theme.activePreset === modelData.id)
                             color: isSelected ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.22) : (pArea.containsMouse ? Theme.itemHover : Qt.rgba(Theme.islandSurfaceBorder.r, Theme.islandSurfaceBorder.g, Theme.islandSurfaceBorder.b, 0.08))
@@ -405,6 +429,8 @@ PanelWindow {
                             implicitWidth: 120
                             implicitHeight: 34
                             radius: 8
+                            scale: wallBtnArea.pressed ? 0.95 : (wallBtnArea.containsMouse ? 1.03 : 1.0)
+                            Behavior on scale { NumberAnimation { duration: Theme.animDurationFast; easing.type: Easing.OutCubic } }
                             color: wallBtnArea.containsMouse ? Theme.itemSelected : Theme.itemHover
                             border.color: Theme.islandSurfaceBorder
                             border.width: 1
@@ -462,6 +488,8 @@ PanelWindow {
                         Layout.fillWidth: true
                         implicitHeight: 42
                         radius: 10
+                        scale: docArea.pressed ? 0.96 : (docArea.containsMouse ? 1.02 : 1.0)
+                        Behavior on scale { NumberAnimation { duration: Theme.animDurationFast; easing.type: Easing.OutCubic } }
                         color: docArea.containsMouse ? Theme.itemSelected : Theme.itemHover
                         border.color: Theme.islandSurfaceBorder
                         border.width: 1
@@ -500,6 +528,8 @@ PanelWindow {
                         Layout.fillWidth: true
                         implicitHeight: 42
                         radius: 10
+                        scale: lockArea.pressed ? 0.96 : (lockArea.containsMouse ? 1.02 : 1.0)
+                        Behavior on scale { NumberAnimation { duration: Theme.animDurationFast; easing.type: Easing.OutCubic } }
                         color: lockArea.containsMouse ? Theme.itemSelected : Theme.itemHover
                         border.color: Theme.islandSurfaceBorder
                         border.width: 1
