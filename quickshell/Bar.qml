@@ -26,6 +26,7 @@ PanelWindow {
     required property ShellScreen screen
     property var workspaceOverviewRef: null
     property var quickSettingsRef: null
+    property var sessionMenuRef: null
     readonly property string iconFont: "Symbols Nerd Font"
 
     WlrLayershell.namespace: "twili:bar"
@@ -46,6 +47,9 @@ PanelWindow {
         Region {
             item: rightIsland
         }
+        Region {
+            item: powerIsland
+        }
     }
 
     // ── Audio & Volume Tracking (Pipewire) ────────────────────
@@ -56,16 +60,40 @@ PanelWindow {
     property real currentVolume: (defaultSink && defaultSink.audio) ? defaultSink.audio.volume : 0.0
     property bool isAudioMuted: (defaultSink && defaultSink.audio) ? defaultSink.audio.muted : false
 
-    // ── Wi-Fi Real-time Tracking (nmcli monitor) ──────────────
+    // ── Wi-Fi Real-time Tracking ──────────────────────────────
     property bool wifiConnected: true
+    property int wifiSignal: 75
+
+    function getWifiIcon(connected, signal) {
+        if (!connected) return "󰤮";
+        if (signal >= 75) return "󰤨";
+        if (signal >= 50) return "󰤥";
+        if (signal >= 25) return "󰤢";
+        if (signal > 0) return "󰤟";
+        return "󰤨";
+    }
 
     Process {
         id: netStatusProc
-        command: ["sh", "-c", "nmcli -t -f TYPE,STATE d status | grep '^wifi:connected' || true"]
+        command: [
+            "sh", "-c",
+            "if nmcli -t -f TYPE,STATE dev 2>/dev/null | grep -q '^wifi:connected'; then sig=$(nmcli -t -f in-use,signal dev wifi list --rescan no 2>/dev/null | grep '^\\*' | cut -d: -f2 | head -n1); echo \"connected:$sig\"; else echo \"disconnected\"; fi"
+        ]
         running: true
         stdout: SplitParser {
             onRead: data => {
-                root.wifiConnected = (data.trim().length > 0);
+                var clean = data.trim();
+                if (!clean) return;
+                if (clean.startsWith("connected")) {
+                    root.wifiConnected = true;
+                    var parts = clean.split(":");
+                    if (parts.length > 1 && parts[1].length > 0) {
+                        var parsed = parseInt(parts[1]);
+                        if (!isNaN(parsed) && parsed > 0) root.wifiSignal = parsed;
+                    }
+                } else if (clean === "disconnected") {
+                    root.wifiConnected = false;
+                }
             }
         }
     }
@@ -75,7 +103,20 @@ PanelWindow {
         command: ["nmcli", "monitor"]
         running: true
         stdout: SplitParser {
-            onRead: netStatusProc.running = true
+            onRead: {
+                netStatusProc.running = false;
+                netStatusProc.running = true;
+            }
+        }
+    }
+
+    Timer {
+        interval: 15000
+        running: true
+        repeat: true
+        onTriggered: {
+            netStatusProc.running = false;
+            netStatusProc.running = true;
         }
     }
 
@@ -255,7 +296,7 @@ PanelWindow {
         Rectangle {
             id: rightIsland
             anchors.right: parent.right
-            anchors.rightMargin: 12 + 185 + 8
+            anchors.rightMargin: 12 + 32 + 8 + 185 + 8
             anchors.verticalCenter: parent.verticalCenter
             implicitHeight: 32
             implicitWidth: (SystemTray.items.values.length > 0) ? (rightRow.implicitWidth + 16) : 0
@@ -416,7 +457,7 @@ PanelWindow {
                             font.family: root.iconFont
                             font.pixelSize: 14
                             color: root.wifiConnected ? Theme.accent : Theme.textMuted
-                            text: root.wifiConnected ? "󰤨" : "󰤮"
+                            text: root.getWifiIcon(root.wifiConnected, root.wifiSignal)
                         }
 
                         // 3. Audio (Icon with scroll wheel volume control)
@@ -470,6 +511,53 @@ PanelWindow {
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor
                         onClicked: Quickshell.execDetached(["quickshell", "ipc", "call", "quicksettings", "toggle"])
+                    }
+                }
+            }
+        }
+
+        // ══════════════════════════════════════════════════════════
+        // ISLA DE SESIÓN: Píldora de Apagado Independiente (Extremo Derecho)
+        // ══════════════════════════════════════════════════════════
+        Rectangle {
+            id: powerIsland
+            anchors.right: parent.right
+            anchors.rightMargin: 12
+            anchors.verticalCenter: parent.verticalCenter
+            implicitWidth: 32
+            implicitHeight: 32
+            radius: 16
+            color: pwrMouseArea.containsMouse ? Theme.itemHover : Theme.islandSurface
+            border.color: pwrMouseArea.containsMouse ? Theme.error : Theme.islandSurfaceBorder
+            border.width: 1
+
+            scale: pwrMouseArea.pressed ? 0.94 : (pwrMouseArea.containsMouse ? 1.05 : 1.0)
+            Behavior on scale {
+                NumberAnimation {
+                    duration: Theme.animDurationFast
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Theme.curveEffects
+                }
+            }
+
+            Text {
+                anchors.centerIn: parent
+                font.family: root.iconFont
+                font.pixelSize: 14
+                color: pwrMouseArea.containsMouse ? Theme.error : Theme.textPrimary
+                text: "󰐥"
+            }
+
+            MouseArea {
+                id: pwrMouseArea
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: {
+                    if (root.sessionMenuRef) {
+                        root.sessionMenuRef.toggle();
+                    } else {
+                        Quickshell.execDetached(["quickshell", "ipc", "call", "session", "toggle"]);
                     }
                 }
             }

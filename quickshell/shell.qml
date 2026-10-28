@@ -24,6 +24,7 @@ ShellRoot {
             screen: modelData
             workspaceOverviewRef: workspaceOverviewOverlay
             quickSettingsRef: quickSettingsOverlay
+            sessionMenuRef: sessionMenuOverlay
         }
     }
 
@@ -66,6 +67,15 @@ ShellRoot {
         quickSettingsRef: quickSettingsOverlay
         launcherRef: launcherOverlay
         workspaceOverviewRef: workspaceOverviewOverlay
+    }
+
+    SessionMenu {
+        id: sessionMenuOverlay
+        dynamicIslandRef: dynamicIslandOverlay
+        quickSettingsRef: quickSettingsOverlay
+        launcherRef: launcherOverlay
+        workspaceOverviewRef: workspaceOverviewOverlay
+        settingsRef: settingsOverlay
     }
 
     // ── Automatic AC / Battery Brightness Watcher ─────────────

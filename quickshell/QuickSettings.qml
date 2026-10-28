@@ -29,6 +29,7 @@ PanelWindow {
     property var launcherRef: null
     property var workspaceOverviewRef: null
     property var settingsRef: null
+    property var sessionMenuRef: null
     readonly property string iconFont: "Symbols Nerd Font"
 
     WlrLayershell.namespace: "twili:quicksettings"
@@ -110,6 +111,9 @@ PanelWindow {
         if (root.settingsRef && root.settingsRef.settingsVisible) {
             root.settingsRef.close();
         }
+        if (root.sessionMenuRef && root.sessionMenuRef.sessionVisible) {
+            root.sessionMenuRef.close();
+        }
         root.isExpanded = true;
         root.activeAccordion = "none";
         root.refreshWifi();
@@ -142,6 +146,8 @@ PanelWindow {
 
     // ── Wi-Fi Management (On-Demand & Accordion) ──────────────
     property bool wifiEnabled: true
+    property bool wifiConnected: true
+    property int wifiSignal: 75
     property string wifiSsid: ""
     property var wifiNetworksList: []
     property bool wifiScanning: false
@@ -149,27 +155,96 @@ PanelWindow {
     property string wifiPasswordText: ""
     property string wifiConnectingStatus: ""
 
+    // ── Hotspot Management ─────────────────────────────────────
+    property bool hotspotActive: false
+    property string hotspotSsid: "Twili-Hotspot"
+    property string hotspotPassword: ""
+    property bool hotspotShowPassword: false
+
+    function getWifiIcon(connected, signal) {
+        if (!connected) return "󰤮";
+        if (signal >= 75) return "󰤨";
+        if (signal >= 50) return "󰤥";
+        if (signal >= 25) return "󰤢";
+        if (signal > 0) return "󰤟";
+        return "󰤨";
+    }
+
     Process {
         id: wifiCheckProc
         command: [
             "sh", "-c",
-            "nmcli radio wifi && (nmcli -t -f ACTIVE,SSID dev wifi | grep -E '^(sí|yes):' | head -n 1 || true)"
+            "rad=$(nmcli radio wifi 2>/dev/null || echo 'enabled'); if nmcli -t -f TYPE,STATE dev 2>/dev/null | grep -q '^wifi:connected'; then ssid=$(nmcli -t -f in-use,ssid dev wifi list --rescan no 2>/dev/null | grep '^\\*' | cut -d: -f2 | head -n1); sig=$(nmcli -t -f in-use,signal dev wifi list --rescan no 2>/dev/null | grep '^\\*' | cut -d: -f2 | head -n1); echo \"$rad:connected:$ssid:$sig\"; else echo \"$rad:disconnected::0\"; fi"
         ]
-        running: false
+        running: true
         stdout: SplitParser {
             onRead: data => {
-                var lines = data.trim().split("\n");
-                if (lines.length > 0 && lines[0].length > 0) {
-                    root.wifiEnabled = (lines[0].trim() === "enabled");
+                var clean = data.trim();
+                if (!clean) return;
+                var parts = clean.split(":");
+                if (parts.length > 0) {
+                    root.wifiEnabled = (parts[0] === "enabled");
                 }
-                if (lines.length > 1 && lines[1].length > 0) {
-                    var parts = lines[1].split(":");
-                    root.wifiSsid = parts.slice(1).join(":");
+                if (parts.length > 1) {
+                    root.wifiConnected = (parts[1] === "connected");
+                }
+                if (parts.length > 2 && parts[2].length > 0) {
+                    root.wifiSsid = parts[2];
                 } else {
                     root.wifiSsid = "";
                 }
+                if (parts.length > 3 && parts[3].length > 0) {
+                    var parsed = parseInt(parts[3]);
+                    if (!isNaN(parsed) && parsed > 0) root.wifiSignal = parsed;
+                }
             }
         }
+    }
+
+    Process {
+        id: hotspotStatusProc
+        command: [
+            "sh", "-c",
+            "if nmcli -t -f NAME con show --active 2>/dev/null | grep -qx 'Hotspot'; then psk=$(nmcli -s -g 802-11-wireless-security.psk connection show 'Hotspot' 2>/dev/null || true); echo \"active:$psk\"; else echo \"inactive\"; fi"
+        ]
+        running: true
+        stdout: SplitParser {
+            onRead: data => {
+                var clean = data.trim();
+                if (!clean) return;
+                if (clean.startsWith("active")) {
+                    root.hotspotActive = true;
+                    var parts = clean.split(":");
+                    root.hotspotPassword = parts.slice(1).join(":");
+                } else if (clean === "inactive") {
+                    root.hotspotActive = false;
+                }
+            }
+        }
+    }
+
+    Timer {
+        id: hotspotRefreshTimer
+        interval: 1500
+        repeat: false
+        onTriggered: {
+            hotspotStatusProc.running = false;
+            hotspotStatusProc.running = true;
+        }
+    }
+
+    function toggleHotspot(): void {
+        if (root.hotspotActive) {
+            Quickshell.execDetached(["nmcli", "con", "down", "Hotspot"]);
+            root.hotspotActive = false;
+        } else {
+            Quickshell.execDetached([
+                "sh", "-c",
+                "dev=$(nmcli -t -f DEVICE,TYPE dev | grep ':wifi$' | head -n1 | cut -d: -f1); nmcli dev wifi hotspot ifname \"$dev\" ssid \"Twili-Hotspot\""
+            ]);
+            root.hotspotActive = true;
+        }
+        hotspotRefreshTimer.restart();
     }
 
     Process {
@@ -409,7 +484,7 @@ PanelWindow {
         anchors.top: parent.top
         anchors.topMargin: 6
         anchors.right: parent.right
-        anchors.rightMargin: 12
+        anchors.rightMargin: 52
         width: root.isExpanded ? 440 : (restingCapsuleRow.implicitWidth + 24)
         height: root.isExpanded ? (cardContent.implicitHeight + 32) : 32
         implicitHeight: cardContent.implicitHeight + 32
@@ -481,8 +556,8 @@ PanelWindow {
                 Text {
                     font.family: root.iconFont
                     font.pixelSize: 13
-                    color: root.wifiEnabled ? Theme.accent : Theme.textMuted
-                    text: root.wifiEnabled ? "󰤨" : "󰤮"
+                    color: root.wifiConnected ? Theme.accent : Theme.textMuted
+                    text: root.getWifiIcon(root.wifiConnected, root.wifiSignal)
                 }
 
                 // 3. Audio & Volume (Icon + %)
@@ -645,8 +720,8 @@ PanelWindow {
                                     anchors.centerIn: parent
                                     font.family: root.iconFont
                                     font.pixelSize: 22
-                                    color: root.wifiEnabled ? Theme.accent : Theme.textMuted
-                                    text: root.wifiEnabled ? "󰤨" : "󰤮"
+                                    color: root.wifiConnected ? Theme.accent : (root.wifiEnabled ? Theme.textPrimary : Theme.textMuted)
+                                    text: root.wifiConnected ? root.getWifiIcon(true, root.wifiSignal) : (root.wifiEnabled ? "󰤨" : "󰤮")
                                 }
 
                                 MouseArea {
@@ -690,7 +765,7 @@ PanelWindow {
 
                                         Text {
                                             Layout.fillWidth: true
-                                            text: root.wifiEnabled ? (root.wifiSsid.length > 0 ? root.wifiSsid : "Conectado") : "Desactivado"
+                                            text: root.wifiConnected ? (root.wifiSsid.length > 0 ? root.wifiSsid : "Conectado") : (root.wifiEnabled ? "Desconectado" : "Desactivado")
                                             color: Theme.textSecondary
                                             font.pixelSize: 11
                                             elide: Text.ElideRight
@@ -880,7 +955,7 @@ PanelWindow {
                 Rectangle {
                     visible: root.activeAccordion === "wifi"
                     Layout.fillWidth: true
-                    implicitHeight: 250
+                    implicitHeight: root.hotspotActive ? 320 : 290
                     radius: 14
                     color: Theme.surfaceContainer
                     border.color: Theme.islandSurfaceBorder
@@ -891,6 +966,116 @@ PanelWindow {
                         anchors.fill: parent
                         anchors.margins: 12
                         spacing: 8
+
+                        // Zona Wi-Fi / Hotspot Card
+                        Rectangle {
+                            Layout.fillWidth: true
+                            implicitHeight: root.hotspotActive ? 68 : 38
+                            radius: 10
+                            color: root.hotspotActive ? Theme.itemSelected : Theme.surface
+                            border.color: root.hotspotActive ? Theme.accent : Theme.islandSurfaceBorder
+                            border.width: 1
+
+                            ColumnLayout {
+                                anchors.fill: parent
+                                anchors.margins: 8
+                                spacing: 4
+
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 8
+
+                                    Text {
+                                        font.family: root.iconFont
+                                        font.pixelSize: 15
+                                        color: root.hotspotActive ? Theme.accent : Theme.textSecondary
+                                        text: "󰠅"
+                                    }
+
+                                    ColumnLayout {
+                                        Layout.fillWidth: true
+                                        spacing: 1
+
+                                        Text {
+                                            text: "Zona Wi-Fi (Hotspot)"
+                                            color: Theme.textPrimary
+                                            font.pixelSize: 11
+                                            font.bold: true
+                                        }
+
+                                        Text {
+                                            text: root.hotspotActive ? ("SSID: " + root.hotspotSsid) : "Compartir conexión a internet"
+                                            color: Theme.textSecondary
+                                            font.pixelSize: 9
+                                        }
+                                    }
+
+                                    // Switch Pill
+                                    Rectangle {
+                                        implicitWidth: 32
+                                        implicitHeight: 18
+                                        radius: 9
+                                        color: root.hotspotActive ? Theme.accent : Theme.surfaceContainer
+                                        border.color: Theme.islandSurfaceBorder
+                                        border.width: 1
+
+                                        Rectangle {
+                                            width: 12
+                                            height: 12
+                                            radius: 6
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            x: root.hotspotActive ? 17 : 3
+                                            color: root.hotspotActive ? Theme.textOnPrimary : Theme.textSecondary
+
+                                            Behavior on x {
+                                                NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
+                                            }
+                                        }
+
+                                        MouseArea {
+                                            anchors.fill: parent
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: root.toggleHotspot()
+                                        }
+                                    }
+                                }
+
+                                // Password row when active
+                                RowLayout {
+                                    visible: root.hotspotActive
+                                    Layout.fillWidth: true
+                                    spacing: 6
+
+                                    Text {
+                                        text: "Contraseña:"
+                                        color: Theme.textSecondary
+                                        font.pixelSize: 10
+                                    }
+
+                                    Text {
+                                        text: root.hotspotShowPassword ? (root.hotspotPassword || "Sin clave") : "••••••••"
+                                        color: Theme.accent
+                                        font.pixelSize: 10
+                                        font.bold: true
+                                    }
+
+                                    Item { Layout.fillWidth: true }
+
+                                    Text {
+                                        font.family: root.iconFont
+                                        font.pixelSize: 12
+                                        color: Theme.textMuted
+                                        text: root.hotspotShowPassword ? "󰈈" : "󰈉"
+
+                                        MouseArea {
+                                            anchors.fill: parent
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: root.hotspotShowPassword = !root.hotspotShowPassword
+                                        }
+                                    }
+                                }
+                            }
+                        }
 
                         // Header
                         RowLayout {

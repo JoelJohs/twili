@@ -542,6 +542,41 @@ PanelWindow {
     property string weatherHumidity: "--"
     property string weatherFeels: "--"
 
+    // ── User Avatar Resolution ────────────────────────────────
+    property string userAvatarPath: ""
+
+    Process {
+        id: avatarDetector
+        command: [
+            "sh", "-c",
+            "for p in \"$HOME/.face\" \"$HOME/.face.icon\" \"${XDG_CONFIG_HOME:-$HOME/.config}/twili/avatar.png\"; do if [ -f \"$p\" ]; then echo \"file://$p\"; exit 0; fi; done; echo \"\""
+        ]
+        running: true
+        stdout: SplitParser {
+            onRead: data => {
+                var clean = data.trim();
+                if (clean.length > 0) root.userAvatarPath = clean;
+            }
+        }
+    }
+
+    // ── ACPI Platform Profile Availability ─────────────────────
+    property bool hasPowerProfiles: false
+
+    Process {
+        id: profileChecker
+        command: [
+            "sh", "-c",
+            "if [ -f /sys/firmware/acpi/platform_profile ]; then echo 'yes'; else echo 'no'; fi"
+        ]
+        running: true
+        stdout: SplitParser {
+            onRead: data => {
+                root.hasPowerProfiles = (data.trim() === "yes");
+            }
+        }
+    }
+
     Process {
         id: weatherProc
         command: [
@@ -1698,8 +1733,9 @@ PanelWindow {
                                                 clip: true
 
                                                 Image {
+                                                    id: userAvatarImg
                                                     anchors.fill: parent
-                                                    source: ""
+                                                    source: root.userAvatarPath
                                                     fillMode: Image.PreserveAspectCrop
                                                     visible: status === Image.Ready && source.toString().length > 0
                                                 }
@@ -1709,7 +1745,8 @@ PanelWindow {
                                                     font.family: root.iconFont
                                                     font.pixelSize: 22
                                                     color: Theme.accent
-                                                    text: "󰀉"
+                                                    text: "󰮯"
+                                                    visible: !userAvatarImg.visible
                                                 }
                                             }
 
@@ -3179,6 +3216,7 @@ PanelWindow {
 
                                         // Power Profiles Row
                                         RowLayout {
+                                            visible: root.hasPowerProfiles
                                             Layout.fillWidth: true
                                             spacing: 6
 
