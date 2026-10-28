@@ -78,6 +78,7 @@ PanelWindow {
         if (Hyprland.usingLua) {
             Hyprland.dispatch('hl.dsp.focus({ workspace = "' + wsId + '" })');
         } else {
+            Hyprland.dispatch('hl.dsp.focus({ workspace = "' + wsId + '" })');
             Hyprland.dispatch("workspace " + wsId);
         }
     }
@@ -94,6 +95,7 @@ PanelWindow {
             if (Hyprland.usingLua) {
                 Hyprland.dispatch('hl.dsp.focus({ window = "address:' + addr + '" })');
             } else {
+                Hyprland.dispatch('hl.dsp.focus({ window = "address:' + addr + '" })');
                 Hyprland.dispatch("focuswindow address:" + addr);
             }
         }
@@ -287,10 +289,20 @@ PanelWindow {
                 cursorShape: Qt.PointingHandCursor
                 onClicked: root.open()
                 onWheel: wheel => {
-                    if (wheel.angleDelta.y > 0) {
-                        Hyprland.dispatch("workspace +1");
-                    } else {
-                        Hyprland.dispatch("workspace -1");
+                    if (wheel.angleDelta.y < 0) {
+                        if (Hyprland.usingLua) {
+                            Hyprland.dispatch('hl.dsp.focus({ workspace = "r+1" })');
+                        } else {
+                            Hyprland.dispatch('hl.dsp.focus({ workspace = "r+1" })');
+                            Hyprland.dispatch("workspace +1");
+                        }
+                    } else if (wheel.angleDelta.y > 0) {
+                        if (Hyprland.usingLua) {
+                            Hyprland.dispatch('hl.dsp.focus({ workspace = "r-1" })');
+                        } else {
+                            Hyprland.dispatch('hl.dsp.focus({ workspace = "r-1" })');
+                            Hyprland.dispatch("workspace -1");
+                        }
                     }
                 }
             }
@@ -393,8 +405,21 @@ PanelWindow {
                             border.color: isCurrent ? Theme.accent : Theme.islandSurfaceBorder
                             border.width: isCurrent ? 2 : 1
 
+                            // Clic en la tarjeta de workspace cambia inmediatamente a él
+                            MouseArea {
+                                id: wsCardMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    root.changeWorkspace(wsCard.wsId);
+                                    root.close();
+                                }
+                            }
+
                             ColumnLayout {
                                 id: wsCardLayout
+                                z: 1
                                 anchors.fill: parent
                                 anchors.margins: 10
                                 spacing: 8
@@ -537,19 +562,6 @@ PanelWindow {
                                             }
                                         }
                                     }
-                                }
-                            }
-
-                            // Click on card background switches workspace
-                            MouseArea {
-                                id: wsCardMouse
-                                anchors.fill: parent
-                                z: -1
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    root.changeWorkspace(wsCard.wsId);
-                                    root.close();
                                 }
                             }
                         }
