@@ -47,9 +47,6 @@ PanelWindow {
         Region {
             item: rightIsland
         }
-        Region {
-            item: powerIsland
-        }
     }
 
     // ── Audio & Volume Tracking (Pipewire) ────────────────────
@@ -511,53 +508,6 @@ PanelWindow {
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor
                         onClicked: Quickshell.execDetached(["quickshell", "ipc", "call", "quicksettings", "toggle"])
-                    }
-                }
-            }
-        }
-
-        // ══════════════════════════════════════════════════════════
-        // ISLA DE SESIÓN: Píldora de Apagado Independiente (Extremo Derecho)
-        // ══════════════════════════════════════════════════════════
-        Rectangle {
-            id: powerIsland
-            anchors.right: parent.right
-            anchors.rightMargin: 12
-            anchors.verticalCenter: parent.verticalCenter
-            implicitWidth: 32
-            implicitHeight: 32
-            radius: 16
-            color: pwrMouseArea.containsMouse ? Theme.itemHover : Theme.islandSurface
-            border.color: pwrMouseArea.containsMouse ? Theme.error : Theme.islandSurfaceBorder
-            border.width: 1
-
-            scale: pwrMouseArea.pressed ? 0.94 : (pwrMouseArea.containsMouse ? 1.05 : 1.0)
-            Behavior on scale {
-                NumberAnimation {
-                    duration: Theme.animDurationFast
-                    easing.type: Easing.BezierSpline
-                    easing.bezierCurve: Theme.curveEffects
-                }
-            }
-
-            Text {
-                anchors.centerIn: parent
-                font.family: root.iconFont
-                font.pixelSize: 14
-                color: pwrMouseArea.containsMouse ? Theme.error : Theme.textPrimary
-                text: "󰐥"
-            }
-
-            MouseArea {
-                id: pwrMouseArea
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: {
-                    if (root.sessionMenuRef) {
-                        root.sessionMenuRef.toggle();
-                    } else {
-                        Quickshell.execDetached(["quickshell", "ipc", "call", "session", "toggle"]);
                     }
                 }
             }

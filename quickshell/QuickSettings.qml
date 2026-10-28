@@ -205,7 +205,7 @@ PanelWindow {
         id: hotspotStatusProc
         command: [
             "sh", "-c",
-            "if nmcli -t -f NAME con show --active 2>/dev/null | grep -qx 'Hotspot'; then psk=$(nmcli -s -g 802-11-wireless-security.psk connection show 'Hotspot' 2>/dev/null || true); echo \"active:$psk\"; else echo \"inactive\"; fi"
+            "if nmcli -t -f NAME con show --active 2>/dev/null | grep -E -q '^(Hotspot|Twili-Hotspot)$'; then cname=$(nmcli -t -f NAME con show --active 2>/dev/null | grep -E '^(Hotspot|Twili-Hotspot)$' | head -n1); psk=$(nmcli -s -g 802-11-wireless-security.psk connection show \"$cname\" 2>/dev/null || true); echo \"active:$psk\"; else echo \"inactive\"; fi"
         ]
         running: true
         stdout: SplitParser {
@@ -223,6 +223,33 @@ PanelWindow {
         }
     }
 
+    Process {
+        id: hotspotActionProc
+        property string actionType: ""
+        command: []
+        running: false
+        stderr: StdioCollector {
+            onTextChanged: {
+                var err = text.trim();
+                if (err.length > 0 && hotspotActionProc.actionType === "start") {
+                    root.hotspotActive = false;
+                    Quickshell.execDetached([
+                        "notify-send",
+                        "-a", "Twili",
+                        "-i", "network-wireless-hotspot-symbolic",
+                        "Error en Zona Wi-Fi",
+                        err
+                    ]);
+                }
+            }
+        }
+        stdout: StdioCollector {
+            onTextChanged: {
+                hotspotRefreshTimer.restart();
+            }
+        }
+    }
+
     Timer {
         id: hotspotRefreshTimer
         interval: 1500
@@ -235,13 +262,25 @@ PanelWindow {
 
     function toggleHotspot(): void {
         if (root.hotspotActive) {
-            Quickshell.execDetached(["nmcli", "con", "down", "Hotspot"]);
+            hotspotActionProc.actionType = "stop";
+            hotspotActionProc.command = [
+                "sh", "-c",
+                "nmcli con down \"Hotspot\" 2>/dev/null || nmcli con down \"Twili-Hotspot\" 2>/dev/null || true"
+            ];
+            hotspotActionProc.running = false;
+            hotspotActionProc.running = true;
             root.hotspotActive = false;
         } else {
-            Quickshell.execDetached([
+            hotspotActionProc.actionType = "start";
+            hotspotActionProc.command = [
                 "sh", "-c",
-                "dev=$(nmcli -t -f DEVICE,TYPE dev | grep ':wifi$' | head -n1 | cut -d: -f1); nmcli dev wifi hotspot ifname \"$dev\" ssid \"Twili-Hotspot\""
-            ]);
+                "dev=$(nmcli -t -f DEVICE,TYPE dev 2>/dev/null | grep ':wifi$' | head -n1 | cut -d: -f1); " +
+                "if [ -z \"$dev\" ]; then echo 'No se detectó interfaz Wi-Fi' >&2; exit 1; fi; " +
+                "nmcli dev disconnect \"$dev\" 2>/dev/null || true; " +
+                "nmcli dev wifi hotspot ifname \"$dev\" ssid \"Twili-Hotspot\" password \"twili1234\""
+            ];
+            hotspotActionProc.running = false;
+            hotspotActionProc.running = true;
             root.hotspotActive = true;
         }
         hotspotRefreshTimer.restart();

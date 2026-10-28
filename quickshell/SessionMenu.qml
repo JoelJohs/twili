@@ -38,10 +38,10 @@ PanelWindow {
     }
 
     color: "transparent"
-    visible: root.sessionVisible
+    visible: true
 
     mask: Region {
-        item: root.sessionVisible ? backdropArea : null
+        item: root.sessionVisible ? backdropArea : powerPill
     }
 
     property bool sessionVisible: false
@@ -105,6 +105,46 @@ PanelWindow {
         anchors.fill: parent
         enabled: root.sessionVisible
         onClicked: root.close()
+    }
+
+    // ── Resting Power Pill at Top Right (Separada 8px de Hardware) ─────────
+    Rectangle {
+        id: powerPill
+        anchors.top: parent.top
+        anchors.topMargin: 6
+        anchors.right: parent.right
+        anchors.rightMargin: 12
+        width: 32
+        height: 32
+        radius: 16
+        color: pillMouseArea.containsMouse ? Theme.itemHover : Theme.islandSurface
+        border.color: pillMouseArea.containsMouse ? Theme.error : Theme.islandSurfaceBorder
+        border.width: 1
+
+        scale: pillMouseArea.pressed ? 0.94 : (pillMouseArea.containsMouse ? 1.05 : 1.0)
+        Behavior on scale {
+            NumberAnimation {
+                duration: Theme.animDurationFast
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Theme.curveEffects
+            }
+        }
+
+        Text {
+            anchors.centerIn: parent
+            font.family: root.iconFont
+            font.pixelSize: 14
+            color: pillMouseArea.containsMouse ? Theme.error : Theme.textPrimary
+            text: "⏻"
+        }
+
+        MouseArea {
+            id: pillMouseArea
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: root.toggle()
+        }
     }
 
     // ── Session Card ─────────────────────────────────────────
