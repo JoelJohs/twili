@@ -41,6 +41,12 @@ QtObject {
     readonly property color itemSelected: isDark ? Qt.rgba(root.primary.r, root.primary.g, root.primary.b, 0.22) : Qt.rgba(root.primary.r, root.primary.g, root.primary.b, 0.16)
     readonly property color accent: root.primary
 
+    // ── Active Theme State & Metadata ────────────────────────
+    property string activeMode: "dark"
+    property string modeOverride: "auto"
+    property string activePreset: "auto"
+    property string wallpaperPath: ""
+
     // ── File watcher (inotify event-driven) ───────────────────
     property var _themeFile: FileView {
         id: themeFile
@@ -54,6 +60,11 @@ QtObject {
         if (!raw || raw.trim() === "") return;
         try {
             var data = JSON.parse(raw);
+            if (data.mode) root.activeMode = data.mode;
+            if (data.mode_override !== undefined) root.modeOverride = data.mode_override || "auto";
+            if (data.preset) root.activePreset = data.preset;
+            if (data.wallpaper_path) root.wallpaperPath = data.wallpaper_path;
+
             var c = data.colors || {};
             if (c.background) root.background = c.background;
             if (c.surface) root.surface = c.surface;

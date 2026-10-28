@@ -32,6 +32,7 @@ ShellRoot {
         dynamicIslandRef: dynamicIslandOverlay
         quickSettingsRef: quickSettingsOverlay
         launcherRef: launcherOverlay
+        settingsRef: settingsOverlay
     }
 
     DynamicIsland {
@@ -39,6 +40,7 @@ ShellRoot {
         quickSettingsRef: quickSettingsOverlay
         launcherRef: launcherOverlay
         workspaceOverviewRef: workspaceOverviewOverlay
+        settingsRef: settingsOverlay
     }
 
     Launcher {
@@ -46,6 +48,7 @@ ShellRoot {
         dynamicIslandRef: dynamicIslandOverlay
         quickSettingsRef: quickSettingsOverlay
         workspaceOverviewRef: workspaceOverviewOverlay
+        settingsRef: settingsOverlay
     }
 
     QuickSettings {
@@ -53,6 +56,15 @@ ShellRoot {
         dynamicIslandRef: dynamicIslandOverlay
         launcherRef: launcherOverlay
         notificationsRef: dynamicIslandOverlay
+        workspaceOverviewRef: workspaceOverviewOverlay
+        settingsRef: settingsOverlay
+    }
+
+    SettingsWindow {
+        id: settingsOverlay
+        dynamicIslandRef: dynamicIslandOverlay
+        quickSettingsRef: quickSettingsOverlay
+        launcherRef: launcherOverlay
         workspaceOverviewRef: workspaceOverviewOverlay
     }
 

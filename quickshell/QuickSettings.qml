@@ -28,6 +28,7 @@ PanelWindow {
     property var dynamicIslandRef: null
     property var launcherRef: null
     property var workspaceOverviewRef: null
+    property var settingsRef: null
     readonly property string iconFont: "Symbols Nerd Font"
 
     WlrLayershell.namespace: "twili:quicksettings"
@@ -105,6 +106,9 @@ PanelWindow {
         }
         if (root.launcherRef && root.launcherRef.launcherVisible) {
             root.launcherRef.close();
+        }
+        if (root.settingsRef && root.settingsRef.settingsVisible) {
+            root.settingsRef.close();
         }
         root.isExpanded = true;
         root.activeAccordion = "none";
@@ -530,11 +534,36 @@ PanelWindow {
                     Layout.fillWidth: true
                     spacing: 8
 
-                    Text {
-                        font.family: root.iconFont
-                        font.pixelSize: 18
-                        color: Theme.accent
-                        text: "󰒓"
+                    // Settings button
+                    Rectangle {
+                        implicitWidth: 28
+                        implicitHeight: 28
+                        radius: 14
+                        color: settingsBtnArea.containsMouse ? Theme.itemHover : "transparent"
+
+                        Text {
+                            anchors.centerIn: parent
+                            font.family: root.iconFont
+                            font.pixelSize: 18
+                            color: Theme.accent
+                            text: "󰒓"
+                        }
+
+                        MouseArea {
+                            id: settingsBtnArea
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                if (root.settingsRef) {
+                                    root.settingsRef.open();
+                                    root.close();
+                                } else {
+                                    Quickshell.execDetached(["quickshell", "ipc", "call", "settings", "toggle"]);
+                                    root.close();
+                                }
+                            }
+                        }
                     }
 
                     Text {

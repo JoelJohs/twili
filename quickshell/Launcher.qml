@@ -130,6 +130,7 @@ PanelWindow {
     property bool launcherVisible: false
     property var dynamicIslandRef: null
     property var quickSettingsRef: null
+    property var settingsRef: null
     property var workspaceOverviewRef: null
     property string searchQuery: ""
     property int selectedIndex: 0
@@ -161,6 +162,9 @@ PanelWindow {
         }
         if (root.quickSettingsRef && root.quickSettingsRef.quickSettingsVisible) {
             root.quickSettingsRef.close();
+        }
+        if (root.settingsRef && root.settingsRef.settingsVisible) {
+            root.settingsRef.close();
         }
         root.searchQuery = "";
         root.selectedIndex = 0;

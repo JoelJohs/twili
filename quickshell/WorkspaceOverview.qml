@@ -46,6 +46,7 @@ PanelWindow {
     property var dynamicIslandRef: null
     property var quickSettingsRef: null
     property var launcherRef: null
+    property var settingsRef: null
 
     function open(): void {
         if (root.dynamicIslandRef && root.dynamicIslandRef.currentState === "expanded") {
@@ -56,6 +57,9 @@ PanelWindow {
         }
         if (root.launcherRef && root.launcherRef.launcherVisible) {
             root.launcherRef.close();
+        }
+        if (root.settingsRef && root.settingsRef.settingsVisible) {
+            root.settingsRef.close();
         }
         root.isExpanded = true;
         panelCard.forceActiveFocus();

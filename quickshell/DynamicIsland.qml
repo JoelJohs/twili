@@ -54,6 +54,7 @@ PanelWindow {
     property var quickSettingsRef: null
     property var launcherRef: null
     property var workspaceOverviewRef: null
+    property var settingsRef: null
     property bool dnd: false
 
     function showDashboard(): void {
@@ -65,6 +66,9 @@ PanelWindow {
         }
         if (root.launcherRef && root.launcherRef.launcherVisible) {
             root.launcherRef.close();
+        }
+        if (root.settingsRef && root.settingsRef.settingsVisible) {
+            root.settingsRef.close();
         }
         dismissTimer.stop();
         root.currentState = "expanded";
