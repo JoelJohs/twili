@@ -74,17 +74,44 @@ PanelWindow {
     }
 
     // ── Dispatch & Focus Helpers (Lua & Conf Hyprland Support) ─
-    function changeWorkspace(wsId): void {
-        var id = wsId;
-        if (typeof id === "object" && id !== null) {
-            id = id.id || 1;
+    function navigateToWorkspace(wsId): void {
+        var targetId = String(typeof wsId === "object" && wsId !== null ? (wsId.id || 1) : wsId);
+        var numId = parseInt(targetId, 10);
+        var windows = root.getWindowsForWorkspace(isNaN(numId) ? wsId : numId);
+
+        // 1. Si el workspace de destino tiene ventanas, enfocar la primera ventana directamente
+        // Esto conmuta el workspace en Hyprland de forma atómica y ancla el foco en destino
+        var targetAddr = "";
+        if (windows.length > 0) {
+            var w = windows[0];
+            if (w.address) {
+                targetAddr = (typeof w.address === "number") ? ("0x" + w.address.toString(16)) : (w.address.toString().startsWith("0x") ? w.address : "0x" + w.address);
+            } else if (w.lastIpcObject && w.lastIpcObject.address) {
+                targetAddr = w.lastIpcObject.address;
+            }
         }
-        if (Hyprland.usingLua) {
-            Hyprland.dispatch('hl.dsp.focus({ workspace = "' + id + '" })');
+
+        if (targetAddr.length > 0) {
+            if (Hyprland.usingLua) {
+                Hyprland.dispatch('hl.dsp.focus({ window = "address:' + targetAddr + '" })');
+            } else {
+                Hyprland.dispatch("focuswindow", "address:" + targetAddr);
+            }
         } else {
-            Hyprland.dispatch('hl.dsp.focus({ workspace = "' + id + '" })');
-            Hyprland.dispatch("workspace " + id);
+            // 2. Si está vacío, despachar el salto de workspace explícito
+            if (Hyprland.usingLua) {
+                Hyprland.dispatch('hl.dsp.focus({ workspace = "' + targetId + '" })');
+            } else {
+                Hyprland.dispatch("workspace", targetId);
+            }
         }
+
+        // 3. Contracción suave del panel
+        root.isExpanded = false;
+    }
+
+    function changeWorkspace(wsId): void {
+        root.navigateToWorkspace(wsId);
     }
 
     function focusWindow(win): void {
@@ -438,9 +465,9 @@ PanelWindow {
                                 anchors.fill: parent
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    root.changeWorkspace(wsCard.wsId);
-                                    root.close();
+                                onClicked: mouse => {
+                                    mouse.accepted = true;
+                                    root.navigateToWorkspace(wsCard.wsId);
                                 }
                             }
 
@@ -462,9 +489,9 @@ PanelWindow {
                                         anchors.fill: parent
                                         hoverEnabled: true
                                         cursorShape: Qt.PointingHandCursor
-                                        onClicked: {
-                                            root.changeWorkspace(wsCard.wsId);
-                                            root.close();
+                                        onClicked: mouse => {
+                                            mouse.accepted = true;
+                                            root.navigateToWorkspace(wsCard.wsId);
                                         }
                                     }
 
@@ -599,7 +626,8 @@ PanelWindow {
                                                     anchors.fill: parent
                                                     hoverEnabled: true
                                                     cursorShape: Qt.PointingHandCursor
-                                                    onClicked: {
+                                                    onClicked: mouse => {
+                                                        mouse.accepted = true;
                                                         root.focusWindow(winPill.modelData);
                                                         root.close();
                                                     }
