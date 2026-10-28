@@ -75,28 +75,53 @@ PanelWindow {
 
     // ── Dispatch & Focus Helpers (Lua & Conf Hyprland Support) ─
     function changeWorkspace(wsId): void {
+        var id = wsId;
+        if (typeof id === "object" && id !== null) {
+            id = id.id || 1;
+        }
         if (Hyprland.usingLua) {
-            Hyprland.dispatch('hl.dsp.focus({ workspace = "' + wsId + '" })');
+            Hyprland.dispatch('hl.dsp.focus({ workspace = "' + id + '" })');
         } else {
-            Hyprland.dispatch('hl.dsp.focus({ workspace = "' + wsId + '" })');
-            Hyprland.dispatch("workspace " + wsId);
+            Hyprland.dispatch('hl.dsp.focus({ workspace = "' + id + '" })');
+            Hyprland.dispatch("workspace " + id);
         }
     }
 
     function focusWindow(win): void {
         if (!win) return;
+        var targetWs = 1;
         if (win.workspace) {
-            root.changeWorkspace(win.workspace.id);
+            targetWs = (typeof win.workspace === "object") ? (win.workspace.id || 1) : win.workspace;
+        } else if (win.lastIpcObject && win.lastIpcObject.workspace) {
+            targetWs = win.lastIpcObject.workspace.id || win.lastIpcObject.workspace;
+        }
+        root.changeWorkspace(targetWs);
+
+        if (win.wayland && typeof win.wayland.activate === "function") {
+            win.wayland.activate();
         }
         if (typeof win.activate === "function") {
             win.activate();
-        } else if (win.address) {
-            var addr = "0x" + win.address.toString().replace(/^0x/, '');
-            if (Hyprland.usingLua) {
-                Hyprland.dispatch('hl.dsp.focus({ window = "address:' + addr + '" })');
+        }
+
+        var hexAddr = "";
+        if (win.address) {
+            var raw = win.address;
+            if (typeof raw === "number") {
+                hexAddr = "0x" + raw.toString(16);
             } else {
-                Hyprland.dispatch('hl.dsp.focus({ window = "address:' + addr + '" })');
-                Hyprland.dispatch("focuswindow address:" + addr);
+                hexAddr = "0x" + raw.toString().replace(/^0x/, '');
+            }
+        } else if (win.lastIpcObject && win.lastIpcObject.address) {
+            hexAddr = win.lastIpcObject.address;
+        }
+
+        if (hexAddr.length > 0) {
+            if (Hyprland.usingLua) {
+                Hyprland.dispatch('hl.dsp.focus({ window = "address:' + hexAddr + '" })');
+            } else {
+                Hyprland.dispatch('hl.dsp.focus({ window = "address:' + hexAddr + '" })');
+                Hyprland.dispatch("focuswindow address:" + hexAddr);
             }
         }
     }
@@ -155,6 +180,7 @@ PanelWindow {
         function toggle(): void { root.toggle(); }
         function show(): void { root.open(); }
         function hide(): void { root.close(); }
+        function switchWorkspace(wsId: int): void { root.changeWorkspace(wsId); }
     }
 
     // ── Full-Screen Backdrop Area for Outside Clicks ──────────
@@ -425,48 +451,66 @@ PanelWindow {
                                 spacing: 8
 
                                 // Workspace Card Header
-                                RowLayout {
+                                Item {
+                                    id: wsHeaderItem
                                     Layout.fillWidth: true
-                                    spacing: 6
+                                    implicitHeight: wsHeaderRow.implicitHeight
 
-                                    Text {
-                                        font.family: root.iconFont
-                                        font.pixelSize: 13
-                                        color: isCurrent ? Theme.accent : Theme.textMuted
-                                        text: isCurrent ? "󰄯" : "󰄰"
-                                    }
-
-                                    Text {
-                                        text: "Workspace " + wsCard.wsId
-                                        font.pixelSize: 12
-                                        font.bold: true
-                                        color: isCurrent ? Theme.textPrimary : Theme.textSecondary
-                                    }
-
-                                    // Badge "Activo"
-                                    Rectangle {
-                                        visible: wsCard.isCurrent
-                                        implicitHeight: 16
-                                        implicitWidth: actBadgeText.implicitWidth + 8
-                                        radius: 4
-                                        color: Theme.accent
-
-                                        Text {
-                                            id: actBadgeText
-                                            anchors.centerIn: parent
-                                            text: "Activo"
-                                            font.pixelSize: 9
-                                            font.bold: true
-                                            color: Theme.textOnPrimary
+                                    MouseArea {
+                                        id: headerClickArea
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: {
+                                            root.changeWorkspace(wsCard.wsId);
+                                            root.close();
                                         }
                                     }
 
-                                    Item { Layout.fillWidth: true }
+                                    RowLayout {
+                                        id: wsHeaderRow
+                                        anchors.fill: parent
+                                        spacing: 6
 
-                                    Text {
-                                        text: wsCard.winList.length + (wsCard.winList.length === 1 ? " app" : " apps")
-                                        font.pixelSize: 10
-                                        color: Theme.textMuted
+                                        Text {
+                                            font.family: root.iconFont
+                                            font.pixelSize: 13
+                                            color: isCurrent ? Theme.accent : Theme.textMuted
+                                            text: isCurrent ? "󰄯" : "󰄰"
+                                        }
+
+                                        Text {
+                                            text: "Workspace " + wsCard.wsId
+                                            font.pixelSize: 12
+                                            font.bold: true
+                                            color: isCurrent ? Theme.textPrimary : Theme.textSecondary
+                                        }
+
+                                        // Badge "Activo"
+                                        Rectangle {
+                                            visible: wsCard.isCurrent
+                                            implicitHeight: 16
+                                            implicitWidth: actBadgeText.implicitWidth + 8
+                                            radius: 4
+                                            color: Theme.accent
+
+                                            Text {
+                                                id: actBadgeText
+                                                anchors.centerIn: parent
+                                                text: "Activo"
+                                                font.pixelSize: 9
+                                                font.bold: true
+                                                color: Theme.textOnPrimary
+                                            }
+                                        }
+
+                                        Item { Layout.fillWidth: true }
+
+                                        Text {
+                                            text: wsCard.winList.length + (wsCard.winList.length === 1 ? " app" : " apps")
+                                            font.pixelSize: 10
+                                            color: Theme.textMuted
+                                        }
                                     }
                                 }
 
