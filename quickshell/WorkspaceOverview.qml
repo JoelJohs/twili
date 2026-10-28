@@ -187,48 +187,49 @@ PanelWindow {
     MouseArea {
         id: backdropArea
         anchors.fill: parent
+        enabled: root.isExpanded
         onClicked: root.close()
+    }
 
-        // ── Main Physical Dynamic Island Card ─────────────────
-        Rectangle {
-            id: panelCard
-            anchors.top: parent.top
-            anchors.topMargin: 6
-            anchors.left: parent.left
-            anchors.leftMargin: 12
-            width: root.isExpanded ? 380 : (restingPillRow.implicitWidth + 20)
-            height: root.isExpanded ? (cardContent.implicitHeight + 28) : 32
-            implicitHeight: cardContent.implicitHeight + 28
-            radius: root.isExpanded ? 18 : 16
-            clip: true
+    // ── Main Physical Dynamic Island Card ─────────────────
+    Rectangle {
+        id: panelCard
+        anchors.top: parent.top
+        anchors.topMargin: 6
+        anchors.left: parent.left
+        anchors.leftMargin: 12
+        width: root.isExpanded ? 380 : (restingPillRow.implicitWidth + 20)
+        height: root.isExpanded ? (cardContent.implicitHeight + 28) : 32
+        implicitHeight: cardContent.implicitHeight + 28
+        radius: root.isExpanded ? 18 : 16
+        clip: true
 
-            color: Theme.islandSurface
-            border.color: Theme.islandSurfaceBorder
-            border.width: 1
+        color: Theme.islandSurface
+        border.color: Theme.islandSurfaceBorder
+        border.width: 1
 
-            transformOrigin: Item.TopLeft
+        transformOrigin: Item.TopLeft
 
-            Behavior on width {
-                NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
-            }
-            Behavior on height {
-                NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
-            }
-            Behavior on implicitHeight {
-                NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
-            }
-            Behavior on radius {
-                NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
-            }
+        Behavior on width {
+            NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
+        }
+        Behavior on height {
+            NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
+        }
+        Behavior on implicitHeight {
+            NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
+        }
+        Behavior on radius {
+            NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
+        }
 
-            focus: true
-            Keys.onEscapePressed: root.close()
+        focus: true
+        Keys.onEscapePressed: root.close()
 
-            // Absorbs inner clicks so clicking panel doesn't trigger backdropArea
-            MouseArea {
-                anchors.fill: parent
-                z: -1
-            }
+        // Absorbs inner clicks so clicking panel doesn't trigger backdropArea
+        MouseArea {
+            anchors.fill: parent
+        }
 
             // Resting pill row when collapsed / expanding
             RowLayout {
@@ -613,5 +614,4 @@ PanelWindow {
                 }
             }
         }
-    }
 }
