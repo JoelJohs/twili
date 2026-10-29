@@ -546,24 +546,29 @@ PanelWindow {
         return list;
     }
 
-    function getAppStreamName(stream): string {
-        if (!stream) return "Aplicación";
-        if (stream.properties && stream.properties["application.name"]) {
-            return stream.properties["application.name"];
+    function getAppStreamName(node): string {
+        if (!node) return "Aplicación";
+        if (node.properties && node.properties["application.name"]) {
+            return node.properties["application.name"];
         }
-        if (stream.name && stream.name.trim() !== "") {
-            var raw = stream.name;
+        if (node.properties && node.properties["application.process.binary"]) {
+            var b = node.properties["application.process.binary"];
+            return b.charAt(0).toUpperCase() + b.slice(1);
+        }
+        if (node.description && node.description.trim() !== "") {
+            return node.description;
+        }
+        if (node.name && node.name.trim() !== "") {
+            var raw = node.name;
             raw = raw.replace(/^ALSA plug-in \[/, "").replace(/\]$/, "");
             return raw;
         }
-        if (stream.description && stream.description.trim() !== "") {
-            return stream.description;
-        }
-        return "App " + (stream.id || "");
+        return "App " + (node.id || "");
     }
 
-    function getAppStreamIcon(stream): string {
-        var name = (root.getAppStreamName(stream) || "").toLowerCase();
+    function getAppStreamIcon(nameOrStream): string {
+        var str = (typeof nameOrStream === "string") ? nameOrStream : root.getAppStreamName(nameOrStream);
+        var name = (str || "").toLowerCase();
         if (name.indexOf("firefox") !== -1 || name.indexOf("chrome") !== -1 || name.indexOf("browser") !== -1 || name.indexOf("zen") !== -1) return "󰈹";
         if (name.indexOf("spotify") !== -1) return "󰓇";
         if (name.indexOf("discord") !== -1 || name.indexOf("vesktop") !== -1) return "󰙯";
@@ -574,36 +579,69 @@ PanelWindow {
     }
 
     readonly property var appAudioStreams: {
-        var list = [];
-        if (!Pipewire.nodes) return list;
+        if (!Pipewire.nodes) return [];
+        var appMap = {};
+        var appList = [];
+
         for (var i = 0; i < Pipewire.nodes.values.length; i++) {
             var n = Pipewire.nodes.values[i];
-            if (n.isStream && !n.isSink && n.audio) {
-                list.push(n);
+            if (n.isStream) {
+                // Playback stream connected to sinks (in Quickshell, isSink is true for playback streams)
+                if (n.isSink || (n.properties && n.properties["media.class"] === "Stream/Output/Audio")) {
+                    var appName = root.getAppStreamName(n);
+                    if (!appMap[appName]) {
+                        var group = {
+                            appName: appName,
+                            icon: root.getAppStreamIcon(appName),
+                            nodes: [n],
+                            audio: n.audio,
+                            id: n.id
+                        };
+                        appMap[appName] = group;
+                        appList.push(group);
+                    } else {
+                        appMap[appName].nodes.push(n);
+                    }
+                }
             }
         }
-        return list;
+        return appList;
     }
 
-    function setAppStreamVolume(stream, val: real): void {
-        if (!stream) return;
+    function setAppStreamVolume(streamOrGroup, val: real): void {
+        if (!streamOrGroup) return;
         var clamped = Math.max(0.0, Math.min(1.5, val));
-        if (stream.audio) {
-            stream.audio.muted = false;
-            stream.audio.volume = clamped;
+        var nodes = streamOrGroup.nodes ? streamOrGroup.nodes : [streamOrGroup];
+        for (var i = 0; i < nodes.length; i++) {
+            var stream = nodes[i];
+            if (stream && stream.audio) {
+                stream.audio.muted = false;
+                stream.audio.volume = clamped;
+            }
         }
-        if (stream.id) {
-            Quickshell.execDetached(["wpctl", "set-volume", stream.id.toString(), clamped.toFixed(2)]);
+        if (streamOrGroup.audio) {
+            streamOrGroup.audio.volume = clamped;
         }
     }
 
-    function toggleAppStreamMute(stream): void {
-        if (!stream) return;
-        if (stream.audio) {
-            stream.audio.muted = !stream.audio.muted;
+    function toggleAppStreamMute(streamOrGroup): void {
+        if (!streamOrGroup) return;
+        var nodes = streamOrGroup.nodes ? streamOrGroup.nodes : [streamOrGroup];
+        var isCurrentlyMuted = false;
+        if (streamOrGroup.nodes && streamOrGroup.nodes.length > 0 && streamOrGroup.nodes[0].audio) {
+            isCurrentlyMuted = streamOrGroup.nodes[0].audio.muted;
+        } else if (streamOrGroup.audio) {
+            isCurrentlyMuted = streamOrGroup.audio.muted;
         }
-        if (stream.id) {
-            Quickshell.execDetached(["wpctl", "set-mute", stream.id.toString(), "toggle"]);
+        var targetMute = !isCurrentlyMuted;
+        for (var i = 0; i < nodes.length; i++) {
+            var stream = nodes[i];
+            if (stream && stream.audio) {
+                stream.audio.muted = targetMute;
+            }
+        }
+        if (streamOrGroup.audio) {
+            streamOrGroup.audio.muted = targetMute;
         }
     }
 
@@ -1984,8 +2022,13 @@ PanelWindow {
                                 delegate: Rectangle {
                                     id: appMixerDelegate
                                     required property var modelData
-                                    readonly property real streamVol: modelData.audio ? modelData.audio.volume : 1.0
-                                    readonly property bool streamMuted: modelData.audio ? modelData.audio.muted : false
+
+                                    PwObjectTracker {
+                                        objects: modelData.nodes || [modelData]
+                                    }
+
+                                    readonly property real streamVol: (modelData.nodes && modelData.nodes.length > 0 && modelData.nodes[0].audio && !isNaN(modelData.nodes[0].audio.volume)) ? modelData.nodes[0].audio.volume : (modelData.audio ? modelData.audio.volume : 1.0)
+                                    readonly property bool streamMuted: (modelData.nodes && modelData.nodes.length > 0 && modelData.nodes[0].audio) ? modelData.nodes[0].audio.muted : (modelData.audio ? modelData.audio.muted : false)
 
                                     Layout.fillWidth: true
                                     implicitHeight: 48
@@ -2007,12 +2050,12 @@ PanelWindow {
                                                 font.family: root.iconFont
                                                 font.pixelSize: 13
                                                 color: appMixerDelegate.streamMuted ? Theme.textMuted : Theme.accent
-                                                text: root.getAppStreamIcon(modelData)
+                                                text: modelData.icon || root.getAppStreamIcon(modelData)
                                             }
 
                                             Text {
                                                 Layout.fillWidth: true
-                                                text: root.getAppStreamName(modelData)
+                                                text: (modelData.appName || root.getAppStreamName(modelData)) + (modelData.nodes && modelData.nodes.length > 1 ? (" (" + modelData.nodes.length + ")") : "")
                                                 color: appMixerDelegate.streamMuted ? Theme.textMuted : Theme.textPrimary
                                                 font.pixelSize: 11
                                                 font.bold: true
@@ -2075,7 +2118,7 @@ PanelWindow {
                                                 cursorShape: Qt.PointingHandCursor
 
                                                 function updatePos(mx) {
-                                                    var ratio = Math.max(0.0, Math.min(1.0, mx / width));
+                                                    var ratio = Math.max(0.0, Math.min(1.0, mx / appSliderTrack.width));
                                                     root.setAppStreamVolume(modelData, ratio * 1.5);
                                                 }
 

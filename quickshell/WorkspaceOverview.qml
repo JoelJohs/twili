@@ -346,30 +346,63 @@ PanelWindow {
                 }
 
                 // 2. Active Workspace & Window Info Pill ("Workspace 1 | {app}")
-                RowLayout {
-                    id: wsContent
-                    spacing: 6
+                Item {
+                    implicitWidth: wsContent.implicitWidth
+                    implicitHeight: wsContent.implicitHeight
 
-                    Text {
-                        text: "Workspace " + root.focusedWsId
-                        font.pixelSize: 11
-                        font.bold: true
-                        color: Theme.accent
+                    RowLayout {
+                        id: wsContent
+                        anchors.fill: parent
+                        spacing: 6
+
+                        Text {
+                            text: "Workspace " + root.focusedWsId
+                            font.pixelSize: 11
+                            font.bold: true
+                            color: Theme.accent
+                        }
+
+                        Text {
+                            text: "|"
+                            font.pixelSize: 11
+                            color: Theme.textMuted
+                        }
+
+                        Text {
+                            text: root.activeAppName
+                            font.pixelSize: 11
+                            font.bold: false
+                            color: Theme.textPrimary
+                            elide: Text.ElideRight
+                            Layout.maximumWidth: 150
+                        }
                     }
 
-                    Text {
-                        text: "|"
-                        font.pixelSize: 11
-                        color: Theme.textMuted
-                    }
-
-                    Text {
-                        text: root.activeAppName
-                        font.pixelSize: 11
-                        font.bold: false
-                        color: Theme.textPrimary
-                        elide: Text.ElideRight
-                        Layout.maximumWidth: 150
+                    // Click & Scroll area for Workspace Pill in resting state
+                    MouseArea {
+                        id: wsRestingClickArea
+                        anchors.fill: parent
+                        enabled: !root.isExpanded
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.open()
+                        onWheel: wheel => {
+                            if (wheel.angleDelta.y < 0) {
+                                if (Hyprland.usingLua) {
+                                    Hyprland.dispatch('hl.dsp.focus({ workspace = "r+1" })');
+                                } else {
+                                    Hyprland.dispatch('hl.dsp.focus({ workspace = "r+1" })');
+                                    Hyprland.dispatch("workspace +1");
+                                }
+                            } else if (wheel.angleDelta.y > 0) {
+                                if (Hyprland.usingLua) {
+                                    Hyprland.dispatch('hl.dsp.focus({ workspace = "r-1" })');
+                                } else {
+                                    Hyprland.dispatch('hl.dsp.focus({ workspace = "r-1" })');
+                                    Hyprland.dispatch("workspace -1");
+                                }
+                            }
+                        }
                     }
                 }
 
@@ -444,35 +477,6 @@ PanelWindow {
                 }
             }
 
-            // Click & Scroll area for Workspace Pill in resting state
-            MouseArea {
-                id: wsRestingClickArea
-                anchors.top: parent.top
-                anchors.bottom: parent.bottom
-                anchors.left: wsContent.left
-                anchors.right: wsContent.right
-                enabled: !root.isExpanded
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: root.open()
-                onWheel: wheel => {
-                    if (wheel.angleDelta.y < 0) {
-                        if (Hyprland.usingLua) {
-                            Hyprland.dispatch('hl.dsp.focus({ workspace = "r+1" })');
-                        } else {
-                            Hyprland.dispatch('hl.dsp.focus({ workspace = "r+1" })');
-                            Hyprland.dispatch("workspace +1");
-                        }
-                    } else if (wheel.angleDelta.y > 0) {
-                        if (Hyprland.usingLua) {
-                            Hyprland.dispatch('hl.dsp.focus({ workspace = "r-1" })');
-                        } else {
-                            Hyprland.dispatch('hl.dsp.focus({ workspace = "r-1" })');
-                            Hyprland.dispatch("workspace -1");
-                        }
-                    }
-                }
-            }
 
             ColumnLayout {
                 id: cardContent
