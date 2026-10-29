@@ -196,6 +196,30 @@ PanelWindow {
         return Hyprland.toplevels.values.length;
     }
 
+    // ── Scratchpad (special:scratchpad) Tracking ──────────────
+    readonly property int scratchpadWindows: {
+        if (!Hyprland.toplevels || !Hyprland.toplevels.values) return 0;
+        var count = 0;
+        for (var i = 0; i < Hyprland.toplevels.values.length; i++) {
+            var top = Hyprland.toplevels.values[i];
+            if (top && top.workspace && (top.workspace.name === "special:scratchpad" || top.workspace.name === "special")) {
+                count++;
+            }
+        }
+        return count;
+    }
+    readonly property bool hasScratchpadWindows: scratchpadWindows > 0
+    readonly property bool isScratchpadActive: {
+        if (Hyprland.focusedWorkspace && (Hyprland.focusedWorkspace.name === "special:scratchpad" || Hyprland.focusedWorkspace.name === "special")) {
+            return true;
+        }
+        var mon = Hyprland.focusedMonitor;
+        if (mon && mon.specialWorkspace && (mon.specialWorkspace.name === "special:scratchpad" || mon.specialWorkspace.name === "special" || (mon.specialWorkspace.id && mon.specialWorkspace.id < 0))) {
+            return true;
+        }
+        return false;
+    }
+
     function getWindowsForWorkspace(wsId) {
         if (!Hyprland.toplevels || !Hyprland.toplevels.values) return [];
         return Hyprland.toplevels.values.filter(w => w && w.workspace && (w.workspace.id === wsId));
@@ -348,6 +372,76 @@ PanelWindow {
                         Layout.maximumWidth: 150
                     }
                 }
+
+                // 3. Scratchpad Indicator Pill (special:scratchpad)
+                Rectangle {
+                    id: scratchpadPill
+                    visible: root.hasScratchpadWindows
+                    implicitHeight: 24
+                    implicitWidth: root.hasScratchpadWindows ? (scratchpadRow.implicitWidth + (root.isScratchpadActive ? 14 : 10)) : 0
+                    radius: 8
+                    scale: scratchpadMouse.pressed ? 0.96 : 1.0
+
+                    color: root.isScratchpadActive ? Theme.accent : (scratchpadMouse.containsMouse ? Theme.itemHover : Theme.islandSurface)
+                    border.color: root.isScratchpadActive ? Theme.accent : Theme.islandSurfaceBorder
+                    border.width: 1
+
+                    Behavior on implicitWidth {
+                        NumberAnimation {
+                            duration: Theme.animDurationNormal
+                            easing.type: Easing.BezierSpline
+                            easing.bezierCurve: Theme.curveFastSpatial
+                        }
+                    }
+                    Behavior on color {
+                        ColorAnimation {
+                            duration: Theme.animDurationNormal
+                            easing.type: Easing.BezierSpline
+                            easing.bezierCurve: Theme.curveFastSpatial
+                        }
+                    }
+                    Behavior on scale {
+                        NumberAnimation {
+                            duration: 100
+                            easing.type: Easing.OutCubic
+                        }
+                    }
+
+                    RowLayout {
+                        id: scratchpadRow
+                        anchors.centerIn: parent
+                        spacing: 5
+
+                        Text {
+                            font.family: root.iconFont
+                            font.pixelSize: 13
+                            text: "󰖯"
+                            color: root.isScratchpadActive ? Theme.buttonActiveText : Theme.accent
+                        }
+
+                        Text {
+                            visible: root.isScratchpadActive
+                            text: "Scratchpad"
+                            font.pixelSize: 11
+                            font.bold: true
+                            color: root.isScratchpadActive ? Theme.buttonActiveText : Theme.textPrimary
+                        }
+                    }
+
+                    MouseArea {
+                        id: scratchpadMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            if (Hyprland.usingLua) {
+                                Hyprland.dispatch('hl.dsp.workspace.toggle_special("scratchpad")');
+                            } else {
+                                Hyprland.dispatch("togglespecialworkspace", "scratchpad");
+                            }
+                        }
+                    }
+                }
             }
 
             // Click & Scroll area for Workspace Pill in resting state
@@ -355,9 +449,8 @@ PanelWindow {
                 id: wsRestingClickArea
                 anchors.top: parent.top
                 anchors.bottom: parent.bottom
-                anchors.left: parent.left
-                anchors.leftMargin: 40 // Leave launcher button clickable
-                anchors.right: parent.right
+                anchors.left: wsContent.left
+                anchors.right: wsContent.right
                 enabled: !root.isExpanded
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
