@@ -54,7 +54,8 @@ PanelWindow {
     // ── Panel State & Accordions ──────────────────────────────
     property bool isExpanded: false
     readonly property bool quickSettingsVisible: isExpanded
-    property bool dnd: notificationsRef ? notificationsRef.dnd : false
+    // ── System Toggles & State ────────────────────────────────
+    readonly property bool dnd: Theme.dndEnabled
 
     // ── Battery & Power Tracking (UPower) ─────────────────────
     readonly property bool isCharging: !UPower.onBattery
@@ -136,12 +137,7 @@ PanelWindow {
     }
 
     function toggleDnd(): void {
-        if (root.notificationsRef) {
-            root.notificationsRef.dnd = !root.notificationsRef.dnd;
-            root.dnd = root.notificationsRef.dnd;
-        } else {
-            root.dnd = !root.dnd;
-        }
+        Theme.dndEnabled = !Theme.dndEnabled;
     }
 
     // ── Wi-Fi Management (On-Demand & Accordion) ──────────────
@@ -489,11 +485,54 @@ PanelWindow {
 
     readonly property real volume: Pipewire.defaultAudioSink?.audio?.volume ?? 0.0
     readonly property bool muted: Pipewire.defaultAudioSink?.audio?.muted ?? false
-    readonly property string currentSinkName: {
-        var s = Pipewire.defaultAudioSink;
-        if (!s) return "Dispositivo de audio";
-        return s.description || s.name || "Altavoces / Auriculares";
+
+    function getSinkIcon(node) {
+        if (!node) return "󰕾";
+        var name = (node.name || "").toLowerCase();
+        var desc = (node.description || "").toLowerCase();
+        var combined = name + " " + desc;
+
+        // 1. Auriculares / Headset / Jack
+        if (combined.indexOf("headphone") !== -1 || combined.indexOf("headset") !== -1 ||
+            combined.indexOf("auricular") !== -1 || combined.indexOf("jack") !== -1) {
+            return "󰋋";
+        }
+        // 2. Bluetooth
+        if (combined.indexOf("bluez") !== -1 || combined.indexOf("bluetooth") !== -1 ||
+            combined.indexOf("airpod") !== -1 || combined.indexOf("buds") !== -1) {
+            return "󰂱";
+        }
+        // 3. HDMI / DisplayPort
+        if (combined.indexOf("hdmi") !== -1 || combined.indexOf("displayport") !== -1 ||
+            combined.indexOf("dp") !== -1) {
+            return "󰡁";
+        }
+        // 4. Altavoces integrados / Builtin / Analógico
+        if (combined.indexOf("speaker") !== -1 || combined.indexOf("altavoz") !== -1 ||
+            combined.indexOf("analog") !== -1 || combined.indexOf("analógico") !== -1 ||
+            combined.indexOf("builtin") !== -1 || combined.indexOf("interno") !== -1 ||
+            combined.indexOf("pci") !== -1) {
+            return "󰓃";
+        }
+        return "󰕾";
     }
+
+    function getCleanSinkName(node) {
+        if (!node) return "Dispositivo de audio";
+        var raw = "";
+        if (node.description && node.description.trim() !== "") {
+            raw = node.description;
+        } else {
+            raw = node.name || "Salida de audio";
+            raw = raw.replace(/^alsa_output\./, "");
+            raw = raw.replace(/^bluez_output\./, "");
+            raw = raw.replace(/\.analog-stereo$/, "");
+            raw = raw.replace(/_/g, " ");
+        }
+        return raw.trim();
+    }
+
+    readonly property string currentSinkName: getCleanSinkName(Pipewire.defaultAudioSink)
 
     readonly property var availableSinks: {
         var list = [];
@@ -554,6 +593,7 @@ PanelWindow {
         function toggle(): void { root.toggle(); }
         function show(): void { root.open(); }
         function hide(): void { root.close(); }
+        function toggleDnd(): void { root.toggleDnd(); }
     }
 
     // ── Full-Screen Backdrop Area for Outside Clicks ─────────
@@ -628,6 +668,15 @@ PanelWindow {
                 anchors.rightMargin: 12
                 visible: !root.isExpanded
                 spacing: 10
+
+                // 0. Micro-indicador No Molestar (DND)
+                Text {
+                    visible: Theme.dndEnabled
+                    font.family: root.iconFont
+                    font.pixelSize: 13
+                    color: Theme.accent
+                    text: "󰂛"
+                }
 
                 // 1. Bluetooth & Connected Accessory Capsule
                 RowLayout {
@@ -1713,7 +1762,7 @@ PanelWindow {
                                     font.family: root.iconFont
                                     font.pixelSize: 15
                                     color: Theme.accent
-                                    text: "󰓃"
+                                    text: root.getSinkIcon(Pipewire.defaultAudioSink)
                                 }
 
                                 Text {
@@ -1752,11 +1801,13 @@ PanelWindow {
                                 model: root.availableSinks
 
                                 delegate: Rectangle {
+                                    id: sinkDelegate
                                     required property var modelData
+                                    readonly property bool isActive: (Pipewire.defaultAudioSink && Pipewire.defaultAudioSink.id === modelData.id)
                                     Layout.fillWidth: true
-                                    implicitHeight: 36
+                                    implicitHeight: 38
                                     radius: 8
-                                    color: (Pipewire.defaultAudioSink && Pipewire.defaultAudioSink.id === modelData.id) ? Theme.itemSelected : (sinkItemArea.containsMouse ? Theme.itemHover : "transparent")
+                                    color: isActive ? Theme.itemSelected : (sinkItemArea.containsMouse ? Theme.itemHover : "transparent")
 
                                     RowLayout {
                                         anchors.fill: parent
@@ -1766,17 +1817,25 @@ PanelWindow {
 
                                         Text {
                                             font.family: root.iconFont
-                                            font.pixelSize: 14
-                                            color: (Pipewire.defaultAudioSink && Pipewire.defaultAudioSink.id === modelData.id) ? Theme.accent : Theme.textMuted
-                                            text: (Pipewire.defaultAudioSink && Pipewire.defaultAudioSink.id === modelData.id) ? "󰄲" : "󰄱"
+                                            font.pixelSize: 15
+                                            color: sinkDelegate.isActive ? Theme.accent : Theme.textSecondary
+                                            text: root.getSinkIcon(modelData)
                                         }
 
                                         Text {
                                             Layout.fillWidth: true
-                                            text: modelData.description || modelData.name || "Dispositivo"
-                                            color: Theme.textPrimary
+                                            text: root.getCleanSinkName(modelData)
+                                            color: sinkDelegate.isActive ? Theme.textPrimary : Theme.textSecondary
                                             font.pixelSize: 12
+                                            font.bold: sinkDelegate.isActive
                                             elide: Text.ElideRight
+                                        }
+
+                                        Text {
+                                            font.family: root.iconFont
+                                            font.pixelSize: 14
+                                            color: sinkDelegate.isActive ? Theme.accent : Theme.textMuted
+                                            text: sinkDelegate.isActive ? "󰄲" : "󰄱"
                                         }
                                     }
 

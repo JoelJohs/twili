@@ -61,6 +61,9 @@ QtObject {
     property string activePreset: "auto"
     property string wallpaperPath: ""
 
+    // ── Global Shell Settings (DND, etc.) ─────────────────────
+    property bool dndEnabled: false
+
     // ── File watcher (inotify event-driven) ───────────────────
     property var _themeFile: FileView {
         id: themeFile

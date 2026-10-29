@@ -54,6 +54,15 @@ Rectangle {
             font.pixelSize: 12
             font.bold: true
         }
+
+        // Micro-indicador sutil de No Molestar (DND)
+        Text {
+            visible: Theme.dndEnabled
+            font.family: "Symbols Nerd Font"
+            font.pixelSize: 11
+            color: Theme.accent
+            text: "󰂛"
+        }
     }
 
     MouseArea {

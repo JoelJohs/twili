@@ -55,7 +55,7 @@ PanelWindow {
     property var launcherRef: null
     property var workspaceOverviewRef: null
     property var settingsRef: null
-    property bool dnd: false
+    readonly property bool dnd: Theme.dndEnabled
 
     function showDashboard(): void {
         if (root.workspaceOverviewRef && root.workspaceOverviewRef.overviewVisible) {
