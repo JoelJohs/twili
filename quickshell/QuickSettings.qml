@@ -83,7 +83,7 @@ PanelWindow {
         }
     }
 
-    // "none" | "wifi" | "bluetooth" | "audio"
+    // "none" | "wifi" | "bluetooth" | "audio" | "mixer"
     property string activeAccordion: "none"
 
     function toggleAccordion(name): void {
@@ -544,6 +544,67 @@ PanelWindow {
             }
         }
         return list;
+    }
+
+    function getAppStreamName(stream): string {
+        if (!stream) return "Aplicación";
+        if (stream.properties && stream.properties["application.name"]) {
+            return stream.properties["application.name"];
+        }
+        if (stream.name && stream.name.trim() !== "") {
+            var raw = stream.name;
+            raw = raw.replace(/^ALSA plug-in \[/, "").replace(/\]$/, "");
+            return raw;
+        }
+        if (stream.description && stream.description.trim() !== "") {
+            return stream.description;
+        }
+        return "App " + (stream.id || "");
+    }
+
+    function getAppStreamIcon(stream): string {
+        var name = (root.getAppStreamName(stream) || "").toLowerCase();
+        if (name.indexOf("firefox") !== -1 || name.indexOf("chrome") !== -1 || name.indexOf("browser") !== -1 || name.indexOf("zen") !== -1) return "󰈹";
+        if (name.indexOf("spotify") !== -1) return "󰓇";
+        if (name.indexOf("discord") !== -1 || name.indexOf("vesktop") !== -1) return "󰙯";
+        if (name.indexOf("telegram") !== -1) return "󰏲";
+        if (name.indexOf("steam") !== -1 || name.indexOf("game") !== -1) return "󰊴";
+        if (name.indexOf("vlc") !== -1 || name.indexOf("mpv") !== -1 || name.indexOf("player") !== -1) return "󰕼";
+        return "󰓃";
+    }
+
+    readonly property var appAudioStreams: {
+        var list = [];
+        if (!Pipewire.nodes) return list;
+        for (var i = 0; i < Pipewire.nodes.values.length; i++) {
+            var n = Pipewire.nodes.values[i];
+            if (n.isStream && !n.isSink && n.audio) {
+                list.push(n);
+            }
+        }
+        return list;
+    }
+
+    function setAppStreamVolume(stream, val: real): void {
+        if (!stream) return;
+        var clamped = Math.max(0.0, Math.min(1.5, val));
+        if (stream.audio) {
+            stream.audio.muted = false;
+            stream.audio.volume = clamped;
+        }
+        if (stream.id) {
+            Quickshell.execDetached(["wpctl", "set-volume", stream.id.toString(), clamped.toFixed(2)]);
+        }
+    }
+
+    function toggleAppStreamMute(stream): void {
+        if (!stream) return;
+        if (stream.audio) {
+            stream.audio.muted = !stream.audio.muted;
+        }
+        if (stream.id) {
+            Quickshell.execDetached(["wpctl", "set-mute", stream.id.toString(), "toggle"]);
+        }
     }
 
     function setVolume(val: real): void {
@@ -1845,6 +1906,187 @@ PanelWindow {
                                         hoverEnabled: true
                                         cursorShape: Qt.PointingHandCursor
                                         onClicked: root.selectSink(modelData)
+                                    }
+                                }
+                            }
+                        }
+
+                        // App Mixer Selector Pill
+                        Rectangle {
+                            id: appMixerPill
+                            Layout.fillWidth: true
+                            implicitHeight: 40
+                            radius: 10
+                            color: mixerPillArea.containsMouse ? Theme.itemHover : Theme.surfaceContainer
+                            border.color: Theme.islandSurfaceBorder
+                            border.width: 1
+
+                            RowLayout {
+                                anchors.fill: parent
+                                anchors.leftMargin: 12
+                                anchors.rightMargin: 12
+                                spacing: 10
+
+                                Text {
+                                    font.family: root.iconFont
+                                    font.pixelSize: 15
+                                    color: Theme.accent
+                                    text: "󰓃"
+                                }
+
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: "Mezclador de aplicaciones (" + root.appAudioStreams.length + ")"
+                                    color: Theme.textPrimary
+                                    font.pixelSize: 12
+                                    font.bold: true
+                                    elide: Text.ElideRight
+                                }
+
+                                Text {
+                                    font.family: root.iconFont
+                                    font.pixelSize: 13
+                                    color: Theme.textSecondary
+                                    text: (root.activeAccordion === "mixer") ? "󰅃" : "󰅀"
+                                }
+                            }
+
+                            MouseArea {
+                                id: mixerPillArea
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: root.toggleAccordion("mixer")
+                            }
+                        }
+
+                        // Expanded App Mixer Accordion List
+                        ColumnLayout {
+                            id: appMixerLayout
+                            Layout.fillWidth: true
+                            visible: root.activeAccordion === "mixer"
+                            spacing: 6
+
+                            // Empty state if no app streams active
+                            Text {
+                                visible: root.appAudioStreams.length === 0
+                                text: "Sin aplicaciones emitiendo audio"
+                                color: Theme.textMuted
+                                font.pixelSize: 11
+                                Layout.alignment: Qt.AlignHCenter
+                                Layout.topMargin: 4
+                                Layout.bottomMargin: 4
+                            }
+
+                            Repeater {
+                                model: root.appAudioStreams
+
+                                delegate: Rectangle {
+                                    id: appMixerDelegate
+                                    required property var modelData
+                                    readonly property real streamVol: modelData.audio ? modelData.audio.volume : 1.0
+                                    readonly property bool streamMuted: modelData.audio ? modelData.audio.muted : false
+
+                                    Layout.fillWidth: true
+                                    implicitHeight: 48
+                                    radius: 10
+                                    color: Theme.surfaceContainer
+                                    border.color: Theme.islandSurfaceBorder
+                                    border.width: 1
+
+                                    ColumnLayout {
+                                        anchors.fill: parent
+                                        anchors.margins: 6
+                                        spacing: 4
+
+                                        RowLayout {
+                                            Layout.fillWidth: true
+                                            spacing: 6
+
+                                            Text {
+                                                font.family: root.iconFont
+                                                font.pixelSize: 13
+                                                color: appMixerDelegate.streamMuted ? Theme.textMuted : Theme.accent
+                                                text: root.getAppStreamIcon(modelData)
+                                            }
+
+                                            Text {
+                                                Layout.fillWidth: true
+                                                text: root.getAppStreamName(modelData)
+                                                color: appMixerDelegate.streamMuted ? Theme.textMuted : Theme.textPrimary
+                                                font.pixelSize: 11
+                                                font.bold: true
+                                                elide: Text.ElideRight
+                                            }
+
+                                            Text {
+                                                text: appMixerDelegate.streamMuted ? "Mute" : Math.round(appMixerDelegate.streamVol * 100) + "%"
+                                                color: appMixerDelegate.streamMuted ? Theme.textMuted : Theme.textSecondary
+                                                font.pixelSize: 10
+                                            }
+
+                                            // Mute button
+                                            Rectangle {
+                                                implicitWidth: 20
+                                                implicitHeight: 20
+                                                radius: 4
+                                                color: appMuteArea.containsMouse ? Theme.itemHover : "transparent"
+
+                                                Text {
+                                                    anchors.centerIn: parent
+                                                    font.family: root.iconFont
+                                                    font.pixelSize: 12
+                                                    color: appMixerDelegate.streamMuted ? Theme.error : Theme.textSecondary
+                                                    text: appMixerDelegate.streamMuted ? "󰝟" : "󰕾"
+                                                }
+
+                                                MouseArea {
+                                                    id: appMuteArea
+                                                    anchors.fill: parent
+                                                    hoverEnabled: true
+                                                    cursorShape: Qt.PointingHandCursor
+                                                    onClicked: root.toggleAppStreamMute(modelData)
+                                                }
+                                            }
+                                        }
+
+                                        // Slider track for app
+                                        Rectangle {
+                                            id: appSliderTrack
+                                            Layout.fillWidth: true
+                                            implicitHeight: 6
+                                            radius: 3
+                                            color: Theme.sliderTrackBackground
+                                            clip: true
+
+                                            Rectangle {
+                                                anchors.left: parent.left
+                                                anchors.top: parent.top
+                                                anchors.bottom: parent.bottom
+                                                width: Math.max(0, Math.min(parent.width, parent.width * (appMixerDelegate.streamMuted ? 0 : (appMixerDelegate.streamVol / 1.5))))
+                                                radius: 3
+                                                color: appMixerDelegate.streamMuted ? Theme.textMuted : (appMixerDelegate.streamVol > 1.0 ? Theme.error : Theme.accent)
+                                            }
+
+                                            MouseArea {
+                                                id: appSliderMouse
+                                                anchors.fill: parent
+                                                hoverEnabled: true
+                                                cursorShape: Qt.PointingHandCursor
+
+                                                function updatePos(mx) {
+                                                    var ratio = Math.max(0.0, Math.min(1.0, mx / width));
+                                                    root.setAppStreamVolume(modelData, ratio * 1.5);
+                                                }
+
+                                                onPositionChanged: mouse => {
+                                                    if (pressed) updatePos(mouse.x);
+                                                }
+                                                onPressed: mouse => {
+                                                    updatePos(mouse.x);
+                                                }
+                                            }
+                                        }
                                     }
                                 }
                             }
