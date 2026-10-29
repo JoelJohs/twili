@@ -435,6 +435,53 @@ PanelWindow {
         }
     }
 
+    function getDeviceBattery(dev) {
+        if (!dev) return -1;
+        // 1. Quickshell native BluetoothDevice battery property (BlueZ Battery1)
+        if (dev.batteryAvailable !== undefined && dev.batteryAvailable && dev.battery !== undefined && dev.battery >= 0) {
+            var b = dev.battery;
+            return b <= 1.0 ? Math.round(b * 100) : Math.round(b);
+        }
+        // 2. Fallback via UPower peripheral devices (matching device name, address or model)
+        if (UPower.devices && UPower.devices.values) {
+            var devName = (dev.name || dev.deviceName || "").toLowerCase().trim();
+            var devAddr = (dev.address || "").replace(/:/g, "_").toLowerCase().trim();
+            var vals = UPower.devices.values;
+            for (var i = 0; i < vals.length; i++) {
+                var u = vals[i];
+                if (!u) continue;
+                var uModel = (u.model || "").toLowerCase().trim();
+                var uSerial = (u.serial || "").replace(/:/g, "_").toLowerCase().trim();
+                var uPath = (u.nativePath || "").toLowerCase().trim();
+                if ((devName.length > 0 && uModel.length > 0 && (uModel.indexOf(devName) !== -1 || devName.indexOf(uModel) !== -1)) ||
+                    (devAddr.length > 0 && (uSerial.indexOf(devAddr) !== -1 || uPath.indexOf(devAddr) !== -1))) {
+                    var pct = u.percentage;
+                    if (pct !== undefined && pct !== null && pct >= 0) {
+                        return pct <= 1.0 ? Math.round(pct * 100) : Math.round(pct);
+                    }
+                }
+            }
+        }
+        return -1;
+    }
+
+    function getBatteryIconForLevel(pct) {
+        if (pct < 0) return "";
+        if (pct >= 90) return "󰁹";
+        if (pct >= 70) return "󰂀";
+        if (pct >= 50) return "󰁾";
+        if (pct >= 30) return "󰁼";
+        if (pct >= 15) return "󰁺";
+        return "󰂃";
+    }
+
+    readonly property var connectedBtDevices: {
+        if (!Bluetooth.devices) return [];
+        return Bluetooth.devices.values.filter(function(d) { return d.connected; });
+    }
+    readonly property var firstConnectedBtDevice: (connectedBtDevices.length > 0 ? connectedBtDevices[0] : null)
+    readonly property int firstConnectedBtBattery: (firstConnectedBtDevice ? getDeviceBattery(firstConnectedBtDevice) : -1)
+
     // ── Audio State & Management (Pipewire) ───────────────────
     PwObjectTracker {
         objects: [Pipewire.defaultAudioSink]
@@ -582,13 +629,44 @@ PanelWindow {
                 visible: !root.isExpanded
                 spacing: 10
 
-                // 1. Bluetooth (visible ONLY if enabled)
-                Text {
+                // 1. Bluetooth & Connected Accessory Capsule
+                RowLayout {
                     visible: Bluetooth.defaultAdapter ? Bluetooth.defaultAdapter.enabled : false
-                    font.family: root.iconFont
-                    font.pixelSize: 13
-                    color: Theme.accent
-                    text: "󰂯"
+                    spacing: 3
+
+                    Text {
+                        font.family: root.iconFont
+                        font.pixelSize: 13
+                        color: root.bluetoothConnectedCount > 0 ? Theme.accent : Theme.textMuted
+                        text: {
+                            if (root.firstConnectedBtDevice) {
+                                var n = (root.firstConnectedBtDevice.name || "").toLowerCase();
+                                if (n.indexOf("mouse") !== -1) return "󰍽";
+                                if (n.indexOf("headphone") !== -1 || n.indexOf("airpod") !== -1 || n.indexOf("buds") !== -1 || n.indexOf("audio") !== -1) return "󰋋";
+                                if (n.indexOf("keyboard") !== -1) return "󰌌";
+                                return "󰂱";
+                            }
+                            return "󰂯";
+                        }
+                    }
+
+                    // Connected accessory battery % if reported
+                    RowLayout {
+                        visible: root.firstConnectedBtBattery >= 0
+                        spacing: 2
+                        Text {
+                            font.family: root.iconFont
+                            font.pixelSize: 11
+                            color: root.firstConnectedBtBattery <= 20 ? Theme.error : Theme.accent
+                            text: root.getBatteryIconForLevel(root.firstConnectedBtBattery)
+                        }
+                        Text {
+                            text: root.firstConnectedBtBattery + "%"
+                            font.pixelSize: 10
+                            font.bold: true
+                            color: root.firstConnectedBtBattery <= 20 ? Theme.error : Theme.textPrimary
+                        }
+                    }
                 }
 
                 // 2. Wi-Fi / Red (Icon only)
@@ -895,7 +973,15 @@ PanelWindow {
 
                                         Text {
                                             Layout.fillWidth: true
-                                            text: root.bluetoothEnabled ? (root.bluetoothConnectedCount > 0 ? (root.bluetoothConnectedCount + " disp.") : "Activo") : "Desactivado"
+                                            text: {
+                                                if (!root.bluetoothEnabled) return "Desactivado";
+                                                if (root.bluetoothConnectedCount === 0) return "Activo";
+                                                if (root.firstConnectedBtDevice && root.firstConnectedBtBattery >= 0) {
+                                                    var devTitle = root.firstConnectedBtDevice.name || "Accesorio";
+                                                    return devTitle + " • " + root.firstConnectedBtBattery + "%";
+                                                }
+                                                return root.bluetoothConnectedCount + " conectado" + (root.bluetoothConnectedCount > 1 ? "s" : "");
+                                            }
                                             color: Theme.textSecondary
                                             font.pixelSize: 11
                                             elide: Text.ElideRight
@@ -1359,7 +1445,9 @@ PanelWindow {
                             model: Bluetooth.devices ? Bluetooth.devices.values : []
 
                             delegate: Rectangle {
+                                id: devDelegate
                                 required property var modelData
+                                readonly property int devBattery: root.getDeviceBattery(modelData)
                                 width: btList.width
                                 implicitHeight: 38
                                 radius: 8
@@ -1378,7 +1466,7 @@ PanelWindow {
                                         text: {
                                             var n = (modelData.name || "").toLowerCase();
                                             if (n.indexOf("mouse") !== -1) return "󰍽";
-                                            if (n.indexOf("headphone") !== -1 || n.indexOf("airpod") !== -1 || n.indexOf("buds") !== -1) return "󰋋";
+                                            if (n.indexOf("headphone") !== -1 || n.indexOf("airpod") !== -1 || n.indexOf("buds") !== -1 || n.indexOf("audio") !== -1) return "󰋋";
                                             if (n.indexOf("keyboard") !== -1) return "󰌌";
                                             return "󰂯";
                                         }
@@ -1391,6 +1479,34 @@ PanelWindow {
                                         font.pixelSize: 12
                                         font.bold: modelData.connected
                                         elide: Text.ElideRight
+                                    }
+
+                                    // Accessory Battery Badge
+                                    Rectangle {
+                                        visible: devDelegate.devBattery >= 0
+                                        implicitHeight: 20
+                                        implicitWidth: battBadgeRow.implicitWidth + 10
+                                        radius: 10
+                                        color: Theme.islandSurfaceBorder
+
+                                        RowLayout {
+                                            id: battBadgeRow
+                                            anchors.centerIn: parent
+                                            spacing: 3
+
+                                            Text {
+                                                font.family: root.iconFont
+                                                font.pixelSize: 11
+                                                color: devDelegate.devBattery <= 20 ? Theme.error : Theme.accent
+                                                text: root.getBatteryIconForLevel(devDelegate.devBattery)
+                                            }
+                                            Text {
+                                                text: devDelegate.devBattery + "%"
+                                                color: devDelegate.devBattery <= 20 ? Theme.error : Theme.textPrimary
+                                                font.pixelSize: 10
+                                                font.bold: true
+                                            }
+                                        }
                                     }
 
                                     Text {
