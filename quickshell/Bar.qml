@@ -232,15 +232,12 @@ PanelWindow {
                                 return "desktop";
                             }
                             var cls = hyprTop.lastIpcObject ? hyprTop.lastIpcObject.class : "";
-                            if (cls && cls.length > 0) return cls;
-                            if (hyprTop.title && hyprTop.title.length > 0) return hyprTop.title;
+                            return Theme.cleanAppName(cls, hyprTop.title, "");
                         }
 
                         var waylandTop = ToplevelManager.activeToplevel;
                         if (waylandTop && waylandTop.activated) {
-                            var app = waylandTop.appId;
-                            if (app && app.length > 0) return app;
-                            if (waylandTop.title && waylandTop.title.length > 0) return waylandTop.title;
+                            return Theme.cleanAppName("", waylandTop.title, waylandTop.appId);
                         }
 
                         return "desktop";
