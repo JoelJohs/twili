@@ -78,6 +78,13 @@ ShellRoot {
         settingsRef: settingsOverlay
     }
 
+    GlyphPicker {
+        id: glyphPickerOverlay
+        dynamicIslandRef: dynamicIslandOverlay
+        quickSettingsRef: quickSettingsOverlay
+        launcherRef: launcherOverlay
+    }
+
     // ── Automatic AC / Battery Brightness Watcher ─────────────
     Process {
         id: brightnessWatcher
