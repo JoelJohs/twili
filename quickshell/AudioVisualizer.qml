@@ -5,10 +5,11 @@ import Quickshell.Wayland
 import Quickshell.Io
 import Quickshell.Services.Pipewire
 import Quickshell.Services.Mpris
+import "CavaParser.js" as CavaParser
 
 // ============================================================
 // Twili Audio Spectrum Visualizer (CAVA Wallpaper Layer)
-// - Layer: WlrLayer.Background (behind all windows and bar).
+// - Layer: WlrLayer.Bottom (encima del wallpaper, bajo ventanas).
 // - Reactive zero-idle execution: Process runs ONLY when
 //   audio is actively playing through Pipewire/MPRIS and isEnabled.
 // - 100% click-through input mask (Region { }).
@@ -20,7 +21,7 @@ PanelWindow {
     required property ShellScreen screen
 
     WlrLayershell.namespace: "twili:visualizer"
-    WlrLayershell.layer: WlrLayer.Background
+    WlrLayershell.layer: WlrLayer.Bottom
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
@@ -29,14 +30,19 @@ PanelWindow {
         right: true
         bottom: true
     }
-    height: 120
+    implicitHeight: Math.round(screen.height * 0.42)
     color: "transparent"
 
     // Zero mouse/touch interaction intercept on desktop wallpaper
     mask: Region {}
 
+    readonly property int barCount: 64
     property bool isEnabled: Theme.visualizerEnabled
-    property var values: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    property var values: {
+        var a = [];
+        for (var i = 0; i < root.barCount; i++) a.push(0);
+        return a;
+    }
 
     // ── Track Active Playback State ───────────────────────────
     readonly property bool hasMprisPlaying: {
@@ -52,8 +58,9 @@ PanelWindow {
         if (!Pipewire.nodes || !Pipewire.nodes.values) return false;
         for (var j = 0; j < Pipewire.nodes.values.length; j++) {
             var n = Pipewire.nodes.values[j];
-            if (n && n.isStream && (n.isSink || (n.properties && n.properties["media.class"] === "Stream/Output/Audio"))) {
-                if (n.audio && !n.audio.muted && n.audio.volume > 0.01) return true;
+            if (n && n.isStream && n.properties && n.properties["media.class"] === "Stream/Output/Audio"
+                && n.audio && !n.audio.muted && n.audio.volume > 0.01) {
+                return true;
             }
         }
         return false;
@@ -69,10 +76,12 @@ PanelWindow {
             "if ! command -v cava >/dev/null 2>&1; then exit 1; fi; " +
             "CONFIG=\"${XDG_RUNTIME_DIR:-/tmp}/twili-cava.conf\"; " +
             "cat << 'EOF' > \"$CONFIG\"\n" +
-            "[general]\nbars = 16\nframerate = 30\n" +
-            "[output]\nmethod = raw\nraw_target = /dev/stdout\ndata_format = ascii\nascii_max_range = 100\nbar_delimiter = 59\n" +
+            "[general]\nbars = 64\nframerate = 30\nautosens = 1\nsensitivity = 110\n\n" +
+            "[input]\nmethod = pipewire\n\n" +
+            "[output]\nmethod = raw\nraw_target = /dev/stdout\ndata_format = ascii\nascii_max_range = 100\nbar_delimiter = 59\nframe_delimiter = 10\nchannels = mono\n\n" +
+            "[smoothing]\nmonstercat = 1\nwaves = 1\nnoise_reduction = 77\n" +
             "EOF\n" +
-            "exec cava -p \"$CONFIG\""
+            "exec cava -p \"$CONFIG\" 2>/dev/null"
         ]
         // Strictly zero CPU overhead when stopped or muted
         running: root.isEnabled && root.isAudioActive
@@ -80,16 +89,8 @@ PanelWindow {
         stdout: SplitParser {
             splitMarker: "\n"
             onRead: data => {
-                var clean = data.trim();
-                if (!clean) return;
-                var parts = clean.split(";");
-                var newVals = [];
-                for (var i = 0; i < Math.min(parts.length, 16); i++) {
-                    var v = parseInt(parts[i], 10);
-                    newVals.push(isNaN(v) ? 0 : Math.max(0, Math.min(100, v)));
-                }
-                while (newVals.length < 16) newVals.push(0);
-                root.values = newVals;
+                var vals = CavaParser.parseFrame(data, root.barCount, 100);
+                if (vals) root.values = vals;
             }
         }
     }
@@ -97,34 +98,54 @@ PanelWindow {
     // ── Equalizer Spectrum Bars View ──────────────────────────
     RowLayout {
         anchors.fill: parent
-        anchors.leftMargin: 40
-        anchors.rightMargin: 40
-        anchors.bottomMargin: 8
-        spacing: 6
-        opacity: (root.isEnabled && root.isAudioActive) ? 0.85 : 0.0
+        anchors.margins: 10
+        anchors.bottomMargin: 16
+        spacing: 3
+        opacity: (root.isEnabled && root.isAudioActive) ? 0.9 : 0.0
 
         Behavior on opacity {
-            NumberAnimation { duration: 300; easing.type: Easing.OutCubic }
+            NumberAnimation { duration: 280; easing.type: Easing.OutCubic }
         }
 
         Repeater {
-            model: root.values
+            model: root.barCount
 
             delegate: Item {
+                id: barSlot
                 Layout.fillWidth: true
                 Layout.fillHeight: true
 
+                readonly property real level: root.values[index] / 100.0
+                readonly property real barHeight: Math.max(4, level * barSlot.height)
+
+                // Glow halo
                 Rectangle {
                     anchors.bottom: parent.bottom
                     anchors.horizontalCenter: parent.horizontalCenter
-                    width: Math.max(4, Math.min(parent.width - 2, 24))
-                    height: Math.max(3, (modelData / 100.0) * parent.height)
+                    width: Math.max(10, parent.width - 2)
+                    height: barSlot.barHeight
                     radius: width / 2
-
-                    color: Theme.accent
+                    color: Qt.alpha(Theme.accent, 0.30)
 
                     Behavior on height {
-                        NumberAnimation { duration: 60; easing.type: Easing.OutQuad }
+                        NumberAnimation { duration: 70; easing.type: Easing.OutQuad }
+                    }
+                }
+
+                // Barra principal con gradiente vertical
+                Rectangle {
+                    anchors.bottom: parent.bottom
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    width: Math.max(6, parent.width - 10)
+                    height: barSlot.barHeight
+                    radius: width / 2
+                    gradient: Gradient {
+                        GradientStop { position: 0.0; color: Qt.alpha(Theme.accent, 0.50) }
+                        GradientStop { position: 1.0; color: Theme.accent }
+                    }
+
+                    Behavior on height {
+                        NumberAnimation { duration: 70; easing.type: Easing.OutQuad }
                     }
                 }
             }
