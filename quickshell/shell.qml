@@ -28,6 +28,15 @@ ShellRoot {
         }
     }
 
+    Variants {
+        model: Quickshell.screens
+
+        delegate: AudioVisualizer {
+            required property ShellScreen modelData
+            screen: modelData
+        }
+    }
+
     WorkspaceOverview {
         id: workspaceOverviewOverlay
         dynamicIslandRef: dynamicIslandOverlay
