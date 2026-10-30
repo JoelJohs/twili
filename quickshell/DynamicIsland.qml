@@ -25,6 +25,7 @@ PanelWindow {
     readonly property string iconFont: "Symbols Nerd Font"
     readonly property string historyPath: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/twili/notifications.json"
     readonly property string calendarEventsPath: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/twili/calendar_events.json"
+    readonly property string clipThumbsDir: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/twili/cliphist-thumbs"
     property var calendarEvents: []
     property date calendarSelectedDate: new Date()
 
@@ -816,12 +817,31 @@ PanelWindow {
                     var l = lines[i].trim();
                     if (!l) continue;
                     var tabIdx = l.indexOf("\t");
+                    var clipId = (tabIdx !== -1) ? l.substring(0, tabIdx).trim() : l.replace(/\D.*/, "").trim();
                     var cleanText = (tabIdx !== -1) ? l.substring(tabIdx + 1) : l.replace(/^\d+\s+/, "");
-                    list.push({ raw: l, text: cleanText });
+                    var isImg = cleanText.indexOf("[[ binary data") !== -1 || cleanText.toLowerCase().indexOf("binary data") !== -1;
+                    var thumbUrl = isImg ? root.ensureClipThumbnail(clipId, l) : "";
+                    list.push({
+                        raw: l,
+                        clipId: clipId,
+                        text: cleanText,
+                        isImage: isImg,
+                        thumbUrl: thumbUrl
+                    });
                 }
                 root.clipboardItems = list;
             }
         }
+    }
+
+    function ensureClipThumbnail(clipId, rawItem) {
+        if (!clipId) return "";
+        var thumbPath = root.clipThumbsDir + "/" + clipId + ".png";
+        Quickshell.execDetached([
+            "bash", "-c",
+            "DIR=\"" + root.clipThumbsDir + "\"; FILE=\"" + thumbPath + "\"; if [ ! -s \"$FILE\" ]; then mkdir -p \"$DIR\" 2>/dev/null; printf '%s' " + JSON.stringify(rawItem) + " | cliphist decode > \"$FILE\" 2>/dev/null || true; fi"
+        ]);
+        return "file://" + thumbPath;
     }
 
     Process {
@@ -844,13 +864,17 @@ PanelWindow {
         root.triggerToast("󰆴", "Portapapeles", "Historial borrado");
     }
 
-    function copyClipItem(rawItem) {
+    function copyClipItem(rawItem, isImage) {
         root.collapseToIdle();
         Quickshell.execDetached([
             "bash", "-c",
             "if command -v cliphist >/dev/null 2>&1; then printf '%s' " + JSON.stringify(rawItem) + " | cliphist decode | wl-copy 2>/dev/null || printf '%s' " + JSON.stringify(rawItem) + " | wl-copy; else printf '%s' " + JSON.stringify(rawItem) + " | wl-copy; fi"
         ]);
-        root.triggerToast("󰅍", "Portapapeles", "Copiado al portapapeles");
+        if (isImage) {
+            root.triggerToast("󰋩", "Portapapeles", "Imagen copiada al portapapeles");
+        } else {
+            root.triggerToast("󰅍", "Portapapeles", "Copiado al portapapeles");
+        }
     }
 
     function checkNightLightStatus() {
@@ -4356,7 +4380,7 @@ PanelWindow {
 
                                         delegate: Rectangle {
                                             width: clipListView.width
-                                            implicitHeight: 34
+                                            implicitHeight: modelData.isImage ? 56 : 34
                                             radius: 10
                                             color: itemMouse.containsMouse ? Theme.itemHover : Theme.islandSurface
                                             border.color: Theme.islandSurfaceBorder
@@ -4366,24 +4390,69 @@ PanelWindow {
 
                                             RowLayout {
                                                 anchors.fill: parent
-                                                anchors.leftMargin: 10
+                                                anchors.leftMargin: 8
                                                 anchors.rightMargin: 10
                                                 spacing: 8
 
+                                                // Thumbnail preview for images
+                                                Rectangle {
+                                                    visible: modelData.isImage
+                                                    Layout.preferredWidth: 40
+                                                    Layout.preferredHeight: 40
+                                                    radius: 6
+                                                    color: Theme.surfaceContainer
+                                                    clip: true
+
+                                                    Image {
+                                                        anchors.fill: parent
+                                                        source: modelData.thumbUrl || ""
+                                                        fillMode: Image.PreserveAspectFit
+                                                        asynchronous: true
+                                                    }
+                                                }
+
+                                                // Text Icon for plain text
                                                 Text {
+                                                    visible: !modelData.isImage
                                                     font.family: root.iconFont
                                                     font.pixelSize: 12
                                                     color: Theme.textSecondary
                                                     text: "󰅍"
                                                 }
 
-                                                Text {
+                                                ColumnLayout {
                                                     Layout.fillWidth: true
-                                                    text: modelData.text || ""
-                                                    color: Theme.textPrimary
-                                                    font.pixelSize: 12
-                                                    elide: Text.ElideRight
-                                                    maximumLineCount: 1
+                                                    spacing: 1
+
+                                                    RowLayout {
+                                                        visible: modelData.isImage
+                                                        spacing: 4
+
+                                                        Text {
+                                                            font.family: root.iconFont
+                                                            font.pixelSize: 11
+                                                            color: Theme.accent
+                                                            text: "󰋩"
+                                                        }
+
+                                                        Text {
+                                                            text: "Imagen"
+                                                            color: Theme.accent
+                                                            font.pixelSize: 11
+                                                            font.bold: true
+                                                        }
+                                                    }
+
+                                                    Text {
+                                                        Layout.fillWidth: true
+                                                        text: modelData.isImage
+                                                            ? (modelData.text ? modelData.text.replace(/^\[\[\s*binary\s+data\s*/i, "").replace(/\s*\]\]$/, "") : "Captura")
+                                                            : (modelData.text || "")
+                                                        color: modelData.isImage ? Theme.textSecondary : Theme.textPrimary
+                                                        font.pixelSize: 12
+                                                        elide: Text.ElideRight
+                                                        maximumLineCount: 1
+                                                    }
                                                 }
 
                                                 Text {
@@ -4401,7 +4470,7 @@ PanelWindow {
                                                 hoverEnabled: true
                                                 cursorShape: Qt.PointingHandCursor
                                                 z: 10
-                                                onClicked: root.copyClipItem(modelData.raw)
+                                                onClicked: root.copyClipItem(modelData.raw, modelData.isImage)
                                             }
                                         }
                                     }
