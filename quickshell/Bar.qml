@@ -137,7 +137,7 @@ PanelWindow {
         var count = 0;
         for (var i = 0; i < Hyprland.toplevels.values.length; i++) {
             var top = Hyprland.toplevels.values[i];
-            if (top && top.workspace && (top.workspace.name === "special:scratchpad" || top.workspace.name === "special")) {
+            if (top && top.workspace && top.workspace.name === "special") {
                 count++;
             }
         }
@@ -145,13 +145,8 @@ PanelWindow {
     }
     readonly property bool hasScratchpadWindows: scratchpadWindows > 0
     readonly property bool isScratchpadActive: {
-        if (Hyprland.focusedWorkspace && (Hyprland.focusedWorkspace.name === "special:scratchpad" || Hyprland.focusedWorkspace.name === "special")) {
-            return true;
-        }
-        var mon = Hyprland.monitorFor(root.screen);
-        if (mon && mon.specialWorkspace && (mon.specialWorkspace.name === "special:scratchpad" || mon.specialWorkspace.name === "special" || (mon.specialWorkspace.id && mon.specialWorkspace.id < 0))) {
-            return true;
-        }
+        if (Hyprland.focusedWorkspace && Hyprland.focusedWorkspace.name === "special") return true;
+        if (Hyprland.activeToplevel && Hyprland.activeToplevel.workspace && Hyprland.activeToplevel.workspace.name === "special") return true;
         return false;
     }
 
@@ -371,9 +366,9 @@ PanelWindow {
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
                             if (Hyprland.usingLua) {
-                                Hyprland.dispatch('hl.dsp.workspace.toggle_special("scratchpad")');
+                                Hyprland.dispatch('hl.dsp.workspace.toggle_special()');
                             } else {
-                                Hyprland.dispatch("togglespecialworkspace", "scratchpad");
+                                Hyprland.dispatch("togglespecialworkspace");
                             }
                         }
                     }

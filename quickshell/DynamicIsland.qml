@@ -481,6 +481,18 @@ PanelWindow {
         root.flushHistoryToDisk();
     }
 
+    function triggerToast(icon, summary, body): void {
+        root.toastAppIcon = icon || "󰅍";
+        root.toastAppName = "Twili";
+        root.toastImage = "";
+        root.toastSummary = summary || "";
+        root.toastBody = body || "";
+        root.toastActions = [];
+        root.currentState = "toast";
+        dismissTimer.interval = 3000;
+        dismissTimer.restart();
+    }
+
     // ── IPC Handlers ──────────────────────────────────────────
     IpcHandler {
         target: "dynamicisland"
