@@ -219,12 +219,19 @@ PanelWindow {
 
                     readonly property var mon: Hyprland.monitorFor(root.screen)
                     readonly property int activeWsId: mon?.activeWorkspace?.id ?? 1
-                    readonly property var activeWsObj: {
-                        if (!Hyprland.workspaces || !Hyprland.workspaces.values) return null;
-                        return Hyprland.workspaces.values.find(w => w.id === wsPill.activeWsId);
+                    readonly property int activeWsWindowCount: {
+                        if (!Hyprland.toplevels || !Hyprland.toplevels.values) return 0;
+                        var cnt = 0;
+                        for (var i = 0; i < Hyprland.toplevels.values.length; i++) {
+                            var top = Hyprland.toplevels.values[i];
+                            if (top && top.workspace && top.workspace.id === wsPill.activeWsId) {
+                                cnt++;
+                            }
+                        }
+                        return cnt;
                     }
                     readonly property string activeAppName: {
-                        if (activeWsObj && activeWsObj.windows === 0) return "desktop";
+                        if (activeWsWindowCount === 0) return "desktop";
 
                         var hyprTop = Hyprland.activeToplevel;
                         if (hyprTop) {

@@ -20,13 +20,20 @@ Rectangle {
     property var monitor: Hyprland.monitorFor(screen)
     property int activeWorkspaceId: (monitor && monitor.activeWorkspace) ? monitor.activeWorkspace.id : 1
 
-    readonly property var activeWsObj: {
-        if (!Hyprland.workspaces || !Hyprland.workspaces.values) return null;
-        return Hyprland.workspaces.values.find(w => w.id === root.activeWorkspaceId);
+    readonly property int activeWsWindowCount: {
+        if (!Hyprland.toplevels || !Hyprland.toplevels.values) return 0;
+        var cnt = 0;
+        for (var i = 0; i < Hyprland.toplevels.values.length; i++) {
+            var top = Hyprland.toplevels.values[i];
+            if (top && top.workspace && top.workspace.id === root.activeWorkspaceId) {
+                cnt++;
+            }
+        }
+        return cnt;
     }
 
     readonly property string activeAppName: {
-        if (activeWsObj && activeWsObj.windows === 0) return "desktop";
+        if (activeWsWindowCount === 0) return "desktop";
 
         var hyprTop = Hyprland.activeToplevel;
         if (hyprTop) {

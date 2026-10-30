@@ -97,4 +97,75 @@ QtObject {
             console.warn("Theme.qml: Error parsing current.json:", e);
         }
     }
+
+    function cleanAppName(rawClass, rawTitle, rawAppId) {
+        var cls = (rawClass || "").trim();
+        var title = (rawTitle || "").trim();
+        var appId = (rawAppId || "").trim();
+
+        // 1. Caso especial: Wine / Proton / Lutris runners
+        if (cls === "steam_app_default" || cls.indexOf("steam_app_") === 0 || cls === "wine" || cls.toLowerCase().indexOf("wine") !== -1) {
+            if (title.length > 0) {
+                // Si el título contiene " - ElAmigos" o sufijos comunes, limpiarlo
+                var cleanT = title.replace(/\s*-\s*ElAmigos.*$/i, "").trim();
+                // Si empieza por "Instalar - " o "Setup - ", extraer el nombre del juego
+                cleanT = cleanT.replace(/^(Instalar|Setup|Installing)\s*-\s*/i, "").trim();
+                if (cleanT.length > 0) return cleanT;
+            }
+            return "Juego / Runner";
+        }
+
+        // 2. Clases inversas tipo org.gnome.Nautilus, net.lutris.Lutris
+        var candidate = cls || appId;
+        if (candidate.indexOf(".") !== -1) {
+            var parts = candidate.split(".");
+            var lastPart = parts[parts.length - 1];
+            if (lastPart && lastPart.length > 0) {
+                candidate = lastPart;
+            }
+        }
+
+        // 3. Si sigue vacío, usar el título
+        if (!candidate || candidate.length === 0 || candidate.toLowerCase() === "app") {
+            if (title.length > 0) {
+                var dashIdx = title.lastIndexOf(" — ");
+                if (dashIdx === -1) dashIdx = title.lastIndexOf(" - ");
+                if (dashIdx !== -1) {
+                    var right = title.substring(dashIdx + 3).trim();
+                    if (right.length > 0) return right;
+                }
+                return title;
+            }
+            return "app";
+        }
+
+        // 4. Mapeos conocidos para presentación limpia
+        var map = {
+            "kitty": "kitty",
+            "firefox": "Firefox",
+            "code": "VS Code",
+            "codium": "VSCodium",
+            "lutris": "Lutris",
+            "Lutris": "Lutris",
+            "steam": "Steam",
+            "spotify": "Spotify",
+            "discord": "Discord",
+            "vesktop": "Vesktop",
+            "telegramdesktop": "Telegram",
+            "org.telegram.desktop": "Telegram",
+            "thunar": "Thunar",
+            "dolphin": "Dolphin",
+            "pavucontrol": "Volumen"
+        };
+
+        if (map[candidate]) return map[candidate];
+        if (map[candidate.toLowerCase()]) return map[candidate.toLowerCase()];
+
+        // Capitalizar primera letra si viene en minúsculas puras
+        if (/^[a-z]/.test(candidate)) {
+            return candidate.charAt(0).toUpperCase() + candidate.slice(1);
+        }
+
+        return candidate;
+    }
 }
