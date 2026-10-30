@@ -99,14 +99,14 @@ PanelWindow {
             if (Hyprland.usingLua) {
                 Hyprland.dispatch('hl.dsp.focus({ window = "address:' + targetAddr + '" })');
             } else {
-                Hyprland.dispatch("focuswindow", "address:" + targetAddr);
+                Hyprland.dispatch("focuswindow address:" + targetAddr);
             }
         } else {
             // 2. Si está vacío, despachar el salto de workspace explícito
             if (Hyprland.usingLua) {
                 Hyprland.dispatch('hl.dsp.focus({ workspace = "' + targetId + '" })');
             } else {
-                Hyprland.dispatch("workspace", targetId);
+                Hyprland.dispatch("workspace " + targetId);
             }
         }
 
@@ -163,14 +163,11 @@ PanelWindow {
         var hyprTop = Hyprland.activeToplevel;
         if (hyprTop) {
             var cls = hyprTop.lastIpcObject ? hyprTop.lastIpcObject.class : "";
-            if (cls && cls.length > 0) return cls;
-            if (hyprTop.title && hyprTop.title.length > 0) return hyprTop.title;
+            return Theme.cleanAppName(cls, hyprTop.title, "");
         }
         var waylandTop = ToplevelManager.activeToplevel;
         if (waylandTop && waylandTop.activated) {
-            var app = waylandTop.appId;
-            if (app && app.length > 0) return app;
-            if (waylandTop.title && waylandTop.title.length > 0) return waylandTop.title;
+            return Theme.cleanAppName("", waylandTop.title, waylandTop.appId);
         }
         return "desktop";
     }
@@ -202,7 +199,7 @@ PanelWindow {
         var count = 0;
         for (var i = 0; i < Hyprland.toplevels.values.length; i++) {
             var top = Hyprland.toplevels.values[i];
-            if (top && top.workspace && (top.workspace.name === "special:scratchpad" || top.workspace.name === "special")) {
+            if (top && top.workspace && top.workspace.name === "special") {
                 count++;
             }
         }
@@ -210,13 +207,8 @@ PanelWindow {
     }
     readonly property bool hasScratchpadWindows: scratchpadWindows > 0
     readonly property bool isScratchpadActive: {
-        if (Hyprland.focusedWorkspace && (Hyprland.focusedWorkspace.name === "special:scratchpad" || Hyprland.focusedWorkspace.name === "special")) {
-            return true;
-        }
-        var mon = Hyprland.focusedMonitor;
-        if (mon && mon.specialWorkspace && (mon.specialWorkspace.name === "special:scratchpad" || mon.specialWorkspace.name === "special" || (mon.specialWorkspace.id && mon.specialWorkspace.id < 0))) {
-            return true;
-        }
+        if (Hyprland.focusedWorkspace && Hyprland.focusedWorkspace.name === "special") return true;
+        if (Hyprland.activeToplevel && Hyprland.activeToplevel.workspace && Hyprland.activeToplevel.workspace.name === "special") return true;
         return false;
     }
 
@@ -468,9 +460,9 @@ PanelWindow {
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
                             if (Hyprland.usingLua) {
-                                Hyprland.dispatch('hl.dsp.workspace.toggle_special("scratchpad")');
+                                Hyprland.dispatch('hl.dsp.workspace.toggle_special()');
                             } else {
-                                Hyprland.dispatch("togglespecialworkspace", "scratchpad");
+                                Hyprland.dispatch("togglespecialworkspace");
                             }
                         }
                     }
@@ -659,94 +651,115 @@ PanelWindow {
                                     }
                                 }
 
-                                // Windows Container
+                                // Windows Container: Exposé Canvas Preview
                                 ColumnLayout {
                                     Layout.fillWidth: true
                                     spacing: 4
 
-                                    // Empty state
-                                    Text {
+                                    // Empty state canvas
+                                    Rectangle {
+                                        id: exposeEmptyCanvas
                                         visible: wsCard.winList.length === 0
-                                        text: "Escritorio vacío"
-                                        font.pixelSize: 11
-                                        font.italic: true
-                                        color: Theme.textMuted
+                                        Layout.fillWidth: true
+                                        implicitHeight: 44
+                                        radius: 8
+                                        color: Theme.isDark ? Qt.rgba(1, 1, 1, 0.02) : Qt.rgba(0, 0, 0, 0.02)
+                                        border.color: Theme.islandSurfaceBorder
+                                        border.width: 1
+
+                                        Text {
+                                            anchors.centerIn: parent
+                                            text: "Escritorio vacío"
+                                            font.pixelSize: 11
+                                            font.italic: true
+                                            color: Theme.textMuted
+                                        }
                                     }
 
-                                    // Windows Flow / Repeater
-                                    Flow {
+                                    // Exposé Grid Canvas
+                                    Rectangle {
+                                        id: exposeCanvas
                                         visible: wsCard.winList.length > 0
                                         Layout.fillWidth: true
-                                        spacing: 6
+                                        implicitHeight: 74
+                                        radius: 8
+                                        color: Theme.isDark ? Qt.rgba(0, 0, 0, 0.25) : Qt.rgba(1, 1, 1, 0.35)
+                                        border.color: wsCard.isCurrent ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.3) : Theme.islandSurfaceBorder
+                                        border.width: 1
+                                        clip: true
 
-                                        Repeater {
-                                            model: wsCard.winList
+                                        GridLayout {
+                                            id: exposeGrid
+                                            anchors.fill: parent
+                                            anchors.margins: 4
+                                            columns: wsCard.winList.length <= 1 ? 1 : (wsCard.winList.length <= 4 ? 2 : 3)
+                                            rows: wsCard.winList.length <= 2 ? 1 : 2
+                                            columnSpacing: 4
+                                            rowSpacing: 4
 
-                                            delegate: Rectangle {
-                                                id: winPill
-                                                required property var modelData
-                                                readonly property bool isWinActive: {
-                                                    var top = Hyprland.activeToplevel;
-                                                    if (!top) return false;
-                                                    if (top.address && modelData.address) {
-                                                        return top.address === modelData.address;
-                                                    }
-                                                    return top === modelData;
-                                                }
+                                            Repeater {
+                                                model: wsCard.winList
 
-                                                readonly property string winApp: {
-                                                    if (modelData.lastIpcObject && modelData.lastIpcObject.class) {
-                                                        return modelData.lastIpcObject.class;
-                                                    }
-                                                    if (modelData.appId && modelData.appId.length > 0) {
-                                                        return modelData.appId;
-                                                    }
-                                                    if (modelData.title && modelData.title.length > 0) {
-                                                        return modelData.title;
-                                                    }
-                                                    return "app";
-                                                }
-
-                                                implicitHeight: 22
-                                                implicitWidth: winRow.implicitWidth + 12
-                                                radius: 10
-                                                color: winMouse.containsMouse
-                                                    ? Theme.itemHover
-                                                    : (isWinActive ? Theme.accent : Theme.islandSurface)
-                                                border.color: isWinActive ? Theme.accent : Theme.islandSurfaceBorder
-                                                border.width: 1
-
-                                                RowLayout {
-                                                    id: winRow
-                                                    anchors.centerIn: parent
-                                                    spacing: 4
-
-                                                    Text {
-                                                        font.family: root.iconFont
-                                                        font.pixelSize: 11
-                                                        color: winPill.isWinActive ? Theme.textOnPrimary : Theme.accent
-                                                        text: "󰣆"
+                                                delegate: Rectangle {
+                                                    id: winTile
+                                                    required property var modelData
+                                                    readonly property bool isWinActive: {
+                                                        var top = Hyprland.activeToplevel;
+                                                        if (!top) return false;
+                                                        if (top.address && modelData.address) {
+                                                            return top.address === modelData.address;
+                                                        }
+                                                        return top === modelData;
                                                     }
 
-                                                    Text {
-                                                        text: winPill.winApp
-                                                        font.pixelSize: 10
-                                                        font.bold: winPill.isWinActive
-                                                        color: winPill.isWinActive ? Theme.textOnPrimary : Theme.textPrimary
-                                                        elide: Text.ElideRight
-                                                        Layout.maximumWidth: 100
+                                                    readonly property string winApp: {
+                                                        var cls = (modelData.lastIpcObject && modelData.lastIpcObject.class) ? modelData.lastIpcObject.class : "";
+                                                        return Theme.cleanAppName(cls, modelData.title, modelData.appId);
                                                     }
-                                                }
 
-                                                MouseArea {
-                                                    id: winMouse
-                                                    anchors.fill: parent
-                                                    hoverEnabled: true
-                                                    cursorShape: Qt.PointingHandCursor
-                                                    onClicked: mouse => {
-                                                        mouse.accepted = true;
-                                                        root.focusWindow(winPill.modelData);
-                                                        root.close();
+                                                    Layout.fillWidth: true
+                                                    Layout.fillHeight: true
+                                                    radius: 6
+                                                    color: winTileMouse.containsMouse
+                                                        ? Theme.itemHover
+                                                        : (isWinActive ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.18) : Theme.surfaceContainer)
+                                                    border.color: isWinActive ? Theme.accent : Theme.islandSurfaceBorder
+                                                    border.width: isWinActive ? 2 : 1
+
+                                                    RowLayout {
+                                                        anchors.centerIn: parent
+                                                        anchors.fill: parent
+                                                        anchors.margins: 4
+                                                        spacing: 4
+
+                                                        Text {
+                                                            font.family: root.iconFont
+                                                            font.pixelSize: 13
+                                                            color: winTile.isWinActive ? Theme.accent : Theme.textPrimary
+                                                            text: "󰣆"
+                                                        }
+
+                                                        Text {
+                                                            Layout.fillWidth: true
+                                                            text: winTile.winApp
+                                                            font.pixelSize: 10
+                                                            font.bold: winTile.isWinActive
+                                                            color: winTile.isWinActive ? Theme.accent : Theme.textPrimary
+                                                            elide: Text.ElideRight
+                                                            maximumLineCount: 1
+                                                        }
+                                                    }
+
+                                                    MouseArea {
+                                                        id: winTileMouse
+                                                        anchors.fill: parent
+                                                        hoverEnabled: true
+                                                        cursorShape: Qt.PointingHandCursor
+                                                        onClicked: mouse => {
+                                                            mouse.accepted = true;
+                                                            root.focusWindow(winTile.modelData);
+                                                            root.close();
+                                                        }
                                                     }
                                                 }
                                             }
