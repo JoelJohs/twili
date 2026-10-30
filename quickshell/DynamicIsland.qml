@@ -505,6 +505,7 @@ PanelWindow {
     // ── Dashboard Tabs & Hardware Monitoring State ─────────────
     property int selectedDashboardTab: 0 // 0: Resumen, 1: Calendario, 2: Rendimiento, 3: Herramientas, 4: Historial
     property bool nightLightActive: false
+    property int nightLightKelvin: 6500
     property var clipboardItems: []
     property string clipSearchQuery: ""
 
@@ -857,18 +858,36 @@ PanelWindow {
         nightLightCheckProc.running = true;
     }
 
-    function toggleNightLight() {
-        root.nightLightActive = !root.nightLightActive;
-        if (root.nightLightActive) {
-            Quickshell.execDetached([
-                "bash", "-c",
-                "if command -v hyprsunset >/dev/null 2>&1; then hyprsunset -t 4500 & elif command -v gammastep >/dev/null 2>&1; then gammastep -O 4500 & elif command -v wlsunset >/dev/null 2>&1; then wlsunset -T 4500 & else notify-send -a 'Twili' 'Luz Nocturna' 'Instala hyprsunset (sudo pacman -S hyprsunset)'; fi"
-            ]);
-        } else {
+    function getKelvinDesc(k: int): string {
+        if (k >= 6500) return "Neutro (6500K - Off)";
+        if (k >= 5000) return "Luz Suave (" + k + "K)";
+        if (k >= 4000) return "Cálido (" + k + "K)";
+        return "Cálido Profundo (" + k + "K)";
+    }
+
+    function applyNightLightTemperature(k: int): void {
+        var clamped = Math.max(3000, Math.min(6500, k));
+        root.nightLightKelvin = clamped;
+        if (clamped >= 6500) {
+            root.nightLightActive = false;
             Quickshell.execDetached([
                 "bash", "-c",
                 "pkill -x hyprsunset 2>/dev/null; pkill -x gammastep 2>/dev/null; pkill -x wlsunset 2>/dev/null || true"
             ]);
+        } else {
+            root.nightLightActive = true;
+            Quickshell.execDetached([
+                "bash", "-c",
+                "pkill -x hyprsunset 2>/dev/null; pkill -x gammastep 2>/dev/null; pkill -x wlsunset 2>/dev/null || true; if command -v hyprsunset >/dev/null 2>&1; then hyprsunset -t " + clamped + " & elif command -v gammastep >/dev/null 2>&1; then gammastep -O " + clamped + " & elif command -v wlsunset >/dev/null 2>&1; then wlsunset -t " + clamped + " & fi"
+            ]);
+        }
+    }
+
+    function toggleNightLight(): void {
+        if (root.nightLightActive) {
+            root.applyNightLightTemperature(6500);
+        } else {
+            root.applyNightLightTemperature(4500);
         }
     }
 
@@ -4005,78 +4024,140 @@ PanelWindow {
                                 }
                             }
 
-                            // Tool 3: Night Light Card
+                            // Tool 3: Night Light Card (Continuous Kelvin Slider)
                             Rectangle {
                                 Layout.fillWidth: true
-                                implicitHeight: 76
+                                implicitHeight: 104
                                 radius: 10
-                                color: root.nightLightActive ? Theme.itemSelected : (nightMouse.containsMouse ? Theme.itemHover : Theme.islandSurface)
+                                color: root.nightLightActive ? Theme.itemSelected : Theme.islandSurface
                                 border.color: Theme.islandSurfaceBorder
                                 border.width: 1
 
                                 Behavior on color { ColorAnimation { duration: 120 } }
 
-                                RowLayout {
+                                ColumnLayout {
                                     anchors.fill: parent
                                     anchors.margins: 12
-                                    spacing: 12
+                                    spacing: 8
 
-                                    Rectangle {
-                                        implicitWidth: 40
-                                        implicitHeight: 40
-                                        radius: 10
-                                        color: root.nightLightActive ? Theme.accent : Theme.itemHover
-
-                                        Text {
-                                            anchors.centerIn: parent
-                                            font.family: root.iconFont
-                                            font.pixelSize: 18
-                                            color: root.nightLightActive ? Theme.textOnPrimary : Theme.accent
-                                            text: "󰖔"
-                                        }
-                                    }
-
-                                    ColumnLayout {
+                                    // Header: Icon + Title + Status + Quick Toggle
+                                    RowLayout {
                                         Layout.fillWidth: true
-                                        spacing: 2
-                                        Text {
-                                            text: "Luz Nocturna"
-                                            color: Theme.textPrimary
-                                            font.pixelSize: 13
-                                            font.bold: true
+                                        spacing: 10
+
+                                        Rectangle {
+                                            implicitWidth: 32
+                                            implicitHeight: 32
+                                            radius: 8
+                                            color: root.nightLightActive ? Theme.accent : Theme.itemHover
+
+                                            Text {
+                                                anchors.centerIn: parent
+                                                font.family: root.iconFont
+                                                font.pixelSize: 16
+                                                color: root.nightLightActive ? Theme.textOnPrimary : Theme.accent
+                                                text: "󰖔"
+                                            }
                                         }
-                                        Text {
-                                            text: root.nightLightActive ? "Cálido (4500K)" : "Neutro (6500K)"
-                                            color: root.nightLightActive ? Theme.accent : Theme.textSecondary
-                                            font.pixelSize: 11
+
+                                        ColumnLayout {
+                                            Layout.fillWidth: true
+                                            spacing: 1
+
+                                            Text {
+                                                text: "Luz Nocturna"
+                                                color: Theme.textPrimary
+                                                font.pixelSize: 12
+                                                font.bold: true
+                                            }
+
+                                            Text {
+                                                text: root.getKelvinDesc(root.nightLightKelvin)
+                                                color: root.nightLightActive ? Theme.accent : Theme.textSecondary
+                                                font.pixelSize: 10
+                                            }
+                                        }
+
+                                        // Quick ON/OFF button
+                                        Rectangle {
+                                            implicitWidth: 44
+                                            implicitHeight: 24
+                                            radius: 12
+                                            color: root.nightLightActive ? Theme.accent : Theme.itemHover
+                                            border.color: Theme.islandSurfaceBorder
+                                            border.width: 1
+
+                                            Text {
+                                                anchors.centerIn: parent
+                                                text: root.nightLightActive ? "ON" : "OFF"
+                                                color: root.nightLightActive ? Theme.textOnPrimary : Theme.textSecondary
+                                                font.pixelSize: 10
+                                                font.bold: true
+                                            }
+
+                                            MouseArea {
+                                                anchors.fill: parent
+                                                cursorShape: Qt.PointingHandCursor
+                                                onClicked: root.toggleNightLight()
+                                            }
                                         }
                                     }
 
+                                    // Continuous Kelvin Slider (3000K - 6500K)
                                     Rectangle {
-                                        implicitWidth: 54
-                                        implicitHeight: 28
-                                        radius: 14
-                                        color: root.nightLightActive ? Theme.accent : Theme.itemHover
-                                        border.color: Theme.islandSurfaceBorder
-                                        border.width: 1
+                                        id: kelvinSliderTrack
+                                        Layout.fillWidth: true
+                                        implicitHeight: 12
+                                        radius: 6
+                                        color: Theme.surfaceContainer
 
-                                        Text {
-                                            anchors.centerIn: parent
-                                            text: root.nightLightActive ? "ON" : "OFF"
-                                            color: root.nightLightActive ? Theme.textOnPrimary : Theme.textSecondary
-                                            font.pixelSize: 11
-                                            font.bold: true
+                                        // Warmth fill: starts warm on left (3000K) and reaches 6500K on right
+                                        Rectangle {
+                                            anchors.left: parent.left
+                                            anchors.top: parent.top
+                                            anchors.bottom: parent.bottom
+                                            width: Math.max(0, Math.min(parent.width, parent.width * ((root.nightLightKelvin - 3000) / 3500.0)))
+                                            radius: 6
+                                            color: root.nightLightActive ? Theme.accent : Theme.textMuted
+                                        }
+
+                                        // Slider thumb
+                                        Rectangle {
+                                            id: kelvinSliderThumb
+                                            x: Math.max(0, Math.min(parent.width - width, parent.width * ((root.nightLightKelvin - 3000) / 3500.0) - (width / 2)))
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            width: 16
+                                            height: 16
+                                            radius: 8
+                                            color: Theme.textPrimary
+                                            border.color: Theme.accent
+                                            border.width: 1
+                                        }
+
+                                        MouseArea {
+                                            id: kelvinMouse
+                                            anchors.fill: parent
+                                            anchors.margins: -6
+                                            hoverEnabled: true
+                                            cursorShape: Qt.PointingHandCursor
+
+                                            function updateFromMouse(mx) {
+                                                var ratio = Math.max(0.0, Math.min(1.0, (mx - 6) / kelvinSliderTrack.width));
+                                                var k = Math.round(3000 + ratio * 3500);
+                                                k = Math.round(k / 100) * 100;
+                                                root.nightLightKelvin = Math.max(3000, Math.min(6500, k));
+                                                root.nightLightActive = (root.nightLightKelvin < 6500);
+                                            }
+
+                                            onPositionChanged: mouse => {
+                                                if (pressed) updateFromMouse(mouse.x);
+                                            }
+                                            onPressed: mouse => updateFromMouse(mouse.x)
+                                            onReleased: mouse => {
+                                                root.applyNightLightTemperature(root.nightLightKelvin);
+                                            }
                                         }
                                     }
-                                }
-
-                                MouseArea {
-                                    id: nightMouse
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-                                    z: 10
-                                    onClicked: root.toggleNightLight()
                                 }
                             }
 
