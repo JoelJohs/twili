@@ -159,9 +159,26 @@ PanelWindow {
 
     // ── Reactive Workspaces & Toplevels Data ──────────────────
     readonly property int focusedWsId: Hyprland.focusedWorkspace ? Hyprland.focusedWorkspace.id : 1
+    readonly property int activeWsWindowCount: {
+        if (!Hyprland.toplevels || !Hyprland.toplevels.values) return 0;
+        var cnt = 0;
+        for (var i = 0; i < Hyprland.toplevels.values.length; i++) {
+            var top = Hyprland.toplevels.values[i];
+            if (top && top.workspace && top.workspace.id === root.focusedWsId) {
+                cnt++;
+            }
+        }
+        return cnt;
+    }
+
     readonly property string activeAppName: {
+        if (activeWsWindowCount === 0) return "desktop";
+
         var hyprTop = Hyprland.activeToplevel;
         if (hyprTop) {
+            if (hyprTop.workspace && hyprTop.workspace.id !== root.focusedWsId) {
+                return "desktop";
+            }
             var cls = hyprTop.lastIpcObject ? hyprTop.lastIpcObject.class : "";
             return Theme.cleanAppName(cls, hyprTop.title, "");
         }
