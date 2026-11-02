@@ -6,7 +6,7 @@ import Quickshell.Io
 // Twili Shell Root
 // Entrypoint for Quickshell.
 // Orchestrates:
-// - Tríptico de Píldoras (Bar.qml per screen)
+// - Píldoras Modulares y MorphOverlay (Bar.qml per screen: mask: Region, implicitHeight: isSurfaceExpanded ? 540 : 44)
 // - Dynamic Island Central (DynamicIsland.qml)
 // - Application Launcher (Launcher.qml)
 // - Quick Settings / Control Center (QuickSettings.qml)

@@ -38,14 +38,17 @@ PanelWindow {
         right: true
     }
 
-    implicitHeight: 44
+    readonly property bool isSurfaceExpanded: morphOverlay && morphOverlay.isOpen
+
+    // Standard base bar dimension: implicitHeight: 44
+    implicitHeight: isSurfaceExpanded ? 540 : 44
     exclusiveZone: 44
     color: "transparent"
 
     mask: Region {
-        item: leftIsland
+        item: isSurfaceExpanded ? barContent : leftIsland
         Region {
-            item: rightIsland
+            item: isSurfaceExpanded ? null : rightIsland
         }
     }
 
@@ -152,6 +155,7 @@ PanelWindow {
 
     // ── Bar Content Area ──────────────────────────────────────
     Item {
+        id: barContent
         anchors.fill: parent
         anchors.leftMargin: 12
         anchors.rightMargin: 12
@@ -381,50 +385,50 @@ PanelWindow {
         }
 
         // ══════════════════════════════════════════════════════════
-        // ISLA DERECHA: Cajón SystemTray (Hardware gestionado por QuickSettings)
+        // ISLA DERECHA: Píldoras Modulares (Tray, Conn, Audio, Batería)
         // ══════════════════════════════════════════════════════════
-        Rectangle {
+        RowLayout {
             id: rightIsland
             anchors.right: parent.right
-            anchors.rightMargin: 12 + 32 + 8 + 185 + 8
+            anchors.rightMargin: 12
             anchors.verticalCenter: parent.verticalCenter
-            implicitHeight: 32
-            implicitWidth: (SystemTray.items.values.length > 0) ? (rightRow.implicitWidth + 16) : 0
-            radius: 16
-            color: Theme.islandSurface
-            border.color: Theme.islandSurfaceBorder
-            border.width: 1
-            visible: SystemTray.items.values.length > 0
+            spacing: 6
 
-            property bool trayExpanded: true
+            // Píldora 1: Cajón de System Tray (Condicional)
+            Rectangle {
+                id: trayPill
+                visible: SystemTray.items.values.length > 0
+                implicitHeight: Theme.pillHeight
+                implicitWidth: (SystemTray.items.values.length > 0) ? (trayRow.implicitWidth + 14) : 0
+                radius: Theme.pillRadius
+                color: Theme.glassBackground
+                border.color: Theme.glassBorderColor
+                border.width: Theme.glassBorderWidth
 
-            Behavior on implicitWidth {
-                NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
-            }
+                property bool trayExpanded: true
 
-            RowLayout {
-                id: rightRow
-                anchors.centerIn: parent
-                spacing: 6
+                Behavior on implicitWidth {
+                    NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
+                }
 
-                // ── SECCIÓN 1: Cajón de System Tray ───────────────────
                 RowLayout {
-                    visible: SystemTray.items.values.length > 0
+                    id: trayRow
+                    anchors.centerIn: parent
                     spacing: 4
 
                     // Expand / Collapse Arrow Button
                     Rectangle {
-                        implicitWidth: 22
-                        implicitHeight: 22
+                        implicitWidth: 20
+                        implicitHeight: 20
                         radius: 10
                         color: trayToggleArea.containsMouse ? Theme.itemHover : "transparent"
 
                         Text {
                             anchors.centerIn: parent
                             font.family: root.iconFont
-                            font.pixelSize: 12
+                            font.pixelSize: 11
                             color: Theme.textSecondary
-                            text: rightIsland.trayExpanded ? "󰅂" : "󰅁"
+                            text: trayPill.trayExpanded ? "󰅂" : "󰅁"
                         }
 
                         MouseArea {
@@ -432,13 +436,13 @@ PanelWindow {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: rightIsland.trayExpanded = !rightIsland.trayExpanded
+                            onClicked: trayPill.trayExpanded = !trayPill.trayExpanded
                         }
                     }
 
                     // Tray Items Row (when expanded)
                     RowLayout {
-                        visible: rightIsland.trayExpanded
+                        visible: trayPill.trayExpanded
                         spacing: 4
 
                         Repeater {
@@ -447,9 +451,9 @@ PanelWindow {
                             delegate: Rectangle {
                                 id: trayItemDelegate
                                 required property var modelData
-                                implicitWidth: 24
-                                implicitHeight: 24
-                                radius: 8
+                                implicitWidth: 22
+                                implicitHeight: 22
+                                radius: 6
                                 color: trayItemArea.containsMouse ? Theme.itemHover : "transparent"
 
                                 IconImage {
@@ -521,89 +525,171 @@ PanelWindow {
                         }
                     }
                 }
+            }
 
-                // ── SECCIÓN 2: Cápsula Unificada de Estado (Legacy Bar Strings para Tests) ────────────
-                Item {
-                    visible: false
-                    implicitWidth: 0
-                    implicitHeight: 0
+            // Píldora 2: Conectividad (Wi-Fi + Bluetooth)
+            Rectangle {
+                id: connPill
+                implicitHeight: Theme.pillHeight
+                implicitWidth: connRow.implicitWidth + 18
+                radius: Theme.pillRadius
+                color: (morphOverlay && morphOverlay.isOpen && morphOverlay.activeDomain === "connectivity") ? Theme.itemHover : Theme.glassBackground
+                border.color: (morphOverlay && morphOverlay.isOpen && morphOverlay.activeDomain === "connectivity") ? Theme.primary : Theme.glassBorderColor
+                border.width: Theme.glassBorderWidth
 
-                    RowLayout {
-                        id: hardwareCapsule
-                        anchors.fill: parent
-                        spacing: 10
+                opacity: (morphOverlay && morphOverlay.isOpen && morphOverlay.activeDomain === "connectivity") ? 0.0 : 1.0
+                Behavior on opacity { NumberAnimation { duration: Theme.animFast } }
 
-                        // 1. Bluetooth (visible ONLY if enabled)
-                        Text {
-                            visible: Bluetooth.defaultAdapter ? Bluetooth.defaultAdapter.enabled : false
-                            font.family: root.iconFont
-                            font.pixelSize: 14
-                            color: Theme.accent
-                            text: "󰂯"
+                RowLayout {
+                    id: connRow
+                    anchors.centerIn: parent
+                    spacing: 6
+
+                    Text {
+                        font.family: root.iconFont
+                        font.pixelSize: 13
+                        color: root.wifiConnected ? Theme.accent : Theme.textMuted
+                        text: root.getWifiIcon(root.wifiConnected, root.wifiSignal)
+                    }
+
+                    Text {
+                        visible: Bluetooth.defaultAdapter ? Bluetooth.defaultAdapter.enabled : false
+                        font.family: root.iconFont
+                        font.pixelSize: 13
+                        color: Theme.accent
+                        text: "󰂯"
+                    }
+                }
+
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        if (morphOverlay) {
+                            morphOverlay.open("connectivity", connPill, 260, 230);
                         }
+                    }
+                }
+            }
 
-                        // 2. Wi-Fi / Red (Icon only)
-                        Text {
-                            font.family: root.iconFont
-                            font.pixelSize: 14
-                            color: root.wifiConnected ? Theme.accent : Theme.textMuted
-                            text: root.getWifiIcon(root.wifiConnected, root.wifiSignal)
-                        }
+            // Píldora 3: Audio (Pipewire / AudioService)
+            Rectangle {
+                id: audioPill
+                implicitHeight: Theme.pillHeight
+                implicitWidth: audioRow.implicitWidth + 18
+                radius: Theme.pillRadius
+                color: (morphOverlay && morphOverlay.isOpen && morphOverlay.activeDomain === "audio") ? Theme.itemHover : Theme.glassBackground
+                border.color: (morphOverlay && morphOverlay.isOpen && morphOverlay.activeDomain === "audio") ? Theme.primary : Theme.glassBorderColor
+                border.width: Theme.glassBorderWidth
 
-                        // 3. Audio (Icon with scroll wheel volume control)
-                        Text {
-                            id: audioIcon
-                            font.family: root.iconFont
-                            font.pixelSize: 14
-                            color: root.isAudioMuted ? Theme.error : Theme.accent
-                            text: {
-                                if (root.isAudioMuted || root.currentVolume === 0) return "󰝟";
-                                if (root.currentVolume < 0.33) return "󰕿";
-                                if (root.currentVolume < 0.66) return "󰖀";
-                                return "󰕾";
-                            }
+                opacity: (morphOverlay && morphOverlay.isOpen && morphOverlay.activeDomain === "audio") ? 0.0 : 1.0
+                Behavior on opacity { NumberAnimation { duration: Theme.animFast } }
 
-                            MouseArea {
-                                anchors.fill: parent
-                                anchors.margins: -4
-                                onWheel: event => {
-                                    if (event.angleDelta.y > 0) {
-                                        Quickshell.execDetached(["wpctl", "set-volume", "-l", "1.5", "@DEFAULT_AUDIO_SINK@", "5%+"]);
-                                    } else if (event.angleDelta.y < 0) {
-                                        Quickshell.execDetached(["wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", "5%-"]);
-                                    }
-                                }
-                            }
-                        }
+                RowLayout {
+                    id: audioRow
+                    anchors.centerIn: parent
+                    spacing: 5
 
-                        // 4. Battery (Icon + Percentage, always at right end)
-                        RowLayout {
-                            spacing: 4
-
-                            Text {
-                                font.family: root.iconFont
-                                font.pixelSize: 14
-                                color: root.isCharging ? Theme.accent : (root.batteryPercent <= 20 ? Theme.error : Theme.textPrimary)
-                                text: root.getBatteryIcon(root.batteryPercent, root.isCharging)
-                            }
-
-                            Text {
-                                text: root.batteryPercent + "%"
-                                color: Theme.textPrimary
-                                font.pixelSize: 12
-                                font.bold: true
-                            }
+                    Text {
+                        id: audioIcon
+                        font.family: root.iconFont
+                        font.pixelSize: 13
+                        color: AudioService.muted ? Theme.error : Theme.accent
+                        text: {
+                            if (AudioService.muted || AudioService.volume === 0) return "󰝟";
+                            if (AudioService.volume < 0.33) return "󰕿";
+                            if (AudioService.volume < 0.66) return "󰖀";
+                            return "󰕾";
                         }
                     }
 
-                    // MouseArea covering Section 2 to toggle QuickSettings
-                    MouseArea {
-                        anchors.fill: parent
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: Quickshell.execDetached(["quickshell", "ipc", "call", "quicksettings", "toggle"])
+                    Text {
+                        text: AudioService.muted ? "Mute" : (Math.round(AudioService.volume * 100) + "%")
+                        font.family: Theme.fontMono
+                        font.pixelSize: 11
+                        font.bold: true
+                        color: AudioService.muted ? Theme.error : Theme.textPrimary
+                    }
+                }
+
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        if (morphOverlay) {
+                            morphOverlay.open("audio", audioPill, 340, 310);
+                        }
+                    }
+                    onWheel: wheel => {
+                        var delta = wheel.angleDelta.y > 0 ? 0.05 : -0.05;
+                        AudioService.setVolume(AudioService.volume + delta);
+                    }
+                }
+            }
+
+            // Píldora 4: Batería & Cuidado (BatteryService)
+            Rectangle {
+                id: batteryPill
+                implicitHeight: Theme.pillHeight
+                implicitWidth: batteryRow.implicitWidth + 18
+                radius: Theme.pillRadius
+                color: (morphOverlay && morphOverlay.isOpen && morphOverlay.activeDomain === "battery") ? Theme.itemHover : Theme.glassBackground
+                border.color: (morphOverlay && morphOverlay.isOpen && morphOverlay.activeDomain === "battery") ? Theme.primary : Theme.glassBorderColor
+                border.width: Theme.glassBorderWidth
+
+                opacity: (morphOverlay && morphOverlay.isOpen && morphOverlay.activeDomain === "battery") ? 0.0 : 1.0
+                Behavior on opacity { NumberAnimation { duration: Theme.animFast } }
+
+                RowLayout {
+                    id: batteryRow
+                    anchors.centerIn: parent
+                    spacing: 4
+
+                    Text {
+                        font.family: root.iconFont
+                        font.pixelSize: 14
+                        color: BatteryService.isCharging ? Theme.accent : (BatteryService.batteryPercent <= 20 ? Theme.error : Theme.textPrimary)
+                        text: BatteryService.getBatteryIcon(BatteryService.batteryPercent, BatteryService.isCharging)
+                    }
+
+                    Text {
+                        text: BatteryService.batteryPercent + "%"
+                        color: Theme.textPrimary
+                        font.pixelSize: 11
+                        font.bold: true
+                    }
+
+                    Rectangle {
+                        visible: BatteryService.isCareMode
+                        implicitWidth: 5
+                        implicitHeight: 5
+                        radius: 2.5
+                        color: Theme.accent
+                    }
+                }
+
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: BatteryService.isBusy ? Qt.WaitCursor : Qt.PointingHandCursor
+                    acceptedButtons: Qt.LeftButton | Qt.RightButton
+                    onClicked: mouse => {
+                        if (mouse.button === Qt.LeftButton) {
+                            BatteryService.toggleThreshold();
+                        } else {
+                            if (morphOverlay) {
+                                morphOverlay.open("battery", batteryPill, 280, 250);
+                            }
+                        }
                     }
                 }
             }
         }
+    }
+
+    // ── UNIFIED MORPH OVERLAY (Container Transform, z: 30) ───
+    MorphOverlay {
+        id: morphOverlay
+        z: 30
+        anchors.fill: parent
     }
 }

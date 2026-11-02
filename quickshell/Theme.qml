@@ -41,6 +41,20 @@ QtObject {
     readonly property color itemSelected: isDark ? Qt.rgba(root.primary.r, root.primary.g, root.primary.b, 0.22) : Qt.rgba(root.primary.r, root.primary.g, root.primary.b, 0.16)
     readonly property color accent: root.primary
 
+    // ── Pill & Morph Geometry & Glass Tokens ─────────────────
+    readonly property real pillHeight: 32
+    readonly property real pillRadius: 16
+    readonly property color glassBackground: islandSurface
+    readonly property color glassBorderColor: islandSurfaceBorder
+    readonly property int glassBorderWidth: 1
+    readonly property string iconFont: "Symbols Nerd Font"
+    readonly property string fontIcons: "Symbols Nerd Font"
+    readonly property string fontDisplay: "sans-serif"
+    readonly property string fontMono: "monospace"
+    readonly property int animSpatial: animDurationSpatial
+    readonly property int animFast: animDurationFast
+    readonly property int animNormal: animDurationNormal
+
     // ── Kinematic & Animation Tokens (Calibrated from end4-pC & Caelestia) ─
     readonly property int animDurationFast: 120
     readonly property int animDurationNormal: 220
