@@ -5,7 +5,6 @@ import Quickshell.Wayland
 import Quickshell.Hyprland
 import Quickshell.Widgets
 import Quickshell.Services.SystemTray
-import Quickshell.Services.Pipewire
 import Quickshell.Services.UPower
 import Quickshell.Bluetooth
 import Quickshell.Io
@@ -31,6 +30,7 @@ PanelWindow {
 
     WlrLayershell.namespace: "twili:bar"
     WlrLayershell.layer: WlrLayer.Top
+    exclusionMode: ExclusionMode.Normal
 
     anchors {
         top: true
@@ -51,14 +51,6 @@ PanelWindow {
             item: isSurfaceExpanded ? null : rightIsland
         }
     }
-
-    // ── Audio & Volume Tracking (Pipewire) ────────────────────
-    PwObjectTracker {
-        objects: [Pipewire.defaultAudioSink]
-    }
-    property var defaultSink: Pipewire.defaultAudioSink
-    property real currentVolume: (defaultSink && defaultSink.audio) ? defaultSink.audio.volume : 0.0
-    property bool isAudioMuted: (defaultSink && defaultSink.audio) ? defaultSink.audio.muted : false
 
     // ── Wi-Fi Real-time Tracking ──────────────────────────────
     property bool wifiConnected: true
@@ -118,20 +110,6 @@ PanelWindow {
             netStatusProc.running = false;
             netStatusProc.running = true;
         }
-    }
-
-    // ── Battery & Power Tracking (UPower) ─────────────────────
-    readonly property bool isCharging: !UPower.onBattery
-    readonly property int batteryPercent: Math.round((UPower.displayDevice?.percentage ?? 1.0) * 100)
-
-    function getBatteryIcon(pct, charging) {
-        if (charging) return "󰂄";
-        if (pct >= 90) return "󰁹";
-        if (pct >= 70) return "󰂀";
-        if (pct >= 50) return "󰁾";
-        if (pct >= 30) return "󰁼";
-        if (pct >= 15) return "󰁺";
-        return "󰂃";
     }
 
     // ── Scratchpad (special:scratchpad) Tracking ──────────────
