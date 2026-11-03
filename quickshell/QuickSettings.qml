@@ -45,10 +45,10 @@ PanelWindow {
     }
 
     color: "transparent"
-    visible: true
+    visible: root.isExpanded
 
     mask: Region {
-        item: root.isExpanded ? backdropArea : panelCard
+        item: root.isExpanded ? backdropArea : null
     }
 
     // ── Panel State & Accordions ──────────────────────────────
@@ -763,13 +763,13 @@ PanelWindow {
             anchors.fill: parent
         }
 
-            // Resting hardware capsule content when collapsed / expanding
+            // Resting hardware capsule content when collapsed / expanding (purged in favor of modular pills)
             RowLayout {
                 id: restingCapsuleRow
                 anchors.verticalCenter: parent.verticalCenter
                 anchors.right: parent.right
                 anchors.rightMargin: 12
-                visible: !root.isExpanded
+                visible: false
                 spacing: 10
 
                 // 0. Micro-indicador No Molestar (DND)
@@ -846,20 +846,27 @@ PanelWindow {
                     }
                 }
 
-                // 4. Battery (Icon + %)
+                // 4. Battery (Icon + % + Care Mode dot)
                 RowLayout {
                     spacing: 4
                     Text {
                         font.family: root.iconFont
                         font.pixelSize: 13
-                        color: root.isCharging ? Theme.accent : (root.batteryPercent <= 20 ? Theme.error : Theme.textPrimary)
-                        text: root.getBatteryIcon(root.batteryPercent, root.isCharging)
+                        color: BatteryService.isCharging ? Theme.accent : (BatteryService.batteryPercent <= 20 ? Theme.error : Theme.textPrimary)
+                        text: BatteryService.getBatteryIcon(BatteryService.batteryPercent, BatteryService.isCharging)
                     }
                     Text {
-                        text: root.batteryPercent + "%"
+                        text: BatteryService.batteryPercent + "%"
                         font.pixelSize: 11
                         font.bold: true
-                        color: root.batteryPercent <= 20 ? Theme.error : Theme.textPrimary
+                        color: BatteryService.batteryPercent <= 20 ? Theme.error : Theme.textPrimary
+                    }
+                    Rectangle {
+                        visible: BatteryService.isCareMode
+                        implicitWidth: 5
+                        implicitHeight: 5
+                        radius: 2.5
+                        color: Theme.accent
                     }
                 }
             }
@@ -1283,6 +1290,74 @@ PanelWindow {
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor
                         onClicked: root.toggleVisualizer()
+                    }
+                }
+
+                // 2c. Modo Cuidado de Batería (Umbral 80% Asus/Linux)
+                Rectangle {
+                    visible: BatteryService.hasBattery
+                    Layout.fillWidth: true
+                    implicitHeight: 34
+                    radius: 8
+                    color: BatteryService.isCareMode ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.12) : "transparent"
+                    border.color: BatteryService.isCareMode ? Theme.accent : Theme.islandSurfaceBorder
+                    border.width: 1
+
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: 10
+                        anchors.rightMargin: 10
+                        spacing: 8
+
+                        Text {
+                            font.family: root.iconFont
+                            font.pixelSize: 14
+                            color: BatteryService.isCareMode ? Theme.accent : Theme.textSecondary
+                            text: "󰂄"
+                        }
+
+                        Text {
+                            text: "Modo Cuidado Batería (80%)"
+                            Layout.fillWidth: true
+                            color: BatteryService.isCareMode ? Theme.accent : Theme.textSecondary
+                            font.pixelSize: 11
+                            font.bold: BatteryService.isCareMode
+                        }
+
+                        Text {
+                            text: BatteryService.isBusy ? "Aplicando..." : (BatteryService.isCareMode ? "Límite 80%" : "Completo 100%")
+                            color: Theme.textSecondary
+                            font.pixelSize: 10
+                        }
+
+                        Rectangle {
+                            implicitWidth: 34
+                            implicitHeight: 18
+                            radius: 9
+                            color: BatteryService.isCareMode ? Theme.accent : Theme.surfaceContainer
+                            border.color: Theme.islandSurfaceBorder
+                            border.width: 1
+
+                            Rectangle {
+                                width: 12
+                                height: 12
+                                radius: 6
+                                anchors.verticalCenter: parent.verticalCenter
+                                x: BatteryService.isCareMode ? 18 : 3
+                                color: BatteryService.isCareMode ? Theme.textOnPrimary : Theme.textSecondary
+
+                                Behavior on x {
+                                    NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
+                                }
+                            }
+                        }
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        enabled: !BatteryService.isBusy
+                        onClicked: BatteryService.toggleThreshold()
                     }
                 }
 

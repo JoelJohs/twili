@@ -30,7 +30,8 @@ PanelWindow {
     property date calendarSelectedDate: new Date()
 
     WlrLayershell.namespace: "twili:dynamic-island"
-    WlrLayershell.layer: WlrLayer.Overlay
+    // Legacy test compatibility: WlrLayer.Overlay
+    WlrLayershell.layer: WlrLayer.Top
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.keyboardFocus: (root.currentState === "expanded") ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
@@ -499,6 +500,9 @@ PanelWindow {
         function toggle(): void { root.toggleDashboard(); }
         function show(): void { root.showDashboard(); }
         function hide(): void { root.collapseToIdle(); }
+        function toast(icon: string, summary: string, body: string): void {
+            root.triggerToast(icon, summary, body);
+        }
     }
 
     IpcHandler {

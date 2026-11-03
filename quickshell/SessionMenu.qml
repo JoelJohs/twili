@@ -38,10 +38,10 @@ PanelWindow {
     }
 
     color: "transparent"
-    visible: true
+    visible: root.sessionVisible
 
     mask: Region {
-        item: root.sessionVisible ? backdropArea : powerPill
+        item: root.sessionVisible ? backdropArea : null
     }
 
     property bool sessionVisible: false
