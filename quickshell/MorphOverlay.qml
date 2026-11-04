@@ -70,7 +70,7 @@ Item {
         // Clamp within screen boundaries with 12px margin
         var screenW = (root.width > 0) ? root.width : 1920;
         targX = Math.max(12, Math.min(screenW - targetW - 12, targX));
-        var targY = origY;
+        var targY = origY + origH + 6;
 
         if (!root.isOpen) {
             // First open: Start exactly at origin pill geometry without animation

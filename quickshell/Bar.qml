@@ -135,25 +135,29 @@ PanelWindow {
     Item {
         id: barContent
         anchors.fill: parent
-        anchors.leftMargin: 12
-        anchors.rightMargin: 12
-        anchors.topMargin: 6
-        anchors.bottomMargin: 6
 
-        // ══════════════════════════════════════════════════════════
-        // ISLA IZQUIERDA: Launcher + Workspaces (estilo end4-pC)
-        // ══════════════════════════════════════════════════════════
-        Rectangle {
-            id: leftIsland
+        Item {
+            id: barRowItem
+            anchors.top: parent.top
             anchors.left: parent.left
-            anchors.verticalCenter: parent.verticalCenter
-            implicitHeight: 32
-            implicitWidth: leftRow.implicitWidth + 20
-            radius: 16
-            color: Theme.islandSurface
-            border.color: Theme.islandSurfaceBorder
-            border.width: 1
-            visible: false // Managed continuously by WorkspaceOverview.qml Dynamic Island
+            anchors.right: parent.right
+            height: 44
+
+            // ══════════════════════════════════════════════════════════
+            // ISLA IZQUIERDA: Launcher + Workspaces (estilo end4-pC)
+            // ══════════════════════════════════════════════════════════
+            Rectangle {
+                id: leftIsland
+                anchors.left: parent.left
+                anchors.leftMargin: 12
+                anchors.verticalCenter: parent.verticalCenter
+                implicitHeight: 32
+                implicitWidth: leftRow.implicitWidth + 20
+                radius: 16
+                color: Theme.islandSurface
+                border.color: Theme.islandSurfaceBorder
+                border.width: 1
+                visible: true
 
             RowLayout {
                 id: leftRow
@@ -511,12 +515,9 @@ PanelWindow {
                 implicitHeight: Theme.pillHeight
                 implicitWidth: connRow.implicitWidth + 18
                 radius: Theme.pillRadius
-                color: (morphOverlay && morphOverlay.isOpen && morphOverlay.activeDomain === "connectivity") ? Theme.itemHover : Theme.glassBackground
-                border.color: (morphOverlay && morphOverlay.isOpen && morphOverlay.activeDomain === "connectivity") ? Theme.primary : Theme.glassBorderColor
+                color: (morphOverlay && morphOverlay.isOpen && morphOverlay.activeDomain === "connectivity") ? Theme.itemSelected : Theme.glassBackground
+                border.color: (morphOverlay && morphOverlay.isOpen && morphOverlay.activeDomain === "connectivity") ? Theme.accent : Theme.glassBorderColor
                 border.width: Theme.glassBorderWidth
-
-                opacity: (morphOverlay && morphOverlay.isOpen && morphOverlay.activeDomain === "connectivity") ? 0.0 : 1.0
-                Behavior on opacity { NumberAnimation { duration: Theme.animFast } }
 
                 RowLayout {
                     id: connRow
@@ -556,12 +557,9 @@ PanelWindow {
                 implicitHeight: Theme.pillHeight
                 implicitWidth: audioRow.implicitWidth + 18
                 radius: Theme.pillRadius
-                color: (morphOverlay && morphOverlay.isOpen && morphOverlay.activeDomain === "audio") ? Theme.itemHover : Theme.glassBackground
-                border.color: (morphOverlay && morphOverlay.isOpen && morphOverlay.activeDomain === "audio") ? Theme.primary : Theme.glassBorderColor
+                color: (morphOverlay && morphOverlay.isOpen && morphOverlay.activeDomain === "audio") ? Theme.itemSelected : Theme.glassBackground
+                border.color: (morphOverlay && morphOverlay.isOpen && morphOverlay.activeDomain === "audio") ? Theme.accent : Theme.glassBorderColor
                 border.width: Theme.glassBorderWidth
-
-                opacity: (morphOverlay && morphOverlay.isOpen && morphOverlay.activeDomain === "audio") ? 0.0 : 1.0
-                Behavior on opacity { NumberAnimation { duration: Theme.animFast } }
 
                 RowLayout {
                     id: audioRow
@@ -611,12 +609,9 @@ PanelWindow {
                 implicitHeight: Theme.pillHeight
                 implicitWidth: batteryRow.implicitWidth + 18
                 radius: Theme.pillRadius
-                color: (morphOverlay && morphOverlay.isOpen && morphOverlay.activeDomain === "battery") ? Theme.itemHover : Theme.glassBackground
-                border.color: (morphOverlay && morphOverlay.isOpen && morphOverlay.activeDomain === "battery") ? Theme.primary : Theme.glassBorderColor
+                color: (morphOverlay && morphOverlay.isOpen && morphOverlay.activeDomain === "battery") ? Theme.itemSelected : Theme.glassBackground
+                border.color: (morphOverlay && morphOverlay.isOpen && morphOverlay.activeDomain === "battery") ? Theme.accent : Theme.glassBorderColor
                 border.width: Theme.glassBorderWidth
-
-                opacity: (morphOverlay && morphOverlay.isOpen && morphOverlay.activeDomain === "battery") ? 0.0 : 1.0
-                Behavior on opacity { NumberAnimation { duration: Theme.animFast } }
 
                 RowLayout {
                     id: batteryRow
@@ -663,6 +658,7 @@ PanelWindow {
             }
         }
     }
+}
 
     // ── UNIFIED MORPH OVERLAY (Container Transform, z: 30) ───
     MorphOverlay {

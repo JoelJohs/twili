@@ -34,10 +34,10 @@ PanelWindow {
     }
 
     color: "transparent"
-    visible: true
+    visible: root.isExpanded
 
     mask: Region {
-        item: root.isExpanded ? backdropArea : panelCard
+        item: root.isExpanded ? backdropArea : null
     }
 
     // ── Panel State & Mutual Exclusion ────────────────────────
@@ -312,12 +312,13 @@ PanelWindow {
         }
 
             // Resting pill row when collapsed / expanding
+            // Resting left capsule row (purged in favor of clean bar leftIsland)
             RowLayout {
                 id: restingPillRow
                 anchors.verticalCenter: parent.verticalCenter
                 anchors.left: parent.left
                 anchors.leftMargin: 10
-                visible: !root.isExpanded
+                visible: false
                 spacing: 8
 
                 // 1. App Launcher Button
