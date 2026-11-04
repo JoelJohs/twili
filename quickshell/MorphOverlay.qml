@@ -19,6 +19,7 @@ import ".."
 Item {
     id: root
 
+    property alias backdropAreaItem: backdropArea
     property bool isOpen: false
     property string activeDomain: "" // "audio" | "connectivity" | "battery"
     property var activeSourcePill: null
@@ -202,6 +203,7 @@ Item {
 
     // ── Backdrop for Outside Clicks ───────────────────────────
     MouseArea {
+        id: backdropArea
         anchors.fill: parent
         enabled: root.isOpen
         onClicked: root.close()

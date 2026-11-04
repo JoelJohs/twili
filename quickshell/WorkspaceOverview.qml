@@ -497,61 +497,54 @@ PanelWindow {
                 spacing: 12
                 visible: root.isExpanded
 
-                // ── 1. Header Row ─────────────────────────────
-                RowLayout {
+                // ── 1. Header Row (Click to collapse island) ─
+                Item {
                     Layout.fillWidth: true
-                    spacing: 8
+                    implicitHeight: 24
 
-                    Text {
-                        font.family: root.iconFont
-                        font.pixelSize: 15
-                        color: Theme.accent
-                        text: "󰕮"
-                    }
-
-                    Text {
-                        text: "Espacios de Trabajo"
-                        font.pixelSize: 13
-                        font.bold: true
-                        color: Theme.textPrimary
-                    }
-
-                    Item { Layout.fillWidth: true }
-
-                    // Total windows badge
-                    Rectangle {
-                        implicitHeight: 20
-                        implicitWidth: badgeText.implicitWidth + 12
-                        radius: 10
-                        color: Theme.surfaceContainer
-                        border.color: Theme.islandSurfaceBorder
-                        border.width: 1
+                    RowLayout {
+                        anchors.fill: parent
+                        spacing: 8
 
                         Text {
-                            id: badgeText
-                            anchors.centerIn: parent
-                            text: root.totalWindows + (root.totalWindows === 1 ? " ventana" : " ventanas")
-                            font.pixelSize: 10
-                            color: Theme.textSecondary
+                            font.family: root.iconFont
+                            font.pixelSize: 15
+                            color: Theme.accent
+                            text: "󰕮"
+                        }
+
+                        Text {
+                            text: "Espacios de Trabajo"
+                            font.pixelSize: 13
+                            font.bold: true
+                            color: Theme.textPrimary
+                        }
+
+                        Item { Layout.fillWidth: true }
+
+                        // Total windows badge
+                        Rectangle {
+                            implicitHeight: 20
+                            implicitWidth: badgeText.implicitWidth + 12
+                            radius: 10
+                            color: Theme.surfaceContainer
+                            border.color: Theme.islandSurfaceBorder
+                            border.width: 1
+
+                            Text {
+                                id: badgeText
+                                anchors.centerIn: parent
+                                text: root.totalWindows + (root.totalWindows === 1 ? " ventana" : " ventanas")
+                                font.pixelSize: 10
+                                color: Theme.textSecondary
+                            }
                         }
                     }
 
-                    // Close button
                     MouseArea {
-                        id: closeBtn
-                        implicitWidth: 20
-                        implicitHeight: 20
-                        hoverEnabled: true
+                        anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor
                         onClicked: root.close()
-
-                        Text {
-                            anchors.centerIn: parent
-                            font.family: root.iconFont
-                            font.pixelSize: 13
-                            color: closeBtn.containsMouse ? Theme.error : Theme.textMuted
-                            text: "󰅖"
-                        }
                     }
                 }
 

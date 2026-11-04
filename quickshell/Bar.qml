@@ -31,6 +31,7 @@ PanelWindow {
     WlrLayershell.namespace: "twili:bar"
     WlrLayershell.layer: WlrLayer.Top
     exclusionMode: ExclusionMode.Normal
+    WlrLayershell.keyboardFocus: isSurfaceExpanded ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
     anchors {
         top: true
@@ -41,13 +42,13 @@ PanelWindow {
     readonly property bool isSurfaceExpanded: morphOverlay && morphOverlay.isOpen
 
     // Standard base bar dimension: implicitHeight: 44
-    // Fixed surface height (540px) prevents Wayland buffer re-negotiation & surface jumping
-    implicitHeight: 540
+    // Fixed surface height (screen.height) prevents Wayland buffer re-negotiation & surface jumping
+    implicitHeight: screen ? screen.height : 1080
     exclusiveZone: 44
     color: "transparent"
 
     mask: Region {
-        item: isSurfaceExpanded ? barContent : leftIsland
+        item: isSurfaceExpanded ? morphOverlay.backdropAreaItem : leftIsland
         Region {
             item: isSurfaceExpanded ? null : rightIsland
         }
@@ -184,10 +185,13 @@ PanelWindow {
                 implicitHeight: 32
                 implicitWidth: leftRow.implicitWidth + 20
                 radius: 16
-                color: Theme.islandSurface
-                border.color: Theme.islandSurfaceBorder
-                border.width: 1
+                color: Theme.glassBackground
+                border.color: Theme.glassBorderColor
+                border.width: Theme.glassBorderWidth
                 visible: true
+
+                opacity: (workspaceOverviewRef && workspaceOverviewRef.isExpanded) ? 0.0 : 1.0
+                Behavior on opacity { NumberAnimation { duration: Theme.animFast } }
 
             RowLayout {
                 id: leftRow
