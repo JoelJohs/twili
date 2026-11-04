@@ -52,6 +52,35 @@ PanelWindow {
         }
     }
 
+    // ── Bar IPC Actions ──────────────────────────────────────
+    IpcHandler {
+        target: "bar"
+
+        function toggleAudio(): void {
+            if (morphOverlay) {
+                morphOverlay.open("audio", audioPill, 340, 310);
+            }
+        }
+
+        function toggleConnectivity(): void {
+            if (morphOverlay) {
+                morphOverlay.open("connectivity", connPill, 260, 230);
+            }
+        }
+
+        function toggleBattery(): void {
+            if (morphOverlay) {
+                morphOverlay.open("battery", batteryPill, 280, 250);
+            }
+        }
+
+        function closePopups(): void {
+            if (morphOverlay) {
+                morphOverlay.close();
+            }
+        }
+    }
+
     // ── Wi-Fi Real-time Tracking ──────────────────────────────
     property bool wifiConnected: true
     property int wifiSignal: 75
@@ -376,6 +405,10 @@ PanelWindow {
             anchors.verticalCenter: parent.verticalCenter
             spacing: 6
 
+            // Cede visual representation a MorphOverlay para evitar duplicidad o translucidez
+            opacity: (morphOverlay && morphOverlay.isOpen) ? 0.0 : 1.0
+            Behavior on opacity { NumberAnimation { duration: Theme.animFast } }
+
             // Píldora 1: Cajón de System Tray (Condicional)
             Rectangle {
                 id: trayPill
@@ -515,9 +548,13 @@ PanelWindow {
                 implicitHeight: Theme.pillHeight
                 implicitWidth: connRow.implicitWidth + 18
                 radius: Theme.pillRadius
-                color: (morphOverlay && morphOverlay.isOpen && morphOverlay.activeDomain === "connectivity") ? Theme.itemSelected : Theme.glassBackground
-                border.color: (morphOverlay && morphOverlay.isOpen && morphOverlay.activeDomain === "connectivity") ? Theme.accent : Theme.glassBorderColor
+                color: Theme.glassBackground
+                border.color: Theme.glassBorderColor
                 border.width: Theme.glassBorderWidth
+
+                // Cede visual representation to MorphOverlay during in-place expansion
+                opacity: (morphOverlay && morphOverlay.isOpen && morphOverlay.activeDomain === "connectivity") ? 0.0 : 1.0
+                Behavior on opacity { NumberAnimation { duration: Theme.animFast } }
 
                 RowLayout {
                     id: connRow
@@ -557,9 +594,13 @@ PanelWindow {
                 implicitHeight: Theme.pillHeight
                 implicitWidth: audioRow.implicitWidth + 18
                 radius: Theme.pillRadius
-                color: (morphOverlay && morphOverlay.isOpen && morphOverlay.activeDomain === "audio") ? Theme.itemSelected : Theme.glassBackground
-                border.color: (morphOverlay && morphOverlay.isOpen && morphOverlay.activeDomain === "audio") ? Theme.accent : Theme.glassBorderColor
+                color: Theme.glassBackground
+                border.color: Theme.glassBorderColor
                 border.width: Theme.glassBorderWidth
+
+                // Cede visual representation to MorphOverlay during in-place expansion
+                opacity: (morphOverlay && morphOverlay.isOpen && morphOverlay.activeDomain === "audio") ? 0.0 : 1.0
+                Behavior on opacity { NumberAnimation { duration: Theme.animFast } }
 
                 RowLayout {
                     id: audioRow
@@ -609,9 +650,13 @@ PanelWindow {
                 implicitHeight: Theme.pillHeight
                 implicitWidth: batteryRow.implicitWidth + 18
                 radius: Theme.pillRadius
-                color: (morphOverlay && morphOverlay.isOpen && morphOverlay.activeDomain === "battery") ? Theme.itemSelected : Theme.glassBackground
-                border.color: (morphOverlay && morphOverlay.isOpen && morphOverlay.activeDomain === "battery") ? Theme.accent : Theme.glassBorderColor
+                color: Theme.glassBackground
+                border.color: Theme.glassBorderColor
                 border.width: Theme.glassBorderWidth
+
+                // Cede visual representation to MorphOverlay during in-place expansion
+                opacity: (morphOverlay && morphOverlay.isOpen && morphOverlay.activeDomain === "battery") ? 0.0 : 1.0
+                Behavior on opacity { NumberAnimation { duration: Theme.animFast } }
 
                 RowLayout {
                     id: batteryRow

@@ -1,12 +1,19 @@
 import QtQuick
+import QtQuick.Layouts
 import "popups"
+import ".."
 
 // ============================================================
-// Twili Shell - MorphOverlay (Container Transform Pattern)
-// - Fluid container transform from origin pill bounds to popup panel.
-// - Origin pill stays in layout with zero opacity; neighbors never shift.
-// - Reversible, seamless morphing with click-outside and Escape dismiss.
-// - No traditional desktop 'X' close button.
+// Twili Shell - MorphOverlay (Dynamic Island Architecture for Right Modules)
+// - Homologated with DynamicIsland.qml: a single elastic capsule.
+// - In-place morphing: starts at origin pill (origX, origY, origW, origH)
+//   and expands downwards (height: targetH) and sideways (width: targetW)
+//   anchored at top line (topMargin: 6 / origY).
+// - Content transition:
+//   - 0-40%: Immediate fade-out of resting pill glyphs.
+//   - 40-100%: Smooth fade-in of panel controls.
+// - Collapse: Click outside, re-click top header, or Escape.
+// - Zero shifts: origin pill retains layout footprint in RowLayout.
 // ============================================================
 
 Item {
@@ -28,8 +35,9 @@ Item {
     property real currentWidth: 0
     property real currentHeight: 0
     property real currentRadius: Theme.pillRadius
-    property color currentColor: Theme.glassBackground
+    property color currentColor: Theme.islandSurface
     property real contentOpacity: 0.0
+    property real restingOpacity: 1.0
 
     property bool animEnabled: false
 
@@ -57,7 +65,7 @@ Item {
 
         var targX;
         if (domain === "connectivity") {
-            // Strictly centered directly beneath the connectivity pill
+            // Centered under the connectivity pill
             targX = origX + (origW / 2) - (targetW / 2);
         } else if (domain === "battery") {
             // Right-aligned with the battery pill's right edge
@@ -70,7 +78,10 @@ Item {
         // Clamp within screen boundaries with 12px margin
         var screenW = (root.width > 0) ? root.width : 1920;
         targX = Math.max(12, Math.min(screenW - targetW - 12, targX));
-        var targY = origY + origH + 6;
+
+        // Exact top alignment with the bar pill line (NO offset!)
+        var targY = origY;
+        console.log(">>> MORPH OPEN: domain=" + domain + " origX=" + origX + " origY=" + origY + " origW=" + origW + " origH=" + origH + " targX=" + targX + " targY=" + targY);
 
         if (!root.isOpen) {
             // First open: Start exactly at origin pill geometry without animation
@@ -86,17 +97,18 @@ Item {
             root.currentWidth = origW;
             root.currentHeight = origH;
             root.currentRadius = Theme.pillRadius;
-            root.currentColor = Theme.glassBackground;
+            root.currentColor = Theme.islandSurface;
+            root.restingOpacity = 1.0;
             root.contentOpacity = 0.0;
             root.activeDomain = domain;
             root.isOpen = true;
 
             // Trigger morph animation to target geometry
-            morphTimer.restart();
             root.targetXHolder = targX;
             root.targetYHolder = targY;
             root.targetWHolder = targetW;
             root.targetHHolder = targetH;
+            morphTimer.restart();
         } else {
             // Switching between pills: Fluid glide to new target
             root.activeSourcePill = sourceItem;
@@ -108,12 +120,13 @@ Item {
 
             // Cross-fade content during glide
             root.contentOpacity = 0.0;
+            root.restingOpacity = 0.0;
             root.currentX = targX;
             root.currentY = targY;
             root.currentWidth = targetW;
             root.currentHeight = targetH;
             root.currentRadius = 18;
-            root.currentColor = Theme.surfaceContainer;
+            root.currentColor = Theme.islandSurface;
             contentFadeTimer.restart();
         }
 
@@ -138,15 +151,15 @@ Item {
             root.currentWidth = root.targetWHolder;
             root.currentHeight = root.targetHHolder;
             root.currentRadius = 18;
-            root.currentColor = Theme.surfaceContainer;
+            root.restingOpacity = 0.0;
             contentFadeTimer.restart();
         }
     }
 
-    // Delay content appearance until container reaches ~50% expansion
+    // Delay content appearance until container reaches ~40% expansion
     Timer {
         id: contentFadeTimer
-        interval: Math.round(Theme.animSpatial * 0.5)
+        interval: Math.round(Theme.animDurationSpatial * 0.40)
         repeat: false
         onTriggered: {
             root.contentOpacity = 1.0;
@@ -157,9 +170,10 @@ Item {
     function close() {
         if (!root.isOpen) return;
 
-        // Immediately hide content so only clean container contracts
+        // Immediately hide expanded content so only clean capsule contracts
         contentFadeTimer.stop();
         root.contentOpacity = 0.0;
+        root.restingOpacity = 1.0;
 
         // Animate back to origin pill bounds
         root.animEnabled = true;
@@ -168,14 +182,14 @@ Item {
         root.currentWidth = root.originWidth;
         root.currentHeight = root.originHeight;
         root.currentRadius = Theme.pillRadius;
-        root.currentColor = Theme.glassBackground;
+        root.currentColor = Theme.islandSurface;
 
         closeFinishTimer.restart();
     }
 
     Timer {
         id: closeFinishTimer
-        interval: Theme.animSpatial + 20
+        interval: Theme.animDurationSpatial + 20
         repeat: false
         onTriggered: {
             root.isOpen = false;
@@ -193,7 +207,7 @@ Item {
         onClicked: root.close()
     }
 
-    // ── Morphing Surface Card ─────────────────────────────────
+    // ── Morphing Dynamic Island Card (Unified In-Place Transform) ──
     Rectangle {
         id: morphCard
         visible: root.isOpen
@@ -203,51 +217,143 @@ Item {
         height: root.currentHeight
         radius: root.currentRadius
         color: root.currentColor
-        border.color: root.isOpen ? Theme.primary : Theme.glassBorderColor
-        border.width: Theme.glassBorderWidth
+        border.color: Theme.islandSurfaceBorder
+        border.width: 1
         clip: true
 
         focus: root.isOpen
         Keys.onEscapePressed: root.close()
 
-        // Smooth animations on geometry changes
+        // Kinematic transitions homologated with DynamicIsland.qml
         Behavior on x {
             enabled: root.animEnabled
-            NumberAnimation { duration: Theme.animSpatial; easing.type: Easing.OutCubic }
+            NumberAnimation {
+                duration: Theme.animDurationSpatial
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Theme.curveFastSpatial
+            }
         }
         Behavior on y {
             enabled: root.animEnabled
-            NumberAnimation { duration: Theme.animSpatial; easing.type: Easing.OutCubic }
+            NumberAnimation {
+                duration: Theme.animDurationSpatial
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Theme.curveFastSpatial
+            }
         }
         Behavior on width {
             enabled: root.animEnabled
-            NumberAnimation { duration: Theme.animSpatial; easing.type: Easing.OutCubic }
+            NumberAnimation {
+                duration: Theme.animDurationSpatial
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Theme.curveFastSpatial
+            }
         }
         Behavior on height {
             enabled: root.animEnabled
-            NumberAnimation { duration: Theme.animSpatial; easing.type: Easing.OutCubic }
+            NumberAnimation {
+                duration: Theme.animDurationSpatial
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Theme.curveFastSpatial
+            }
         }
         Behavior on radius {
             enabled: root.animEnabled
-            NumberAnimation { duration: Theme.animNormal }
+            NumberAnimation { duration: Theme.animDurationNormal }
         }
         Behavior on color {
             enabled: root.animEnabled
-            ColorAnimation { duration: Theme.animNormal }
+            ColorAnimation { duration: Theme.animDurationNormal }
         }
 
-        // Absorbs clicks inside the card so they don't hit the backdrop
+        // Absorbs inner clicks so they don't propagate to the backdrop
         MouseArea {
             anchors.fill: parent
+            z: -1
         }
 
-        // ── Content Switcher with Cross-Fade ──────────────────
+        // ── 0-40% Morphing State: Resting Representation ────
+        Item {
+            anchors.top: parent.top
+            anchors.horizontalCenter: parent.horizontalCenter
+            height: 32
+            width: parent.width
+            opacity: root.restingOpacity
+
+            Behavior on opacity {
+                NumberAnimation { duration: Math.round(Theme.animDurationSpatial * 0.35) }
+            }
+
+            // Audio compact representation
+            RowLayout {
+                anchors.centerIn: parent
+                visible: root.activeDomain === "audio"
+                spacing: 5
+
+                Text {
+                    font.family: Theme.iconFont
+                    font.pixelSize: 13
+                    color: Theme.accent
+                    text: "󰕾"
+                }
+                Text {
+                    font.family: Theme.fontMono
+                    font.pixelSize: 11
+                    font.bold: true
+                    color: Theme.textPrimary
+                    text: Math.round(AudioService.volume * 100) + "%"
+                }
+            }
+
+            // Connectivity compact representation
+            RowLayout {
+                anchors.centerIn: parent
+                visible: root.activeDomain === "connectivity"
+                spacing: 6
+
+                Text {
+                    font.family: Theme.iconFont
+                    font.pixelSize: 13
+                    color: Theme.accent
+                    text: "󰤨"
+                }
+                Text {
+                    font.family: Theme.iconFont
+                    font.pixelSize: 13
+                    color: Theme.accent
+                    text: "󰂯"
+                }
+            }
+
+            // Battery compact representation
+            RowLayout {
+                anchors.centerIn: parent
+                visible: root.activeDomain === "battery"
+                spacing: 4
+
+                Text {
+                    font.family: Theme.iconFont
+                    font.pixelSize: 14
+                    color: Theme.accent
+                    text: BatteryService.getBatteryIcon(BatteryService.batteryPercent, BatteryService.isCharging)
+                }
+                Text {
+                    font.family: Theme.fontMono
+                    font.pixelSize: 11
+                    font.bold: true
+                    color: Theme.textPrimary
+                    text: BatteryService.batteryPercent + "%"
+                }
+            }
+        }
+
+        // ── 40-100% Morphing State: Interactive Expanded Panel ──
         Item {
             anchors.fill: parent
             opacity: root.contentOpacity
 
             Behavior on opacity {
-                NumberAnimation { duration: Theme.animFast }
+                NumberAnimation { duration: Math.round(Theme.animDurationSpatial * 0.45) }
             }
 
             // 1. Audio Content
@@ -257,7 +363,7 @@ Item {
 
                 AudioPopup {
                     anchors.fill: parent
-                    isOpen: true
+                    isOpen: root.isOpen && root.activeDomain === "audio"
                     onCloseRequested: root.close()
                 }
             }
@@ -269,7 +375,7 @@ Item {
 
                 ConnectivityPopup {
                     anchors.fill: parent
-                    isOpen: true
+                    isOpen: root.isOpen && root.activeDomain === "connectivity"
                     onCloseRequested: root.close()
                 }
             }
@@ -281,7 +387,7 @@ Item {
 
                 BatteryPopup {
                     anchors.fill: parent
-                    isOpen: true
+                    isOpen: root.isOpen && root.activeDomain === "battery"
                     onCloseRequested: root.close()
                 }
             }

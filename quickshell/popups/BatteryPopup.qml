@@ -17,17 +17,10 @@ Rectangle {
 
     width: 280
     implicitHeight: col.implicitHeight + 24
-    radius: Theme.pillRadius
-    color: Theme.surfaceContainer
-    border.color: Theme.glassBorderColor
-    border.width: 1
+    color: "transparent"
+    border.width: 0
 
     visible: isOpen
-    opacity: isOpen ? 1 : 0
-    scale: isOpen ? 1 : 0.96
-
-    Behavior on opacity { NumberAnimation { duration: 150 } }
-    Behavior on scale { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
 
     ColumnLayout {
         id: col
@@ -35,17 +28,30 @@ Rectangle {
         anchors.margins: 14
         spacing: 12
 
-        // Header
-        RowLayout {
+        // Header (Click to collapse island)
+        Item {
             Layout.fillWidth: true
-            Text {
-                text: "󰂄  Batería y Energía"
-                font.family: Theme.fontDisplay
-                font.pixelSize: 13
-                font.bold: true
-                color: Theme.textPrimary
+            implicitHeight: 24
+
+            RowLayout {
+                anchors.fill: parent
+                spacing: 8
+
+                Text {
+                    text: "󰂄  Batería y Energía"
+                    font.family: Theme.fontDisplay
+                    font.pixelSize: 13
+                    font.bold: true
+                    color: Theme.textPrimary
+                }
+                Item { Layout.fillWidth: true }
             }
-            Item { Layout.fillWidth: true }
+
+            MouseArea {
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                onClicked: root.closeRequested()
+            }
         }
 
         // Battery Status Card
