@@ -71,7 +71,7 @@ PanelWindow {
 
         function toggleBattery(): void {
             if (morphOverlay) {
-                morphOverlay.open("battery", batteryPill, 280, 250);
+                morphOverlay.open("battery", batteryPill, 320, 310);
             }
         }
 
@@ -686,14 +686,9 @@ PanelWindow {
                 MouseArea {
                     anchors.fill: parent
                     cursorShape: BatteryService.isBusy ? Qt.WaitCursor : Qt.PointingHandCursor
-                    acceptedButtons: Qt.LeftButton | Qt.RightButton
-                    onClicked: mouse => {
-                        if (mouse.button === Qt.LeftButton) {
-                            BatteryService.toggleThreshold();
-                        } else {
-                            if (morphOverlay) {
-                                morphOverlay.open("battery", batteryPill, 280, 250);
-                            }
+                    onClicked: {
+                        if (morphOverlay) {
+                            morphOverlay.open("battery", batteryPill, 320, 310);
                         }
                     }
                 }

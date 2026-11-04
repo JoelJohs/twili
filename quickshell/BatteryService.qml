@@ -10,6 +10,9 @@ QtObject {
     readonly property bool hasBattery: (UPower.displayDevice !== null && UPower.displayDevice !== undefined && UPower.displayDevice.isLaptopBattery)
     readonly property bool isCharging: !UPower.onBattery
     readonly property int batteryPercent: Math.round((UPower.displayDevice?.percentage ?? 1.0) * 100)
+    readonly property int timeToFull: UPower.displayDevice?.timeToFull ?? 0
+    readonly property int timeToEmpty: UPower.displayDevice?.timeToEmpty ?? 0
+    readonly property real changeRate: UPower.displayDevice?.changeRate ?? 0
 
     // Umbrales: hardware (verdad física) y preferencia persistida
     property int hardwareThreshold: 100
@@ -26,6 +29,92 @@ QtObject {
         if (pct >= 30) return "󰁼";
         if (pct >= 15) return "󰁺";
         return "󰂃";
+    }
+
+    function formatDuration(sec) {
+        if (!sec || sec <= 0) return "Estimando...";
+        if (sec < 60) return "< 1 min";
+        var totalMinutes = Math.round(sec / 60);
+        if (totalMinutes < 60) return totalMinutes + " min";
+        var h = Math.floor(totalMinutes / 60);
+        var m = totalMinutes % 60;
+        return h + " h " + (m < 10 ? "0" : "") + m + " min";
+    }
+
+    // ── Notificaciones reactivas y Chime estilo KDE Plasma ───
+    property bool _notifiedLow20: false
+    property bool _notifiedCritical10: false
+    property bool _notifiedFull: false
+    property bool _lastIsCharging: root.isCharging
+
+    function playSound(soundName) {
+        Quickshell.execDetached([
+            "sh", "-c",
+            "canberra-gtk-play -i " + soundName + " 2>/dev/null || pw-play /usr/share/sounds/freedesktop/stereo/" + soundName + ".oga 2>/dev/null || true"
+        ]);
+    }
+
+    onBatteryPercentChanged: {
+        if (!root.hasBattery) return;
+
+        if (root.isCharging) {
+            _notifiedLow20 = false;
+            _notifiedCritical10 = false;
+
+            if (root.isCareMode && root.batteryPercent >= 80 && !_notifiedFull) {
+                _notifiedFull = true;
+                root.playSound("complete");
+                Quickshell.execDetached([
+                    "quickshell", "ipc", "call", "dynamicisland", "toast",
+                    "󰂄",
+                    "Modo Cuidado Alcanzado (80%)",
+                    "La batería ha llegado al límite fijado para proteger su vida útil."
+                ]);
+            } else if (!root.isCareMode && root.batteryPercent >= 100 && !_notifiedFull) {
+                _notifiedFull = true;
+                root.playSound("complete");
+                Quickshell.execDetached([
+                    "quickshell", "ipc", "call", "dynamicisland", "toast",
+                    "󰁹",
+                    "Batería Completa (100%)",
+                    "Carga finalizada al 100%."
+                ]);
+            }
+        } else {
+            _notifiedFull = false;
+
+            if (root.batteryPercent <= 10 && !_notifiedCritical10) {
+                _notifiedCritical10 = true;
+                root.playSound("dialog-warning");
+                Quickshell.execDetached([
+                    "quickshell", "ipc", "call", "dynamicisland", "toast",
+                    "󰂃",
+                    "Batería Crítica (10%)",
+                    "Queda muy poca energía. Conecta el cargador inmediatamente."
+                ]);
+            } else if (root.batteryPercent <= 20 && !_notifiedLow20 && !_notifiedCritical10) {
+                _notifiedLow20 = true;
+                root.playSound("dialog-warning");
+                Quickshell.execDetached([
+                    "quickshell", "ipc", "call", "dynamicisland", "toast",
+                    "󰁺",
+                    "Batería Baja (20%)",
+                    "Nivel de batería al 20%. Conecta el equipo al cargador."
+                ]);
+            }
+        }
+    }
+
+    onIsChargingChanged: {
+        if (!root.hasBattery) return;
+        if (root.isCharging !== root._lastIsCharging) {
+            root._lastIsCharging = root.isCharging;
+            if (root.isCharging) {
+                root.playSound("device-added");
+            } else {
+                root.playSound("device-removed");
+            }
+        }
     }
 
     // ── Vigilante reactivo del archivo persistido ─────────────

@@ -39,7 +39,14 @@ Rectangle {
                 spacing: 8
 
                 Text {
-                    text: "󰕾  Control de Audio"
+                    text: "󰕾"
+                    font.family: Theme.iconFont
+                    font.pixelSize: 14
+                    color: Theme.accent
+                }
+
+                Text {
+                    text: "Control de Audio"
                     font.family: Theme.fontDisplay
                     font.pixelSize: 13
                     font.bold: true
@@ -157,10 +164,11 @@ Rectangle {
 
                         Text {
                             visible: sinkDelegate.isActive
-                            text: "✓"
+                            text: "󰄬"
+                            font.family: Theme.iconFont
                             color: Theme.primary
                             font.bold: true
-                            font.pixelSize: 12
+                            font.pixelSize: 13
                         }
                     }
 

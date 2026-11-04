@@ -119,7 +119,14 @@ Rectangle {
                 spacing: 8
 
                 Text {
-                    text: "󰤨  Conectividad"
+                    text: "󰤨"
+                    font.family: Theme.iconFont
+                    font.pixelSize: 14
+                    color: Theme.accent
+                }
+
+                Text {
+                    text: "Conectividad"
                     font.family: Theme.fontDisplay
                     font.pixelSize: 13
                     font.bold: true
