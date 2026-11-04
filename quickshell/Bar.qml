@@ -76,6 +76,12 @@ PanelWindow {
             }
         }
 
+        function toggleWorkspace(): void {
+            if (morphOverlay) {
+                morphOverlay.open("workspace", wsPill, 380, 400);
+            }
+        }
+
         function closePopups(): void {
             if (morphOverlay) {
                 morphOverlay.close();
@@ -175,40 +181,29 @@ PanelWindow {
             height: 44
 
             // ══════════════════════════════════════════════════════════
-            // ISLA IZQUIERDA: Launcher + Workspaces (estilo end4-pC)
+            // ISLA IZQUIERDA: Launcher + Workspaces (Píldoras Modulares)
             // ══════════════════════════════════════════════════════════
-            Rectangle {
+            RowLayout {
                 id: leftIsland
                 anchors.left: parent.left
                 anchors.leftMargin: 12
                 anchors.verticalCenter: parent.verticalCenter
-                implicitHeight: 32
-                implicitWidth: leftRow.implicitWidth + 20
-                radius: 16
-                color: Theme.glassBackground
-                border.color: Theme.glassBorderColor
-                border.width: Theme.glassBorderWidth
-                visible: true
+                spacing: 6
 
-                opacity: (workspaceOverviewRef && workspaceOverviewRef.isExpanded) ? 0.0 : 1.0
-                Behavior on opacity { NumberAnimation { duration: Theme.animFast } }
-
-            RowLayout {
-                id: leftRow
-                anchors.centerIn: parent
-                spacing: 10
-
-                // 1. App Launcher Button
+                // Píldora 1: App Launcher (󰀻)
                 Rectangle {
-                    implicitWidth: 26
-                    implicitHeight: 26
-                    radius: 10
-                    color: launcherBtnArea.containsMouse ? Theme.itemHover : "transparent"
+                    id: launcherPill
+                    implicitHeight: 32
+                    implicitWidth: 32
+                    radius: 16
+                    color: launcherBtnArea.containsMouse ? Theme.itemHover : Theme.glassBackground
+                    border.color: Theme.glassBorderColor
+                    border.width: Theme.glassBorderWidth
 
                     Text {
                         anchors.centerIn: parent
                         font.family: root.iconFont
-                        font.pixelSize: 15
+                        font.pixelSize: 14
                         color: Theme.accent
                         text: "󰀻"
                     }
@@ -222,20 +217,18 @@ PanelWindow {
                     }
                 }
 
-                // Separator
-                Rectangle {
-                    implicitWidth: 1
-                    implicitHeight: 16
-                    color: Theme.islandSurfaceBorder
-                }
-
-                // 2. Active Workspace & Window Info Pill ("Workspace 1 | {app}")
+                // Píldora 2: Active Workspace & Window Info (Morphing In-Place)
                 Rectangle {
                     id: wsPill
-                    implicitHeight: 26
-                    implicitWidth: wsContent.implicitWidth + 16
-                    radius: 10
-                    color: wsMouse.containsMouse ? Theme.itemHover : "transparent"
+                    implicitHeight: 32
+                    implicitWidth: wsContent.implicitWidth + 20
+                    radius: 16
+                    color: wsMouse.containsMouse ? Theme.itemHover : Theme.glassBackground
+                    border.color: Theme.glassBorderColor
+                    border.width: Theme.glassBorderWidth
+
+                    opacity: (morphOverlay && morphOverlay.isOpen && morphOverlay.activeDomain === "workspace") ? 0.0 : 1.0
+                    Behavior on opacity { NumberAnimation { duration: Theme.animFast } }
 
                     readonly property var mon: Hyprland.monitorFor(root.screen)
                     readonly property int activeWsId: mon?.activeWorkspace?.id ?? 1
@@ -280,6 +273,13 @@ PanelWindow {
                         spacing: 6
 
                         Text {
+                            font.family: root.iconFont
+                            font.pixelSize: 13
+                            color: Theme.accent
+                            text: "󰕮"
+                        }
+
+                        Text {
                             text: "Workspace " + wsPill.activeWsId
                             font.pixelSize: 11
                             font.bold: true
@@ -308,7 +308,10 @@ PanelWindow {
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
-                            Quickshell.execDetached(["quickshell", "ipc", "call", "workspaceoverview", "toggle"]);
+                            if (morphOverlay) {
+                                morphOverlay.open("workspace", wsPill, 380, 400);
+                            }
+                            // Legacy compatibility: "workspaceoverview", "toggle"
                         }
                         onWheel: event => {
                             if (event.angleDelta.y < 0) {
@@ -328,7 +331,7 @@ PanelWindow {
                     }
                 }
 
-                // 3. Scratchpad Indicator Pill (special:scratchpad)
+                // Píldora 3: Scratchpad Indicator Pill (special:scratchpad)
                 Rectangle {
                     id: scratchpadPill
                     visible: root.hasScratchpadWindows
@@ -398,7 +401,6 @@ PanelWindow {
                     }
                 }
             }
-        }
 
         // ══════════════════════════════════════════════════════════
         // ISLA DERECHA: Píldoras Modulares (Tray, Conn, Audio, Batería)

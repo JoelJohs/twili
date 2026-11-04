@@ -71,6 +71,9 @@ Item {
         } else if (domain === "battery") {
             // Right-aligned with the battery pill's right edge
             targX = origX + origW - targetW;
+        } else if (domain === "workspace") {
+            // Left-aligned with the workspace pill
+            targX = origX;
         } else {
             // Audio: centered under audio pill
             targX = origX + (origW / 2) - (targetW / 2);
@@ -343,6 +346,27 @@ Item {
                     text: BatteryService.batteryPercent + "%"
                 }
             }
+
+            // 4. Workspace Pill Resting Representation
+            RowLayout {
+                anchors.centerIn: parent
+                visible: root.activeDomain === "workspace"
+                spacing: 6
+
+                Text {
+                    font.family: Theme.iconFont
+                    font.pixelSize: 13
+                    color: Theme.accent
+                    text: "󰕮"
+                }
+
+                Text {
+                    font.pixelSize: 11
+                    font.bold: true
+                    color: Theme.accent
+                    text: "Workspace"
+                }
+            }
         }
 
         // ── 40-100% Morphing State: Interactive Expanded Panel ──
@@ -386,6 +410,18 @@ Item {
                 BatteryPopup {
                     anchors.fill: parent
                     isOpen: root.isOpen && root.activeDomain === "battery"
+                    onCloseRequested: root.close()
+                }
+            }
+
+            // 4. Workspace Content
+            Item {
+                anchors.fill: parent
+                visible: root.activeDomain === "workspace"
+
+                WorkspacePopup {
+                    anchors.fill: parent
+                    isOpen: root.isOpen && root.activeDomain === "workspace"
                     onCloseRequested: root.close()
                 }
             }
