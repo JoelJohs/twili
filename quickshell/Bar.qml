@@ -41,7 +41,8 @@ PanelWindow {
     readonly property bool isSurfaceExpanded: morphOverlay && morphOverlay.isOpen
 
     // Standard base bar dimension: implicitHeight: 44
-    implicitHeight: isSurfaceExpanded ? 540 : 44
+    // Fixed surface height (540px) prevents Wayland buffer re-negotiation & surface jumping
+    implicitHeight: 540
     exclusiveZone: 44
     color: "transparent"
 
@@ -404,10 +405,6 @@ PanelWindow {
             anchors.rightMargin: 12
             anchors.verticalCenter: parent.verticalCenter
             spacing: 6
-
-            // Cede visual representation a MorphOverlay para evitar duplicidad o translucidez
-            opacity: (morphOverlay && morphOverlay.isOpen) ? 0.0 : 1.0
-            Behavior on opacity { NumberAnimation { duration: Theme.animFast } }
 
             // Píldora 1: Cajón de System Tray (Condicional)
             Rectangle {

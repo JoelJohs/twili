@@ -35,7 +35,7 @@ Item {
     property real currentWidth: 0
     property real currentHeight: 0
     property real currentRadius: Theme.pillRadius
-    property color currentColor: Theme.islandSurface
+    property color currentColor: Theme.isDark ? "#171821" : "#f1f3f7"
     property real contentOpacity: 0.0
     property real restingOpacity: 1.0
 
@@ -97,7 +97,7 @@ Item {
             root.currentWidth = origW;
             root.currentHeight = origH;
             root.currentRadius = Theme.pillRadius;
-            root.currentColor = Theme.islandSurface;
+            root.currentColor = Theme.isDark ? "#171821" : "#f1f3f7";
             root.restingOpacity = 1.0;
             root.contentOpacity = 0.0;
             root.activeDomain = domain;
@@ -126,7 +126,7 @@ Item {
             root.currentWidth = targetW;
             root.currentHeight = targetH;
             root.currentRadius = 18;
-            root.currentColor = Theme.islandSurface;
+            root.currentColor = Theme.isDark ? "#171821" : "#f1f3f7";
             contentFadeTimer.restart();
         }
 
@@ -224,37 +224,33 @@ Item {
         focus: root.isOpen
         Keys.onEscapePressed: root.close()
 
-        // Kinematic transitions homologated with DynamicIsland.qml
+        // Kinematic transitions: Easing.OutCubic ensures silky, natural in-place growth without jarring overshoot
         Behavior on x {
             enabled: root.animEnabled
             NumberAnimation {
                 duration: Theme.animDurationSpatial
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: Theme.curveFastSpatial
+                easing.type: Easing.OutCubic
             }
         }
         Behavior on y {
             enabled: root.animEnabled
             NumberAnimation {
                 duration: Theme.animDurationSpatial
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: Theme.curveFastSpatial
+                easing.type: Easing.OutCubic
             }
         }
         Behavior on width {
             enabled: root.animEnabled
             NumberAnimation {
                 duration: Theme.animDurationSpatial
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: Theme.curveFastSpatial
+                easing.type: Easing.OutCubic
             }
         }
         Behavior on height {
             enabled: root.animEnabled
             NumberAnimation {
                 duration: Theme.animDurationSpatial
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: Theme.curveFastSpatial
+                easing.type: Easing.OutCubic
             }
         }
         Behavior on radius {
