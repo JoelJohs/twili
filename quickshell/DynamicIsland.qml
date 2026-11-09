@@ -673,10 +673,7 @@ PanelWindow {
 
     Process {
         id: hwStatsProc
-        command: [
-            "bash", "-c",
-            "if [ -x ~/.config/quickshell/scripts/hw_stats.sh ]; then ~/.config/quickshell/scripts/hw_stats.sh; elif [ -x ~/Twili/src/quickshell/files/scripts/hw_stats.sh ]; then ~/Twili/src/quickshell/files/scripts/hw_stats.sh; fi"
-        ]
+        command: ["twili", "stats"]
         running: false
         stdout: StdioCollector {
             onStreamFinished: {

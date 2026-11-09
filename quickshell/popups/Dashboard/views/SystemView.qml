@@ -54,7 +54,7 @@ Item {
     // ── Telemetry Collector Process ───────────────────────────
     Process {
         id: statsProc
-        command: ["bash", "/home/jojo/Twili/src/quickshell/files/scripts/hw_stats.sh"]
+        command: ["twili", "stats"]
         running: false
         stdout: StdioCollector {
             onStreamFinished: {
