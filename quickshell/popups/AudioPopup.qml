@@ -1,267 +1,158 @@
 import QtQuick
-import QtQuick.Layouts
 import Quickshell
+import Quickshell.Io
+import Quickshell.Wayland
+import "../components"
 import ".."
 
 // ============================================================
-// Twili Shell - Modular Audio Popup
-// Connected directly to AudioService (PipeWire / wpctl).
-// Features: Master Volume, Sink Switcher, Per-App Mixer.
-// No 'X' button: Dismissed via outside click, pill re-click, or Esc.
+// Twili Shell - AudioPopup (Brain_Shell Right-Edge Audio Drawer)
+// Slides out from the right screen perimeter with 3 pages:
+// Output Devices, Input Devices, and App-by-App PipeWire Mixer.
+// Seamlessly melts into the screen frame with concave flares
+// and auto-dismisses on any click outside or Esc.
 // ============================================================
 
-Rectangle {
+PanelWindow {
     id: root
 
-    property bool isOpen: false
-    signal closeRequested()
+    readonly property int fw: Theme.cornerRadius
+    readonly property int fh: Theme.cornerRadius + 8
+    readonly property int popupHeight: 400
+    readonly property int maxWidth: 330
 
-    width: 340
-    implicitHeight: col.implicitHeight + 24
+    readonly property var pageWidths: ({
+        "output": 250,
+        "input": 250,
+        "mixer": 330
+    })
+
+    WlrLayershell.namespace: "twili:audio"
+    WlrLayershell.layer: WlrLayer.Overlay
+    WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
+    exclusionMode: ExclusionMode.Ignore
+
+    Shortcut {
+        enabled: root.isOpen
+        sequence: "Escape"
+        onActivated: root.close()
+    }
+
+    anchors {
+        top: true
+        bottom: true
+        left: true
+        right: true
+    }
+
     color: "transparent"
-    border.width: 0
+    visible: root.isOpen || root.windowVisible
 
-    visible: isOpen
+    mask: Region {
+        item: root.isOpen ? backdropArea : null
+    }
 
-    ColumnLayout {
-        id: col
+    property bool isOpen: false
+    property bool windowVisible: false
+    property var quickControlRef: null
+
+    function toggle() {
+        if (root.isOpen) root.close();
+        else root.open();
+    }
+
+    function open() {
+        if (root.quickControlRef) root.quickControlRef.isOpen = false;
+        closeTimer.stop();
+        root.windowVisible = true;
+        root.isOpen = true;
+    }
+
+    function close() {
+        root.isOpen = false;
+        closeTimer.restart();
+    }
+
+    Timer {
+        id: closeTimer
+        interval: 220
+        repeat: false
+        onTriggered: {
+            root.windowVisible = false;
+        }
+    }
+
+    // ── Fullscreen Backdrop (Click outside to close) ─────────
+    MouseArea {
+        id: backdropArea
         anchors.fill: parent
-        anchors.margins: 14
-        spacing: 12
+        onClicked: root.close()
+    }
 
-        // Header (Click to collapse island)
-        Item {
-            Layout.fillWidth: true
-            implicitHeight: 24
+    // ── IPC Handler ───────────────────────────────────────────
+    IpcHandler {
+        target: "audio"
 
-            RowLayout {
-                anchors.fill: parent
-                spacing: 8
-
-                Text {
-                    text: "󰕾"
-                    font.family: Theme.iconFont
-                    font.pixelSize: 14
-                    color: Theme.accent
-                }
-
-                Text {
-                    text: "Control de Audio"
-                    font.family: Theme.fontDisplay
-                    font.pixelSize: 13
-                    font.bold: true
-                    color: Theme.textPrimary
-                }
-                Item { Layout.fillWidth: true }
-            }
-
-            MouseArea {
-                anchors.fill: parent
-                cursorShape: Qt.PointingHandCursor
-                onClicked: root.closeRequested()
-            }
+        function toggle(): void {
+            root.toggle();
         }
 
-        // Master Volume Row
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: 8
-
-            Text {
-                text: AudioService.muted ? "󰝟" : (AudioService.volume > 0.5 ? "󰕾" : "󰕿")
-                font.family: Theme.fontIcons
-                font.pixelSize: 18
-                color: AudioService.muted ? Theme.error : Theme.primary
-                MouseArea {
-                    anchors.fill: parent
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: AudioService.toggleMute()
-                }
-            }
-
-            Rectangle {
-                Layout.fillWidth: true
-                implicitHeight: 8
-                radius: 4
-                color: Theme.itemHover
-
-                Rectangle {
-                    width: parent.width * (AudioService.muted ? 0 : Math.min(1.0, AudioService.volume / 1.5))
-                    height: parent.height
-                    radius: 4
-                    color: AudioService.volume > 1.0 ? Theme.error : Theme.primary
-                }
-
-                MouseArea {
-                    anchors.fill: parent
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: mouse => {
-                        var target = Math.max(0.0, Math.min(1.5, (mouse.x / width) * 1.5));
-                        AudioService.setVolume(target);
-                    }
-                }
-            }
-
-            Text {
-                text: AudioService.muted ? "Mute" : (Math.round(AudioService.volume * 100) + "%")
-                font.family: Theme.fontMono
-                font.pixelSize: 11
-                font.bold: true
-                color: AudioService.muted ? Theme.error : Theme.textPrimary
-            }
+        function show(): void {
+            root.open();
         }
 
-        Rectangle {
-            Layout.fillWidth: true
-            implicitHeight: 1
-            color: Theme.outline
-            opacity: 0.3
+        function hide(): void {
+            root.close();
         }
 
-        // Output Devices Selector
-        Text {
-            text: "DISPOSITIVO DE SALIDA"
-            font.pixelSize: 9
-            font.bold: true
-            color: Theme.textSecondary
+        function openPage(page: string): void {
+            audioControl.currentPage = page;
+            root.open();
+        }
+    }
+
+    // ── Right-Edge Drawer (Brain_Shell Melting into Frame) ──
+    Item {
+        id: sizer
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        anchors.rightMargin: root.isOpen ? 0 : -width
+        clip: true
+
+        width: (root.pageWidths[audioControl.currentPage] || root.maxWidth) + root.fw
+        height: root.popupHeight
+
+        Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+        Behavior on anchors.rightMargin { NumberAnimation { duration: Theme.animDuration; easing.type: Easing.OutCubic } }
+
+        // Block clicks from hitting backdropArea
+        MouseArea {
+            anchors.fill: parent
+            onClicked: {}
         }
 
-        ColumnLayout {
-            Layout.fillWidth: true
-            spacing: 4
+        PopupShape {
+            id: bg
+            anchors.fill: parent
+            attachedEdge: "right"
+            color: Theme.islandSurface
+            borderColor: Theme.islandSurfaceBorder
+            borderWidth: Theme.borderStroke
+            radius: Theme.cornerRadius
+            flareWidth: root.fw
+            flareHeight: root.fh
+        }
 
-            Repeater {
-                model: AudioService.availableSinks
-
-                delegate: Rectangle {
-                    id: sinkDelegate
-                    required property var modelData
-                    readonly property bool isActive: (AudioService.defaultSink && AudioService.defaultSink.id === modelData.id)
-                    Layout.fillWidth: true
-                    implicitHeight: 30
-                    radius: 6
-                    color: isActive ? Theme.itemSelected : (sinkArea.containsMouse ? Theme.itemHover : "transparent")
-
-                    RowLayout {
-                        anchors.fill: parent
-                        anchors.margins: 6
-                        spacing: 8
-
-                        Text {
-                            text: AudioService.getSinkIcon(sinkDelegate.modelData)
-                            font.family: Theme.fontIcons
-                            font.pixelSize: 13
-                            color: sinkDelegate.isActive ? Theme.primary : Theme.textSecondary
-                        }
-
-                        Text {
-                            text: AudioService.getCleanSinkName(sinkDelegate.modelData)
-                            font.pixelSize: 11
-                            color: sinkDelegate.isActive ? Theme.textPrimary : Theme.textSecondary
-                            Layout.fillWidth: true
-                            elide: Text.ElideRight
-                        }
-
-                        Text {
-                            visible: sinkDelegate.isActive
-                            text: "󰄬"
-                            font.family: Theme.iconFont
-                            color: Theme.primary
-                            font.bold: true
-                            font.pixelSize: 13
-                        }
-                    }
-
-                    MouseArea {
-                        id: sinkArea
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: AudioService.selectSink(sinkDelegate.modelData)
-                    }
-                }
+        AudioControl {
+            id: audioControl
+            anchors {
+                fill: parent
+                topMargin: root.fh + 6
+                bottomMargin: root.fh + 6
+                leftMargin: 10
+                rightMargin: root.fw - 4
             }
-        }
-
-        // App Volume Mixer
-        Text {
-            text: "MEZCLADOR POR APLICACIÓN"
-            font.pixelSize: 9
-            font.bold: true
-            color: Theme.textSecondary
-        }
-
-        ColumnLayout {
-            Layout.fillWidth: true
-            spacing: 6
-
-            Text {
-                visible: AudioService.appAudioStreams.length === 0
-                text: "No hay aplicaciones reproduciendo audio"
-                font.pixelSize: 10
-                color: Theme.textMuted
-                Layout.alignment: Qt.AlignHCenter
-            }
-
-            Repeater {
-                model: AudioService.appAudioStreams
-
-                delegate: RowLayout {
-                    id: appDelegate
-                    required property var modelData
-                    Layout.fillWidth: true
-                    spacing: 8
-
-                    Text {
-                        text: appDelegate.modelData.icon
-                        font.family: Theme.fontIcons
-                        font.pixelSize: 14
-                        color: Theme.textPrimary
-                    }
-
-                    Text {
-                        text: appDelegate.modelData.name
-                        font.pixelSize: 11
-                        color: Theme.textPrimary
-                        Layout.preferredWidth: 70
-                        elide: Text.ElideRight
-                    }
-
-                    Rectangle {
-                        Layout.fillWidth: true
-                        implicitHeight: 6
-                        radius: 3
-                        color: Theme.itemHover
-
-                        Rectangle {
-                            width: parent.width * (appDelegate.modelData.node?.audio?.volume ?? 1.0)
-                            height: parent.height
-                            radius: 3
-                            color: Theme.primary
-                        }
-
-                        MouseArea {
-                            anchors.fill: parent
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: mouse => {
-                                var target = Math.max(0.0, Math.min(1.0, mouse.x / width));
-                                if (appDelegate.modelData.node?.audio) {
-                                    appDelegate.modelData.node.audio.muted = false;
-                                    appDelegate.modelData.node.audio.volume = target;
-                                }
-                            }
-                        }
-                    }
-
-                    Text {
-                        text: Math.round((appDelegate.modelData.node?.audio?.volume ?? 1.0) * 100) + "%"
-                        font.family: Theme.fontMono
-                        font.pixelSize: 10
-                        color: Theme.textSecondary
-                        Layout.preferredWidth: 32
-                    }
-                }
-            }
+            onCloseRequested: root.close()
         }
     }
 }

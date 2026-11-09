@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "popups"
 
 // ============================================================
 // Twili Shell Root
@@ -25,16 +26,40 @@ ShellRoot {
             workspaceOverviewRef: workspaceOverviewOverlay
             quickSettingsRef: quickSettingsOverlay
             sessionMenuRef: sessionMenuOverlay
+            dashboardRef: dashboardOverlay
         }
     }
 
     Variants {
         model: Quickshell.screens
 
-        delegate: AudioVisualizer {
+        delegate: ScreenBorder {
             required property ShellScreen modelData
             screen: modelData
         }
+    }
+
+    Dashboard {
+        id: dashboardOverlay
+        keybindCheatSheetRef: keybindCheatSheetOverlay
+    }
+
+    KeybindCheatSheet {
+        id: keybindCheatSheetOverlay
+    }
+
+    QuickControl {
+        id: quickControlOverlay
+    }
+
+    AudioPopup {
+        id: audioPopupOverlay
+        quickControlRef: quickControlOverlay
+    }
+
+    ClipboardPopup {
+        id: clipboardPopupOverlay
+        quickControlRef: quickControlOverlay
     }
 
     WorkspaceOverview {
@@ -101,6 +126,17 @@ ShellRoot {
             (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/hypr/binds/brightness.sh",
             "watch"
         ]
+        running: true
+    }
+
+    // ── Clipboard History Store Watchers (wl-paste -> cliphist)
+    Process {
+        command: ["wl-paste", "--watch", "cliphist", "store"]
+        running: true
+    }
+
+    Process {
+        command: ["wl-paste", "--type", "image", "--watch", "cliphist", "store"]
         running: true
     }
 }

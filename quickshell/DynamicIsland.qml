@@ -43,9 +43,10 @@ PanelWindow {
     }
 
     color: "transparent"
+    visible: (root.currentState === "osd" || root.currentState === "toast")
 
     mask: Region {
-        item: (root.currentState === "expanded") ? backdropArea : islandCard
+        item: (root.currentState === "osd" || root.currentState === "toast") ? islandCard : null
     }
 
     // ── Island State Machine ──────────────────────────────────
@@ -60,27 +61,7 @@ PanelWindow {
     readonly property bool dnd: Theme.dndEnabled
 
     function showDashboard(): void {
-        if (root.workspaceOverviewRef && root.workspaceOverviewRef.overviewVisible) {
-            root.workspaceOverviewRef.close();
-        }
-        if (root.quickSettingsRef && root.quickSettingsRef.quickSettingsVisible) {
-            root.quickSettingsRef.close();
-        }
-        if (root.launcherRef && root.launcherRef.launcherVisible) {
-            root.launcherRef.close();
-        }
-        if (root.settingsRef && root.settingsRef.settingsVisible) {
-            root.settingsRef.close();
-        }
-        dismissTimer.stop();
-        root.currentState = "expanded";
-        if (root.selectedDashboardTab === 0) {
-            root.refreshDashboardBento();
-        } else if (root.selectedDashboardTab === 3) {
-            root.refreshClipboard();
-            root.checkNightLightStatus();
-        }
-        islandCard.forceActiveFocus();
+        Quickshell.execDetached(["quickshell", "ipc", "call", "dashboard", "show"]);
     }
 
     function collapseToIdle(): void {
@@ -89,11 +70,7 @@ PanelWindow {
     }
 
     function toggleDashboard(): void {
-        if (root.currentState === "expanded") {
-            root.collapseToIdle();
-        } else {
-            root.showDashboard();
-        }
+        Quickshell.execDetached(["quickshell", "ipc", "call", "dashboard", "toggle"]);
     }
 
     // ── Single-shot Transient Auto-Dismiss Timer ──────────────
@@ -232,14 +209,7 @@ PanelWindow {
         Qt.callLater(() => { root.pwReady = true; });
     }
 
-    onCurrentVolumeChanged: {
-        if (!root.pwReady) return;
-        root.triggerOsd("volume", Math.round(root.currentVolume * 100), root.isAudioMuted);
-    }
-    onIsAudioMutedChanged: {
-        if (!root.pwReady) return;
-        root.triggerOsd("volume", Math.round(root.currentVolume * 100), root.isAudioMuted);
-    }
+    // OSD de volumen y brillo unificado exclusivamente en el cajón lateral derecho (QuickControl)
 
     // ── Timer State (Elevated to root for Active Ambient Island) ─
     property int timerSecondsLeft: 0
@@ -408,17 +378,10 @@ PanelWindow {
         }
     }
 
-    NotificationServer {
-        id: server
-        actionsSupported: true
-        bodyHyperlinksSupported: true
-        bodyImagesSupported: true
-        bodyMarkupSupported: true
-        imageSupported: true
-        persistenceSupported: true
-
-        onNotification: notif => {
-            notif.tracked = true;
+    // NotificationServer delegated to singleton NotificationService.qml
+    Connections {
+        target: NotificationService
+        function onNotificationAdded(notif) {
             root.notifCounter++;
             var uniqueId = Date.now() * 1000 + (root.notifCounter % 1000);
 
@@ -451,18 +414,8 @@ PanelWindow {
             root.notificationsHistory = updated;
             saveDebounceTimer.restart();
 
-            // Display toast if DND is inactive and not in expanded dashboard
-            if (!root.dnd && root.currentState !== "expanded") {
-                root.toastAppName = entry.appName;
-                root.toastAppIcon = entry.appIcon;
-                root.toastImage = entry.image;
-                root.toastSummary = entry.summary;
-                root.toastBody = entry.body;
-                root.toastActions = entry.actions;
-                root.currentState = "toast";
-                dismissTimer.interval = 4500;
-                dismissTimer.restart();
-            }
+            // In-notch banner in Bar.qml handles active toast display when !root.dnd.
+            // DynamicIsland retains history persistence only.
         }
     }
 
@@ -510,12 +463,9 @@ PanelWindow {
         function showBrightness(val: string): void {
             var num = parseFloat(val);
             if (isNaN(num)) num = 50;
-            root.triggerOsd("brightness", Math.round(num), false);
+            BrightnessService.updateFromOsd(num);
         }
         function showVolume(val: string, muted: bool): void {
-            var num = parseFloat(val);
-            if (isNaN(num)) num = 100;
-            root.triggerOsd("volume", Math.round(num), !!muted);
         }
     }
 
@@ -1125,12 +1075,12 @@ PanelWindow {
 
         MouseArea {
             id: idleArea
-            visible: root.currentState === "idle"
+            visible: false
+            enabled: false
             anchors.fill: parent
             cursorShape: Qt.PointingHandCursor
-            hoverEnabled: true
+            hoverEnabled: false
             onClicked: {
-                root.selectedDashboardTab = 0;
                 root.showDashboard();
             }
         }

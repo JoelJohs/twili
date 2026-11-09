@@ -1,0 +1,339 @@
+import QtQuick
+import QtQuick.Layouts
+import QtQuick.Controls
+import Quickshell
+import Quickshell.Wayland
+import Quickshell.Io
+import "."
+import "services"
+import "popups/Dashboard/views"
+
+// ============================================================
+// Twili Shell - Bento Dashboard Hero (Brain_Shell Architecture)
+// Dimensions: 900 x 520 px, WlrLayer.Overlay, anchored under center notch.
+// Tabs: Home, System, Tasks, Apps, Config.
+// Connected to Asus Battery Care 80%, MPRIS, PipeWire, Matugen, and i18n.
+// ============================================================
+
+PanelWindow {
+    id: root
+
+    readonly property string iconFont: "Symbols Nerd Font"
+    readonly property int animDuration: 320
+    readonly property int fw: Theme.notchRadius
+    readonly property int fh: Theme.notchRadius
+
+    property date currentTime: new Date()
+    property var keybindCheatSheetRef: null
+
+    Timer {
+        interval: 1000
+        running: root.isOpen
+        repeat: true
+        onTriggered: root.currentTime = new Date()
+    }
+
+    WlrLayershell.namespace: "twili:dashboard"
+    WlrLayershell.layer: WlrLayer.Overlay
+    exclusionMode: ExclusionMode.Ignore
+
+    property bool isOpen: false
+    property bool wantsFocus: false
+    WlrLayershell.keyboardFocus: root.isOpen ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+
+    Shortcut {
+        enabled: root.isOpen
+        sequence: "Escape"
+        onActivated: root.close()
+    }
+
+    property string activeTab: "home" // "home" | "system" | "tasks" | "apps" | "config"
+    property alias currentTab: root.activeTab
+
+    function openAppsLauncher() {
+        root.activeTab = "apps";
+        root.open();
+    }
+
+    anchors {
+        top: true
+        bottom: true
+        left: true
+        right: true
+    }
+
+    color: "transparent"
+    property bool windowVisible: false
+    visible: root.isOpen || root.windowVisible
+
+    mask: Region {
+        item: root.isOpen ? backdropArea : null
+    }
+
+    function open() {
+        closeTimer.stop();
+        root.windowVisible = true;
+        root.currentTime = new Date();
+        root.isOpen = true;
+        focusGrabTimer.restart();
+        BrightnessService.refresh();
+    }
+
+    function close() {
+        root.wantsFocus = false;
+        focusGrabTimer.stop();
+        root.isOpen = false;
+        closeTimer.restart();
+    }
+
+    function toggle() {
+        if (root.isOpen) root.close();
+        else root.open();
+    }
+
+    function openKeybinds() {
+        if (root.isOpen && root.activeTab === "config" && configView.activeCategoryIndex === 2) {
+            root.close();
+        } else {
+            root.activeTab = "config";
+            configView.activeCategoryIndex = 2;
+            root.open();
+        }
+    }
+
+    Timer {
+        id: closeTimer
+        interval: 340
+        repeat: false
+        onTriggered: {
+            root.windowVisible = false;
+        }
+    }
+
+    Timer {
+        id: focusGrabTimer
+        interval: 20
+        repeat: false
+        onTriggered: {
+            if (root.isOpen) root.wantsFocus = true;
+        }
+    }
+
+    // ── IPC Handler ───────────────────────────────────────────
+    IpcHandler {
+        target: "dashboard"
+        property alias isOpen: root.isOpen
+
+        function toggle() {
+            root.toggle();
+        }
+
+        function show() {
+            root.open();
+        }
+
+        function hide() {
+            root.close();
+        }
+
+        function openTab(tabName: string) {
+            if (tabName === "keybinds") {
+                root.openKeybinds();
+                return;
+            }
+            root.activeTab = tabName;
+            root.open();
+        }
+
+        function openKeybinds() {
+            root.openKeybinds();
+        }
+
+        function openAppsLauncher() {
+            if (root.isOpen && root.activeTab === "apps") {
+                root.close();
+            } else {
+                root.activeTab = "apps";
+                root.open();
+            }
+        }
+    }
+
+    // ── Backdrop (Click outside to close) ─────────────────────
+    MouseArea {
+        id: backdropArea
+        anchors.fill: parent
+        onClicked: root.close()
+    }
+
+    // ── Main Bento Sizer Container (Expands Seamlessly from y = 0) ──
+    Item {
+        id: sizer
+        anchors.top: parent.top
+        anchors.topMargin: 0
+        anchors.horizontalCenter: parent.horizontalCenter
+        clip: true
+
+        width: root.isOpen ? Theme.dashboardWidth : Theme.cNotchMinWidth
+        height: root.isOpen ? Theme.dashboardHeight : Theme.notchHeight
+
+        Behavior on width { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
+        Behavior on height { NumberAnimation { duration: 320; easing.type: Easing.OutCubic } }
+
+        // Block clicks from hitting backdrop
+        MouseArea {
+            anchors.fill: parent
+            onClicked: {}
+        }
+
+        // Background and organic chassis are rendered directly by
+        // Bar.qml's SeamlessBarShape (centerNotch) for zero-seam continuity.
+
+        // ── Dashboard Inner Content ───────────────────────────
+        Item {
+            id: contentArea
+            anchors {
+                fill: parent
+                topMargin: 4
+                leftMargin: 10
+                rightMargin: 10
+                bottomMargin: 10
+            }
+            opacity: root.isOpen ? 1.0 : 0.0
+            Behavior on opacity { NumberAnimation { duration: 200 } }
+
+            ColumnLayout {
+                anchors.fill: parent
+                spacing: 8
+
+                // ── Tab Bar Navigation (Segmented Liquid Glass Capsule) ──
+                Rectangle {
+                    Layout.alignment: Qt.AlignHCenter
+                    implicitWidth: tabRow.implicitWidth + 8
+                    implicitHeight: 34
+                    radius: 17
+                    color: Theme.isDark ? Qt.rgba(0, 0, 0, 0.25) : Qt.rgba(1, 1, 1, 0.25)
+                    border.color: Theme.islandSurfaceBorder
+                    border.width: 1
+
+                    RowLayout {
+                        id: tabRow
+                        anchors.centerIn: parent
+                        spacing: 2
+
+                        Repeater {
+                            model: [
+                                { key: "home",   icon: "󰋜", label: I18n.t("home") },
+                                { key: "system", icon: "󰻠", label: I18n.t("system") },
+                                { key: "tasks",  icon: "󰄬", label: I18n.t("tasks") },
+                                { key: "apps",   icon: "󱓞", label: I18n.t("apps") },
+                                { key: "config", icon: "󰒓", label: I18n.t("config") }
+                            ]
+
+                            delegate: Rectangle {
+                                id: tabBtn
+                                required property var modelData
+                                readonly property bool isSelected: root.activeTab === modelData.key
+
+                                implicitWidth: tabContentRow.implicitWidth + 20
+                                implicitHeight: 28
+                                radius: 14
+
+                                color: isSelected
+                                    ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.22)
+                                    : (tabMouse.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.08) : "transparent")
+                                border.color: isSelected ? Theme.accent : "transparent"
+                                border.width: 1
+                                Behavior on color { ColorAnimation { duration: 150 } }
+
+                                RowLayout {
+                                    id: tabContentRow
+                                    anchors.centerIn: parent
+                                    spacing: 6
+
+                                    Text {
+                                        font.family: root.iconFont
+                                        font.pixelSize: 12
+                                        color: tabBtn.isSelected ? Theme.accent : Theme.text
+                                        opacity: tabBtn.isSelected ? 1.0 : (tabMouse.containsMouse ? 1.0 : 0.85)
+                                        text: tabBtn.modelData.icon
+                                    }
+
+                                    Text {
+                                        text: tabBtn.modelData.label
+                                        font.family: Theme.fontDisplay
+                                        font.pixelSize: 11
+                                        font.bold: tabBtn.isSelected
+                                        color: tabBtn.isSelected ? Theme.accent : Theme.text
+                                        opacity: tabBtn.isSelected ? 1.0 : (tabMouse.containsMouse ? 1.0 : 0.85)
+                                    }
+                                }
+
+                                MouseArea {
+                                    id: tabMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: root.activeTab = tabBtn.modelData.key
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // ── Active Page Area ─────────────────────────
+                Item {
+                    id: pagesContainer
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+
+                    // ═════════════════════════════════════════
+                    // TAB 1: HOME (BENTO HERO GRID)
+                    // ═════════════════════════════════════════
+                    HomeView {
+                        anchors.fill: parent
+                        visible: root.activeTab === "home"
+                    }
+
+                    // ═════════════════════════════════════════
+                    // TAB 2: SYSTEM (TELEMETRÍA EN TIEMPO REAL)
+                    // ═════════════════════════════════════════
+                    SystemView {
+                        anchors.fill: parent
+                        visible: root.activeTab === "system"
+                        active: root.isOpen && root.activeTab === "system"
+                    }
+
+                    // ═════════════════════════════════════════
+                    // TAB 3: TASKS (TABLERO KANBAN INTERACTIVO)
+                    // ═════════════════════════════════════════
+                    TasksView {
+                        anchors.fill: parent
+                        visible: root.activeTab === "tasks"
+                    }
+
+                    // ═════════════════════════════════════════
+                    // TAB 4: APPS (EXPLORADOR EN DOS COLUMNAS)
+                    // ═════════════════════════════════════════
+                    AppsView {
+                        anchors.fill: parent
+                        visible: root.activeTab === "apps"
+                        active: root.isOpen && root.activeTab === "apps"
+                        onAppLaunched: root.close()
+                    }
+
+                    // ═════════════════════════════════════════
+                    // TAB 5: CONFIG (CENTRO INTEGRAL DE CONFIGURACIÓN)
+                    // ═════════════════════════════════════════
+                    ConfigView {
+                        id: configView
+                        anchors.fill: parent
+                        visible: root.activeTab === "config"
+                    }
+                }
+            }
+        }
+
+        Keys.onEscapePressed: root.close()
+    }
+}

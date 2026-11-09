@@ -228,9 +228,9 @@ Rectangle {
 
                     // Status Pill
                     Rectangle {
-                        implicitHeight: 18
-                        implicitWidth: careStatusText.implicitWidth + 12
-                        radius: 9
+                        implicitHeight: 20
+                        implicitWidth: careStatusText.implicitWidth + 18
+                        radius: 10
                         color: BatteryService.isCareMode ? Theme.itemSelected : Qt.rgba(1.0, 1.0, 1.0, 0.06)
                         border.color: BatteryService.isCareMode ? Theme.accent : Theme.outline
                         border.width: 1

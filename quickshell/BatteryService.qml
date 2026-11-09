@@ -21,6 +21,9 @@ QtObject {
     readonly property bool isCareMode: activeThreshold === 80
     readonly property bool isBusy: thresholdProc.running
 
+    property int batteryHealth: 100
+    property real powerWatts: 0.0
+
     function getBatteryIcon(pct, charging) {
         if (charging) return "󰂄";
         if (pct >= 90) return "󰁹";
@@ -46,11 +49,22 @@ QtObject {
     property bool _notifiedCritical10: false
     property bool _notifiedFull: false
     property bool _lastIsCharging: root.isCharging
+    property bool _soundReady: false
+
+    property var _soundReadyTimer: Timer {
+        interval: 1500
+        running: true
+        repeat: false
+        onTriggered: {
+            root._lastIsCharging = root.isCharging;
+            root._soundReady = true;
+        }
+    }
 
     function playSound(soundName) {
         Quickshell.execDetached([
             "sh", "-c",
-            "canberra-gtk-play -i " + soundName + " 2>/dev/null || pw-play /usr/share/sounds/freedesktop/stereo/" + soundName + ".oga 2>/dev/null || true"
+            "canberra-gtk-play -i " + soundName + " -f /usr/share/sounds/freedesktop/stereo/" + soundName + ".oga 2>/dev/null || pw-play /usr/share/sounds/freedesktop/stereo/" + soundName + ".oga 2>/dev/null || true"
         ]);
     }
 
@@ -65,8 +79,7 @@ QtObject {
                 _notifiedFull = true;
                 root.playSound("complete");
                 Quickshell.execDetached([
-                    "quickshell", "ipc", "call", "dynamicisland", "toast",
-                    "󰂄",
+                    "notify-send", "-a", "Twili Notify",
                     "Modo Cuidado Alcanzado (80%)",
                     "La batería ha llegado al límite fijado para proteger su vida útil."
                 ]);
@@ -74,8 +87,7 @@ QtObject {
                 _notifiedFull = true;
                 root.playSound("complete");
                 Quickshell.execDetached([
-                    "quickshell", "ipc", "call", "dynamicisland", "toast",
-                    "󰁹",
+                    "notify-send", "-a", "Twili Notify",
                     "Batería Completa (100%)",
                     "Carga finalizada al 100%."
                 ]);
@@ -87,8 +99,7 @@ QtObject {
                 _notifiedCritical10 = true;
                 root.playSound("dialog-warning");
                 Quickshell.execDetached([
-                    "quickshell", "ipc", "call", "dynamicisland", "toast",
-                    "󰂃",
+                    "notify-send", "-a", "Twili Notify", "-u", "critical",
                     "Batería Crítica (10%)",
                     "Queda muy poca energía. Conecta el cargador inmediatamente."
                 ]);
@@ -96,8 +107,7 @@ QtObject {
                 _notifiedLow20 = true;
                 root.playSound("dialog-warning");
                 Quickshell.execDetached([
-                    "quickshell", "ipc", "call", "dynamicisland", "toast",
-                    "󰁺",
+                    "notify-send", "-a", "Twili Notify", "-u", "critical",
                     "Batería Baja (20%)",
                     "Nivel de batería al 20%. Conecta el equipo al cargador."
                 ]);
@@ -106,13 +116,13 @@ QtObject {
     }
 
     onIsChargingChanged: {
-        if (!root.hasBattery) return;
+        if (!root._soundReady || !root.hasBattery) return;
         if (root.isCharging !== root._lastIsCharging) {
             root._lastIsCharging = root.isCharging;
             if (root.isCharging) {
-                root.playSound("device-added");
+                root.playSound("power-plug");
             } else {
-                root.playSound("device-removed");
+                root.playSound("power-unplug");
             }
         }
     }
@@ -141,14 +151,39 @@ QtObject {
     // ── Lectura directa de sysfs (Fuente canónica de verdad) ─
     property var _sysfsCheck: Process {
         id: sysfsCheck
-        command: ["sh", "-c", "cat /sys/class/power_supply/BAT*/charge_control_end_threshold 2>/dev/null | head -n1"]
+        command: ["sh", "-c", "echo $(cat /sys/class/power_supply/BAT*/charge_control_end_threshold 2>/dev/null | head -n1) $(cat /sys/class/power_supply/BAT*/energy_full 2>/dev/null || cat /sys/class/power_supply/BAT*/charge_full 2>/dev/null | head -n1) $(cat /sys/class/power_supply/BAT*/energy_full_design 2>/dev/null || cat /sys/class/power_supply/BAT*/charge_full_design 2>/dev/null | head -n1) $(cat /sys/class/power_supply/BAT*/power_now 2>/dev/null || cat /sys/class/power_supply/BAT*/current_now 2>/dev/null | head -n1)"]
         running: true
         stdout: SplitParser {
             onRead: data => {
-                const clean = parseInt(data.trim());
-                if (clean === 80 || clean === 100) {
-                    root.hardwareThreshold = clean;
+                const parts = data.trim().split(/\s+/);
+                if (parts.length > 0) {
+                    const th = parseInt(parts[0]);
+                    if (th === 80 || th === 100) root.hardwareThreshold = th;
                 }
+                if (parts.length > 2) {
+                    const full = parseFloat(parts[1]);
+                    const design = parseFloat(parts[2]);
+                    if (full > 0 && design > 0) {
+                        root.batteryHealth = Math.min(100, Math.round((full / design) * 100));
+                    }
+                }
+                if (parts.length > 3) {
+                    const p = parseFloat(parts[3]);
+                    if (!isNaN(p) && p > 0) {
+                        root.powerWatts = p / 1000000.0;
+                    }
+                }
+            }
+        }
+    }
+
+    property var _sysfsTimer: Timer {
+        interval: 5000
+        repeat: true
+        running: true
+        onTriggered: {
+            if (!sysfsCheck.running) {
+                sysfsCheck.running = true;
             }
         }
     }
@@ -162,8 +197,7 @@ QtObject {
             if (thresholdProc.running) {
                 thresholdProc.running = false;
                 Quickshell.execDetached([
-                    "quickshell", "ipc", "call", "dynamicisland", "toast",
-                    "󰂃",
+                    "notify-send", "-a", "Twili Notify", "-u", "critical",
                     "Tiempo Agotado",
                     "La solicitud de cambio de umbral tardó demasiado."
                 ]);
@@ -202,15 +236,13 @@ QtObject {
 
                 const isCare = (target === 80);
                 Quickshell.execDetached([
-                    "quickshell", "ipc", "call", "dynamicisland", "toast",
-                    isCare ? "󰂄" : "󰁹",
+                    "notify-send", "-a", "Twili Notify",
                     isCare ? "Modo Cuidado Activado" : "Carga Completa",
                     isCare ? "Límite fijado en 80% para proteger la batería." : "Límite fijado en 100% de carga."
                 ]);
             } else {
                 Quickshell.execDetached([
-                    "quickshell", "ipc", "call", "dynamicisland", "toast",
-                    "󰂃",
+                    "notify-send", "-a", "Twili Notify", "-u", "critical",
                     "Error de Batería",
                     "No se pudo cambiar el umbral de carga o se canceló la autorización."
                 ]);

@@ -32,6 +32,12 @@ PanelWindow {
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.keyboardFocus: root.launcherVisible ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
+    Shortcut {
+        enabled: root.launcherVisible
+        sequence: "Escape"
+        onActivated: root.close()
+    }
+
     anchors {
         top: true
         bottom: true
@@ -331,15 +337,15 @@ PanelWindow {
         target: "launcher"
 
         function toggle(): void {
-            root.toggle();
+            Quickshell.execDetached(["quickshell", "ipc", "call", "dashboard", "openAppsLauncher"]);
         }
 
-        function show(): void {
-            root.open();
+        function show() {
+            Quickshell.execDetached(["quickshell", "ipc", "call", "dashboard", "openAppsLauncher"]);
         }
 
-        function hide(): void {
-            root.close();
+        function hide() {
+            Quickshell.execDetached(["quickshell", "ipc", "call", "dashboard", "hide"]);
         }
     }
 

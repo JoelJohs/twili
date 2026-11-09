@@ -26,14 +26,46 @@ QtObject {
     property color outlineVariant: "#46464f"
     property color error: "#ffb4ab"
 
+    // ── Liquid Crystal Decoupled Engines (Shell vs Terminal) ──
+    // 1. Twili Shell Engine (Canvas, Notch Geometry & Scrim)
+    property bool shellLiquidEnabled: true
+    property real shellLiquidOpacity: 0.75   // Range 0.45 to 1.00 (Default: 75% - Calibrated Liquid Glass)
+    property real shellCrystalIntensity: 0.22 // Range 0.04 to 0.35; 1px specular crystal border highlight
+
+    // 2. Terminal Engine (Kitty Translucency - All other apps 100% solid)
+    property bool terminalLiquidEnabled: true
+    property real terminalLiquidOpacity: 0.88 // Range 0.70 to 1.00 (Default: 88% - Legible)
+
+    // Backward compatibility aliases
+    property alias windowsLiquidEnabled: root.terminalLiquidEnabled
+    property alias windowActiveOpacity: root.terminalLiquidOpacity
+    property alias windowInactiveOpacity: root.terminalLiquidOpacity
+    property real windowBlurVibrancy: 0.60
+    property alias glassEnabled: root.shellLiquidEnabled
+    property alias acrylicOpacity: root.shellLiquidOpacity
+    property alias crystalIntensity: root.shellCrystalIntensity
+
     // ── Semantic Dynamic Island tokens (WCAG AA/AAA guaranteed) ──────────
     readonly property bool isDark: {
         var lum = 0.2126 * root.surface.r + 0.7152 * root.surface.g + 0.0722 * root.surface.b;
         return lum < 0.5;
     }
 
-    readonly property color islandSurface: isDark ? Qt.rgba(0.08, 0.09, 0.13, 0.92) : Qt.rgba(0.96, 0.96, 0.98, 0.94)
-    readonly property color islandSurfaceBorder: isDark ? Qt.rgba(1.0, 1.0, 1.0, 0.14) : Qt.rgba(0.0, 0.0, 0.0, 0.12)
+    readonly property color islandSurface: {
+        var base = root.surfaceContainer;
+        if (!root.shellLiquidEnabled) {
+            return Qt.rgba(base.r, base.g, base.b, 1.0);
+        }
+        return Qt.rgba(base.r, base.g, base.b, root.shellLiquidOpacity);
+    }
+
+    readonly property color islandSurfaceBorder: {
+        if (!root.shellLiquidEnabled) {
+            return isDark ? Qt.rgba(1.0, 1.0, 1.0, 0.08) : Qt.rgba(0.0, 0.0, 0.0, 0.08);
+        }
+        return isDark ? Qt.rgba(1.0, 1.0, 1.0, root.shellCrystalIntensity) : Qt.rgba(0.0, 0.0, 0.0, root.shellCrystalIntensity);
+    }
+
     readonly property color textPrimary: isDark ? "#f8fafc" : "#0f172a"
     readonly property color textSecondary: isDark ? "#94a3b8" : "#475569"
     readonly property color textMuted: isDark ? "#64748b" : "#94a3b8"
@@ -41,12 +73,63 @@ QtObject {
     readonly property color itemSelected: isDark ? Qt.rgba(root.primary.r, root.primary.g, root.primary.b, 0.22) : Qt.rgba(root.primary.r, root.primary.g, root.primary.b, 0.16)
     readonly property color accent: root.primary
 
+    // Brain_Shell semantic palette compatibility aliases
+    readonly property color active: root.primary
+    readonly property color text: root.textPrimary
+    readonly property color subtext: root.textSecondary
+    readonly property color border: root.islandSurfaceBorder
+    readonly property int animDuration: 220
+    readonly property int networkPopupWidth: 420
+    readonly property int notificationsWidth: 400
+    readonly property int notificationToastWidth: 333
+
     // ── Pill & Morph Geometry & Glass Tokens ─────────────────
     readonly property real pillHeight: 32
     readonly property real pillRadius: 16
     readonly property color glassBackground: islandSurface
     readonly property color glassBorderColor: islandSurfaceBorder
     readonly property int glassBorderWidth: 1
+
+    // ── Brain_Shell Chassis & Metrics Tokens ─────────────────
+    readonly property int notchHeight: 40
+    readonly property int exclusionGap: 34
+    readonly property int notchPadding: 16
+    readonly property int notchHorizontalPadding: 20
+    readonly property int notchVerticalPadding: 10
+    readonly property int spacing: 10
+    readonly property int cornerRadius: 17
+    readonly property int notchRadius: 15
+    readonly property int borderWidth: 6
+    readonly property real borderStroke: 1.0
+
+    readonly property int lNotchMinWidth: 180
+    readonly property int lNotchMaxWidth: 360
+    readonly property int cNotchMinWidth: 300
+    readonly property int cNotchMaxWidth: 360
+    readonly property int rNotchMinWidth: 180
+    readonly property int rNotchMaxWidth: 360
+
+    readonly property int dashboardWidth: 900
+    readonly property int dashboardHeight: 520
+
+    // Brain_Shell Glass & Surface roles mapped to Matugen
+    readonly property color barBackground: islandSurface
+    readonly property color barBorderColor: islandSurfaceBorder
+    readonly property color cardBackground: {
+        var base = root.surfaceContainer;
+        if (!root.shellLiquidEnabled) {
+            return isDark ? Qt.rgba(1.0, 1.0, 1.0, 0.06) : Qt.rgba(0.0, 0.0, 0.0, 0.04);
+        }
+        return isDark
+            ? Qt.rgba(base.r + (1.0 - base.r) * 0.05, base.g + (1.0 - base.g) * 0.05, base.b + (1.0 - base.b) * 0.05, 0.18)
+            : Qt.rgba(base.r * 0.95, base.g * 0.95, base.b * 0.95, 0.18);
+    }
+    readonly property color cardBorder: {
+        if (!root.glassEnabled) {
+            return isDark ? Qt.rgba(1.0, 1.0, 1.0, 0.08) : Qt.rgba(0.0, 0.0, 0.0, 0.08);
+        }
+        return isDark ? Qt.rgba(1.0, 1.0, 1.0, root.crystalIntensity * 0.65) : Qt.rgba(0.0, 0.0, 0.0, root.crystalIntensity * 0.5);
+    }
     readonly property string iconFont: "Symbols Nerd Font"
     readonly property string fontIcons: "Symbols Nerd Font"
     readonly property string fontDisplay: "sans-serif"
@@ -84,8 +167,15 @@ QtObject {
         id: themeFile
         path: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/twili/theme/current.json"
         watchChanges: true
-        onLoaded: root.parseTheme(themeFile.text())
-        onFileChanged: reload()
+        onLoaded: {
+            root.parseTheme(themeFile.text());
+            root.applyTerminalLiquid();
+        }
+        onFileChanged: {
+            reload();
+            root.parseTheme(themeFile.text());
+            root.applyTerminalLiquid();
+        }
     }
 
     function parseTheme(raw) {
@@ -108,8 +198,141 @@ QtObject {
             if (c.outline) root.outline = c.outline;
             if (c.outline_variant) root.outlineVariant = c.outline_variant;
             if (c.error) root.error = c.error;
+
+            root.applyTerminalLiquid();
         } catch (e) {
             console.warn("Theme.qml: Error parsing current.json:", e);
+        }
+    }
+
+    // ── Glass / Acrylic / Crystal Mutators & Persistence ─────
+    // ── Liquid Crystal Decoupled Mutators & Persistence ─────
+    function setShellLiquidEnabled(enabled) {
+        root.shellLiquidEnabled = Boolean(enabled);
+        root.saveLiquidSettings();
+    }
+
+    function setShellLiquidOpacity(val) {
+        root.shellLiquidOpacity = Math.max(0.45, Math.min(1.00, Math.round(val * 100) / 100));
+        root.saveLiquidSettings();
+    }
+
+    function setShellCrystalIntensity(val) {
+        root.shellCrystalIntensity = Math.max(0.04, Math.min(0.35, Math.round(val * 100) / 100));
+        root.saveLiquidSettings();
+    }
+
+    function applyTerminalLiquid() {
+        // 1. All regular applications remain solid 100% opaque
+        var globalCmd = "hl.config({ decoration = { active_opacity = 1.0, inactive_opacity = 1.0, blur = { enabled = true, vibrancy = 0.60 } } })";
+        Quickshell.execDetached(["hyprctl", "repl", globalCmd]);
+
+        // 2. Window rule targeting specifically Kitty terminal
+        var activeOp = root.terminalLiquidEnabled ? root.terminalLiquidOpacity : 1.0;
+        var inactiveOp = root.terminalLiquidEnabled ? Math.max(0.60, Math.round((root.terminalLiquidOpacity - 0.08) * 100) / 100) : 1.0;
+        var ruleCmd = "hl.window_rule({ match = { class = '^(kitty)$' }, opacity = '" + activeOp.toFixed(2) + " " + inactiveOp.toFixed(2) + "' })";
+        Quickshell.execDetached(["hyprctl", "repl", ruleCmd]);
+    }
+
+    function setTerminalLiquidEnabled(enabled) {
+        root.terminalLiquidEnabled = Boolean(enabled);
+        root.applyTerminalLiquid();
+        root.saveLiquidSettings();
+    }
+
+    function setTerminalLiquidOpacity(val) {
+        root.terminalLiquidOpacity = Math.max(0.70, Math.min(1.00, Math.round(val * 100) / 100));
+        root.applyTerminalLiquid();
+        root.saveLiquidSettings();
+    }
+
+    // Compatibility aliases
+    function applyWindowsLiquid() { applyTerminalLiquid(); }
+    function setWindowsLiquidEnabled(enabled) { setTerminalLiquidEnabled(enabled); }
+    function setWindowActiveOpacity(val) { setTerminalLiquidOpacity(val); }
+    function setWindowInactiveOpacity(val) { setTerminalLiquidOpacity(val); }
+    function setWindowBlurVibrancy(val) { applyTerminalLiquid(); }
+    function setGlassEnabled(enabled) { setShellLiquidEnabled(enabled); }
+    function setAcrylicOpacity(val) { setShellLiquidOpacity(val); }
+    function setCrystalIntensity(val) { setShellCrystalIntensity(val); }
+
+    readonly property string liquidConfigPath: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/twili/liquid_settings.json"
+
+    property var _liquidConfigFile: FileView {
+        id: liquidConfigFile
+        path: root.liquidConfigPath
+        printErrors: false
+        watchChanges: true
+        onLoaded: root.parseLiquidConfig(liquidConfigFile.text())
+        onFileChanged: {
+            reload();
+            root.parseLiquidConfig(liquidConfigFile.text());
+        }
+    }
+
+    function parseLiquidConfig(raw) {
+        if (!raw || raw.trim() === "") return;
+        try {
+            var data = JSON.parse(raw);
+            if (data.shell) {
+                if (data.shell.enabled !== undefined) root.shellLiquidEnabled = Boolean(data.shell.enabled);
+                if (data.shell.opacity !== undefined) root.shellLiquidOpacity = Number(data.shell.opacity);
+                if (data.shell.crystal !== undefined) root.shellCrystalIntensity = Number(data.shell.crystal);
+            }
+            var termData = data.terminal || data.windows;
+            if (termData) {
+                if (termData.enabled !== undefined) root.terminalLiquidEnabled = Boolean(termData.enabled);
+                if (termData.opacity !== undefined) root.terminalLiquidOpacity = Number(termData.opacity);
+                else if (termData.active_opacity !== undefined) root.terminalLiquidOpacity = Number(termData.active_opacity);
+            }
+            root.applyTerminalLiquid();
+        } catch (e) {
+            console.warn("Theme.qml: Error parsing liquid_settings.json:", e);
+        }
+    }
+
+    property string _pendingLiquidJson: ""
+
+    property var _saveLiquidProcess: Process {
+        id: saveLiquidProcess
+        command: [
+            "sh", "-c",
+            "mkdir -p \"$(dirname \"$1\")\" && cat > \"$1.tmp\" && mv -f \"$1.tmp\" \"$1\"",
+            "--",
+            root.liquidConfigPath
+        ]
+        stdinEnabled: true
+        running: false
+        onRunningChanged: {
+            if (running) {
+                write(root._pendingLiquidJson);
+                stdinEnabled = false;
+            }
+        }
+    }
+
+    function saveLiquidSettings() {
+        var data = {
+            "shell": {
+                "enabled": root.shellLiquidEnabled,
+                "opacity": root.shellLiquidOpacity,
+                "crystal": root.shellCrystalIntensity
+            },
+            "terminal": {
+                "enabled": root.terminalLiquidEnabled,
+                "opacity": root.terminalLiquidOpacity
+            }
+        };
+        root._pendingLiquidJson = JSON.stringify(data, null, 2);
+        saveLiquidProcess.running = false;
+        saveLiquidProcess.stdinEnabled = true;
+        saveLiquidProcess.running = true;
+    }
+
+    Component.onCompleted: {
+        root.applyWindowsLiquid();
+        if (!liquidConfigFile.text()) {
+            root.saveLiquidSettings();
         }
     }
 

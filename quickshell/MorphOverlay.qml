@@ -21,7 +21,8 @@ Item {
 
     property alias backdropAreaItem: backdropArea
     property bool isOpen: false
-    property string activeDomain: "" // "audio" | "connectivity" | "battery"
+    property string activeDomain: "" // "audio" | "connectivity" | "battery" | "workspace"
+    property string controlCenterTab: "audio" // "audio" | "network" | "battery"
     property var activeSourcePill: null
 
     // Origin Coordinates (where the pill is located in the bar)
@@ -49,10 +50,34 @@ Item {
     function open(domain, sourceItem, targetWidth, targetHeight) {
         if (!sourceItem) return;
 
-        // If clicking the currently open domain, close it
-        if (root.isOpen && root.activeDomain === domain) {
-            root.close();
-            return;
+        var mappedTab = "audio";
+        if (domain === "connectivity") mappedTab = "network";
+        else if (domain === "battery") mappedTab = "battery";
+        else if (domain === "audio") mappedTab = "audio";
+
+        var isHardwareDomain = (domain === "audio" || domain === "connectivity" || domain === "battery");
+
+        // If clicking the currently open domain and tab, close it
+        if (root.isOpen) {
+            if (isHardwareDomain && root.activeDomain !== "workspace") {
+                if (root.controlCenterTab === mappedTab) {
+                    root.close();
+                    return;
+                } else {
+                    // Switch tab within open Control Center smoothly
+                    root.controlCenterTab = mappedTab;
+                    root.activeDomain = domain;
+                    root.activeSourcePill = sourceItem;
+                    return;
+                }
+            } else if (root.activeDomain === domain) {
+                root.close();
+                return;
+            }
+        }
+
+        if (isHardwareDomain) {
+            root.controlCenterTab = mappedTab;
         }
 
         var pt = sourceItem.mapToItem(root, 0, 0);
@@ -61,30 +86,24 @@ Item {
         var origW = sourceItem.width > 0 ? sourceItem.width : sourceItem.implicitWidth;
         var origH = sourceItem.height > 0 ? sourceItem.height : sourceItem.implicitHeight;
 
-        var targetW = targetWidth;
-        var targetH = targetHeight;
+        var targetW = isHardwareDomain ? 380 : targetWidth;
+        var targetH = isHardwareDomain ? 420 : targetHeight;
 
         var targX;
-        if (domain === "connectivity") {
-            // Centered under the connectivity pill
-            targX = origX + (origW / 2) - (targetW / 2);
-        } else if (domain === "battery") {
-            // Right-aligned with the battery pill's right edge
-            targX = origX + origW - targetW;
-        } else if (domain === "workspace") {
+        if (domain === "workspace") {
             // Left-aligned with the workspace pill
             targX = origX;
         } else {
-            // Audio: centered under audio pill
-            targX = origX + (origW / 2) - (targetW / 2);
+            // Hardware panel: Right-aligned with the right side or centered under source pill
+            targX = origX + origW - targetW;
         }
 
         // Clamp within screen boundaries with 12px margin
         var screenW = (root.width > 0) ? root.width : 1920;
         targX = Math.max(12, Math.min(screenW - targetW - 12, targX));
 
-        // Exact top alignment with the bar pill line (NO offset!)
-        var targY = origY;
+        // Integrated top alignment: Hardware panels anchor directly at y = 0
+        var targY = isHardwareDomain ? 0 : origY;
         console.log(">>> MORPH OPEN: domain=" + domain + " origX=" + origX + " origY=" + origY + " origW=" + origW + " origH=" + origH + " targX=" + targX + " targY=" + targY);
 
         if (!root.isOpen) {
@@ -228,6 +247,12 @@ Item {
 
         focus: root.isOpen
         Keys.onEscapePressed: root.close()
+
+        Shortcut {
+            enabled: root.isOpen
+            sequence: "Escape"
+            onActivated: root.close()
+        }
 
         // Kinematic transitions: Easing.OutCubic ensures silky, natural in-place growth without jarring overshoot
         Behavior on x {
@@ -378,43 +403,7 @@ Item {
                 NumberAnimation { duration: Math.round(Theme.animDurationSpatial * 0.45) }
             }
 
-            // 1. Audio Content
-            Item {
-                anchors.fill: parent
-                visible: root.activeDomain === "audio"
-
-                AudioPopup {
-                    anchors.fill: parent
-                    isOpen: root.isOpen && root.activeDomain === "audio"
-                    onCloseRequested: root.close()
-                }
-            }
-
-            // 2. Connectivity Content
-            Item {
-                anchors.fill: parent
-                visible: root.activeDomain === "connectivity"
-
-                ConnectivityPopup {
-                    anchors.fill: parent
-                    isOpen: root.isOpen && root.activeDomain === "connectivity"
-                    onCloseRequested: root.close()
-                }
-            }
-
-            // 3. Battery Content
-            Item {
-                anchors.fill: parent
-                visible: root.activeDomain === "battery"
-
-                BatteryPopup {
-                    anchors.fill: parent
-                    isOpen: root.isOpen && root.activeDomain === "battery"
-                    onCloseRequested: root.close()
-                }
-            }
-
-            // 4. Workspace Content
+            // Workspace Content
             Item {
                 anchors.fill: parent
                 visible: root.activeDomain === "workspace"

@@ -59,11 +59,51 @@ Rectangle {
         return res;
     }
 
+    function calculateWindowRect(win, contW, contH) {
+        var monW = 1920;
+        var monH = 1080;
+        if (root.screen) {
+            monW = root.screen.width || 1920;
+            monH = root.screen.height || 1080;
+        }
+
+        var ipc = win.lastIpcObject || {};
+        var at = ipc.at || [0, 0];
+        var sz = ipc.size || [monW, monH];
+
+        var relX = Math.max(0, (at[0] % monW) / monW);
+        var relY = Math.max(0, (at[1] % monH) / monH);
+        var relW = Math.max(0.1, Math.min(1.0, sz[0] / monW));
+        var relH = Math.max(0.1, Math.min(1.0, sz[1] / monH));
+
+        return {
+            x: relX * contW,
+            y: relY * contH,
+            width: Math.max(20, relW * contW),
+            height: Math.max(16, relH * contH)
+        };
+    }
+
     function navigateToWorkspace(wsId) {
         if (Hyprland.usingLua) {
             Hyprland.dispatch('hl.dsp.focus({ workspace = "' + wsId + '" })');
         } else {
             Hyprland.dispatch("workspace " + wsId);
+        }
+        root.closeRequested();
+    }
+
+    function focusWindow(win) {
+        if (!win) return;
+        if (win.address) {
+            var addr = "0x" + win.address.toString().replace(/^0x/, '');
+            if (Hyprland.usingLua) {
+                Hyprland.dispatch('hl.dsp.focus({ window = "address:' + addr + '" })');
+            } else {
+                Hyprland.dispatch("focuswindow address:" + addr);
+            }
+        } else if (typeof win.activate === "function") {
+            win.activate();
         }
         root.closeRequested();
     }
@@ -214,27 +254,58 @@ Rectangle {
                             }
                         }
 
-                        // App chips
-                        RowLayout {
-                            visible: wsCard.winList.length > 0
-                            spacing: 6
+                        // Exposé-style Canvas Grid
+                        Rectangle {
+                            id: exposeCanvas
+                            Layout.fillWidth: true
+                            implicitHeight: 74
+                            radius: 6
+                            color: Qt.rgba(0.0, 0.0, 0.0, 0.25)
+                            border.color: Theme.islandSurfaceBorder
+                            border.width: 1
+                            clip: true
+
+                            // Empty workspace placeholder
+                            RowLayout {
+                                anchors.centerIn: parent
+                                visible: wsCard.winList.length === 0
+                                spacing: 6
+
+                                Text {
+                                    font.family: Theme.iconFont
+                                    font.pixelSize: 12
+                                    color: Theme.textMuted
+                                    text: "󰄰"
+                                }
+
+                                Text {
+                                    text: "Espacio disponible"
+                                    font.pixelSize: 10
+                                    color: Theme.textMuted
+                                }
+                            }
 
                             Repeater {
-                                model: wsCard.winList.slice(0, 4)
+                                model: wsCard.winList
 
                                 delegate: Rectangle {
+                                    id: winBox
                                     required property var modelData
-                                    implicitHeight: 22
-                                    implicitWidth: appRow.implicitWidth + 12
-                                    radius: 6
-                                    color: Qt.rgba(1.0, 1.0, 1.0, 0.05)
-                                    border.color: Theme.outline
+
+                                    readonly property var bounds: root.calculateWindowRect(modelData, exposeCanvas.width, exposeCanvas.height)
+                                    x: bounds.x
+                                    y: bounds.y
+                                    width: bounds.width
+                                    height: bounds.height
+                                    radius: 4
+                                    color: winMouse.containsMouse ? Theme.surfaceContainer : Qt.rgba(1.0, 1.0, 1.0, 0.08)
+                                    border.color: winMouse.containsMouse ? Theme.accent : Theme.islandSurfaceBorder
                                     border.width: 1
 
                                     RowLayout {
-                                        id: appRow
                                         anchors.centerIn: parent
-                                        spacing: 4
+                                        spacing: 3
+                                        clip: true
 
                                         Text {
                                             font.family: Theme.iconFont
@@ -248,11 +319,19 @@ Rectangle {
                                                 var c = modelData.lastIpcObject ? modelData.lastIpcObject.class : "";
                                                 return Theme.cleanAppName(c, modelData.title, "");
                                             }
-                                            font.pixelSize: 10
-                                            color: Theme.textSecondary
+                                            font.pixelSize: 9
+                                            color: Theme.textPrimary
                                             elide: Text.ElideRight
-                                            Layout.maximumWidth: 100
+                                            Layout.maximumWidth: Math.max(10, winBox.width - 24)
                                         }
+                                    }
+
+                                    MouseArea {
+                                        id: winMouse
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: root.focusWindow(modelData)
                                     }
                                 }
                             }

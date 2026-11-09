@@ -1,0 +1,443 @@
+pragma ComponentBehavior: Bound
+pragma Singleton
+import QtQuick
+import Quickshell
+import Quickshell.Io
+
+// ============================================================
+// Twili Shell - ConfigService (Singleton)
+// Reactive configuration engine backed by FileView & JsonAdapter
+// on ~/.local/state/twili/config.json with 50 ms write debounce.
+// ============================================================
+
+Singleton {
+    id: root
+
+    readonly property alias adapter: configAdapter
+    readonly property string filePath: (Quickshell.env("HOME") || "/home/jojo") + "/.local/state/twili/config.json"
+    property bool ready: false
+    property int debounceMs: 50
+
+    // ── Reactive Aliases directly mapped to JsonAdapter ───────────────────
+    property alias language: configAdapter.language
+    property alias avatarPath: configAdapter.avatarPath
+    property alias defaultDashboardTab: configAdapter.defaultDashboardTab
+    property alias defaultAppsMode: configAdapter.defaultAppsMode
+    property alias focusModeBoot: configAdapter.focusModeBoot
+    property alias focusModeHoverExpand: configAdapter.focusModeHoverExpand
+    property alias shellLiquidPreset: configAdapter.shellLiquidPreset
+    property alias hyprGapsIn: configAdapter.hyprGapsIn
+    property alias hyprGapsOut: configAdapter.hyprGapsOut
+    property alias hyprRounding: configAdapter.hyprRounding
+    property alias hyprBorderSize: configAdapter.hyprBorderSize
+    property alias hyprShadowEnabled: configAdapter.hyprShadowEnabled
+    property alias hyprShadowRange: configAdapter.hyprShadowRange
+    property alias hyprBlurVibrancy: configAdapter.hyprBlurVibrancy
+    property alias dynamicThemeOverride: configAdapter.dynamicThemeOverride
+    property alias themePreset: configAdapter.themePreset
+    property alias themeMode: configAdapter.themeMode
+    property alias activePowerProfile: configAdapter.activePowerProfile
+    property alias batteryCare80: configAdapter.batteryCare80
+    property alias idleDimMinutes: configAdapter.idleDimMinutes
+    property alias idleLockMinutes: configAdapter.idleLockMinutes
+    property alias idleSuspendMinutes: configAdapter.idleSuspendMinutes
+    property alias nightLightEnabled: configAdapter.nightLightEnabled
+    property alias nightLightTemp: configAdapter.nightLightTemp
+
+    // ── Storage & Maintenance Telemetry ───────────────────────────────────
+    property string diskRootUsage: "..."
+    property int diskRootPercent: 0
+    property string diskHomeUsage: "..."
+    property int diskHomePercent: 0
+    property string twiliStateSize: "..."
+    property string clipboardCacheSize: "..."
+    property string thumbnailCacheSize: "..."
+    property int tasksCount: 0
+    property int notificationsCount: 0
+    property bool isStorageRefreshing: false
+
+    // ── Environment & System Specs ────────────────────────────────────────
+    property string twiliVersion: "v1.0.0"
+    property string hyprlandVersion: "0.57.0"
+    property string linuxKernel: "Linux"
+    property string systemHost: "twili"
+    property string qtQuickshellVersion: "Qt 6.8+ / Quickshell"
+    property string systemArch: "x86_64"
+    property string systemDistro: "Arch Linux"
+    property string systemCpu: "AMD Ryzen 3 3250U"
+    property string systemGpu: "AMD Radeon Vega 3 Graphics"
+    property string systemRam: "16 GB"
+    property string systemStorageFree: "831 GB libres"
+
+    // ── Apply Hyprland Window Geometry Overrides ──────────────────────────
+    function applyHyprGeometry() {
+        if (!root.adapter) return;
+        var gapsIn = root.adapter.hyprGapsIn;
+        var gapsOut = root.adapter.hyprGapsOut;
+        var rounding = root.adapter.hyprRounding;
+        var borderSize = root.adapter.hyprBorderSize;
+        var shadowEnabled = root.adapter.hyprShadowEnabled;
+        var shadowRange = root.adapter.hyprShadowRange;
+        var blurVibrancy = root.adapter.hyprBlurVibrancy;
+
+        var luaCode = "hl.config({ general = { gaps_in = " + gapsIn + ", gaps_out = " + gapsOut + ", border_size = " + borderSize + " }, decoration = { rounding = " + rounding + ", shadow = { enabled = " + (shadowEnabled ? "true" : "false") + ", range = " + shadowRange + " }, blur = { vibrancy = " + blurVibrancy.toFixed(2) + " } } })";
+        Quickshell.execDetached(["hyprctl", "repl", luaCode]);
+
+        var overridesPath = (Quickshell.env("HOME") || "/home/jojo") + "/.local/state/twili/hypr_overrides.conf";
+        var confContent = "# Twili Hyprland Visual Overrides (Auto-generated)\n"
+            + "general:gaps_in = " + gapsIn + "\n"
+            + "general:gaps_out = " + gapsOut + "\n"
+            + "general:border_size = " + borderSize + "\n"
+            + "decoration:rounding = " + rounding + "\n"
+            + "decoration:shadow:enabled = " + (shadowEnabled ? "true" : "false") + "\n"
+            + "decoration:shadow:range = " + shadowRange + "\n"
+            + "decoration:blur:vibrancy = " + blurVibrancy.toFixed(2) + "\n";
+
+        saveOverridesProc.command = [
+            "bash", "-c",
+            "printf '%s' '" + confContent.replace(/'/g, "'\\''") + "' > '" + overridesPath + ".tmp' && mv -f '" + overridesPath + ".tmp' '" + overridesPath + "'"
+        ];
+        saveOverridesProc.running = true;
+    }
+
+    Process {
+        id: saveOverridesProc
+    }
+
+    // ── Power & Display Methods ──────────────────────────────────────────
+    function setPowerProfile(profile) {
+        if (!root.adapter) return;
+        root.adapter.activePowerProfile = profile;
+        Quickshell.execDetached(["powerprofilesctl", "set", profile]);
+    }
+
+    function setBatteryCare(enabled) {
+        if (!root.adapter) return;
+        root.adapter.batteryCare80 = Boolean(enabled);
+        Quickshell.execDetached(["twili", "battery", "threshold", enabled ? "80" : "100"]);
+    }
+
+    function applyIdleTimers() {
+        if (!root.adapter) return;
+        var dimSec = root.adapter.idleDimMinutes * 60;
+        var lockSec = root.adapter.idleLockMinutes * 60;
+        var suspendSec = root.adapter.idleSuspendMinutes * 60;
+
+        var conf = "general {\n"
+            + "    lock_cmd = pidof hyprlock || hyprlock\n"
+            + "    before_sleep_cmd = loginctl lock-session\n"
+            + "}\n\n"
+            + "listener {\n"
+            + "    timeout = " + dimSec + "\n"
+            + "    on-timeout = brightnessctl -s set 10%\n"
+            + "    on-resume = brightnessctl -r\n"
+            + "}\n\n"
+            + "listener {\n"
+            + "    timeout = " + lockSec + "\n"
+            + "    on-timeout = loginctl lock-session\n"
+            + "}\n\n"
+            + "listener {\n"
+            + "    timeout = " + suspendSec + "\n"
+            + "    on-timeout = systemctl suspend\n"
+            + "}\n";
+
+        var idlePath = (Quickshell.env("HOME") || "/home/jojo") + "/.local/state/twili/hypridle.conf";
+        saveIdleProc.command = [
+            "bash", "-c",
+            "printf '%s' '" + conf.replace(/'/g, "'\\''") + "' > '" + idlePath + ".tmp' && mv -f '" + idlePath + ".tmp' '" + idlePath + "' && (pkill -x hypridle || true); sleep 0.2; setsid -f hypridle -c '" + idlePath + "' >/dev/null 2>&1 || true"
+        ];
+        saveIdleProc.running = true;
+    }
+
+    Process {
+        id: saveIdleProc
+    }
+
+    function applyNightLight() {
+        if (!root.adapter) return;
+        var enabled = root.adapter.nightLightEnabled;
+        var temp = Math.max(2500, Math.min(6500, root.adapter.nightLightTemp));
+        if (!enabled || temp >= 6500) {
+            Quickshell.execDetached([
+                "bash", "-c",
+                "pkill -x hyprsunset 2>/dev/null; pkill -x gammastep 2>/dev/null; pkill -x wlsunset 2>/dev/null || true"
+            ]);
+        } else {
+            Quickshell.execDetached([
+                "bash", "-c",
+                "pkill -x hyprsunset 2>/dev/null; pkill -x gammastep 2>/dev/null; pkill -x wlsunset 2>/dev/null || true; if command -v hyprsunset >/dev/null 2>&1; then hyprsunset -t " + temp + " & elif command -v gammastep >/dev/null 2>&1; then gammastep -O " + temp + " & elif command -v wlsunset >/dev/null 2>&1; then wlsunset -t " + temp + " & fi"
+            ]);
+        }
+    }
+
+    Process {
+        id: powerProfileQueryProc
+        command: ["powerprofilesctl", "get"]
+        running: true
+        stdout: SplitParser {
+            onRead: data => {
+                var p = data.trim();
+                if (p === "performance" || p === "balanced" || p === "power-saver") {
+                    if (root.adapter) root.adapter.activePowerProfile = p;
+                }
+            }
+        }
+    }
+
+    // ── Maintenance & Storage Methods ─────────────────────────────────────
+    function refreshStorageStats() {
+        if (!storageStatsProc.running) {
+            root.isStorageRefreshing = true;
+            storageStatsProc.running = true;
+        }
+    }
+
+    function wipeClipboard() {
+        Quickshell.execDetached([
+            "bash", "-c",
+            "if command -v cliphist >/dev/null 2>&1; then cliphist wipe 2>/dev/null || true; fi; " +
+            "rm -rf \"$HOME/.cache/cliphist\"/* \"$XDG_RUNTIME_DIR/twili/cliphist-thumbs\"/* 2>/dev/null || true"
+        ]);
+        root.clipboardCacheSize = "0B";
+        storageRefreshTimer.restart();
+    }
+
+    function clearNotifications() {
+        var notifPath = (Quickshell.env("HOME") || "/home/jojo") + "/.local/state/twili/notifications.json";
+        Quickshell.execDetached([
+            "bash", "-c",
+            "printf '[]' > '" + notifPath + "' 2>/dev/null || true"
+        ]);
+        root.notificationsCount = 0;
+        storageRefreshTimer.restart();
+    }
+
+    function purgeThumbnails() {
+        Quickshell.execDetached([
+            "bash", "-c",
+            "rm -rf \"$HOME/.cache/thumbnails\"/* 2>/dev/null || true"
+        ]);
+        root.thumbnailCacheSize = "0B";
+        storageRefreshTimer.restart();
+    }
+
+    function backupTasks() {
+        var tasksPath = (Quickshell.env("HOME") || "/home/jojo") + "/.local/state/twili/tasks.json";
+        Quickshell.execDetached([
+            "bash", "-c",
+            "if [ -f '" + tasksPath + "' ]; then cp -f '" + tasksPath + "' '" + tasksPath + ".bak'; else printf '{\"tasks\":[],\"nextId\":1}' > '" + tasksPath + ".bak'; fi"
+        ]);
+    }
+
+    function restartShell() {
+        Quickshell.execDetached([
+            "bash", "-c",
+            "(pkill -9 quickshell || true); sleep 0.2; setsid -f quickshell >/dev/null 2>&1 &"
+        ]);
+    }
+
+    function copySystemSpecs() {
+        var text = "╭───────────────────────────────────────────╮\n"
+            + "│  Twili Shell — Hardware & Gaming Specs    │\n"
+            + "╰───────────────────────────────────────────╯\n"
+            + "  • Procesador (CPU):  " + root.systemCpu + "\n"
+            + "  • Gráficos (GPU):    " + root.systemGpu + "\n"
+            + "  • Memoria (RAM):     " + root.systemRam + "\n"
+            + "  • Almacenamiento:    " + root.systemStorageFree + "\n"
+            + "  • Sistema / Distro:  " + root.systemDistro + " (" + root.systemArch + ")\n"
+            + "  • Kernel Linux:      " + root.linuxKernel + "\n"
+            + "  • Compositor:        Hyprland " + root.hyprlandVersion + "\n"
+            + "  • Shell UI & Stack:  Twili " + root.twiliVersion + " (" + root.qtQuickshellVersion + ")\n"
+            + "  • Host:              " + root.systemHost + "\n";
+        Quickshell.execDetached([
+            "bash", "-c",
+            "printf '%b' " + JSON.stringify(text) + " | wl-copy 2>/dev/null || true"
+        ]);
+    }
+
+    Process {
+        id: sysSpecsProc
+        command: [
+            "bash", "-c",
+            "HYPR_V=$(hyprctl version 2>/dev/null | awk '/Tag:/ {print $2}' | tr -d 'v,' || echo '0.57.0'); " +
+            "KERNEL_V=$(uname -r); " +
+            "ARCH_V=$(uname -m); " +
+            "HOST_V=\"$(whoami)@$(cat /etc/hostname 2>/dev/null || uname -n)\"; " +
+            "QS_V=$(quickshell --version 2>/dev/null | awk '{print $1 \" \" $2}' || echo 'Quickshell 0.3.2'); " +
+            "DISTRO_V=$(grep -m1 '^NAME=' /etc/os-release 2>/dev/null | cut -d= -f2- | tr -d '\"' || echo 'Arch Linux'); " +
+            "CPU_V=$(grep -m1 'model name' /proc/cpuinfo 2>/dev/null | cut -d: -f2- | sed -e 's/^[ \t]*//; s/ with Radeon Graphics//' || echo 'x86 CPU'); " +
+            "CORES_V=$(nproc 2>/dev/null || echo '4'); " +
+            "GPU_V=$(glxinfo -B 2>/dev/null | awk -F: '/Device:/ {print $2}' | head -n1 | sed -e 's/^[ \t]*//; s/ (.*//' || echo ''); " +
+            "[ -z \"$GPU_V\" ] && GPU_V=$(lspci 2>/dev/null | grep -iE 'vga|3d' | head -n1 | cut -d: -f3- | sed -e 's/^[ \t]*//; s/ (rev.*)//' || echo 'Integrated GPU'); " +
+            "RAM_V=$(free -h 2>/dev/null | awk '/^Mem:/ {print $2}' || echo '16Gi'); " +
+            "DISK_V=$(df -h /home 2>/dev/null | awk 'NR==2 {print $4 \" libres (\" $2 \" tot)\"}' || echo ''); " +
+            "printf '%s|%s|%s|%s|%s|%s|%s (%s hilos)|%s|%s RAM|%s\n' " +
+            "\"$HYPR_V\" \"$KERNEL_V\" \"$ARCH_V\" \"$HOST_V\" \"Qt 6.8+ / $QS_V\" \"$DISTRO_V\" \"$CPU_V\" \"$CORES_V\" \"$GPU_V\" \"$RAM_V\" \"$DISK_V\""
+        ]
+        running: true
+        stdout: SplitParser {
+            onRead: data => {
+                var raw = data.trim();
+                if (!raw) return;
+                var parts = raw.split("|");
+                if (parts.length >= 10) {
+                    if (parts[0]) root.hyprlandVersion = parts[0];
+                    if (parts[1]) root.linuxKernel = parts[1];
+                    if (parts[2]) root.systemArch = parts[2];
+                    if (parts[3]) root.systemHost = parts[3];
+                    if (parts[4]) root.qtQuickshellVersion = parts[4];
+                    if (parts[5]) root.systemDistro = parts[5];
+                    if (parts[6]) root.systemCpu = parts[6];
+                    if (parts[7]) root.systemGpu = parts[7];
+                    if (parts[8]) root.systemRam = parts[8];
+                    if (parts[9]) root.systemStorageFree = parts[9];
+                }
+            }
+        }
+    }
+
+    Process {
+        id: storageStatsProc
+        command: [
+            "bash", "-c",
+            "eval $(df -h / | awk 'NR==2 {print \"R_USED=\\\"\" $3 \"\\\"; R_TOT=\\\"\" $2 \"\\\"; R_PCT=\\\"\" $5 \"\\\"\"}'); " +
+            "eval $(df -h /home | awk 'NR==2 {print \"H_USED=\\\"\" $3 \"\\\"; H_TOT=\\\"\" $2 \"\\\"; H_PCT=\\\"\" $5 \"\\\"\"}'); " +
+            "TWILI_SZ=$(du -sh \"$HOME/.local/state/twili\" 2>/dev/null | awk '{print $1}' || echo \"0B\"); " +
+            "THUMB_SZ=$(du -sh \"$HOME/.cache/thumbnails\" 2>/dev/null | awk '{print $1}' || echo \"0B\"); " +
+            "CLIP_DB_SZ=$(du -sh \"$HOME/.cache/cliphist\" 2>/dev/null | awk '{print $1}' || echo \"0B\"); " +
+            "TASKS_CNT=$(jq '(.tasks // []) | length' \"$HOME/.local/state/twili/tasks.json\" 2>/dev/null || grep -c '\"id\"' \"$HOME/.local/state/twili/tasks.json\" 2>/dev/null || echo 0); " +
+            "NOTIF_CNT=$(jq 'length' \"$HOME/.local/state/twili/notifications.json\" 2>/dev/null || grep -c '\"id\"' \"$HOME/.local/state/twili/notifications.json\" 2>/dev/null || echo 0); " +
+            "printf \"%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s\\n\" " +
+            "  \"$R_USED / $R_TOT\" \"$R_PCT\" \"$H_USED / $H_TOT\" \"$H_PCT\" " +
+            "  \"$TWILI_SZ\" \"$CLIP_DB_SZ\" \"$THUMB_SZ\" \"$TASKS_CNT\" \"$NOTIF_CNT\" " +
+            "  \"${R_PCT%\\%}\" \"${H_PCT%\\%}\""
+        ]
+        running: false
+        stdout: SplitParser {
+            onRead: data => {
+                root.isStorageRefreshing = false;
+                var raw = data.trim();
+                if (!raw) return;
+                var parts = raw.split("|");
+                if (parts.length >= 11) {
+                    root.diskRootUsage = parts[0];
+                    root.diskRootPercent = parseInt(parts[9], 10) || 0;
+                    root.diskHomeUsage = parts[2];
+                    root.diskHomePercent = parseInt(parts[10], 10) || 0;
+                    root.twiliStateSize = parts[4];
+                    root.clipboardCacheSize = parts[5];
+                    root.thumbnailCacheSize = parts[6];
+                    root.tasksCount = parseInt(parts[7], 10) || 0;
+                    root.notificationsCount = parseInt(parts[8], 10) || 0;
+                }
+            }
+        }
+    }
+
+    Timer {
+        id: storageRefreshTimer
+        interval: 1200
+        repeat: false
+        onTriggered: root.refreshStorageStats()
+    }
+
+    // ── Helper Methods ───────────────────────────────────────────────────
+    function getValue(key, fallback) {
+        if (!root.adapter) return fallback;
+        var val = root.adapter[key];
+        return val !== undefined ? val : fallback;
+    }
+
+    function setValue(key, value) {
+        if (!root.adapter) return;
+        root.adapter[key] = value;
+        fileWriteTimer.restart();
+    }
+
+    // ── Debounce Timers ──────────────────────────────────────────────────
+    Timer {
+        id: fileReloadTimer
+        interval: root.debounceMs
+        repeat: false
+        onTriggered: configFileView.reload()
+    }
+
+    Timer {
+        id: fileWriteTimer
+        interval: root.debounceMs
+        repeat: false
+        onTriggered: configFileView.writeAdapter()
+    }
+
+    // ── Directory bootstrap ──────────────────────────────────────────────
+    Component.onCompleted: {
+        mkdirProc.running = true;
+        root.refreshStorageStats();
+    }
+
+    Process {
+        id: mkdirProc
+        command: ["mkdir", "-p", (Quickshell.env("HOME") || "/home/jojo") + "/.local/state/twili"]
+        onExited: function(code) {
+            configFileView.reload();
+        }
+    }
+
+    // ── FileView with JsonAdapter ────────────────────────────────────────
+    FileView {
+        id: configFileView
+        path: root.filePath
+        watchChanges: true
+        onFileChanged: fileReloadTimer.restart()
+        onAdapterUpdated: fileWriteTimer.restart()
+        onLoaded: {
+            root.ready = true;
+            if (typeof I18n !== "undefined" && root.adapter.language) {
+                I18n.lang = root.adapter.language;
+            }
+        }
+        onLoadFailed: function(error) {
+            writeAdapter();
+            root.ready = true;
+        }
+
+        JsonAdapter {
+            id: configAdapter
+
+            property string language: "es"              // "es" | "en"
+            property string avatarPath: ""              // empty = wallpaper fallback
+            property int defaultDashboardTab: 0         // 0: Home, 1: System, 2: Tasks, 3: Apps, 4: Config
+            property string defaultAppsMode: "bento2"    // "bento2" | "bento3" | "list"
+            property bool focusModeBoot: false          // Start shell with notches hidden
+            property bool focusModeHoverExpand: true    // Expand notches when hovering top edge
+            property string shellLiquidPreset: "balanced" // "subtle", "balanced", "crystal"
+            property int hyprGapsIn: 2
+            property int hyprGapsOut: 5
+            property int hyprRounding: 17
+            property int hyprBorderSize: 1
+            property bool hyprShadowEnabled: true
+            property int hyprShadowRange: 15
+            property real hyprBlurVibrancy: 0.40
+            property bool dynamicThemeOverride: false
+            property string themePreset: "auto"
+            property string themeMode: "dark"
+            property string activePowerProfile: "balanced" // "power-saver" | "balanced" | "performance"
+            property bool batteryCare80: false
+            property int idleDimMinutes: 5
+            property int idleLockMinutes: 10
+            property int idleSuspendMinutes: 20
+            property bool nightLightEnabled: false
+            property int nightLightTemp: 4500              // Kelvin (2500 .. 6500)
+        }
+    }
+
+    // ── Language synchronization ─────────────────────────────────────────
+    Connections {
+        target: root.adapter
+        function onLanguageChanged() {
+            if (typeof I18n !== "undefined" && I18n.lang !== root.adapter.language) {
+                I18n.lang = root.adapter.language;
+            }
+        }
+    }
+}

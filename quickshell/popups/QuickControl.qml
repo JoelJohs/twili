@@ -1,0 +1,475 @@
+import QtQuick
+import QtQuick.Layouts
+import Quickshell
+import Quickshell.Io
+import Quickshell.Wayland
+import Quickshell.Hyprland
+import Quickshell.Services.Pipewire
+import "../components"
+import ".."
+
+// ============================================================
+// Twili Shell - QuickControl (Brain_Shell Right-Edge OSD Engine)
+// Vertical sliders for Volume & Brightness melting seamlessly
+// into the right screen border with Liquid Glass and auto-dismiss.
+// ============================================================
+
+PanelWindow {
+    id: root
+
+    readonly property int fw: Theme.cornerRadius
+    readonly property int fh: Theme.cornerRadius
+    readonly property int popupHeight: 340
+    readonly property int popupWidth: 160
+
+    WlrLayershell.namespace: "twili:quickcontrol"
+    WlrLayershell.layer: WlrLayer.Overlay
+    WlrLayershell.keyboardFocus: root.isOpen ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    exclusionMode: ExclusionMode.Ignore
+
+    anchors {
+        top: true
+        bottom: true
+        left: true
+        right: true
+    }
+
+    color: "transparent"
+    visible: true
+
+    readonly property bool isShellFullscreen: {
+        if (Hyprland.focusedWorkspace?.hasFullscreen) return true;
+        if (Hyprland.activeToplevel?.fullscreen) return true;
+        if (Hyprland.activeToplevel?.lastIpcObject?.fullscreen > 0) return true;
+        return false;
+    }
+
+    mask: Region {
+        item: root.isOpen ? backdropArea : (root.isShellFullscreen ? null : edgeTriggerStrip)
+    }
+
+    // ── Fullscreen Backdrop (Click outside to close) ─────────
+    MouseArea {
+        id: backdropArea
+        anchors.fill: parent
+        onClicked: root.close()
+    }
+
+    Shortcut {
+        enabled: root.isOpen
+        sequence: "Escape"
+        onActivated: root.close()
+    }
+
+    // ── Edge Hover Hotspot (1000ms Dwell Guard, Disabled in Fullscreen) ──
+    Timer {
+        id: hoverDwellTimer
+        interval: 1000
+        repeat: false
+        onTriggered: {
+            if (edgeHover.hovered && !root.isShellFullscreen) {
+                root.open();
+            }
+        }
+    }
+
+    Item {
+        id: edgeTriggerStrip
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        width: 3
+        height: root.popupHeight
+
+        HoverHandler {
+            id: edgeHover
+            enabled: !root.isShellFullscreen
+            onHoveredChanged: {
+                if (hovered) {
+                    hoverDwellTimer.restart();
+                } else {
+                    hoverDwellTimer.stop();
+                }
+            }
+        }
+    }
+
+    property bool isOpen: false
+    property bool triggerHovered: false
+
+    function open(): void {
+        autoDismissTimer.stop();
+        hoverDwellTimer.stop();
+        root.isOpen = true;
+        Qt.callLater(() => {
+            sizer.forceActiveFocus();
+        });
+    }
+
+    function close(): void {
+        autoDismissTimer.stop();
+        hoverDwellTimer.stop();
+        root.isOpen = false;
+        root.triggerHovered = false;
+    }
+
+    function toggle(): void {
+        if (root.isOpen) root.close();
+        else root.open();
+    }
+
+    // Auto-dismiss single-shot timer for OSD key changes
+    Timer {
+        id: autoDismissTimer
+        interval: 1800
+        repeat: false
+        onTriggered: {
+            root.isOpen = false;
+        }
+    }
+
+    function pingOsd() {
+        root.isOpen = true;
+        autoDismissTimer.restart();
+    }
+
+    // ── Audio State ───────────────────────────────────────────
+    readonly property var sink: Pipewire.defaultAudioSink
+    PwObjectTracker {
+        objects: root.sink ? [root.sink] : []
+    }
+
+    readonly property real currentVolume: (root.sink && root.sink.audio) ? root.sink.audio.volume : 0.0
+    readonly property bool currentMuted: (root.sink && root.sink.audio) ? root.sink.audio.muted : false
+    property bool _ready: false
+    Component.onCompleted: Qt.callLater(() => { root._ready = true; })
+
+    onCurrentVolumeChanged: {
+        if (!root._ready) return;
+        root.pingOsd();
+    }
+
+    onCurrentMutedChanged: {
+        if (!root._ready) return;
+        root.pingOsd();
+    }
+
+    // ── Brightness State (Centralized via BrightnessService) ───
+    onIsOpenChanged: {
+        if (root.isOpen) {
+            BrightnessService.refresh();
+            Qt.callLater(() => {
+                sizer.forceActiveFocus();
+            });
+        }
+    }
+
+    Connections {
+        target: BrightnessService
+        function onBrightnessChanged() {
+            if (!root._ready) return;
+            root.pingOsd();
+        }
+    }
+
+    // ── IPC Handler ───────────────────────────────────────────
+    IpcHandler {
+        target: "quickcontrol"
+
+        function toggle(): void {
+            root.toggle();
+        }
+
+        function show(): void {
+            root.open();
+        }
+
+        function hide(): void {
+            root.close();
+        }
+
+        function showVolume(val: real): void {
+            if (root.sink?.ready) {
+                root.sink.audio.volume = Math.max(0.0, Math.min(1.5, val / 100));
+            }
+            root.pingOsd();
+        }
+
+        function showBrightness(val: real): void {
+            BrightnessService.updateFromOsd(val);
+            root.pingOsd();
+        }
+    }
+
+    // ── Sliding Layout ────────────────────────────────────────
+    PopupSlide {
+        id: slide
+        anchors.fill: parent
+        edge: "right"
+        open: root.isOpen
+        hoverEnabled: false
+        triggerHovered: false
+        onCloseRequested: {
+            root.close();
+        }
+
+        Item {
+            id: sizer
+            focus: root.isOpen
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            clip: true
+            width: root.popupWidth
+            height: root.popupHeight
+
+            // Block clicks on the panel from falling through to backdrop
+            MouseArea {
+                anchors.fill: parent
+                onClicked: {}
+            }
+
+            Keys.onEscapePressed: root.close()
+
+            PopupShape {
+                id: bg
+                anchors.fill: parent
+                attachedEdge: "right"
+                color: Theme.islandSurface
+                borderColor: Theme.islandSurfaceBorder
+                borderWidth: Theme.borderStroke
+                radius: Theme.cornerRadius
+                flareWidth: root.fw
+                flareHeight: root.fh
+            }
+
+            // Sliders Container
+            Row {
+                anchors {
+                    fill: parent
+                    topMargin: root.fh + 18
+                    bottomMargin: root.fh + 14
+                    leftMargin: 8
+                    rightMargin: 12
+                }
+                spacing: 12
+                anchors.horizontalCenter: parent.horizontalCenter
+
+                // 1. Audio Slider
+                ChannelColumn {
+                    maxValue: 1.5
+                    label: "Audio"
+                    icon: {
+                        if (!root.sink?.ready) return "󰕾";
+                        if (root.sink.audio.muted) return "󰖁";
+                        if (root.sink.audio.volume > 0.6) return "󰕾";
+                        if (root.sink.audio.volume > 0.2) return "󰖀";
+                        return "󰕿";
+                    }
+                    value: root.sink?.ready ? root.sink.audio.volume : 0
+                    muted: root.sink?.audio?.muted ?? false
+                    active: root.sink?.ready ?? false
+
+                    onVolumeChanged: v => {
+                        if (root.sink?.ready) {
+                            root.sink.audio.volume = v;
+                            root.pingOsd();
+                        }
+                    }
+                    onMuteToggled: {
+                        if (root.sink?.ready) {
+                            root.sink.audio.muted = !root.sink.audio.muted;
+                            root.pingOsd();
+                        }
+                    }
+                }
+
+                // 2. Brightness Slider
+                ChannelColumn {
+                    label: "Brillo"
+                    icon: BrightnessService.icon
+                    value: BrightnessService.brightness
+                    muted: false
+                    active: true
+
+                    onVolumeChanged: v => {
+                        BrightnessService.setBrightness(v * 100);
+                        root.pingOsd();
+                    }
+                }
+            }
+        }
+    }
+
+    // ── Reusable ChannelColumn Component ─────────────────────
+    component ChannelColumn: Item {
+        id: col
+
+        property string label: ""
+        property string icon: ""
+        property real value: 0.0
+        property real maxValue: 1.0
+        property bool muted: false
+        property bool active: false
+
+        readonly property int trackHeight: 180
+        readonly property int barW: 24
+        readonly property int thumbD: barW - 6
+
+        signal volumeChanged(real value)
+        signal muteToggled()
+
+        implicitWidth: inner.implicitWidth
+        implicitHeight: inner.implicitHeight
+
+        readonly property string pctText: active ? Math.round(value * 100) + "%" : "--%"
+
+        Column {
+            id: inner
+            anchors.horizontalCenter: parent.horizontalCenter
+            spacing: 10
+
+            Text {
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: col.pctText
+                color: col.muted ? Theme.textMuted : ((col.maxValue > 1.0 && col.value > 1.0) ? Theme.error : Theme.textPrimary)
+                font.family: Theme.fontDisplay
+                font.pixelSize: 13
+                font.bold: true
+                Behavior on color { ColorAnimation { duration: 150 } }
+            }
+
+            Item {
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: col.barW
+                height: col.trackHeight
+
+                Rectangle {
+                    id: track
+                    anchors.fill: parent
+                    radius: width / 2
+                    color: Qt.rgba(1, 1, 1, 0.10)
+                    border.color: Theme.islandSurfaceBorder
+                    border.width: 1
+
+                    // Base fill bar (0 - 100%)
+                    Rectangle {
+                        anchors.bottom: parent.bottom
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        height: {
+                            if (col.value <= 0) return 0;
+                            var ratio = (col.maxValue > 1.0) ? (Math.min(1.0, col.value) / col.maxValue) : Math.min(1.0, col.value);
+                            return Math.max(parent.radius * 2, parent.height * ratio);
+                        }
+                        radius: parent.radius
+                        color: col.muted ? Theme.textMuted : Theme.accent
+                        Behavior on color { ColorAnimation { duration: 150 } }
+                        Behavior on height { NumberAnimation { duration: 80; easing.type: Easing.OutCubic } }
+                    }
+
+                    // Over-amplification boost fill (100% - 150%)
+                    Rectangle {
+                        visible: !col.muted && col.maxValue > 1.0 && col.value > 1.0
+                        anchors.bottom: parent.bottom
+                        anchors.bottomMargin: Math.round(track.height * (1.0 / col.maxValue))
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        height: Math.max(0, track.height * Math.min((col.maxValue - 1.0) / col.maxValue, (col.value - 1.0) / col.maxValue))
+                        radius: parent.radius
+                        color: Theme.error
+                        Behavior on height { NumberAnimation { duration: 80; easing.type: Easing.OutCubic } }
+                    }
+
+                    // 100% marker line
+                    Rectangle {
+                        visible: col.maxValue > 1.0
+                        anchors.bottom: parent.bottom
+                        anchors.bottomMargin: Math.round(track.height * (1.0 / col.maxValue)) - 1
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        height: 2
+                        color: Qt.rgba(1, 1, 1, 0.45)
+                    }
+
+                    // Thumb
+                    Rectangle {
+                        id: thumb
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        width: col.thumbD
+                        height: width
+                        radius: width / 2
+                        color: col.muted ? Theme.textMuted : ((col.maxValue > 1.0 && col.value > 1.0) ? Theme.error : "#ffffff")
+                        y: {
+                            var travel = track.height - height;
+                            var frac = Math.max(0.0, Math.min(1.0, col.value / col.maxValue));
+                            return Math.max(0, Math.min(travel, (1.0 - frac) * travel));
+                        }
+                        Behavior on color { ColorAnimation { duration: 150 } }
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.SizeVerCursor
+                        function calc(my) {
+                            var travel = track.height - thumb.height;
+                            var frac = Math.max(0.0, Math.min(1.0, 1.0 - (my - thumb.height / 2) / travel));
+                            return frac * col.maxValue;
+                        }
+                        onPressed: col.volumeChanged(calc(mouseY))
+                        onPositionChanged: if (pressed) col.volumeChanged(calc(mouseY))
+                    }
+
+                    WheelHandler {
+                        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+                        onWheel: event => {
+                            var step = 0.05;
+                            var delta = event.angleDelta.y > 0 ? step : -step;
+                            col.volumeChanged(Math.max(0.0, Math.min(col.maxValue, col.value + delta)));
+                        }
+                    }
+                }
+            }
+
+            // Icon & Mute Toggle
+            Rectangle {
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: col.barW + 16
+                height: 28
+                radius: Theme.cornerRadius - 6
+                color: col.muted
+                       ? Qt.rgba(Theme.error.r, Theme.error.g, Theme.error.b, 0.22)
+                       : Qt.rgba(Theme.islandSurfaceBorder.r, Theme.islandSurfaceBorder.g, Theme.islandSurfaceBorder.b, 0.08)
+                border.color: col.muted ? Theme.error : Theme.islandSurfaceBorder
+                border.width: 1
+                Behavior on color { ColorAnimation { duration: 150 } }
+
+                Text {
+                    anchors.centerIn: parent
+                    font.family: Theme.iconFont
+                    font.pixelSize: 14
+                    color: col.muted ? Theme.error : Theme.textPrimary
+                    text: col.icon
+                }
+
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: col.muteToggled()
+                }
+            }
+
+            // Label
+            Text {
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: col.label
+                color: Theme.textMuted
+                font.family: Theme.fontDisplay
+                font.pixelSize: 10
+                font.capitalization: Font.AllUppercase
+                font.letterSpacing: 0.8
+                elide: Text.ElideRight
+                width: col.barW + 40
+                horizontalAlignment: Text.AlignHCenter
+            }
+        }
+    }
+}

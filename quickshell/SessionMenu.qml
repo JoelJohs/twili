@@ -107,9 +107,10 @@ PanelWindow {
         onClicked: root.close()
     }
 
-    // ── Resting Power Pill at Top Right (Separada 8px de Hardware) ─────────
+    // ── Resting Power Pill (Oculto; la sesión se invoca desde el logo de Arch en Bar.qml) ──
     Rectangle {
         id: powerPill
+        visible: false
         anchors.top: parent.top
         anchors.topMargin: 6
         anchors.right: parent.right
@@ -147,13 +148,13 @@ PanelWindow {
         }
     }
 
-    // ── Session Card ─────────────────────────────────────────
+    // ── Session Card (Anclado a la izquierda bajo el logo de Arch) ─────────
     Rectangle {
         id: sessionCard
         anchors.top: parent.top
-        anchors.topMargin: 52
-        anchors.right: parent.right
-        anchors.rightMargin: 12
+        anchors.topMargin: 48
+        anchors.left: parent.left
+        anchors.leftMargin: 12
         width: 310
         height: cardCol.implicitHeight + 28
         radius: 18

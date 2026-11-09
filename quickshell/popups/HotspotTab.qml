@@ -1,0 +1,599 @@
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import "../"
+import "../components"
+
+// ============================================================
+// Twili Shell - HotspotTab
+// Complete Hotspot (AP) Management:
+// - Direct Start / Stop switch (no ambiguous power buttons)
+// - Real-time status, active clients, and network flow
+// - In-place configuration: SSID, WPA2 password, 2.4/5GHz band
+// - Client discovery via ip neigh
+// ============================================================
+
+Item {
+    id: root
+
+    property string _ssid:      "Twili-Hotspot"
+    property string _password:  "twili1234"
+    property string _band:      "bg"        // "bg" (2.4GHz) or "a" (5GHz)
+    property bool   _showPass:  false
+    property bool   _dirty:     false
+    property bool   _hotspotActive: false
+    property var    _clients:   []
+    property bool   _busy:      false
+
+    readonly property string _cfgPath:
+        (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/twili/hotspot.json"
+
+    // ── Load & Save Config ────────────────────────────────────
+    Process {
+        id: loadProc
+        command: [
+            "bash", "-c",
+            "[ -f '" + root._cfgPath + "' ] || " +
+            "(mkdir -p \"$(dirname '" + root._cfgPath + "')\" && " +
+            "printf '%s' '{\"ssid\":\"Twili-Hotspot\",\"password\":\"twili1234\",\"band\":\"bg\"}' " +
+            "> '" + root._cfgPath + "'); " +
+            "cat '" + root._cfgPath + "'"
+        ]
+        running: false
+        stdout: StdioCollector {
+            onStreamFinished: {
+                if (text.trim() === "") return;
+                try {
+                    var o = JSON.parse(text);
+                    if (o.ssid)     root._ssid     = o.ssid;
+                    if (o.password) root._password = o.password;
+                    if (o.band)     root._band     = o.band;
+                } catch(e) {}
+            }
+        }
+    }
+
+    Process {
+        id: saveProc
+        command: []
+        running: false
+        onRunningChanged: if (!running) root._dirty = false
+    }
+
+    function _saveConfig() {
+        var j = JSON.stringify({ ssid: root._ssid, password: root._password, band: root._band });
+        saveProc.command = [
+            "bash", "-c",
+            "printf '%s' '" + j.replace(/'/g, "'\\''") + "' > '" + root._cfgPath + "'"
+        ];
+        saveProc.running = false;
+        saveProc.running = true;
+    }
+
+    // ── Hotspot Status Watcher ────────────────────────────────
+    Process {
+        id: statusProc
+        command: [
+            "bash", "-c",
+            "if nmcli -t -f NAME con show --active 2>/dev/null | grep -E -q '^(Hotspot|Twili-Hotspot)$'; then " +
+            "  echo 'active'; " +
+            "  dev=$(nmcli -t -f DEVICE,TYPE dev 2>/dev/null | grep ':wifi$' | head -n1 | cut -d: -f1); " +
+            "  if [ -n \"$dev\" ]; then ip neigh show dev \"$dev\" 2>/dev/null | grep -E 'REACHABLE|DELAY|STALE'; fi; " +
+            "else " +
+            "  echo 'inactive'; " +
+            "fi"
+        ]
+        running: false
+        stdout: SplitParser {
+            onRead: function(line) {
+                var clean = line.trim();
+                if (!clean) return;
+                if (clean === "active") {
+                    root._hotspotActive = true;
+                    ShellState.hotspot = true;
+                    root._clients = [];
+                } else if (clean === "inactive") {
+                    root._hotspotActive = false;
+                    ShellState.hotspot = false;
+                    root._clients = [];
+                } else if (root._hotspotActive) {
+                    // Parse client line (e.g. "192.168.1.50 dev wlp1s0 lladdr 12:34:56:78:90:ab REACHABLE")
+                    var parts = clean.split(/\s+/);
+                    if (parts.length >= 5) {
+                        var ip = parts[0];
+                        var mac = parts[4];
+                        var cls = root._clients.slice();
+                        cls.push({ ip: ip, mac: mac });
+                        root._clients = cls;
+                    }
+                }
+            }
+        }
+    }
+
+    // ── Start / Stop Action Process ───────────────────────────
+    Process {
+        id: actionProc
+        command: []
+        running: false
+        onExited: function(code, status) {
+            root._busy = false;
+            statusProc.running = true;
+        }
+    }
+
+    function _toggleHotspot(enable) {
+        if (root._busy) return;
+        root._busy = true;
+
+        if (enable) {
+            _saveConfig();
+            actionProc.command = [
+                "bash", "-c",
+                "dev=$(nmcli -t -f DEVICE,TYPE dev 2>/dev/null | grep ':wifi$' | head -n1 | cut -d: -f1); " +
+                "if [ -z \"$dev\" ]; then exit 1; fi; " +
+                "nmcli dev disconnect \"$dev\" 2>/dev/null || true; " +
+                "nmcli dev wifi hotspot ifname \"$dev\" ssid \"" + root._ssid + "\" password \"" + root._password + "\" 2>&1"
+            ];
+            actionProc.running = false;
+            actionProc.running = true;
+            root._hotspotActive = true;
+        } else {
+            actionProc.command = [
+                "bash", "-c",
+                "nmcli con down \"Hotspot\" 2>/dev/null || nmcli con down \"Twili-Hotspot\" 2>/dev/null || nmcli con down \"" + root._ssid + "\" 2>/dev/null || true"
+            ];
+            actionProc.running = false;
+            actionProc.running = true;
+            root._hotspotActive = false;
+        }
+    }
+
+    Connections {
+        target: Popups
+        function onNetworkOpenChanged() {
+            if (Popups.networkOpen && root.visible) {
+                loadProc.running = true;
+                statusProc.running = true;
+            }
+        }
+    }
+
+    Component.onCompleted: {
+        loadProc.running = true;
+        statusProc.running = true;
+    }
+
+    // ── Main Layout ───────────────────────────────────────────
+    Column {
+        anchors.fill: parent
+        spacing: 14
+
+        // ── Header (Title + Switch) ───────────────────────────
+        Item {
+            width: parent.width
+            height: 40
+
+            Column {
+                anchors {
+                    left: parent.left
+                    leftMargin: 2
+                    verticalCenter: parent.verticalCenter
+                }
+                spacing: 2
+
+                Text {
+                    text: "Punto de Acceso (Hotspot)"
+                    font.pixelSize: 16
+                    font.weight: Font.Bold
+                    color: Theme.text
+                }
+
+                Text {
+                    text: root._hotspotActive ? ("Activo • " + root._ssid) : "Compartir conexión Wi-Fi"
+                    font.pixelSize: 11
+                    color: root._hotspotActive ? Theme.active : Qt.rgba(1, 1, 1, 0.45)
+                }
+            }
+
+            // Modern Switch Toggle
+            Switch {
+                anchors {
+                    right: parent.right
+                    verticalCenter: parent.verticalCenter
+                }
+                checked: root._hotspotActive
+                enabled: !root._busy
+                onToggled: function(next) { root._toggleHotspot(next) }
+            }
+        }
+
+        // ── Scrollable Body ───────────────────────────────────
+        Flickable {
+            width: parent.width
+            height: parent.height - 54
+            contentWidth: width
+            contentHeight: bodyCol.implicitHeight + 16
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+
+            Column {
+                id: bodyCol
+                width: parent.width
+                spacing: 14
+
+                // ── 1. Live Status Card ───────────────────────
+                Rectangle {
+                    width: parent.width
+                    height: statusCardCol.implicitHeight + 24
+                    radius: Theme.cornerRadius
+                    color: root._hotspotActive
+                           ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.10)
+                           : Qt.rgba(1, 1, 1, 0.03)
+                    border.color: root._hotspotActive
+                                  ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.35)
+                                  : Qt.rgba(1, 1, 1, 0.08)
+                    border.width: 1
+
+                    Column {
+                        id: statusCardCol
+                        anchors {
+                            left: parent.left
+                            right: parent.right
+                            top: parent.top
+                            margins: 14
+                        }
+                        spacing: 12
+
+                        Item {
+                            width: parent.width
+                            height: 24
+
+                            Row {
+                                anchors.verticalCenter: parent.verticalCenter
+                                spacing: 8
+
+                                Text {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: "󰀃"
+                                    font.family: Theme.iconFont
+                                    font.pixelSize: 18
+                                    color: root._hotspotActive ? Theme.active : Qt.rgba(1, 1, 1, 0.40)
+                                }
+
+                                Text {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: root._hotspotActive ? "Zona Wi-Fi en emisión" : "Zona Wi-Fi apagada"
+                                    font.pixelSize: 13
+                                    font.weight: Font.Bold
+                                    color: Theme.text
+                                }
+                            }
+
+                            Item { width: 1; height: 1 }
+
+                            Rectangle {
+                                anchors {
+                                    right: parent.right
+                                    verticalCenter: parent.verticalCenter
+                                }
+                                height: 20
+                                width: badgeText.implicitWidth + 14
+                                radius: 10
+                                color: root._hotspotActive
+                                       ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.20)
+                                       : Qt.rgba(1, 1, 1, 0.06)
+
+                                Text {
+                                    id: badgeText
+                                    anchors.centerIn: parent
+                                    text: root._hotspotActive ? "EMITIENDO" : "INACTIVO"
+                                    font.pixelSize: 9
+                                    font.weight: Font.Bold
+                                    color: root._hotspotActive ? Theme.active : Qt.rgba(1, 1, 1, 0.40)
+                                }
+                            }
+                        }
+
+                        // Info row when active
+                        Row {
+                            width: parent.width
+                            spacing: 16
+
+                            Column {
+                                spacing: 2
+                                Text { text: "Nombre de Red:"; font.pixelSize: 10; font.weight: Font.Bold; color: Qt.rgba(1, 1, 1, 0.40) }
+                                Text { text: root._ssid; font.pixelSize: 12; font.weight: Font.Medium; color: Theme.text }
+                            }
+
+                            Column {
+                                spacing: 2
+                                Text { text: "Dispositivos conectados:"; font.pixelSize: 10; font.weight: Font.Bold; color: Qt.rgba(1, 1, 1, 0.40) }
+                                Text { text: root._clients.length + " dispositivos"; font.pixelSize: 12; font.weight: Font.Medium; color: root._hotspotActive ? Theme.active : Theme.text }
+                            }
+                        }
+                    }
+                }
+
+                // ── 2. Configuration Card ─────────────────────
+                Rectangle {
+                    width: parent.width
+                    height: cfgCol.implicitHeight + 28
+                    radius: Theme.cornerRadius
+                    color: Qt.rgba(1, 1, 1, 0.04)
+                    border.color: Qt.rgba(1, 1, 1, 0.08)
+                    border.width: 1
+
+                    Column {
+                        id: cfgCol
+                        anchors {
+                            left: parent.left
+                            right: parent.right
+                            top: parent.top
+                            margins: 14
+                        }
+                        spacing: 12
+
+                        Text {
+                            text: "CONFIGURACIÓN DEL PUNTO DE ACCESO"
+                            font.pixelSize: 10
+                            font.weight: Font.Bold
+                            font.letterSpacing: 1.0
+                            color: Qt.rgba(1, 1, 1, 0.40)
+                        }
+
+                        // SSID Input
+                        Column {
+                            width: parent.width
+                            spacing: 4
+
+                            Text {
+                                text: "Nombre de Red (SSID)"
+                                font.pixelSize: 11
+                                font.weight: Font.Medium
+                                color: Qt.rgba(1, 1, 1, 0.70)
+                            }
+
+                            Rectangle {
+                                width: parent.width
+                                height: 34
+                                radius: 8
+                                color: ssidInput.activeFocus ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.10) : Qt.rgba(1, 1, 1, 0.06)
+                                border.color: ssidInput.activeFocus ? Theme.active : Qt.rgba(1, 1, 1, 0.14)
+                                border.width: 1
+
+                                TextInput {
+                                    id: ssidInput
+                                    anchors {
+                                        fill: parent
+                                        leftMargin: 10
+                                        rightMargin: 10
+                                    }
+                                    verticalAlignment: TextInput.AlignVCenter
+                                    font.pixelSize: 12
+                                    color: Theme.text
+                                    text: root._ssid
+                                    onTextChanged: {
+                                        root._ssid = text;
+                                        root._dirty = true;
+                                    }
+                                }
+                            }
+                        }
+
+                        // Password Input
+                        Column {
+                            width: parent.width
+                            spacing: 4
+
+                            Text {
+                                text: "Contraseña (mínimo 8 caracteres WPA2)"
+                                font.pixelSize: 11
+                                font.weight: Font.Medium
+                                color: Qt.rgba(1, 1, 1, 0.70)
+                            }
+
+                            Rectangle {
+                                width: parent.width
+                                height: 34
+                                radius: 8
+                                color: passInput.activeFocus ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.10) : Qt.rgba(1, 1, 1, 0.06)
+                                border.color: passInput.activeFocus ? Theme.active : Qt.rgba(1, 1, 1, 0.14)
+                                border.width: 1
+
+                                TextInput {
+                                    id: passInput
+                                    anchors {
+                                        fill: parent
+                                        leftMargin: 10
+                                        rightMargin: 36
+                                    }
+                                    verticalAlignment: TextInput.AlignVCenter
+                                    font.pixelSize: 12
+                                    color: Theme.text
+                                    echoMode: root._showPass ? TextInput.Normal : TextInput.Password
+                                    text: root._password
+                                    onTextChanged: {
+                                        root._password = text;
+                                        root._dirty = true;
+                                    }
+                                }
+
+                                // Eye Button
+                                Text {
+                                    anchors {
+                                        right: parent.right
+                                        rightMargin: 10
+                                        verticalCenter: parent.verticalCenter
+                                    }
+                                    text: root._showPass ? "󰈈" : "󰈉"
+                                    font.family: Theme.iconFont
+                                    font.pixelSize: 14
+                                    color: root._showPass ? Theme.active : Qt.rgba(1, 1, 1, 0.40)
+
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: root._showPass = !root._showPass
+                                    }
+                                }
+                            }
+                        }
+
+                        // Band Selector (2.4 GHz vs 5 GHz)
+                        Row {
+                            width: parent.width
+                            height: 32
+                            spacing: 8
+
+                            Rectangle {
+                                width: (parent.width - 8) / 2
+                                height: 32
+                                radius: 8
+                                color: root._band === "bg" ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.20) : Qt.rgba(1, 1, 1, 0.05)
+                                border.color: root._band === "bg" ? Theme.active : Qt.rgba(1, 1, 1, 0.12)
+                                border.width: 1
+
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: "2.4 GHz (Mayor alcance)"
+                                    font.pixelSize: 11
+                                    font.weight: root._band === "bg" ? Font.Bold : Font.Normal
+                                    color: root._band === "bg" ? Theme.active : Theme.text
+                                }
+
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        root._band = "bg";
+                                        root._dirty = true;
+                                    }
+                                }
+                            }
+
+                            Rectangle {
+                                width: (parent.width - 8) / 2
+                                height: 32
+                                radius: 8
+                                color: root._band === "a" ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.20) : Qt.rgba(1, 1, 1, 0.05)
+                                border.color: root._band === "a" ? Theme.active : Qt.rgba(1, 1, 1, 0.12)
+                                border.width: 1
+
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: "5 GHz (Mayor velocidad)"
+                                    font.pixelSize: 11
+                                    font.weight: root._band === "a" ? Font.Bold : Font.Normal
+                                    color: root._band === "a" ? Theme.active : Theme.text
+                                }
+
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        root._band = "a";
+                                        root._dirty = true;
+                                    }
+                                }
+                            }
+                        }
+
+                        // Save Button
+                        Rectangle {
+                            visible: root._dirty
+                            width: parent.width
+                            height: 34
+                            radius: 8
+                            color: Theme.active
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: root._hotspotActive ? "Guardar y Reiniciar Emisión" : "Guardar Configuración"
+                                font.pixelSize: 11
+                                font.weight: Font.Bold
+                                color: Theme.background
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    _saveConfig();
+                                    if (root._hotspotActive) {
+                                        _toggleHotspot(false);
+                                        _toggleHotspot(true);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // ── 3. Connected Clients List ─────────────────
+                Column {
+                    width: parent.width
+                    visible: root._hotspotActive && root._clients.length > 0
+                    spacing: 8
+
+                    Text {
+                        text: "DISPOSITIVOS CONECTADOS (" + root._clients.length + ")"
+                        font.pixelSize: 10
+                        font.weight: Font.Bold
+                        font.letterSpacing: 1.0
+                        color: Qt.rgba(1, 1, 1, 0.40)
+                    }
+
+                    Repeater {
+                        model: root._clients
+                        delegate: Rectangle {
+                            required property var modelData
+                            width: parent.width
+                            height: 42
+                            radius: 8
+                            color: Qt.rgba(1, 1, 1, 0.04)
+                            border.color: Qt.rgba(1, 1, 1, 0.08)
+                            border.width: 1
+
+                            Row {
+                                anchors {
+                                    left: parent.left
+                                    right: parent.right
+                                    margins: 12
+                                    verticalCenter: parent.verticalCenter
+                                }
+                                spacing: 10
+
+                                Text {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: "󰌢"
+                                    font.family: Theme.iconFont
+                                    font.pixelSize: 16
+                                    color: Theme.active
+                                }
+
+                                Column {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    spacing: 2
+
+                                    Text {
+                                        text: modelData.ip
+                                        font.pixelSize: 12
+                                        font.weight: Font.Medium
+                                        color: Theme.text
+                                    }
+
+                                    Text {
+                                        text: modelData.mac
+                                        font.pixelSize: 10
+                                        color: Qt.rgba(1, 1, 1, 0.40)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

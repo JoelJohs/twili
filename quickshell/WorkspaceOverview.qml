@@ -420,14 +420,14 @@ PanelWindow {
                 Rectangle {
                     id: scratchpadPill
                     visible: root.hasScratchpadWindows
-                    implicitHeight: 24
-                    implicitWidth: root.hasScratchpadWindows ? (scratchpadRow.implicitWidth + (root.isScratchpadActive ? 14 : 10)) : 0
-                    radius: 8
+                    implicitHeight: Theme.pillHeight
+                    implicitWidth: root.hasScratchpadWindows ? (scratchpadRow.implicitWidth + (root.isScratchpadActive ? 18 : 14)) : 0
+                    radius: Theme.pillRadius
                     scale: scratchpadMouse.pressed ? 0.96 : 1.0
 
-                    color: root.isScratchpadActive ? Theme.accent : (scratchpadMouse.containsMouse ? Theme.itemHover : Theme.islandSurface)
-                    border.color: root.isScratchpadActive ? Theme.accent : Theme.islandSurfaceBorder
-                    border.width: 1
+                    color: root.isScratchpadActive ? Theme.accent : Theme.glassBackground
+                    border.color: root.isScratchpadActive ? Theme.accent : Theme.glassBorderColor
+                    border.width: Theme.glassBorderWidth
 
                     Behavior on implicitWidth {
                         NumberAnimation {
