@@ -360,7 +360,8 @@ Rectangle {
         if (turningOff) {
             filterApplyProc.command = ["bash", "-c", "hyprctl eval \"hl.config({ decoration = { screen_shader = '' } })\""];
         } else {
-            var targetShader = "/home/jojo/Twili/src/hyprland/files/shaders/" + name + ".glsl";
+            var configDir = Quickshell.env("XDG_CONFIG_HOME") || ((Quickshell.env("HOME") || "") + "/.config");
+            var targetShader = configDir + "/hypr/shaders/" + name + ".glsl";
             filterApplyProc.command = ["bash", "-c", "hyprctl eval \"hl.config({ decoration = { screen_shader = '" + targetShader + "' } })\""];
         }
         filterApplyProc.running = false;
@@ -395,7 +396,8 @@ Rectangle {
     }
 
     function _screenshot() {
-        Quickshell.execDetached(["bash", "-c", "/home/jojo/Twili/src/hyprland/files/binds/screenshot.sh full"]);
+        var configDir = Quickshell.env("XDG_CONFIG_HOME") || ((Quickshell.env("HOME") || "") + "/.config");
+        Quickshell.execDetached([configDir + "/hypr/binds/screenshot.sh", "full"]);
     }
 
     // Periodic state polling

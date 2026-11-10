@@ -115,7 +115,7 @@ QtObject {
     readonly property string alarmsFilePath: {
         var stateDir = Quickshell.env("XDG_STATE_HOME");
         if (!stateDir || stateDir.length === 0) {
-            stateDir = (Quickshell.env("HOME") || "/home/jojo") + "/.local/state";
+            stateDir = Quickshell.env("XDG_STATE_HOME") || ((Quickshell.env("HOME") || "") + "/.local/state");
         }
         return stateDir + "/twili/alarms.json";
     }

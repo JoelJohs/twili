@@ -18,7 +18,7 @@ import "../../../../services"
 Item {
     id: root
 
-    readonly property string defaultFacePath: (Quickshell.env("HOME") || "/home/jojo") + "/.face"
+    readonly property string defaultFacePath: (Quickshell.env("HOME") || "") + "/.face"
     readonly property string activeAvatarSource: {
         if (ConfigService.avatarPath && ConfigService.avatarPath.length > 0) {
             return ConfigService.avatarPath.startsWith("file://")

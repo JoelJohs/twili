@@ -22,7 +22,7 @@ Rectangle {
     property string username: Quickshell.env("USER") || "user"
     property string hostname: "twili"
     property string uptimeStr: ""
-    readonly property string facePath: (Quickshell.env("HOME") || "/home/jojo") + "/.face"
+    readonly property string facePath: (Quickshell.env("HOME") || "") + "/.face"
 
     Process {
         id: hostProc

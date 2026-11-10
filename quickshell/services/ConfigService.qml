@@ -14,7 +14,8 @@ Singleton {
     id: root
 
     readonly property alias adapter: configAdapter
-    readonly property string filePath: (Quickshell.env("HOME") || "/home/jojo") + "/.local/state/twili/config.json"
+    readonly property string stateDir: Quickshell.env("XDG_STATE_HOME") || ((Quickshell.env("HOME") || "") + "/.local/state")
+    readonly property string filePath: stateDir + "/twili/config.json"
     property bool ready: false
     property int debounceMs: 50
 
@@ -83,7 +84,7 @@ Singleton {
         var luaCode = "hl.config({ general = { gaps_in = " + gapsIn + ", gaps_out = " + gapsOut + ", border_size = " + borderSize + " }, decoration = { rounding = " + rounding + ", shadow = { enabled = " + (shadowEnabled ? "true" : "false") + ", range = " + shadowRange + " }, blur = { vibrancy = " + blurVibrancy.toFixed(2) + " } } })";
         Quickshell.execDetached(["hyprctl", "repl", luaCode]);
 
-        var overridesPath = (Quickshell.env("HOME") || "/home/jojo") + "/.local/state/twili/hypr_overrides.conf";
+        var overridesPath = root.stateDir + "/twili/hypr_overrides.conf";
         var confContent = "# Twili Hyprland Visual Overrides (Auto-generated)\n"
             + "general:gaps_in = " + gapsIn + "\n"
             + "general:gaps_out = " + gapsOut + "\n"
@@ -141,7 +142,7 @@ Singleton {
             + "    on-timeout = systemctl suspend\n"
             + "}\n";
 
-        var idlePath = (Quickshell.env("HOME") || "/home/jojo") + "/.local/state/twili/hypridle.conf";
+        var idlePath = root.stateDir + "/twili/hypridle.conf";
         saveIdleProc.command = [
             "bash", "-c",
             "printf '%s' '" + conf.replace(/'/g, "'\\''") + "' > '" + idlePath + ".tmp' && mv -f '" + idlePath + ".tmp' '" + idlePath + "' && (pkill -x hypridle || true); sleep 0.2; setsid -f hypridle -c '" + idlePath + "' >/dev/null 2>&1 || true"
@@ -203,7 +204,7 @@ Singleton {
     }
 
     function clearNotifications() {
-        var notifPath = (Quickshell.env("HOME") || "/home/jojo") + "/.local/state/twili/notifications.json";
+        var notifPath = root.stateDir + "/twili/notifications.json";
         Quickshell.execDetached([
             "bash", "-c",
             "printf '[]' > '" + notifPath + "' 2>/dev/null || true"
@@ -222,7 +223,7 @@ Singleton {
     }
 
     function backupTasks() {
-        var tasksPath = (Quickshell.env("HOME") || "/home/jojo") + "/.local/state/twili/tasks.json";
+        var tasksPath = root.stateDir + "/twili/tasks.json";
         Quickshell.execDetached([
             "bash", "-c",
             "if [ -f '" + tasksPath + "' ]; then cp -f '" + tasksPath + "' '" + tasksPath + ".bak'; else printf '{\"tasks\":[],\"nextId\":1}' > '" + tasksPath + ".bak'; fi"
@@ -377,7 +378,7 @@ Singleton {
 
     Process {
         id: mkdirProc
-        command: ["mkdir", "-p", (Quickshell.env("HOME") || "/home/jojo") + "/.local/state/twili"]
+        command: ["mkdir", "-p", root.stateDir + "/twili"]
         onExited: function(code) {
             configFileView.reload();
         }
