@@ -49,6 +49,61 @@ QtObject {
         running: false
     }
 
+    // ── Ingest Wallpapers Process (twili wallpaper ingest --json) ──
+    property bool isIngesting: false
+    property string ingestStatus: ""
+    property var lastIngestSummary: null
+
+    signal ingestFinished(var summary)
+
+    function ingestWallpapers(): void {
+        if (isIngesting) return;
+        isIngesting = true;
+        ingestStatus = (typeof I18n !== "undefined" && I18n.lang === "en")
+            ? "Processing wallpapers..."
+            : "Procesando fondos...";
+        ingestProcess.running = true;
+    }
+
+    function refreshCatalog(): void {
+        catalogFile.reload();
+        root.parseCatalog(catalogFile.text());
+    }
+
+    property var _ingestProcess: Process {
+        id: ingestProcess
+        command: ["twili", "wallpaper", "ingest", "--json"]
+        running: false
+        stdout: SplitParser {
+            onRead: function(line) {
+                try {
+                    const data = JSON.parse(line);
+                    root.lastIngestSummary = data;
+                } catch(e) {}
+            }
+        }
+        onExited: function(code) {
+            root.isIngesting = false;
+            root.refreshCatalog();
+            const isEn = (typeof I18n !== "undefined" && I18n.lang === "en");
+            if (code === 0 && root.lastIngestSummary) {
+                const s = root.lastIngestSummary;
+                if (s.imported === 0 && s.total === 0) {
+                    root.ingestStatus = isEn ? "0 raw wallpapers found in ~/Pictures/raw" : "0 fondos nuevos en ~/Pictures/raw";
+                } else {
+                    root.ingestStatus = isEn
+                        ? s.imported + " wallpapers imported successfully" + (s.transcoded > 0 ? " (" + s.transcoded + " transcoded)" : "")
+                        : s.imported + " fondos importados con éxito" + (s.transcoded > 0 ? " (" + s.transcoded + " transcodificados)" : "");
+                }
+            } else if (code === 0) {
+                root.ingestStatus = isEn ? "Import completed" : "Importación completada";
+            } else {
+                root.ingestStatus = isEn ? "Error processing wallpapers" : "Error al procesar fondos";
+            }
+            root.ingestFinished(root.lastIngestSummary);
+        }
+    }
+
     // ── Auto-scan process if catalog is missing ──────────────
     property var _scanProcess: Process {
         id: scanProcess
