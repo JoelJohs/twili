@@ -199,6 +199,10 @@ Item {
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
 
+        onWheel: wheel => {
+            wheel.accepted = false;
+        }
+
         onClicked: {
             root.clicked();
         }

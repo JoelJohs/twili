@@ -180,8 +180,8 @@ PanelWindow {
         id: sizer
         anchors.right: parent.right
         anchors.bottom: parent.bottom
-        anchors.bottomMargin: Theme.borderWidth
-        anchors.rightMargin: root.isOpen ? Theme.borderWidth : -width
+        anchors.bottomMargin: 0
+        anchors.rightMargin: root.isOpen ? 0 : -width
         clip: true
 
         width: root.popupWidth
