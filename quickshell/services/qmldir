@@ -7,3 +7,4 @@ singleton NotificationService 1.0 NotificationService.qml
 singleton TimerService 1.0 TimerService.qml
 singleton Theme 1.0 Theme.qml
 singleton BatteryService 1.0 BatteryService.qml
+singleton WallpaperService 1.0 WallpaperService.qml

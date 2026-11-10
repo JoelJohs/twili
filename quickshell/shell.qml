@@ -62,6 +62,10 @@ ShellRoot {
         quickControlRef: quickControlOverlay
     }
 
+    WallpaperDrawer {
+        id: wallpaperDrawerOverlay
+    }
+
     WorkspaceOverview {
         id: workspaceOverviewOverlay
         dynamicIslandRef: dynamicIslandOverlay
