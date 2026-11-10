@@ -28,6 +28,7 @@ Rectangle {
         { id: "keybinds", label: I18n.t("cfg_keybinds"), icon: "󰌌" },
         { id: "power", label: I18n.t("cfg_power"), icon: "󰌨" },
         { id: "storage", label: I18n.t("cfg_storage"), icon: "󰗮" },
+        { id: "misc", label: I18n.t("cfg_misc"), icon: "󰚢" },
         { id: "about", label: I18n.t("cfg_about"), icon: "󰛩" }
     ]
 

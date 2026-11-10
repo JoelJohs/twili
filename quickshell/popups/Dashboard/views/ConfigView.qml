@@ -69,10 +69,16 @@ Item {
                 visible: root.activeCategoryIndex === 4
             }
 
-            // 5: Acerca de Twili
-            AboutPage {
+            // 5: Miscelánea / Misc
+            MiscPage {
                 anchors.fill: parent
                 visible: root.activeCategoryIndex === 5
+            }
+
+            // 6: Acerca de Twili
+            AboutPage {
+                anchors.fill: parent
+                visible: root.activeCategoryIndex === 6
             }
         }
     }
