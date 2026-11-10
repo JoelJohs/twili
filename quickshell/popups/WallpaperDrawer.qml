@@ -21,8 +21,8 @@ PanelWindow {
 
     readonly property int fw: Theme.cornerRadius
     readonly property int fh: Theme.cornerRadius
-    readonly property int popupWidth: 920
-    readonly property int popupHeight: 440
+    readonly property int popupWidth: 940
+    readonly property int popupHeight: 460
 
     WlrLayershell.namespace: "twili:wallpaper-drawer"
     WlrLayershell.layer: WlrLayer.Overlay
@@ -43,7 +43,6 @@ PanelWindow {
 
     function open(): void {
         WallpaperService.open();
-        searchInput.forceActiveFocus();
     }
 
     function close(): void {
@@ -58,8 +57,8 @@ PanelWindow {
         }
     }
 
-    // ── Active Selection State ───────────────────────────────
-    property string searchQuery: ""
+    // ── Active Selection & Filter State ──────────────────────
+    property string typeFilter: "all" // "all" | "image" | "video" | "gif"
     property var selectedItem: null
     property string selectedPath: ""
     property string selectedMode: "auto"
@@ -68,11 +67,50 @@ PanelWindow {
     readonly property var allWallpapers: WallpaperService.wallpapers
     readonly property var filteredWallpapers: {
         var list = root.allWallpapers || [];
-        var q = root.searchQuery.trim().toLowerCase();
-        if (q === "") return list;
+        if (root.typeFilter === "all") return list;
         return list.filter(function(item) {
-            return item && item.name && item.name.toLowerCase().indexOf(q) !== -1;
+            if (!item) return false;
+            var p = (item.path || "").toLowerCase();
+            if (root.typeFilter === "gif") return p.endsWith(".gif");
+            if (root.typeFilter === "video") return item.type === "video" || p.endsWith(".mp4") || p.endsWith(".webm") || p.endsWith(".mkv");
+            if (root.typeFilter === "image") return (item.type === "image" || p.endsWith(".png") || p.endsWith(".jpg") || p.endsWith(".jpeg") || p.endsWith(".webp")) && !p.endsWith(".gif");
+            return true;
         });
+    }
+
+    // ── Matugen Color Palette Extraction ─────────────────────
+    readonly property color activePaletteSeed: {
+        if (root.selectedItem && root.selectedItem.dominantColor) {
+            return root.selectedItem.dominantColor;
+        }
+        var list = root.filteredWallpapers;
+        if (list && list.length > 0 && list[0] && list[0].dominantColor) {
+            return list[0].dominantColor;
+        }
+        return Theme.primary;
+    }
+
+    readonly property var activePaletteColors: {
+        var c = root.activePaletteSeed;
+        return [
+            c,
+            Qt.lighter(c, 1.35),
+            Qt.tint(c, Qt.rgba(1, 1, 1, 0.4)),
+            Qt.darker(c, 1.3),
+            Qt.darker(c, 2.2)
+        ];
+    }
+
+    readonly property string activePaletteLabel: {
+        var item = root.selectedItem;
+        if (!item) {
+            var list = root.filteredWallpapers;
+            if (list && list.length > 0) item = list[0];
+        }
+        if (!item) return "auto";
+        var scheme = (item.suggestedScheme || "tonal-spot").replace("scheme-", "");
+        var mode = item.suggestedMode || "dark";
+        return scheme + " • " + mode;
     }
 
     function selectWallpaper(item: var): void {
@@ -94,7 +132,7 @@ PanelWindow {
         if (!root.isOpen) {
             root.selectedItem = null;
             root.selectedPath = "";
-            root.searchQuery = "";
+            root.typeFilter = "all";
         }
     }
 
@@ -192,14 +230,14 @@ PanelWindow {
                 anchors {
                     fill: parent
                     topMargin: 16
-                    bottomMargin: 14
+                    bottomMargin: root.fh + 14
                     leftMargin: root.fw + 16
                     rightMargin: root.fw + 16
                 }
 
                 ColumnLayout {
                     anchors.fill: parent
-                    spacing: 14
+                    spacing: 12
 
                     // ── Top Header Strip ─────────────────────────────
                     RowLayout {
@@ -223,57 +261,6 @@ PanelWindow {
 
                         Item {
                             Layout.fillWidth: true
-                        }
-
-                        // Carousel Navigation Buttons (◀ / ▶)
-                        RowLayout {
-                            spacing: 6
-
-                            Rectangle {
-                                Layout.preferredWidth: 26
-                                Layout.preferredHeight: 26
-                                radius: 13
-                                color: prevHover.hovered ? Qt.rgba(1.0, 1.0, 1.0, 0.14) : Qt.rgba(1.0, 1.0, 1.0, 0.05)
-                                border.width: 1
-                                border.color: Theme.islandSurfaceBorder
-
-                                Text {
-                                    anchors.centerIn: parent
-                                    text: "◀"
-                                    font.pixelSize: 10
-                                    color: Theme.textPrimary
-                                }
-
-                                HoverHandler { id: prevHover }
-                                TapHandler {
-                                    onTapped: {
-                                        carouselList.contentX = Math.max(0, carouselList.contentX - 260);
-                                    }
-                                }
-                            }
-
-                            Rectangle {
-                                Layout.preferredWidth: 26
-                                Layout.preferredHeight: 26
-                                radius: 13
-                                color: nextHover.hovered ? Qt.rgba(1.0, 1.0, 1.0, 0.14) : Qt.rgba(1.0, 1.0, 1.0, 0.05)
-                                border.width: 1
-                                border.color: Theme.islandSurfaceBorder
-
-                                Text {
-                                    anchors.centerIn: parent
-                                    text: "▶"
-                                    font.pixelSize: 10
-                                    color: Theme.textPrimary
-                                }
-
-                                HoverHandler { id: nextHover }
-                                TapHandler {
-                                    onTapped: {
-                                        carouselList.contentX = Math.min(carouselList.contentWidth - carouselList.width, carouselList.contentX + 260);
-                                    }
-                                }
-                            }
                         }
 
                         // Close Button
@@ -300,104 +287,238 @@ PanelWindow {
                         }
                     }
 
-                    // ── Oblique 13° Carousel Area (6 visible at a time) ──
-                    ListView {
-                        id: carouselList
+                    // ── Oblique 13° Carousel Area (Edge Auto-Scroll + Wheel) ──
+                    Item {
+                        id: carouselViewport
                         Layout.fillWidth: true
                         Layout.preferredHeight: 290
-                        orientation: ListView.Horizontal
-                        spacing: 14
                         clip: true
-                        boundsBehavior: Flickable.StopAtBounds
-                        flickableDirection: Flickable.HorizontalFlick
 
-                        model: root.filteredWallpapers
+                        ListView {
+                            id: carouselList
+                            anchors.fill: parent
+                            orientation: ListView.Horizontal
+                            spacing: 14
+                            clip: true
+                            boundsBehavior: Flickable.StopAtBounds
+                            flickableDirection: Flickable.HorizontalFlick
 
-                        delegate: SliceItem {
-                            isSelected: root.selectedPath === (modelData ? modelData.path : "")
+                            model: root.filteredWallpapers
 
-                            onClicked: {
-                                root.selectWallpaper(modelData);
+                            delegate: SliceItem {
+                                isSelected: root.selectedPath === (modelData ? modelData.path : "")
+
+                                onClicked: {
+                                    root.selectWallpaper(modelData);
+                                }
+
+                                onDoubleClicked: {
+                                    root.selectWallpaper(modelData);
+                                    root.applySelected();
+                                }
                             }
 
-                            onDoubleClicked: {
-                                root.selectWallpaper(modelData);
-                                root.applySelected();
+                            Behavior on contentX {
+                                enabled: !leftEdgeHover.hovered && !rightEdgeHover.hovered
+                                NumberAnimation {
+                                    duration: 220
+                                    easing.type: Easing.OutCubic
+                                }
+                            }
+
+                            WheelHandler {
+                                target: carouselList
+                                onWheel: (event) => {
+                                    var delta = event.angleDelta.y !== 0 ? event.angleDelta.y : event.angleDelta.x;
+                                    carouselList.contentX = Math.max(0, Math.min(carouselList.contentWidth - carouselList.width, carouselList.contentX - delta * 2));
+                                }
                             }
                         }
 
-                        Behavior on contentX {
-                            NumberAnimation {
-                                duration: 220
-                                easing.type: Easing.OutCubic
+                        // Left Edge Auto-Scroll Hover Zone
+                        Item {
+                            id: leftEdgeZone
+                            anchors.left: parent.left
+                            anchors.top: parent.top
+                            anchors.bottom: parent.bottom
+                            width: 70
+                            z: 20
+
+                            HoverHandler {
+                                id: leftEdgeHover
+                            }
+
+                            Timer {
+                                id: leftEdgeTimer
+                                interval: 16
+                                repeat: true
+                                running: leftEdgeHover.hovered && carouselList.contentX > 0
+                                onTriggered: {
+                                    carouselList.contentX = Math.max(0, carouselList.contentX - 10);
+                                }
                             }
                         }
 
-                        WheelHandler {
-                            target: carouselList
-                            onWheel: (event) => {
-                                var delta = event.angleDelta.y !== 0 ? event.angleDelta.y : event.angleDelta.x;
-                                carouselList.contentX = Math.max(0, Math.min(carouselList.contentWidth - carouselList.width, carouselList.contentX - delta * 2));
+                        // Right Edge Auto-Scroll Hover Zone
+                        Item {
+                            id: rightEdgeZone
+                            anchors.right: parent.right
+                            anchors.top: parent.top
+                            anchors.bottom: parent.bottom
+                            width: 70
+                            z: 20
+
+                            HoverHandler {
+                                id: rightEdgeHover
+                            }
+
+                            Timer {
+                                id: rightEdgeTimer
+                                interval: 16
+                                repeat: true
+                                running: rightEdgeHover.hovered && carouselList.contentX < (carouselList.contentWidth - carouselList.width)
+                                onTriggered: {
+                                    carouselList.contentX = Math.min(carouselList.contentWidth - carouselList.width, carouselList.contentX + 10);
+                                }
                             }
                         }
                     }
 
-                    // ── Bottom Control Bar (Clean Search + Primary Apply) ────
+                    // ── Bottom Controls: Type Filter Tabs + Matugen Palette Preview + Apply ──
                     RowLayout {
                         Layout.fillWidth: true
-                        spacing: 14
+                        spacing: 12
 
-                        // Search Input Box
-                        Rectangle {
-                            Layout.fillWidth: true
-                            Layout.preferredHeight: 40
-                            radius: 10
-                            color: Qt.rgba(1.0, 1.0, 1.0, 0.05)
-                            border.width: 1
-                            border.color: searchInput.activeFocus ? Theme.primary : Theme.islandSurfaceBorder
+                        // 1. Type Filter Pills (Todos, Fotos, Videos, GIFs)
+                        RowLayout {
+                            spacing: 6
 
-                            RowLayout {
-                                anchors.fill: parent
-                                anchors.leftMargin: 12
-                                anchors.rightMargin: 12
-                                spacing: 10
+                            Repeater {
+                                model: [
+                                    { id: "all",   icon: "󰄲", label: "Todos"  },
+                                    { id: "image", icon: "󰋩", label: "Fotos"  },
+                                    { id: "video", icon: "󰕧", label: "Videos" },
+                                    { id: "gif",   icon: "󰵸", label: "GIFs"   }
+                                ]
 
-                                Text {
-                                    text: "🔍"
-                                    font.pixelSize: 12
-                                    color: Theme.textSecondary
-                                }
+                                delegate: Rectangle {
+                                    id: filterBtn
+                                    required property var modelData
+                                    Layout.preferredHeight: 36
+                                    Layout.preferredWidth: filterRow.implicitWidth + 20
+                                    radius: 8
+                                    readonly property bool isSelected: root.typeFilter === modelData.id
 
-                                TextInput {
-                                    id: searchInput
-                                    Layout.fillWidth: true
-                                    text: root.searchQuery
-                                    color: Theme.textPrimary
-                                    font.family: Theme.fontDisplay
-                                    font.pixelSize: 13
-                                    clip: true
+                                    color: isSelected
+                                        ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.22)
+                                        : (filterHover.hovered ? Qt.rgba(1.0, 1.0, 1.0, 0.08) : Qt.rgba(1.0, 1.0, 1.0, 0.04))
+                                    border.width: 1
+                                    border.color: isSelected ? Theme.primary : Theme.islandSurfaceBorder
 
-                                    onTextChanged: {
-                                        root.searchQuery = text;
+                                    Behavior on color { ColorAnimation { duration: 140 } }
+                                    Behavior on border.color { ColorAnimation { duration: 140 } }
+
+                                    RowLayout {
+                                        id: filterRow
+                                        anchors.centerIn: parent
+                                        spacing: 6
+
+                                        Text {
+                                            text: filterBtn.modelData.icon
+                                            font.family: Theme.iconFont
+                                            font.pixelSize: 13
+                                            color: filterBtn.isSelected ? Theme.primary : Theme.textSecondary
+                                        }
+
+                                        Text {
+                                            text: filterBtn.modelData.label
+                                            font.family: Theme.fontDisplay
+                                            font.pixelSize: 12
+                                            font.bold: filterBtn.isSelected
+                                            color: filterBtn.isSelected ? Theme.primary : Theme.textSecondary
+                                        }
                                     }
 
-                                    Text {
-                                        anchors.fill: parent
-                                        text: "Buscar fondo..."
-                                        color: Theme.textMuted
-                                        font.family: Theme.fontDisplay
-                                        font.pixelSize: 13
-                                        visible: searchInput.text.length === 0
+                                    HoverHandler {
+                                        id: filterHover
+                                    }
+
+                                    TapHandler {
+                                        onTapped: {
+                                            root.typeFilter = filterBtn.modelData.id;
+                                            carouselList.contentX = 0;
+                                        }
                                     }
                                 }
                             }
                         }
 
-                        // Primary Apply Button
+                        // Spacer
+                        Item {
+                            Layout.fillWidth: true
+                        }
+
+                        // 2. Matugen Color Palette Swatch Strip
                         Rectangle {
-                            Layout.preferredHeight: 40
-                            Layout.preferredWidth: 120
-                            radius: 10
+                            Layout.preferredHeight: 36
+                            Layout.preferredWidth: paletteContent.implicitWidth + 20
+                            radius: 8
+                            color: Qt.rgba(1.0, 1.0, 1.0, 0.04)
+                            border.width: 1
+                            border.color: Theme.islandSurfaceBorder
+
+                            RowLayout {
+                                id: paletteContent
+                                anchors.centerIn: parent
+                                spacing: 8
+
+                                Text {
+                                    text: "󰏘"
+                                    font.family: Theme.iconFont
+                                    font.pixelSize: 13
+                                    color: root.activePaletteSeed
+                                }
+
+                                Text {
+                                    text: "Matugen:"
+                                    font.family: Theme.fontDisplay
+                                    font.pixelSize: 11
+                                    font.bold: true
+                                    color: Theme.textSecondary
+                                }
+
+                                Row {
+                                    spacing: 4
+                                    Repeater {
+                                        model: root.activePaletteColors
+
+                                        delegate: Rectangle {
+                                            id: swatchCircle
+                                            required property color modelData
+                                            width: 14
+                                            height: 14
+                                            radius: 7
+                                            color: swatchCircle.modelData
+                                            border.width: 1
+                                            border.color: Qt.rgba(1.0, 1.0, 1.0, 0.25)
+                                        }
+                                    }
+                                }
+
+                                Text {
+                                    text: root.activePaletteLabel
+                                    font.family: Theme.fontMono
+                                    font.pixelSize: 10
+                                    color: Theme.textMuted
+                                }
+                            }
+                        }
+
+                        // 3. Primary Apply Button
+                        Rectangle {
+                            Layout.preferredHeight: 36
+                            Layout.preferredWidth: 115
+                            radius: 8
                             color: applyHover.hovered ? Qt.lighter(Theme.primary, 1.1) : Theme.primary
 
                             RowLayout {
@@ -406,7 +527,7 @@ PanelWindow {
 
                                 Text {
                                     text: "✔"
-                                    font.pixelSize: 12
+                                    font.pixelSize: 11
                                     color: Theme.textOnPrimary
                                 }
 
@@ -414,7 +535,7 @@ PanelWindow {
                                     text: "Aplicar"
                                     color: Theme.textOnPrimary
                                     font.family: Theme.fontDisplay
-                                    font.pixelSize: 13
+                                    font.pixelSize: 12
                                     font.bold: true
                                 }
                             }
