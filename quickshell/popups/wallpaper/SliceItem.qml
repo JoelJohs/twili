@@ -20,7 +20,7 @@ Item {
     readonly property bool isHovered: mouseArea.containsMouse
     readonly property bool isExpanded: isHovered || isSelected
 
-    width: isExpanded ? 300 : 80
+    width: isExpanded ? 320 : 115
     height: 280
 
     Layout.preferredWidth: width
@@ -51,7 +51,7 @@ Item {
         anchors.fill: parent
         radius: 12
         clip: true
-        color: Theme.surfaceContainer
+        color: "#16161d"
         border.width: root.isSelected ? 2 : 1
         border.color: root.isSelected
             ? Theme.primary
@@ -75,6 +75,11 @@ Item {
                     0,  0,                 1, 0,
                     0,  0,                 0, 1
                 )
+            }
+
+            Rectangle {
+                anchors.fill: parent
+                color: "#131318"
             }
 
             Image {

@@ -678,36 +678,6 @@ PanelWindow {
                             }
                         }
 
-                        // Trigger: Wallpaper Selector Drawer (󰸉 \udb83\ude09)
-                        Rectangle {
-                            id: wallpaperPill
-                            implicitHeight: 26
-                            implicitWidth: 26
-                            radius: 13
-                            color: wallpaperBtnArea.containsMouse ? Theme.itemHover : "transparent"
-                            scale: wallpaperBtnArea.pressed ? 0.94 : 1.0
-
-                            Behavior on scale {
-                                NumberAnimation { duration: 100; easing.type: Easing.OutCubic }
-                            }
-
-                            Text {
-                                anchors.centerIn: parent
-                                font.family: root.iconFont
-                                font.pixelSize: 13
-                                color: Theme.accent
-                                text: "󰸉"
-                            }
-
-                            MouseArea {
-                                id: wallpaperBtnArea
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: Quickshell.execDetached(["quickshell", "ipc", "call", "wallpapers", "toggle"])
-                            }
-                        }
-
                     // Module: Brain_Shell Workspace Dots Capsule
                     Rectangle {
                         id: wsPill
