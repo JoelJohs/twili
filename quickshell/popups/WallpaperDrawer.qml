@@ -1,4 +1,3 @@
-pragma ComponentBehavior: Bound
 // qmllint disable uncreatable-type
 import QtQuick
 import QtQuick.Layouts
@@ -41,15 +40,15 @@ PanelWindow {
 
     property bool isOpen: WallpaperService.isOpen
 
-    function open(): void {
+    function open() {
         WallpaperService.open();
     }
 
-    function close(): void {
+    function close() {
         WallpaperService.close();
     }
 
-    function toggle(): void {
+    function toggle() {
         if (root.isOpen) {
             root.close();
         } else {
@@ -113,18 +112,28 @@ PanelWindow {
         return scheme + " • " + mode;
     }
 
-    function selectWallpaper(item: var): void {
+    function selectWallpaper(item) {
         if (!item) return;
         root.selectedItem = item;
         root.selectedPath = item.path || "";
+        if (item.suggestedMode) {
+            root.selectedMode = item.suggestedMode;
+        }
         if (item.suggestedScheme) {
             root.selectedScheme = item.suggestedScheme;
         }
     }
 
-    function applySelected(): void {
-        if (!root.selectedPath || root.selectedPath === "") return;
-        WallpaperService.applyWallpaper(root.selectedPath, root.selectedMode, root.selectedScheme);
+    function applySelected() {
+        var item = root.selectedItem;
+        if (!item) {
+            var list = root.filteredWallpapers;
+            if (list && list.length > 0) item = list[0];
+        }
+        if (!item || !item.path) return;
+        var m = item.suggestedMode || root.selectedMode;
+        var s = item.suggestedScheme || root.selectedScheme;
+        WallpaperService.applyWallpaper(item.path, m, s);
         root.close();
     }
 
@@ -169,26 +178,33 @@ PanelWindow {
     IpcHandler {
         target: "wallpapers"
 
-        function toggle(): void {
+        function toggle(): bool {
             root.toggle();
+            return true;
         }
 
-        function open(): void {
+        function open(): bool {
             root.open();
+            return true;
         }
 
-        function close(): void {
+        function close(): bool {
             root.close();
+            return true;
         }
 
-        function select(targetName: string): void {
+        function select(targetName: string): bool {
             var list = root.allWallpapers || [];
             for (var i = 0; i < list.length; i++) {
-                if (list[i].path === targetName || list[i].name.indexOf(targetName) !== -1) {
+                var p = list[i].path || "";
+                var n = list[i].name || "";
+                if (p === targetName || p.indexOf(targetName) !== -1 || n === targetName || targetName.indexOf(n) !== -1 || n.indexOf(targetName) !== -1) {
                     root.selectWallpaper(list[i]);
-                    break;
+                    carouselList.positionViewAtIndex(i, ListView.Center);
+                    return true;
                 }
             }
+            return false;
         }
     }
 
@@ -218,12 +234,29 @@ PanelWindow {
                 id: bg
                 anchors.fill: parent
                 attachedEdge: "bottom"
-                color: Qt.rgba(Theme.cardBackground.r, Theme.cardBackground.g, Theme.cardBackground.b, 0.94)
+                color: Qt.rgba(Theme.cardBackground.r, Theme.cardBackground.g, Theme.cardBackground.b, 0.88)
                 borderColor: Theme.islandSurfaceBorder
                 borderWidth: Theme.borderStroke
                 radius: Theme.cornerRadius
                 flareWidth: root.fw
                 flareHeight: root.fh
+            }
+
+            // ── Bisel especular superior (Crystal Edge) ──
+            Rectangle {
+                anchors.top: parent.top
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.leftMargin: root.fw
+                anchors.rightMargin: root.fw
+                height: 1
+                z: 10
+                gradient: Gradient {
+                    orientation: Gradient.Horizontal
+                    GradientStop { position: 0.0; color: "transparent" }
+                    GradientStop { position: 0.5; color: Qt.rgba(1.0, 1.0, 1.0, 0.25) }
+                    GradientStop { position: 1.0; color: "transparent" }
+                }
             }
 
             Item {
@@ -244,19 +277,41 @@ PanelWindow {
                         Layout.fillWidth: true
                         spacing: 12
 
-                        Text {
-                            text: "WALLPAPERS"
-                            color: Theme.textPrimary
-                            font.family: Theme.fontDisplay
-                            font.pixelSize: 14
-                            font.bold: true
+                        RowLayout {
+                            spacing: 8
+
+                            Text {
+                                text: "󰋩"
+                                font.family: Theme.iconFont
+                                font.pixelSize: 16
+                                color: Theme.accent
+                            }
+
+                            Text {
+                                text: "Wallpapers"
+                                color: Theme.textPrimary
+                                font.family: Theme.fontDisplay
+                                font.pixelSize: 15
+                                font.bold: true
+                            }
                         }
 
-                        Text {
-                            text: "(" + root.filteredWallpapers.length + " fondos)"
-                            color: Theme.textSecondary
-                            font.family: Theme.fontMono
-                            font.pixelSize: 11
+                        Rectangle {
+                            height: 22
+                            radius: 11
+                            color: Theme.cardBackground
+                            border.width: 1
+                            border.color: Theme.islandSurfaceBorder
+                            Layout.preferredWidth: countText.implicitWidth + 16
+
+                            Text {
+                                id: countText
+                                anchors.centerIn: parent
+                                text: root.filteredWallpapers.length + " fondos"
+                                color: Theme.textSecondary
+                                font.family: Theme.fontMono
+                                font.pixelSize: 11
+                            }
                         }
 
                         Item {
@@ -306,7 +361,8 @@ PanelWindow {
                             model: root.filteredWallpapers
 
                             delegate: SliceItem {
-                                isSelected: root.selectedPath === (modelData ? modelData.path : "")
+                                id: sliceDelegate
+                                isSelected: root.selectedPath !== "" && sliceDelegate.modelData && sliceDelegate.modelData.path === root.selectedPath
 
                                 onClicked: {
                                     root.selectWallpaper(modelData);
@@ -319,7 +375,7 @@ PanelWindow {
                             }
 
                             Behavior on contentX {
-                                enabled: !leftEdgeHover.hovered && !rightEdgeHover.hovered
+                                enabled: !leftHover.hovered && !rightHover.hovered
                                 NumberAnimation {
                                     duration: 220
                                     easing.type: Easing.OutCubic
@@ -335,50 +391,76 @@ PanelWindow {
                             }
                         }
 
-                        // Left Edge Auto-Scroll Hover Zone
+                        // Left Edge Auto-Scroll Hover Zone (z: 99, 64px width, visual glow feedback)
                         Item {
                             id: leftEdgeZone
-                            anchors.left: parent.left
-                            anchors.top: parent.top
-                            anchors.bottom: parent.bottom
-                            width: 70
-                            z: 20
+                            z: 99
+                            width: 64
+                            anchors {
+                                left: parent.left
+                                top: carouselViewport.top
+                                bottom: carouselViewport.bottom
+                            }
 
                             HoverHandler {
-                                id: leftEdgeHover
+                                id: leftHover
+                            }
+
+                            Rectangle {
+                                anchors.fill: parent
+                                opacity: leftHover.hovered ? 0.35 : 0.0
+                                gradient: Gradient {
+                                    orientation: Gradient.Horizontal
+                                    GradientStop { position: 0.0; color: Theme.accent }
+                                    GradientStop { position: 1.0; color: "transparent" }
+                                }
+                                Behavior on opacity { NumberAnimation { duration: 150 } }
                             }
 
                             Timer {
-                                id: leftEdgeTimer
+                                id: leftScrollTimer
                                 interval: 16
                                 repeat: true
-                                running: leftEdgeHover.hovered && carouselList.contentX > 0
+                                running: leftHover.hovered && carouselList.contentX > 0
                                 onTriggered: {
-                                    carouselList.contentX = Math.max(0, carouselList.contentX - 10);
+                                    carouselList.contentX = Math.max(0, carouselList.contentX - 12);
                                 }
                             }
                         }
 
-                        // Right Edge Auto-Scroll Hover Zone
+                        // Right Edge Auto-Scroll Hover Zone (z: 99, 64px width, visual glow feedback)
                         Item {
                             id: rightEdgeZone
-                            anchors.right: parent.right
-                            anchors.top: parent.top
-                            anchors.bottom: parent.bottom
-                            width: 70
-                            z: 20
+                            z: 99
+                            width: 64
+                            anchors {
+                                right: parent.right
+                                top: carouselViewport.top
+                                bottom: carouselViewport.bottom
+                            }
 
                             HoverHandler {
-                                id: rightEdgeHover
+                                id: rightHover
+                            }
+
+                            Rectangle {
+                                anchors.fill: parent
+                                opacity: rightHover.hovered ? 0.35 : 0.0
+                                gradient: Gradient {
+                                    orientation: Gradient.Horizontal
+                                    GradientStop { position: 0.0; color: "transparent" }
+                                    GradientStop { position: 1.0; color: Theme.accent }
+                                }
+                                Behavior on opacity { NumberAnimation { duration: 150 } }
                             }
 
                             Timer {
-                                id: rightEdgeTimer
+                                id: rightScrollTimer
                                 interval: 16
                                 repeat: true
-                                running: rightEdgeHover.hovered && carouselList.contentX < (carouselList.contentWidth - carouselList.width)
+                                running: rightHover.hovered && carouselList.contentX < (carouselList.contentWidth - carouselList.width)
                                 onTriggered: {
-                                    carouselList.contentX = Math.min(carouselList.contentWidth - carouselList.width, carouselList.contentX + 10);
+                                    carouselList.contentX = Math.min(carouselList.contentWidth - carouselList.width, carouselList.contentX + 12);
                                 }
                             }
                         }

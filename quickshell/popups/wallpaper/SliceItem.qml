@@ -54,8 +54,10 @@ Item {
         color: "#16161d"
         border.width: root.isSelected ? 2 : 1
         border.color: root.isSelected
-            ? Theme.primary
-            : (root.isHovered ? Qt.rgba(1.0, 1.0, 1.0, 0.28) : Theme.islandSurfaceBorder)
+            ? Theme.accent
+            : (root.isExpanded
+                ? Qt.tint(Theme.islandSurfaceBorder, Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.45))
+                : Theme.islandSurfaceBorder)
 
         Behavior on border.color {
             ColorAnimation { duration: 160 }
@@ -127,15 +129,21 @@ Item {
             }
         }
 
-        // ── Bottom Metadata Drawer (Revealed on Hover/Expand) ─
+        // ── Bottom Metadata Glass Pill (Floating Glass Card) ────────
         Rectangle {
+            id: metaPill
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.bottom: parent.bottom
-            height: 64
+            anchors.margins: 10
+            height: 56
+            radius: 8
+            clip: true
             visible: root.isExpanded
             opacity: root.isExpanded ? 1.0 : 0.0
-            color: Qt.rgba(Theme.background.r, Theme.background.g, Theme.background.b, 0.88)
+            color: Qt.rgba(0.0, 0.0, 0.0, 0.65)
+            border.width: 1
+            border.color: Qt.rgba(1.0, 1.0, 1.0, 0.15)
 
             Behavior on opacity {
                 NumberAnimation { duration: 180 }
@@ -143,46 +151,62 @@ Item {
 
             ColumnLayout {
                 anchors.fill: parent
-                anchors.margins: 8
-                spacing: 4
+                anchors.leftMargin: 10
+                anchors.rightMargin: 10
+                anchors.topMargin: 6
+                anchors.bottomMargin: 6
+                spacing: 3
 
                 // Wallpaper Name
                 Text {
                     Layout.fillWidth: true
                     text: (root.modelData && root.modelData.name) ? root.modelData.name : ""
-                    color: Theme.textPrimary
+                    color: "#ffffff"
                     font.family: Theme.fontDisplay
                     font.pixelSize: 12
-                    font.bold: true
+                    font.weight: Font.DemiBold
                     elide: Text.ElideRight
                 }
 
-                // Scheme & Mode Badges
+                // Metadata row
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: 6
 
                     // Dominant Color Dot
                     Rectangle {
-                        Layout.preferredWidth: 8
-                        Layout.preferredHeight: 8
-                        radius: 4
-                        color: (root.modelData && root.modelData.dominantColor) ? root.modelData.dominantColor : Theme.primary
+                        Layout.preferredWidth: 7
+                        Layout.preferredHeight: 7
+                        radius: 3.5
+                        color: (root.modelData && root.modelData.dominantColor) ? root.modelData.dominantColor : Theme.accent
                     }
 
-                    // Mode Badge
+                    // Type Badge
                     Text {
-                        text: (root.modelData && root.modelData.suggestedMode) ? root.modelData.suggestedMode.toUpperCase() : "DARK"
-                        color: Theme.textSecondary
+                        readonly property bool isVid: root.modelData && root.modelData.type === "video"
+                        text: isVid ? "▶ VIDEO" : "󰋩 FOTO"
+                        color: isVid ? Theme.accent : Qt.rgba(1.0, 1.0, 1.0, 0.75)
+                        font.family: Theme.fontMono
+                        font.pixelSize: 10
+                        font.bold: isVid
+                    }
+
+                    // Mode suggested (Dark / Light)
+                    Text {
+                        text: {
+                            var m = (root.modelData && root.modelData.suggestedMode) ? root.modelData.suggestedMode : "dark";
+                            return m.charAt(0).toUpperCase() + m.slice(1);
+                        }
+                        color: Qt.rgba(1.0, 1.0, 1.0, 0.75)
                         font.family: Theme.fontMono
                         font.pixelSize: 10
                     }
 
-                    // Scheme Badge
+                    // Scheme
                     Text {
                         Layout.fillWidth: true
                         text: (root.modelData && root.modelData.suggestedScheme) ? root.modelData.suggestedScheme.replace("scheme-", "") : ""
-                        color: Theme.primary
+                        color: Theme.accent
                         font.family: Theme.fontMono
                         font.pixelSize: 10
                         elide: Text.ElideRight
