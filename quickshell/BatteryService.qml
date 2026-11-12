@@ -148,44 +148,87 @@ QtObject {
         } catch (e) {}
     }
 
-    // ── Lectura directa de sysfs (Fuente canónica de verdad) ─
-    property var _sysfsCheck: Process {
-        id: sysfsCheck
-        command: ["sh", "-c", "echo $(cat /sys/class/power_supply/BAT*/charge_control_end_threshold 2>/dev/null | head -n1) $(cat /sys/class/power_supply/BAT*/energy_full 2>/dev/null || cat /sys/class/power_supply/BAT*/charge_full 2>/dev/null | head -n1) $(cat /sys/class/power_supply/BAT*/energy_full_design 2>/dev/null || cat /sys/class/power_supply/BAT*/charge_full_design 2>/dev/null | head -n1) $(cat /sys/class/power_supply/BAT*/power_now 2>/dev/null || cat /sys/class/power_supply/BAT*/current_now 2>/dev/null | head -n1)"]
-        running: true
-        stdout: SplitParser {
-            onRead: data => {
-                const parts = data.trim().split(/\s+/);
-                if (parts.length > 0) {
-                    const th = parseInt(parts[0]);
-                    if (th === 80 || th === 100) root.hardwareThreshold = th;
-                }
-                if (parts.length > 2) {
-                    const full = parseFloat(parts[1]);
-                    const design = parseFloat(parts[2]);
-                    if (full > 0 && design > 0) {
-                        root.batteryHealth = Math.min(100, Math.round((full / design) * 100));
-                    }
-                }
-                if (parts.length > 3) {
-                    const p = parseFloat(parts[3]);
-                    if (!isNaN(p) && p > 0) {
-                        root.powerWatts = p / 1000000.0;
-                    }
-                }
-            }
+    // ── Lectura directa de sysfs con FileView (Cero Forks) ────
+    property string batteryPath: "/sys/class/power_supply/BAT0"
+    property int sysfsCapacity: 0
+    property string sysfsStatus: ""
+
+    property var _thresholdFile: FileView {
+        id: thresholdFile
+        path: root.batteryPath + "/charge_control_end_threshold"
+        printErrors: false
+        onLoaded: {
+            var th = parseInt(thresholdFile.text().trim());
+            if (th === 80 || th === 100) root.hardwareThreshold = th;
         }
+    }
+
+    property var _energyFullFile: FileView {
+        id: energyFullFile
+        path: root.batteryPath + "/energy_full"
+        printErrors: false
+        onLoaded: root._calcHealth()
+    }
+
+    property var _energyDesignFile: FileView {
+        id: energyDesignFile
+        path: root.batteryPath + "/energy_full_design"
+        printErrors: false
+        onLoaded: root._calcHealth()
+    }
+
+    property var _powerNowFile: FileView {
+        id: powerNowFile
+        path: root.batteryPath + "/power_now"
+        printErrors: false
+        onLoaded: {
+            var p = parseFloat(powerNowFile.text().trim());
+            if (!isNaN(p) && p > 0) root.powerWatts = p / 1000000.0;
+        }
+    }
+
+    property var _capacityFile: FileView {
+        id: capacityFile
+        path: root.batteryPath + "/capacity"
+        printErrors: false
+        onLoaded: {
+            var c = parseInt(capacityFile.text().trim());
+            if (!isNaN(c) && c >= 0) root.sysfsCapacity = c;
+        }
+    }
+
+    property var _statusFile: FileView {
+        id: statusFile
+        path: root.batteryPath + "/status"
+        printErrors: false
+        onLoaded: {
+            var s = statusFile.text().trim();
+            if (s) root.sysfsStatus = s;
+        }
+    }
+
+    function _calcHealth() {
+        var full = parseFloat(energyFullFile.text().trim());
+        var design = parseFloat(energyDesignFile.text().trim());
+        if (!isNaN(full) && !isNaN(design) && full > 0 && design > 0) {
+            root.batteryHealth = Math.min(100, Math.round((full / design) * 100));
+        }
+    }
+
+    function reloadSysfs() {
+        thresholdFile.reload();
+        energyFullFile.reload();
+        energyDesignFile.reload();
+        powerNowFile.reload();
+        capacityFile.reload();
+        statusFile.reload();
     }
 
     property var _sysfsTimer: Timer {
         interval: 5000
         repeat: true
         running: true
-        onTriggered: {
-            if (!sysfsCheck.running) {
-                sysfsCheck.running = true;
-            }
-        }
+        onTriggered: root.reloadSysfs()
     }
 
     // ── Temporizador de seguridad (Timeout de 30s) ───────────
@@ -230,8 +273,7 @@ QtObject {
             if (exitCode === 0) {
                 const target = root._pendingTarget;
                 // Re-verificar hardware real inmediatamente tras el éxito
-                sysfsCheck.running = false;
-                sysfsCheck.running = true;
+                root.reloadSysfs();
                 root.hardwareThreshold = target;
 
                 const isCare = (target === 80);

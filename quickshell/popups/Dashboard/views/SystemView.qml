@@ -19,124 +19,35 @@ Item {
     id: root
 
     property bool active: visible
+    onActiveChanged: TelemetryService.dashboardActive = root.active
+    Component.onCompleted: TelemetryService.dashboardActive = root.active
+    Component.onDestruction: TelemetryService.dashboardActive = false
 
-    // Telemetry properties
-    property real cpuUsage: 0.0
-    property string cpuFreq: "0 GHz"
-    property real prevCpuTotal: 0
-    property real prevCpuIdle: 0
+    // Telemetry properties bound directly to TelemetryService (Single Source of Truth)
+    readonly property real cpuUsage: TelemetryService.cpuUsage
+    readonly property string cpuFreq: TelemetryService.cpuFreq
 
-    property real ramUsage: 0.0
-    property string ramUsedStr: "0G"
-    property string ramTotalStr: "0G"
+    readonly property real ramUsage: TelemetryService.ramUsage
+    readonly property string ramUsedStr: TelemetryService.ramUsedStr
+    readonly property string ramTotalStr: TelemetryService.ramTotalStr
 
-    property real igpuUsage: 0.0
-    property string igpuFreq: "0 MHz"
+    readonly property real igpuUsage: TelemetryService.igpuUsage
+    readonly property string igpuFreq: TelemetryService.igpuFreq
 
-    property int tempCpu: 0
-    property int tempIgpu: 0
-    property int tempNvme: 0
+    readonly property int tempCpu: TelemetryService.tempCpu
+    readonly property int tempIgpu: TelemetryService.tempIgpu
+    readonly property int tempNvme: TelemetryService.tempNvme
 
-    property int fan1Rpm: 0
-    property int fan2Rpm: 0
-    property string fanPolicy: "auto"
+    readonly property int fan1Rpm: TelemetryService.fan1Rpm
+    readonly property int fan2Rpm: TelemetryService.fan2Rpm
+    readonly property string fanPolicy: TelemetryService.fanPolicy
 
-    property string netIface: "wlan0"
-    property real rxSpeedKbs: 0.0
-    property real txSpeedKbs: 0.0
-    property real prevRxBytes: 0
-    property real prevTxBytes: 0
-    property double prevNetTime: 0
+    readonly property string netIface: TelemetryService.netIface
+    readonly property real rxSpeedKbs: TelemetryService.rxSpeedKbs
+    readonly property real txSpeedKbs: TelemetryService.txSpeedKbs
 
-    property var diskList: []
-    property string activeProfile: "balanced"
-
-    // ── Telemetry Collector Process ───────────────────────────
-    Process {
-        id: statsProc
-        command: ["twili", "stats"]
-        running: false
-        stdout: StdioCollector {
-            onStreamFinished: {
-                if (!text || text.trim() === "") return;
-                try {
-                    var data = JSON.parse(text);
-
-                    // CPU usage delta
-                    if (root.prevCpuTotal > 0) {
-                        var diffTotal = data.cpu_total - root.prevCpuTotal;
-                        var diffIdle = data.cpu_idle - root.prevCpuIdle;
-                        if (diffTotal > 0) {
-                            root.cpuUsage = Math.max(0.0, Math.min(100.0, Math.round(((diffTotal - diffIdle) / diffTotal) * 100.0)));
-                        }
-                    }
-                    root.prevCpuTotal = data.cpu_total;
-                    root.prevCpuIdle = data.cpu_idle;
-                    root.cpuFreq = data.freq || "0 GHz";
-
-                    // RAM
-                    if (data.mem_total > 0) {
-                        var usedKb = data.mem_total - data.mem_avail;
-                        root.ramUsage = Math.round((usedKb / data.mem_total) * 100.0);
-                        root.ramUsedStr = (usedKb / 1048576.0).toFixed(1) + "G";
-                        root.ramTotalStr = (data.mem_total / 1048576.0).toFixed(1) + "G";
-                    }
-
-                    // iGPU
-                    root.igpuUsage = data.igpu_pct || 0;
-                    root.igpuFreq = data.igpu_freq || "0 MHz";
-
-                    // Thermals & Fans
-                    root.tempCpu = data.cpu_temp || 0;
-                    root.tempIgpu = data.igpu_temp || 0;
-                    root.tempNvme = data.nvme_temp || 0;
-                    root.fan1Rpm = data.fan1 || 0;
-                    root.fan2Rpm = data.fan2 || 0;
-
-                    // Network delta
-                    var now = Date.now();
-                    if (root.prevNetTime > 0 && now > root.prevNetTime) {
-                        var dtSec = (now - root.prevNetTime) / 1000.0;
-                        if (data.rx >= root.prevRxBytes) {
-                            root.rxSpeedKbs = Math.max(0.0, Math.round(((data.rx - root.prevRxBytes) / 1024.0) / dtSec));
-                        }
-                        if (data.tx >= root.prevTxBytes) {
-                            root.txSpeedKbs = Math.max(0.0, Math.round(((data.tx - root.prevTxBytes) / 1024.0) / dtSec));
-                        }
-                    }
-                    root.prevRxBytes = data.rx;
-                    root.prevTxBytes = data.tx;
-                    root.prevNetTime = now;
-                    root.netIface = data.iface || "wlan0";
-
-                    // Disks & Power
-                    root.diskList = data.disks || [];
-                    root.activeProfile = data.profile || "balanced";
-                } catch (e) {}
-            }
-        }
-    }
-
-    // ── 2.0s Telemetry Polling Timer (Paused when hidden) ─────
-    Timer {
-        id: pollTimer
-        interval: 2000
-        repeat: true
-        running: root.active
-        triggeredOnStart: true
-        onTriggered: {
-            if (root.active && !statsProc.running) {
-                statsProc.running = true;
-            }
-        }
-    }
-
-    onActiveChanged: {
-        if (root.active) {
-            statsProc.running = false;
-            statsProc.running = true;
-        }
-    }
+    readonly property var diskList: TelemetryService.diskList
+    readonly property string activeProfile: TelemetryService.activeProfile
 
     // ─────────────────────────────────────────────────────────
     //  UI Layout

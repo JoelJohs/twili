@@ -12,6 +12,7 @@ import Quickshell.Bluetooth
 import Quickshell.Io
 import "components"
 import "popups"
+import "services"
 
 // ============================================================
 // Twili Shell Bar Window (Tríptico de Píldoras Flotantes)
@@ -450,52 +451,10 @@ PanelWindow {
         return "󰀻";
     }
 
-    // ── Dual Notch Telemetry (CPU, RAM, Temp) ────────────────
-    property string cpuUsage: "—"
-    property string ramUsage: "—"
-    property string cpuTemp: "—"
-    property real prevCpuTotal: 0
-    property real prevCpuIdle: 0
-
-    Process {
-        id: telemetryProc
-        command: [
-            "sh", "-c",
-            "read -r _ u n s i io irq sirq st _ < /proc/stat; tot=$((u + n + s + i + io + irq + sirq + st)); idl=$((i + io)); read -r mt ma < <(awk '/MemTotal/{t=$2} /MemAvailable/{a=$2} END{print t, a}' /proc/meminfo); ram=$(awk -v t=\"$mt\" -v a=\"$ma\" 'BEGIN{printf \"%.1f\", (t-a)/1048576}'); temp=$(cat /sys/class/hwmon/hwmon5/temp1_input 2>/dev/null || cat /sys/class/hwmon/hwmon1/temp1_input 2>/dev/null || cat /sys/class/thermal/thermal_zone0/temp 2>/dev/null || echo 0); echo \"$tot $idl ${ram}G $((temp / 1000))°C\""
-        ]
-        running: true
-        stdout: SplitParser {
-            onRead: data => {
-                var clean = data.trim();
-                if (!clean) return;
-                var parts = clean.split(/\s+/);
-                if (parts.length >= 4) {
-                    var tot = parseFloat(parts[0]);
-                    var idl = parseFloat(parts[1]);
-                    if (root.prevCpuTotal > 0 && tot > root.prevCpuTotal) {
-                        var dTot = tot - root.prevCpuTotal;
-                        var dIdl = idl - root.prevCpuIdle;
-                        var pct = Math.max(0, Math.min(100, Math.round((1.0 - (dIdl / dTot)) * 100)));
-                        root.cpuUsage = pct + "%";
-                    }
-                    root.prevCpuTotal = tot;
-                    root.prevCpuIdle = idl;
-                    root.ramUsage = parts[2];
-                    root.cpuTemp = parts[3];
-                }
-            }
-        }
-    }
-
-    Timer {
-        interval: 2000
-        running: true
-        repeat: true
-        onTriggered: {
-            telemetryProc.running = false;
-            telemetryProc.running = true;
-        }
-    }
+    // ── Dual Notch Telemetry (CPU, RAM, Temp from TelemetryService) ─
+    property string cpuUsage: TelemetryService.cpuUsageStr
+    property string ramUsage: TelemetryService.ramUsedStr
+    property string cpuTemp: TelemetryService.cpuTempStr
 
     function playNotificationSound(): void {
         Quickshell.execDetached([
@@ -1341,6 +1300,7 @@ PanelWindow {
 
                         HoverHandler {
                             id: centerHover
+                            onHoveredChanged: TelemetryService.notchHovered = centerHover.hovered
                         }
 
                         // 1. Estado en Reposo (!hovered): Icono + Nombre Simplificado de App

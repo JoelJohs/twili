@@ -22,28 +22,41 @@ QtObject {
         return "󰃞";
     }
 
-    // ── Direct Sysfs / brightnessctl Parser ──────────────────
-    property var _readProc: Process {
-        id: readProc
-        command: ["bash", "-c", "brightnessctl -m 2>/dev/null | head -n1"]
-        running: false
-        stdout: SplitParser {
-            onRead: line => {
-                var parts = line.trim().split(",");
-                if (parts.length >= 4) {
-                    var pct = parseInt(parts[3].replace("%", ""));
-                    if (!isNaN(pct) && pct > 0) {
-                        root.brightness = Math.max(0.01, Math.min(1.0, pct / 100.0));
-                    }
-                }
+    // ── Direct Sysfs Backlight FileViews (0 forks) ────────────
+    property string backlightDevice: "amdgpu_bl1"
+
+    property var _curFile: FileView {
+        id: curBrightnessFile
+        path: "/sys/class/backlight/" + root.backlightDevice + "/brightness"
+        printErrors: false
+        onLoaded: {
+            var txt = curBrightnessFile.text().trim();
+            if (!txt && root.backlightDevice === "amdgpu_bl1") {
+                root.backlightDevice = "amdgpu_bl0";
+            } else {
+                root._parseBrightness();
             }
         }
     }
 
-    function refresh() {
-        if (!readProc.running) {
-            readProc.running = true;
+    property var _maxFile: FileView {
+        id: maxBrightnessFile
+        path: "/sys/class/backlight/" + root.backlightDevice + "/max_brightness"
+        printErrors: false
+        onLoaded: root._parseBrightness()
+    }
+
+    function _parseBrightness() {
+        var cur = parseFloat(curBrightnessFile.text().trim());
+        var max = parseFloat(maxBrightnessFile.text().trim());
+        if (!isNaN(cur) && !isNaN(max) && max > 0) {
+            root.brightness = Math.max(0.01, Math.min(1.0, cur / max));
         }
+    }
+
+    function refresh() {
+        curBrightnessFile.reload();
+        maxBrightnessFile.reload();
     }
 
     function setBrightness(pct) {
