@@ -87,18 +87,29 @@ PanelWindow {
     }
 
     function toggleSessionMenu(): void {
+        if (root.sessionMenuRef) {
+            root.sessionMenuRef.toggle();
+            return;
+        }
         if (root.isControlCenterOpen) root.isControlCenterOpen = false;
         if (root.isNotificationsOpen) root.isNotificationsOpen = false;
         root.isSessionMenuOpen = !root.isSessionMenuOpen;
     }
 
     function openSessionMenu(): void {
+        if (root.sessionMenuRef) {
+            root.sessionMenuRef.open();
+            return;
+        }
         if (root.isControlCenterOpen) root.isControlCenterOpen = false;
         if (root.isNotificationsOpen) root.isNotificationsOpen = false;
         root.isSessionMenuOpen = true;
     }
 
     function closeSessionMenu(): void {
+        if (root.sessionMenuRef) {
+            root.sessionMenuRef.close();
+        }
         root.isSessionMenuOpen = false;
     }
 

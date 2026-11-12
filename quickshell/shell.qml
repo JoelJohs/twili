@@ -107,7 +107,7 @@ ShellRoot {
         workspaceOverviewRef: workspaceOverviewOverlay
     }
 
-    SessionMenu {
+    SessionModal {
         id: sessionMenuOverlay
         dynamicIslandRef: dynamicIslandOverlay
         quickSettingsRef: quickSettingsOverlay
