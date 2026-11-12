@@ -1371,7 +1371,7 @@ Item {
                                 Layout.fillWidth: true
                                 spacing: 2
                                 Text {
-                                    text: I18n.lang === "es" ? "Ahorro GPU (VFR & Blur Optimizado)" : "GPU Power Saving (VFR & Optimized Blur)"
+                                    text: I18n.lang === "es" ? "Ahorro GPU (Blur y Sombras Vega 3)" : "GPU Power Saving (Vega 3 Blur & Shadows)"
                                     font.family: Theme.fontDisplay
                                     font.pixelSize: 12
                                     font.bold: true
@@ -1379,8 +1379,8 @@ Item {
                                 }
                                 Text {
                                     text: I18n.lang === "es"
-                                        ? "misc:vfr activo, blur ligero (passes=2, size=6, xray) y sombras suaves (render_power=2) para Radeon Vega 3."
-                                        : "Active misc:vfr, lightweight blur (passes=2, size=6, xray), and soft shadows (render_power=2) for Radeon Vega 3."
+                                        ? "Blur ligero (passes=2, size=6, xray) y sombras suaves (render_power=2) optimizados para Radeon Vega 3."
+                                        : "Lightweight blur (passes=2, size=6, xray), and soft shadows (render_power=2) optimized for Radeon Vega 3."
                                     font.family: Theme.fontDisplay
                                     font.pixelSize: 10
                                     color: Theme.textMuted

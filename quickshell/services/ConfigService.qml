@@ -89,10 +89,9 @@ Singleton {
         var shadowPower = gpuEco ? 2 : 4;
         var blurXray = gpuEco ? "true" : "false";
 
-        var luaCode = "hl.config({ general = { gaps_in = " + gapsIn + ", gaps_out = " + gapsOut + ", border_size = " + borderSize + " }, decoration = { rounding = " + rounding + ", shadow = { enabled = " + (shadowEnabled ? "true" : "false") + ", range = " + shadowRange + ", render_power = " + shadowPower + " }, blur = { vibrancy = " + blurVibrancy.toFixed(2) + ", passes = " + blurPasses + ", size = " + blurSize + ", xray = " + blurXray + ", new_optimizations = true } }, misc = { vfr = true } })";
+        var luaCode = "hl.config({ general = { gaps_in = " + gapsIn + ", gaps_out = " + gapsOut + ", border_size = " + borderSize + " }, decoration = { rounding = " + rounding + ", shadow = { enabled = " + (shadowEnabled ? "true" : "false") + ", range = " + shadowRange + ", render_power = " + shadowPower + " }, blur = { vibrancy = " + blurVibrancy.toFixed(2) + ", passes = " + blurPasses + ", size = " + blurSize + ", xray = " + blurXray + ", new_optimizations = true } } })";
         Quickshell.execDetached(["hyprctl", "repl", luaCode]);
 
-        Quickshell.execDetached(["hyprctl", "keyword", "misc:vfr", "true"]);
         Quickshell.execDetached(["hyprctl", "keyword", "decoration:blur:passes", blurPasses.toString()]);
         Quickshell.execDetached(["hyprctl", "keyword", "decoration:blur:size", blurSize.toString()]);
         Quickshell.execDetached(["hyprctl", "keyword", "decoration:blur:xray", blurXray]);
@@ -112,8 +111,7 @@ Singleton {
             + "decoration:blur:passes = " + blurPasses + "\n"
             + "decoration:blur:size = " + blurSize + "\n"
             + "decoration:blur:new_optimizations = true\n"
-            + "decoration:blur:xray = " + blurXray + "\n"
-            + "misc:vfr = true\n";
+            + "decoration:blur:xray = " + blurXray + "\n";
 
         saveOverridesProc.command = [
             "bash", "-c",
