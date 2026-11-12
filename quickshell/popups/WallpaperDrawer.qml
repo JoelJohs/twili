@@ -323,7 +323,7 @@ PanelWindow {
                             Layout.preferredWidth: 28
                             Layout.preferredHeight: 28
                             radius: 14
-                            color: closeHover.hovered ? Qt.rgba(1.0, 1.0, 1.0, 0.12) : "transparent"
+                            color: closeHover.hovered ? Theme.itemHover : "transparent"
 
                             Text {
                                 anchors.centerIn: parent
@@ -493,7 +493,7 @@ PanelWindow {
 
                                     color: isSelected
                                         ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.22)
-                                        : (filterHover.hovered ? Qt.rgba(1.0, 1.0, 1.0, 0.08) : Qt.rgba(1.0, 1.0, 1.0, 0.04))
+                                        : (filterHover.hovered ? Theme.itemHover : Theme.cardBackground)
                                     border.width: 1
                                     border.color: isSelected ? Theme.primary : Theme.islandSurfaceBorder
 
@@ -545,7 +545,7 @@ PanelWindow {
                             Layout.preferredHeight: 36
                             Layout.preferredWidth: paletteContent.implicitWidth + 20
                             radius: 8
-                            color: Qt.rgba(1.0, 1.0, 1.0, 0.04)
+                            color: Theme.cardBackground
                             border.width: 1
                             border.color: Theme.islandSurfaceBorder
 
@@ -582,7 +582,7 @@ PanelWindow {
                                             radius: 7
                                             color: swatchCircle.modelData
                                             border.width: 1
-                                            border.color: Qt.rgba(1.0, 1.0, 1.0, 0.25)
+                                            border.color: Theme.cardBorder
                                         }
                                     }
                                 }

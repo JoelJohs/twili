@@ -16,8 +16,17 @@ QtObject {
     // Note: Property names MUST NOT start with 'on' (e.g. onPrimary)
     // because QML reserves 'on<Name>' for signal handlers.
     property color background: "#131318"
-    property color surface: "#1f1f25"
-    property color surfaceContainer: "#29292f"
+    // HCT Surface Elevation Hierarchy
+    property color surface: "#151218"
+    property color surfaceDim: "#151218"
+    property color surfaceBright: "#3b383e"
+    property color surfaceLowest: "#0f0d13"
+    property color surfaceLow: "#1d1a20"
+    property color surfaceContainer: "#211e24"
+    property color surfaceHigh: "#2c292f"
+    property color surfaceHighest: "#36333a"
+    property color surfaceVariant: "#49454f"
+
     property color primary: "#bcc3ff"
     property color textOnPrimary: "#242b61"
     property color textOnSurface: "#e4e1e9"
@@ -66,9 +75,9 @@ QtObject {
         return isDark ? Qt.rgba(1.0, 1.0, 1.0, root.shellCrystalIntensity) : Qt.rgba(0.0, 0.0, 0.0, root.shellCrystalIntensity);
     }
 
-    readonly property color textPrimary: isDark ? "#f8fafc" : "#0f172a"
-    readonly property color textSecondary: isDark ? "#94a3b8" : "#475569"
-    readonly property color textMuted: isDark ? "#64748b" : "#94a3b8"
+    readonly property color textPrimary: root.textOnSurface
+    readonly property color textSecondary: root.textOnSurfaceVariant
+    readonly property color textMuted: Qt.rgba(root.textOnSurfaceVariant.r, root.textOnSurfaceVariant.g, root.textOnSurfaceVariant.b, 0.70)
     readonly property color itemHover: isDark ? Qt.rgba(1.0, 1.0, 1.0, 0.07) : Qt.rgba(0.0, 0.0, 0.0, 0.05)
     readonly property color itemSelected: isDark ? Qt.rgba(root.primary.r, root.primary.g, root.primary.b, 0.22) : Qt.rgba(root.primary.r, root.primary.g, root.primary.b, 0.16)
     readonly property color accent: root.primary
@@ -116,13 +125,13 @@ QtObject {
     readonly property color barBackground: islandSurface
     readonly property color barBorderColor: islandSurfaceBorder
     readonly property color cardBackground: {
-        var base = root.surfaceContainer;
+        var base = root.surfaceHigh;
         if (!root.shellLiquidEnabled) {
-            return isDark ? Qt.rgba(1.0, 1.0, 1.0, 0.06) : Qt.rgba(0.0, 0.0, 0.0, 0.04);
+            return isDark ? Qt.rgba(base.r, base.g, base.b, 0.95) : Qt.rgba(base.r, base.g, base.b, 0.98);
         }
         return isDark
-            ? Qt.rgba(base.r + (1.0 - base.r) * 0.05, base.g + (1.0 - base.g) * 0.05, base.b + (1.0 - base.b) * 0.05, 0.18)
-            : Qt.rgba(base.r * 0.95, base.g * 0.95, base.b * 0.95, 0.18);
+            ? Qt.rgba(base.r + (1.0 - base.r) * 0.04, base.g + (1.0 - base.g) * 0.04, base.b + (1.0 - base.b) * 0.04, 0.45)
+            : Qt.rgba(base.r * 0.96, base.g * 0.96, base.b * 0.96, 0.55);
     }
     readonly property color cardBorder: {
         if (!root.glassEnabled) {
@@ -190,7 +199,14 @@ QtObject {
             var c = data.colors || {};
             if (c.background) root.background = c.background;
             if (c.surface) root.surface = c.surface;
+            if (c.surface_dim) root.surfaceDim = c.surface_dim;
+            if (c.surface_bright) root.surfaceBright = c.surface_bright;
+            if (c.surface_container_lowest) root.surfaceLowest = c.surface_container_lowest;
+            if (c.surface_container_low) root.surfaceLow = c.surface_container_low;
             if (c.surface_container) root.surfaceContainer = c.surface_container;
+            if (c.surface_container_high) root.surfaceHigh = c.surface_container_high;
+            if (c.surface_container_highest) root.surfaceHighest = c.surface_container_highest;
+            if (c.surface_variant) root.surfaceVariant = c.surface_variant;
             if (c.primary) root.primary = c.primary;
             if (c.on_primary) root.textOnPrimary = c.on_primary;
             if (c.on_surface) root.textOnSurface = c.on_surface;

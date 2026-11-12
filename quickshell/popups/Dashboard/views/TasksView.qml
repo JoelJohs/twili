@@ -1147,7 +1147,7 @@ Item {
                             text: root._urgLabel(card.taskData.urgency)
                             font.pixelSize: 9
                             font.weight: Font.Bold
-                            color: "#1e1e2e"
+                            color: Theme.textOnPrimary
                         }
                     }
 
@@ -1193,7 +1193,7 @@ Item {
                                 Text {
                                     id: uT; anchors.centerIn: parent; font.pixelSize: 9
                                     text: modelData === "" ? I18n.t("none") : (modelData === "low" ? I18n.t("low") : (modelData === "medium" ? I18n.t("med") : I18n.t("high")))
-                                    color: (sel && modelData !== "") ? "#1e1e2e" : Theme.textSecondary
+                                    color: (sel && modelData !== "") ? Theme.textOnPrimary : Theme.textSecondary
                                 }
                                 HoverHandler { id: uH; cursorShape: Qt.PointingHandCursor }
                                 MouseArea { anchors.fill: parent; onClicked: root._patchTask(card.taskData.id, "urgency", modelData) }

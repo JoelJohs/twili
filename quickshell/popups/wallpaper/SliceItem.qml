@@ -51,7 +51,7 @@ Item {
         anchors.fill: parent
         radius: 12
         clip: true
-        color: "#16161d"
+        color: Theme.surfaceContainer
         border.width: root.isSelected ? 2 : 1
         border.color: root.isSelected
             ? Theme.accent
@@ -81,7 +81,7 @@ Item {
 
             Rectangle {
                 anchors.fill: parent
-                color: "#131318"
+                color: Theme.surfaceLow
             }
 
             Image {
@@ -141,9 +141,9 @@ Item {
             clip: true
             visible: root.isExpanded
             opacity: root.isExpanded ? 1.0 : 0.0
-            color: Qt.rgba(0.0, 0.0, 0.0, 0.65)
+            color: Qt.rgba(Theme.surfaceHigh.r, Theme.surfaceHigh.g, Theme.surfaceHigh.b, 0.85)
             border.width: 1
-            border.color: Qt.rgba(1.0, 1.0, 1.0, 0.15)
+            border.color: Theme.cardBorder
 
             Behavior on opacity {
                 NumberAnimation { duration: 180 }
@@ -161,7 +161,7 @@ Item {
                 Text {
                     Layout.fillWidth: true
                     text: (root.modelData && root.modelData.name) ? root.modelData.name : ""
-                    color: "#ffffff"
+                    color: Theme.textPrimary
                     font.family: Theme.fontDisplay
                     font.pixelSize: 12
                     font.weight: Font.DemiBold
@@ -185,7 +185,7 @@ Item {
                     Text {
                         readonly property bool isVid: root.modelData && root.modelData.type === "video"
                         text: isVid ? "▶ VIDEO" : "󰋩 FOTO"
-                        color: isVid ? Theme.accent : Qt.rgba(1.0, 1.0, 1.0, 0.75)
+                        color: isVid ? Theme.accent : Theme.textSecondary
                         font.family: Theme.fontMono
                         font.pixelSize: 10
                         font.bold: isVid
@@ -197,7 +197,7 @@ Item {
                             var m = (root.modelData && root.modelData.suggestedMode) ? root.modelData.suggestedMode : "dark";
                             return m.charAt(0).toUpperCase() + m.slice(1);
                         }
-                        color: Qt.rgba(1.0, 1.0, 1.0, 0.75)
+                        color: Theme.textSecondary
                         font.family: Theme.fontMono
                         font.pixelSize: 10
                     }
