@@ -40,39 +40,9 @@ PanelWindow {
     property bool isNotificationsOpen: false
     property bool isSessionMenuOpen: false
 
-    FileView {
-        id: leftUptimeFile
-        path: "/proc/uptime"
-        watchChanges: false
-    }
-
-    property string uptimeString: "--"
-
-    function reloadUptime() {
-        leftUptimeFile.reload();
-        var raw = leftUptimeFile.text();
-        if (!raw || raw.trim() === "") {
-            root.uptimeString = "--";
-            return;
-        }
-        var totalSecs = Math.floor(parseFloat(raw.trim().split(" ")[0]) || 0);
-        var days = Math.floor(totalSecs / 86400);
-        var hours = Math.floor((totalSecs % 86400) / 3600);
-        var mins = Math.floor((totalSecs % 3600) / 60);
-
-        if (days > 0) {
-            root.uptimeString = days + "d " + hours + "h " + mins + "m";
-        } else if (hours > 0) {
-            root.uptimeString = hours + "h " + mins + "m";
-        } else {
-            root.uptimeString = mins + "m";
-        }
-    }
-
-    function toggleControlCenter(tab: string) {
+    function toggleControlCenter(tab: string): void {
         if (root.isNotificationsOpen) root.isNotificationsOpen = false;
         if (root.isSessionMenuOpen) root.isSessionMenuOpen = false;
-        if (root.isMiniPlayerOpen) root.isMiniPlayerOpen = false;
         if (root.isControlCenterOpen) {
             if (root.controlCenterTab === tab) {
                 root.isControlCenterOpen = false;
@@ -86,62 +56,64 @@ PanelWindow {
         }
     }
 
-    function openControlCenter(tab: string) {
+    function openControlCenter(tab: string): void {
         if (root.isNotificationsOpen) root.isNotificationsOpen = false;
         if (root.isSessionMenuOpen) root.isSessionMenuOpen = false;
-        if (root.isMiniPlayerOpen) root.isMiniPlayerOpen = false;
         root.controlCenterTab = tab;
         root.isControlCenterOpen = true;
         root.dismissBanner();
     }
 
-    function closeControlCenter() {
+    function closeControlCenter(): void {
         root.isControlCenterOpen = false;
     }
 
-    function toggleNotifications() {
+    function toggleNotifications(): void {
         if (root.isControlCenterOpen) root.isControlCenterOpen = false;
         if (root.isSessionMenuOpen) root.isSessionMenuOpen = false;
-        if (root.isMiniPlayerOpen) root.isMiniPlayerOpen = false;
         root.isNotificationsOpen = !root.isNotificationsOpen;
         if (root.isNotificationsOpen) root.dismissBanner();
     }
 
-    function openNotifications() {
+    function openNotifications(): void {
         if (root.isControlCenterOpen) root.isControlCenterOpen = false;
         if (root.isSessionMenuOpen) root.isSessionMenuOpen = false;
-        if (root.isMiniPlayerOpen) root.isMiniPlayerOpen = false;
         root.isNotificationsOpen = true;
         root.dismissBanner();
     }
 
-    function closeNotifications() {
+    function closeNotifications(): void {
         root.isNotificationsOpen = false;
     }
 
-    function toggleSessionMenu() {
+    function toggleSessionMenu(): void {
+        if (root.sessionMenuRef) {
+            root.sessionMenuRef.toggle();
+            return;
+        }
         if (root.isControlCenterOpen) root.isControlCenterOpen = false;
         if (root.isNotificationsOpen) root.isNotificationsOpen = false;
-        if (root.isMiniPlayerOpen) root.isMiniPlayerOpen = false;
-        if (root.dashboardRef && root.dashboardRef.isOpen) root.dashboardRef.close();
         root.isSessionMenuOpen = !root.isSessionMenuOpen;
-        if (root.isSessionMenuOpen) root.reloadUptime();
     }
 
-    function openSessionMenu() {
+    function openSessionMenu(): void {
+        if (root.sessionMenuRef) {
+            root.sessionMenuRef.open();
+            return;
+        }
         if (root.isControlCenterOpen) root.isControlCenterOpen = false;
         if (root.isNotificationsOpen) root.isNotificationsOpen = false;
-        if (root.isMiniPlayerOpen) root.isMiniPlayerOpen = false;
-        if (root.dashboardRef && root.dashboardRef.isOpen) root.dashboardRef.close();
         root.isSessionMenuOpen = true;
-        root.reloadUptime();
     }
 
-    function closeSessionMenu() {
+    function closeSessionMenu(): void {
+        if (root.sessionMenuRef) {
+            root.sessionMenuRef.close();
+        }
         root.isSessionMenuOpen = false;
     }
 
-    function executeSessionAction(act: string) {
+    function executeSessionAction(act: string): void {
         if (act === "lock") {
             Quickshell.execDetached(["hyprlock"]);
         } else if (act === "suspend") {
@@ -404,13 +376,13 @@ PanelWindow {
 
     // ── Brain_Shell Seamless Notch Dimensions ────────────────
     property int lWidth: root.isSessionMenuOpen
-        ? 340
+        ? 320
         : Math.max(
             Theme.lNotchMinWidth,
             Math.min(Theme.lNotchMaxWidth, leftIsland.implicitWidth + Theme.notchPadding * 2)
         )
 
-    property int lHeight: root.isSessionMenuOpen ? 275 : Theme.notchHeight
+    property int lHeight: root.isSessionMenuOpen ? 255 : Theme.notchHeight
 
     Behavior on lWidth {
         NumberAnimation { duration: 300; easing.type: Easing.OutCubic }
@@ -433,7 +405,7 @@ PanelWindow {
 
     property int cHeight: root.isDashboardOpen
         ? Theme.dashboardHeight
-        : (root.isMiniPlayerOpen ? 215 : Theme.notchHeight)
+        : (root.isMiniPlayerOpen ? 205 : Theme.notchHeight)
 
     Behavior on cWidth {
         NumberAnimation { duration: 300; easing.type: Easing.OutCubic }
@@ -576,21 +548,21 @@ PanelWindow {
     }
 
     property int rWidth: root.isControlCenterOpen
-        ? 440
+        ? 420
         : (root.isNotificationsOpen
-            ? 390
+            ? 380
             : (root.hasActiveBanner
-                ? 380
+                ? Math.max(400, Math.max(Theme.rNotchMinWidth, rightIsland.implicitWidth + Theme.notchPadding * 2 + 100))
                 : Math.max(
                     Theme.rNotchMinWidth,
                     Math.min(Theme.rNotchMaxWidth, rightIsland.implicitWidth + Theme.notchPadding * 2)
                 )))
 
     property int rHeight: root.isControlCenterOpen
-        ? 480
+        ? 460
         : (root.isNotificationsOpen
-            ? 420
-            : (root.hasActiveBanner ? 68 : Theme.notchHeight))
+            ? 400
+            : (root.hasActiveBanner ? 95 : Theme.notchHeight))
 
     Behavior on rWidth {
         NumberAnimation { duration: 250; easing.type: Easing.OutCubic }
@@ -854,8 +826,8 @@ PanelWindow {
                 id: sessionInPlacePanel
                 anchors.top: parent.top
                 anchors.left: parent.left
-                width: 340
-                height: 275
+                width: 320
+                height: 255
                 opacity: root.isSessionMenuOpen ? 1.0 : 0.0
                 visible: opacity > 0.01
 
@@ -868,24 +840,22 @@ PanelWindow {
                     anchors.margins: 12
                     spacing: 8
 
-                    // Fila 1: Cabecera Perfil / Uptime (y = 0..32 px)
+                    // Franja superior (y = 0..40 px)
                     RowLayout {
                         Layout.fillWidth: true
-                        Layout.preferredHeight: 32
+                        Layout.preferredHeight: 28
                         spacing: 8
 
                         Rectangle {
-                            implicitWidth: 30
-                            implicitHeight: 30
-                            radius: 15
-                            color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.18)
-                            border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.35)
-                            border.width: 1
+                            implicitWidth: 26
+                            implicitHeight: 26
+                            radius: 13
+                            color: Theme.itemHover
 
                             Text {
                                 anchors.centerIn: parent
                                 font.family: root.iconFont
-                                font.pixelSize: 14
+                                font.pixelSize: 13
                                 color: Theme.accent
                                 text: "󰣇"
                             }
@@ -896,71 +866,39 @@ PanelWindow {
                             spacing: 1
 
                             Text {
-                                text: (Quickshell.env("USER") || "usuario") + "@twili"
+                                text: "Opciones de Sesión"
                                 color: Theme.textPrimary
                                 font.family: Theme.fontDisplay
                                 font.pixelSize: 12
-                                font.weight: Font.DemiBold
                                 font.bold: true
                             }
 
                             Text {
-                                text: "Arch Linux • Hyprland"
+                                text: (Quickshell.env("USER") || "Usuario") + " en Arch Linux"
                                 color: Theme.textSecondary
                                 font.pixelSize: 10
                             }
                         }
 
-                        // Badge Uptime
-                        Rectangle {
-                            implicitHeight: 22
-                            implicitWidth: uptimeRow.implicitWidth + 12
-                            radius: 11
-                            color: Theme.surfaceContainerLow
-                            border.color: Theme.outlineVariant
-                            border.width: 1
-
-                            Row {
-                                id: uptimeRow
-                                anchors.centerIn: parent
-                                spacing: 4
-
-                                Text {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    font.family: root.iconFont
-                                    font.pixelSize: 10
-                                    color: Theme.accent
-                                    text: "󰔛"
-                                }
-
-                                Text {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    text: root.uptimeString
-                                    font.family: Theme.fontMono
-                                    font.pixelSize: 10
-                                    color: Theme.textSecondary
-                                }
-                            }
-                        }
-
-                        // Botón Cerrar
                         Rectangle {
                             implicitWidth: 24
                             implicitHeight: 24
                             radius: 12
-                            color: sessionCloseHov.hovered ? Theme.surfaceHigh : "transparent"
+                            color: sessionCloseMouse.containsMouse ? Theme.itemHover : "transparent"
 
                             Text {
                                 anchors.centerIn: parent
                                 font.family: root.iconFont
                                 font.pixelSize: 11
-                                color: sessionCloseHov.hovered ? Theme.textPrimary : Theme.textMuted
+                                color: Theme.textMuted
                                 text: "󰅖"
                             }
 
-                            HoverHandler { id: sessionCloseHov; cursorShape: Qt.PointingHandCursor }
                             MouseArea {
+                                id: sessionCloseMouse
                                 anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
                                 onClicked: root.closeSessionMenu()
                             }
                         }
@@ -970,101 +908,42 @@ PanelWindow {
                     Rectangle {
                         Layout.fillWidth: true
                         implicitHeight: 1
-                        color: Theme.outlineVariant
+                        color: Theme.cardBorder
                     }
 
-                    // Fila 2: Quick Launch Shelf (Lanzador Rápido de Aplicaciones)
+                    // Bento Grid: Fila 1 (Bloquear | Suspender)
                     RowLayout {
                         Layout.fillWidth: true
-                        Layout.preferredHeight: 44
-                        spacing: 6
-
-                        Repeater {
-                            model: [
-                                { icon: "󰞷", label: "Terminal", cmd: "kitty" },
-                                { icon: "󰈹", label: "Web", cmd: "firefox" },
-                                { icon: "󰉋", label: "Archivos", cmd: "thunar" },
-                                { icon: "󰨞", label: "Editor", cmd: "code" }
-                            ]
-
-                            delegate: Rectangle {
-                                required property var modelData
-                                Layout.fillWidth: true
-                                Layout.preferredHeight: 44
-                                radius: 8
-                                color: qAppHov.hovered ? Theme.surfaceHigh : Theme.surfaceContainerLow
-                                border.color: qAppHov.hovered ? Theme.accent : Theme.outlineVariant
-                                border.width: 1
-
-                                Behavior on color { ColorAnimation { duration: 120 } }
-                                Behavior on border.color { ColorAnimation { duration: 120 } }
-
-                                RowLayout {
-                                    anchors.centerIn: parent
-                                    spacing: 6
-
-                                    Text {
-                                        font.family: root.iconFont
-                                        font.pixelSize: 15
-                                        color: qAppHov.hovered ? Theme.accent : Theme.textPrimary
-                                        text: modelData.icon
-                                    }
-
-                                    Text {
-                                        text: modelData.label
-                                        font.family: Theme.fontDisplay
-                                        font.pixelSize: 10
-                                        font.weight: Font.Medium
-                                        color: qAppHov.hovered ? Theme.textPrimary : Theme.textSecondary
-                                    }
-                                }
-
-                                HoverHandler { id: qAppHov; cursorShape: Qt.PointingHandCursor }
-                                MouseArea {
-                                    anchors.fill: parent
-                                    onClicked: {
-                                        root.closeSessionMenu();
-                                        Quickshell.execDetached([modelData.cmd]);
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    // Divider
-                    Rectangle {
-                        Layout.fillWidth: true
-                        implicitHeight: 1
-                        color: Theme.outlineVariant
-                    }
-
-                    // Fila 3: Acciones de Sesión (Bento Grid 2x2)
-                    RowLayout {
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: 46
-                        spacing: 6
+                        Layout.preferredHeight: 52
+                        spacing: 8
 
                         // Bloquear
                         Rectangle {
                             Layout.fillWidth: true
                             Layout.fillHeight: true
-                            radius: 8
-                            color: lockHov.hovered ? Theme.surfaceHigh : Theme.surfaceContainerLow
-                            border.color: lockHov.hovered ? Theme.accent : Theme.outlineVariant
+                            radius: 10
+                            color: lockMouse.containsMouse ? Theme.itemHover : Theme.cardBackground
+                            border.color: lockMouse.containsMouse ? Theme.accent : Theme.cardBorder
                             border.width: 1
 
-                            RowLayout {
+                            scale: lockMouse.pressed ? 0.96 : 1.0
+                            Behavior on scale { NumberAnimation { duration: 100 } }
+                            Behavior on color { ColorAnimation { duration: 150 } }
+
+                            ColumnLayout {
                                 anchors.centerIn: parent
-                                spacing: 6
+                                spacing: 3
 
                                 Text {
+                                    Layout.alignment: Qt.AlignHCenter
                                     font.family: root.iconFont
-                                    font.pixelSize: 14
+                                    font.pixelSize: 17
                                     color: Theme.accent
                                     text: "󰌾"
                                 }
 
                                 Text {
+                                    Layout.alignment: Qt.AlignHCenter
                                     text: "Bloquear"
                                     color: Theme.textPrimary
                                     font.family: Theme.fontDisplay
@@ -1073,9 +952,11 @@ PanelWindow {
                                 }
                             }
 
-                            HoverHandler { id: lockHov; cursorShape: Qt.PointingHandCursor }
                             MouseArea {
+                                id: lockMouse
                                 anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
                                 onClicked: {
                                     root.closeSessionMenu();
                                     root.executeSessionAction("lock");
@@ -1087,23 +968,29 @@ PanelWindow {
                         Rectangle {
                             Layout.fillWidth: true
                             Layout.fillHeight: true
-                            radius: 8
-                            color: suspHov.hovered ? Theme.surfaceHigh : Theme.surfaceContainerLow
-                            border.color: suspHov.hovered ? Theme.accent : Theme.outlineVariant
+                            radius: 10
+                            color: suspMouse.containsMouse ? Theme.itemHover : Theme.cardBackground
+                            border.color: suspMouse.containsMouse ? Theme.accent : Theme.cardBorder
                             border.width: 1
 
-                            RowLayout {
+                            scale: suspMouse.pressed ? 0.96 : 1.0
+                            Behavior on scale { NumberAnimation { duration: 100 } }
+                            Behavior on color { ColorAnimation { duration: 150 } }
+
+                            ColumnLayout {
                                 anchors.centerIn: parent
-                                spacing: 6
+                                spacing: 3
 
                                 Text {
+                                    Layout.alignment: Qt.AlignHCenter
                                     font.family: root.iconFont
-                                    font.pixelSize: 14
+                                    font.pixelSize: 17
                                     color: Theme.accent
                                     text: "󰤄"
                                 }
 
                                 Text {
+                                    Layout.alignment: Qt.AlignHCenter
                                     text: "Suspender"
                                     color: Theme.textPrimary
                                     font.family: Theme.fontDisplay
@@ -1112,38 +999,53 @@ PanelWindow {
                                 }
                             }
 
-                            HoverHandler { id: suspHov; cursorShape: Qt.PointingHandCursor }
                             MouseArea {
+                                id: suspMouse
                                 anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
                                 onClicked: {
                                     root.closeSessionMenu();
                                     root.executeSessionAction("suspend");
                                 }
                             }
                         }
+                    }
 
-                        // Salir
+                    // Bento Grid: Fila 2 (Cerrar Sesión | Reiniciar)
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 52
+                        spacing: 8
+
+                        // Cerrar sesión
                         Rectangle {
                             Layout.fillWidth: true
                             Layout.fillHeight: true
-                            radius: 8
-                            color: exitHov.hovered ? Theme.surfaceHigh : Theme.surfaceContainerLow
-                            border.color: exitHov.hovered ? Theme.accent : Theme.outlineVariant
+                            radius: 10
+                            color: exitMouse.containsMouse ? Theme.itemHover : Theme.cardBackground
+                            border.color: exitMouse.containsMouse ? Theme.accent : Theme.cardBorder
                             border.width: 1
 
-                            RowLayout {
+                            scale: exitMouse.pressed ? 0.96 : 1.0
+                            Behavior on scale { NumberAnimation { duration: 100 } }
+                            Behavior on color { ColorAnimation { duration: 150 } }
+
+                            ColumnLayout {
                                 anchors.centerIn: parent
-                                spacing: 6
+                                spacing: 3
 
                                 Text {
+                                    Layout.alignment: Qt.AlignHCenter
                                     font.family: root.iconFont
-                                    font.pixelSize: 14
+                                    font.pixelSize: 17
                                     color: Theme.accent
-                                    text: "󰍃"
+                                    text: "󰗽"
                                 }
 
                                 Text {
-                                    text: "Salir"
+                                    Layout.alignment: Qt.AlignHCenter
+                                    text: "Cerrar sesión"
                                     color: Theme.textPrimary
                                     font.family: Theme.fontDisplay
                                     font.pixelSize: 11
@@ -1151,44 +1053,45 @@ PanelWindow {
                                 }
                             }
 
-                            HoverHandler { id: exitHov; cursorShape: Qt.PointingHandCursor }
                             MouseArea {
+                                id: exitMouse
                                 anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
                                 onClicked: {
                                     root.closeSessionMenu();
                                     root.executeSessionAction("exit");
                                 }
                             }
                         }
-                    }
-
-                    // Fila 4: Reiniciar | Apagar
-                    RowLayout {
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: 46
-                        spacing: 6
 
                         // Reiniciar
                         Rectangle {
                             Layout.fillWidth: true
                             Layout.fillHeight: true
-                            radius: 8
-                            color: rebootHov.hovered ? Theme.surfaceHigh : Theme.surfaceContainerLow
-                            border.color: rebootHov.hovered ? Theme.accent : Theme.outlineVariant
+                            radius: 10
+                            color: rebootMouse.containsMouse ? Theme.itemHover : Theme.cardBackground
+                            border.color: rebootMouse.containsMouse ? Theme.accent : Theme.cardBorder
                             border.width: 1
 
-                            RowLayout {
+                            scale: rebootMouse.pressed ? 0.96 : 1.0
+                            Behavior on scale { NumberAnimation { duration: 100 } }
+                            Behavior on color { ColorAnimation { duration: 150 } }
+
+                            ColumnLayout {
                                 anchors.centerIn: parent
-                                spacing: 6
+                                spacing: 3
 
                                 Text {
+                                    Layout.alignment: Qt.AlignHCenter
                                     font.family: root.iconFont
-                                    font.pixelSize: 14
+                                    font.pixelSize: 17
                                     color: Theme.accent
-                                    text: "󰜉"
+                                    text: "󰑐"
                                 }
 
                                 Text {
+                                    Layout.alignment: Qt.AlignHCenter
                                     text: "Reiniciar"
                                     color: Theme.textPrimary
                                     font.family: Theme.fontDisplay
@@ -1197,54 +1100,62 @@ PanelWindow {
                                 }
                             }
 
-                            HoverHandler { id: rebootHov; cursorShape: Qt.PointingHandCursor }
                             MouseArea {
+                                id: rebootMouse
                                 anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
                                 onClicked: {
                                     root.closeSessionMenu();
                                     root.executeSessionAction("reboot");
                                 }
                             }
                         }
+                    }
 
-                        // Apagar
-                        Rectangle {
-                            Layout.fillWidth: true
-                            Layout.fillHeight: true
-                            radius: 8
-                            color: powerHov.hovered
-                                ? Qt.rgba(Theme.error.r, Theme.error.g, Theme.error.b, 0.22)
-                                : Qt.rgba(Theme.error.r, Theme.error.g, Theme.error.b, 0.10)
-                            border.color: powerHov.hovered ? Theme.error : Qt.rgba(Theme.error.r, Theme.error.g, Theme.error.b, 0.3)
-                            border.width: 1
+                    // Bento Grid: Fila 3 (Full-Width hasta abajo: Apagar Equipo)
+                    Rectangle {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 42
+                        radius: 10
+                        color: powerMouse.containsMouse
+                            ? Qt.rgba(Theme.error.r, Theme.error.g, Theme.error.b, 0.22)
+                            : Qt.rgba(Theme.error.r, Theme.error.g, Theme.error.b, 0.08)
+                        border.color: powerMouse.containsMouse ? Theme.error : Qt.rgba(Theme.error.r, Theme.error.g, Theme.error.b, 0.25)
+                        border.width: 1
 
-                            RowLayout {
-                                anchors.centerIn: parent
-                                spacing: 6
+                        scale: powerMouse.pressed ? 0.98 : 1.0
+                        Behavior on scale { NumberAnimation { duration: 100 } }
+                        Behavior on color { ColorAnimation { duration: 150 } }
 
-                                Text {
-                                    font.family: root.iconFont
-                                    font.pixelSize: 14
-                                    color: Theme.error
-                                    text: "󰐥"
-                                }
+                        RowLayout {
+                            anchors.centerIn: parent
+                            spacing: 8
 
-                                Text {
-                                    text: "Apagar"
-                                    color: Theme.error
-                                    font.family: Theme.fontDisplay
-                                    font.pixelSize: 11
-                                    font.bold: true
-                                }
+                            Text {
+                                font.family: root.iconFont
+                                font.pixelSize: 16
+                                color: Theme.error
+                                text: "󰐥"
                             }
 
-                            HoverHandler { id: powerHov; cursorShape: Qt.PointingHandCursor }
-                            MouseArea {
-                                anchors.fill: parent
-                                onClicked: {
-                                    root.closeSessionMenu();
-                                    root.executeSessionAction("poweroff");
-                                }
+                            Text {
+                                text: "Apagar equipo"
+                                color: Theme.error
+                                font.family: Theme.fontDisplay
+                                font.pixelSize: 11
+                                font.bold: true
+                            }
+                        }
+
+                        MouseArea {
+                            id: powerMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                root.closeSessionMenu();
+                                root.executeSessionAction("poweroff");
                             }
                         }
                     }
@@ -1560,308 +1471,196 @@ PanelWindow {
                     }
                 }
 
-                // ── 2. MINI PLAYER POPUP CARD (Bento Liquid Glass) ──
+                // ── 2. MINI PLAYER POPUP CARD (Image 1 layout) ──
                 Rectangle {
                     id: miniPlayerCard
                     anchors {
                         top: parent.top
-                        topMargin: Theme.notchHeight + 4
+                        topMargin: Theme.notchHeight + 2
                         left: parent.left
-                        leftMargin: 10
+                        leftMargin: 8
                         right: parent.right
-                        rightMargin: 10
+                        rightMargin: 8
                         bottom: parent.bottom
-                        bottomMargin: 10
+                        bottomMargin: 8
                     }
-                    radius: 14
-                    color: Theme.surfaceContainer
-                    border.color: Theme.outlineVariant
+                    radius: Theme.cornerRadius - 2
+                    color: Theme.cardBackground
+                    border.color: Theme.cardBorder
                     border.width: 1
                     clip: true
                     visible: root.isMiniPlayerOpen
                     opacity: root.isMiniPlayerOpen ? 1.0 : 0.0
                     Behavior on opacity { NumberAnimation { duration: 180 } }
 
+                    // Blurred album art background
+                    Image {
+                        anchors.fill: parent
+                        source: root.artUrl
+                        fillMode: Image.PreserveAspectCrop
+                        opacity: 0.35
+                        visible: status === Image.Ready && root.artUrl.length > 0
+                    }
+
+                    // Dark scrim overlay
+                    Rectangle {
+                        anchors.fill: parent
+                        color: Qt.rgba(0, 0, 0, 0.45)
+                    }
+
                     ColumnLayout {
                         anchors.fill: parent
                         anchors.margins: 10
-                        spacing: 8
+                        spacing: 6
 
-                        // 1. Cabecera (Badge de Fuente + Visualizador + Cerrar)
-                        RowLayout {
-                            Layout.fillWidth: true
-                            Layout.preferredHeight: 24
-                            spacing: 8
-
-                            Rectangle {
-                                implicitHeight: 20
-                                implicitWidth: srcRow.implicitWidth + 10
-                                radius: 6
-                                color: Theme.surfaceContainerLow
-                                border.color: Theme.outlineVariant
-                                border.width: 1
-
-                                Row {
-                                    id: srcRow
-                                    anchors.centerIn: parent
-                                    spacing: 4
-
-                                    Text {
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        text: "󰓇"
-                                        font.family: root.iconFont
-                                        font.pixelSize: 11
-                                        color: Theme.accent
-                                    }
-
-                                    Text {
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        text: (root.mprisPlayer?.identity ?? "Música")
-                                        font.family: Theme.fontDisplay
-                                        font.pixelSize: 10
-                                        font.weight: Font.DemiBold
-                                        color: Theme.textSecondary
-                                    }
-                                }
-                            }
-
-                            Item { Layout.fillWidth: true }
-
-                            // Mini Visualizer CAVA / Dancing Bars
-                            Row {
-                                spacing: 3
-                                Layout.alignment: Qt.AlignVCenter
-                                visible: root.isMusicPlaying
-
-                                Repeater {
-                                    model: [0.6, 1.0, 0.4, 0.8]
-                                    delegate: Rectangle {
-                                        required property var modelData
-                                        width: 3
-                                        height: 10 * modelData
-                                        radius: 1.5
-                                        color: Theme.accent
-                                        anchors.verticalCenter: parent.verticalCenter
-                                    }
-                                }
-                            }
-
-                            Rectangle {
-                                implicitWidth: 22
-                                implicitHeight: 22
-                                radius: 11
-                                color: playerCloseHov.hovered ? Theme.surfaceHigh : "transparent"
-
-                            Text {
-                                anchors.centerIn: parent
-                                font.family: root.iconFont
-                                font.pixelSize: 11
-                                color: playerCloseHov.hovered ? Theme.textPrimary : Theme.textMuted
-                                text: "󰅖"
-                            }
-
-                            HoverHandler { id: playerCloseHov; cursorShape: Qt.PointingHandCursor }
-                            MouseArea {
-                                anchors.fill: parent
-                                onClicked: root.isMiniPlayerOpen = false
-                            }
-                        }
-                    }
-
-                    // 2. Info de Pista (Portada + Título y Artista)
-                    RowLayout {
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: 56
-                        spacing: 12
-
-                        Rectangle {
-                            Layout.preferredWidth: 54
-                            Layout.preferredHeight: 54
-                            radius: 10
-                            color: Theme.surfaceContainerLow
-                            border.color: Theme.outlineVariant
-                            border.width: 1
-                            clip: true
-
-                            Image {
-                                id: artThumb
-                                anchors.fill: parent
-                                source: root.artUrl
-                                fillMode: Image.PreserveAspectCrop
-                                visible: status === Image.Ready && root.artUrl.length > 0
-                            }
-
-                            Text {
-                                anchors.centerIn: parent
-                                visible: artThumb.status !== Image.Ready || root.artUrl.length === 0
-                                font.family: root.iconFont
-                                font.pixelSize: 22
-                                color: Theme.accent
-                                text: "󰎆"
-                            }
-                        }
-
+                        // Track Title & Artist
                         ColumnLayout {
                             Layout.fillWidth: true
                             spacing: 2
 
                             Text {
                                 Layout.fillWidth: true
-                                text: root.trackTitle || "Sin reproducción activa"
+                                horizontalAlignment: Text.AlignHCenter
+                                text: root.trackTitle || I18n.t("no_media")
                                 font.family: Theme.fontDisplay
-                                font.pixelSize: 12
+                                font.pixelSize: 13
                                 font.bold: true
                                 color: Theme.textPrimary
                                 elide: Text.ElideRight
-                                maximumLineCount: 1
                             }
 
                             Text {
                                 Layout.fillWidth: true
-                                text: root.trackArtist || "Twili Shell"
+                                horizontalAlignment: Text.AlignHCenter
+                                text: root.trackArtist || I18n.t("play_media_hint")
                                 font.family: Theme.fontDisplay
-                                font.pixelSize: 11
+                                font.pixelSize: 10
                                 color: Theme.textSecondary
                                 elide: Text.ElideRight
-                                maximumLineCount: 1
+                            }
+                        }
+
+                        // Playback Controls
+                        RowLayout {
+                            Layout.alignment: Qt.AlignHCenter
+                            spacing: 16
+
+                            // Prev
+                            Rectangle {
+                                implicitWidth: 28
+                                implicitHeight: 28
+                                radius: 14
+                                color: prevMiniM.containsMouse ? Qt.rgba(1, 1, 1, 0.15) : "transparent"
+                                Text {
+                                    anchors.centerIn: parent
+                                    font.family: root.iconFont
+                                    font.pixelSize: 13
+                                    color: Theme.textPrimary
+                                    text: "󰒮"
+                                }
+                                MouseArea {
+                                    id: prevMiniM
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: if (root.mprisPlayer && root.mprisPlayer.canGoPrevious) root.mprisPlayer.previous()
+                                }
+                            }
+
+                            // Play / Pause Circle
+                            Rectangle {
+                                implicitWidth: 36
+                                implicitHeight: 36
+                                radius: 18
+                                color: Qt.rgba(1, 1, 1, 0.2)
+                                border.color: Qt.rgba(1, 1, 1, 0.3)
+                                border.width: 1
+
+                                Text {
+                                    anchors.centerIn: parent
+                                    font.family: root.iconFont
+                                    font.pixelSize: 16
+                                    color: Theme.textPrimary
+                                    text: root.isMusicPlaying ? "󰏤" : "󰐊"
+                                }
+
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: if (root.mprisPlayer && root.mprisPlayer.canControl) root.mprisPlayer.playPause()
+                                }
+                            }
+
+                            // Next
+                            Rectangle {
+                                implicitWidth: 28
+                                implicitHeight: 28
+                                radius: 14
+                                color: nextMiniM.containsMouse ? Qt.rgba(1, 1, 1, 0.15) : "transparent"
+                                Text {
+                                    anchors.centerIn: parent
+                                    font.family: root.iconFont
+                                    font.pixelSize: 13
+                                    color: Theme.textPrimary
+                                    text: "󰒭"
+                                }
+                                MouseArea {
+                                    id: nextMiniM
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: if (root.mprisPlayer && root.mprisPlayer.canGoNext) root.mprisPlayer.next()
+                                }
+                            }
+                        }
+
+                        // Progress Scrubber
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 6
+
+                            Text {
+                                text: root.formatTime(root.trackPosition)
+                                font.family: Theme.fontMono
+                                font.pixelSize: 9
+                                color: Theme.textMuted
+                            }
+
+                            Rectangle {
+                                id: miniScrubBar
+                                Layout.fillWidth: true
+                                implicitHeight: 4
+                                radius: 2
+                                color: Qt.rgba(Theme.cardBorder.r, Theme.cardBorder.g, Theme.cardBorder.b, 0.35)
+
+                                Rectangle {
+                                    height: parent.height
+                                    radius: parent.radius
+                                    color: Theme.accent
+                                    width: (root.trackLength > 0) ? Math.min(parent.width, Math.max(0, parent.width * (root.trackPosition / root.trackLength))) : 0
+                                }
+
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: mouse => {
+                                        if (root.mprisPlayer && root.mprisPlayer.canSeek && root.trackLength > 0) {
+                                            var pct = Math.max(0, Math.min(1, mouse.x / miniScrubBar.width));
+                                            var newPos = pct * root.trackLength;
+                                            root.trackPosition = newPos;
+                                            root.mprisPlayer.position = newPos;
+                                        }
+                                    }
+                                }
                             }
 
                             Text {
-                                text: root.isMusicPlaying ? "Reproduciendo" : "En pausa"
-                                font.family: Theme.fontDisplay
+                                text: root.formatTime(root.trackLength)
+                                font.family: Theme.fontMono
                                 font.pixelSize: 9
                                 color: Theme.textMuted
                             }
                         }
                     }
-
-                    // 3. Barra de Progreso / Scrubber
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: 8
-
-                        Text {
-                            text: root.formatTime(root.trackPosition)
-                            font.family: Theme.fontMono
-                            font.pixelSize: 10
-                            color: Theme.textMuted
-                        }
-
-                        Rectangle {
-                            id: miniScrubBar
-                            Layout.fillWidth: true
-                            implicitHeight: 6
-                            radius: 3
-                            color: Theme.surfaceContainerLow
-                            border.color: Theme.outlineVariant
-                            border.width: 1
-
-                            Rectangle {
-                                height: parent.height
-                                radius: parent.radius
-                                color: Theme.accent
-                                width: (root.trackLength > 0) ? Math.min(parent.width, Math.max(0, parent.width * (root.trackPosition / root.trackLength))) : 0
-                            }
-
-                            MouseArea {
-                                anchors.fill: parent
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: mouse => {
-                                    if (root.mprisPlayer && root.mprisPlayer.canSeek && root.trackLength > 0) {
-                                        var pct = Math.max(0, Math.min(1, mouse.x / miniScrubBar.width));
-                                        var newPos = pct * root.trackLength;
-                                        root.trackPosition = newPos;
-                                        root.mprisPlayer.position = newPos;
-                                    }
-                                }
-                            }
-                        }
-
-                        Text {
-                            text: root.formatTime(root.trackLength)
-                            font.family: Theme.fontMono
-                            font.pixelSize: 10
-                            color: Theme.textMuted
-                        }
-                    }
-
-                    // 4. Controles de Reproducción
-                    RowLayout {
-                        Layout.alignment: Qt.AlignHCenter
-                        spacing: 16
-
-                        // Anterior
-                        Rectangle {
-                            implicitWidth: 32
-                            implicitHeight: 32
-                            radius: 16
-                            color: prevMiniHov.hovered ? Theme.surfaceHigh : "transparent"
-
-                            Text {
-                                anchors.centerIn: parent
-                                font.family: root.iconFont
-                                font.pixelSize: 14
-                                color: Theme.textPrimary
-                                text: "󰒮"
-                            }
-
-                            HoverHandler { id: prevMiniHov; cursorShape: Qt.PointingHandCursor }
-                            MouseArea {
-                                anchors.fill: parent
-                                onClicked: if (root.mprisPlayer && root.mprisPlayer.canGoPrevious) root.mprisPlayer.previous()
-                            }
-                        }
-
-                        // Play / Pause Principal
-                        Rectangle {
-                            implicitWidth: 40
-                            implicitHeight: 40
-                            radius: 20
-                            color: Theme.accent
-                            scale: playMiniMouse.pressed ? 0.94 : 1.0
-
-                            Behavior on scale { NumberAnimation { duration: 100 } }
-
-                            Text {
-                                anchors.centerIn: parent
-                                font.family: root.iconFont
-                                font.pixelSize: 17
-                                color: Theme.buttonActiveText
-                                text: root.isMusicPlaying ? "󰏤" : "󰐊"
-                            }
-
-                            MouseArea {
-                                id: playMiniMouse
-                                anchors.fill: parent
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: if (root.mprisPlayer && root.mprisPlayer.canControl) root.mprisPlayer.playPause()
-                            }
-                        }
-
-                        // Siguiente
-                        Rectangle {
-                            implicitWidth: 32
-                            implicitHeight: 32
-                            radius: 16
-                            color: nextMiniHov.hovered ? Theme.surfaceHigh : "transparent"
-
-                            Text {
-                                anchors.centerIn: parent
-                                font.family: root.iconFont
-                                font.pixelSize: 14
-                                color: Theme.textPrimary
-                                text: "󰒭"
-                            }
-
-                            HoverHandler { id: nextMiniHov; cursorShape: Qt.PointingHandCursor }
-                            MouseArea {
-                                anchors.fill: parent
-                                onClicked: if (root.mprisPlayer && root.mprisPlayer.canGoNext) root.mprisPlayer.next()
-                            }
-                        }
-                    }
                 }
-            }
             }
 
             // ══════════════════════════════════════════════════════════
@@ -1877,18 +1676,71 @@ PanelWindow {
                 anchors.top: parent.top
                 clip: true
 
-                // 1. ESTADO DE REPOSO (Glifos de barra con fade out al expandir o banner activo)
+                // 1. ESTADO DE REPOSO (Glifos de barra con fade out al expandir)
                 Item {
                     id: restingContainer
                     anchors.top: parent.top
                     anchors.right: parent.right
                     width: parent.width
                     height: Theme.notchHeight
-                    opacity: (root.isControlCenterOpen || root.isNotificationsOpen || root.hasActiveBanner) ? 0.0 : 1.0
+                    opacity: (root.isControlCenterOpen || root.isNotificationsOpen) ? 0.0 : 1.0
                     visible: opacity > 0.01
 
                     Behavior on opacity {
                         NumberAnimation { duration: 150 }
+                    }
+
+                    // Banner App Header (izq en modo banner in-notch)
+                    Row {
+                        anchors.left: parent.left
+                        anchors.leftMargin: Theme.notchPadding
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: 6
+                        visible: root.hasActiveBanner
+
+                        Item {
+                            width: 16
+                            height: 16
+                            anchors.verticalCenter: parent.verticalCenter
+
+                            Image {
+                                id: bIcon
+                                anchors.fill: parent
+                                source: {
+                                    var ic = root.currentNotif?.appIcon ?? "";
+                                    if (!ic || ic === "") return "";
+                                    if (ic.startsWith("/")) return "file://" + ic;
+                                    return "image://icon/" + ic;
+                                }
+                                fillMode: Image.PreserveAspectFit
+                                visible: status === Image.Ready
+                            }
+
+                            Rectangle {
+                                anchors.fill: parent
+                                radius: width / 2
+                                color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.2)
+                                visible: bIcon.status !== Image.Ready
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: root.cleanNotificationAppName(root.currentNotif?.appName).charAt(0).toUpperCase()
+                                    color: Theme.accent
+                                    font.pixelSize: 9
+                                    font.bold: true
+                                }
+                            }
+                        }
+
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: root.cleanNotificationAppName(root.currentNotif?.appName)
+                            font.family: Theme.fontDisplay
+                            font.pixelSize: 11
+                            font.bold: true
+                            color: Theme.textSecondary
+                            width: Math.min(implicitWidth, 110)
+                            elide: Text.ElideRight
+                        }
                     }
 
                     RowLayout {
@@ -2246,138 +2098,65 @@ PanelWindow {
                 } // rightIsland
             } // restingContainer
 
-            // 1b. BANNER IN-NOTCH: Dynamic Bento Notification Capsule
+            // 1b. BANNER IN-NOTCH (y = 40..95)
             Item {
                 id: bannerBody
-                anchors.fill: parent
-                anchors.margins: 8
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.top: parent.top
+                anchors.topMargin: Theme.notchHeight
+                height: 55
                 visible: opacity > 0.01
                 opacity: (root.hasActiveBanner && !root.isControlCenterOpen && !root.isNotificationsOpen) ? 1.0 : 0.0
                 Behavior on opacity { NumberAnimation { duration: 150 } }
 
-                RowLayout {
-                    anchors.fill: parent
-                    anchors.bottomMargin: 4
-                    spacing: 10
+                Column {
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.leftMargin: Theme.notchPadding
+                    anchors.rightMargin: Theme.notchPadding
+                    anchors.top: parent.top
+                    anchors.topMargin: 2
+                    spacing: 2
 
-                    // 1. App Icon Badge (36x36)
-                    Rectangle {
-                        Layout.preferredWidth: 36
-                        Layout.preferredHeight: 36
-                        radius: 10
-                        color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16)
-                        border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.28)
-                        border.width: 1
-
-                        Image {
-                            id: bIconImg
-                            anchors.centerIn: parent
-                            width: 20
-                            height: 20
-                            source: {
-                                var ic = root.currentNotif?.appIcon ?? "";
-                                if (!ic || ic === "") return "";
-                                if (ic.startsWith("/")) return "file://" + ic;
-                                return "image://icon/" + ic;
-                            }
-                            fillMode: Image.PreserveAspectFit
-                            visible: status === Image.Ready
-                        }
-
-                        Text {
-                            anchors.centerIn: parent
-                            visible: bIconImg.status !== Image.Ready
-                            text: "󰂚"
-                            font.family: root.iconFont
-                            font.pixelSize: 16
-                            color: Theme.accent
-                        }
+                    Text {
+                        width: parent.width
+                        text: root.currentNotif?.summary ?? ""
+                        font.family: Theme.fontDisplay
+                        font.pixelSize: 12
+                        font.bold: true
+                        color: Theme.textPrimary
+                        elide: Text.ElideRight
+                        maximumLineCount: 1
+                        visible: text !== ""
                     }
 
-                    // 2. Texts (App Tag, Summary, Body)
-                    ColumnLayout {
-                        Layout.fillWidth: true
-                        spacing: 1
-
-                        RowLayout {
-                            Layout.fillWidth: true
-                            spacing: 6
-
-                            Text {
-                                text: root.cleanNotificationAppName(root.currentNotif?.appName)
-                                font.family: Theme.fontDisplay
-                                font.pixelSize: 10
-                                font.weight: Font.DemiBold
-                                color: Theme.accent
-                            }
-
-                            Text {
-                                text: "• ahora"
-                                font.family: Theme.fontDisplay
-                                font.pixelSize: 9
-                                color: Theme.textMuted
-                            }
-                        }
-
-                        Text {
-                            Layout.fillWidth: true
-                            text: root.currentNotif?.summary ?? ""
-                            font.family: Theme.fontDisplay
-                            font.pixelSize: 12
-                            font.bold: true
-                            color: Theme.textPrimary
-                            elide: Text.ElideRight
-                            maximumLineCount: 1
-                        }
-
-                        Text {
-                            Layout.fillWidth: true
-                            text: root.currentNotif?.body ?? ""
-                            font.family: Theme.fontDisplay
-                            font.pixelSize: 10
-                            color: Theme.textSecondary
-                            elide: Text.ElideRight
-                            maximumLineCount: 1
-                            visible: text !== ""
-                        }
-                    }
-
-                    // 3. Dismiss Button
-                    Rectangle {
-                        Layout.preferredWidth: 24
-                        Layout.preferredHeight: 24
-                        radius: 12
-                        color: bannerCloseHov.hovered ? Theme.surfaceHigh : "transparent"
-
-                        Text {
-                            anchors.centerIn: parent
-                            text: "󰅖"
-                            font.family: root.iconFont
-                            font.pixelSize: 11
-                            color: bannerCloseHov.hovered ? Theme.textPrimary : Theme.textMuted
-                        }
-
-                        HoverHandler { id: bannerCloseHov; cursorShape: Qt.PointingHandCursor }
-                        MouseArea {
-                            anchors.fill: parent
-                            onClicked: root.dismissBanner()
-                        }
+                    Text {
+                        width: parent.width
+                        text: root.currentNotif?.body ?? ""
+                        font.pixelSize: 11
+                        color: Theme.textSecondary
+                        elide: Text.ElideRight
+                        maximumLineCount: 1
+                        textFormat: Text.StyledText
+                        visible: text !== ""
                     }
                 }
 
-                // 4. Countdown Progress Line
+                // Línea de progreso de expiración (2 px)
                 Rectangle {
                     id: rightNotchBannerProgress
                     anchors.left: parent.left
-                    anchors.right: parent.right
+                    anchors.leftMargin: Theme.notchPadding
                     anchors.bottom: parent.bottom
+                    anchors.bottomMargin: 6
                     height: 2
                     radius: 1
                     color: Theme.accent
-                    opacity: 0.8
+                    opacity: 0.7
 
                     property bool running: false
-                    width: running ? 0 : parent.width
+                    width: running ? 0 : (parent.width - Theme.notchPadding * 2)
 
                     Behavior on width {
                         enabled: rightNotchBannerProgress.running
@@ -2387,10 +2166,11 @@ PanelWindow {
 
                 MouseArea {
                     anchors.fill: parent
-                    z: -1
                     cursorShape: Qt.PointingHandCursor
                     hoverEnabled: true
-                    onEntered: bannerDismissTimer.stop()
+                    onEntered: {
+                        bannerDismissTimer.stop();
+                    }
                     onExited: {
                         if (root.hasActiveBanner) {
                             bannerDismissTimer.interval = 1500;
@@ -2405,10 +2185,10 @@ PanelWindow {
             Item {
                 id: connectivityView
                 anchors.fill: parent
-                anchors.topMargin: 12
+                anchors.topMargin: 10
                 anchors.leftMargin: 16
                 anchors.rightMargin: 16
-                anchors.bottomMargin: 14
+                anchors.bottomMargin: 10
                 opacity: root.isControlCenterOpen ? 1.0 : 0.0
                 visible: opacity > 0.01
 
@@ -2416,151 +2196,32 @@ PanelWindow {
                     NumberAnimation { duration: 180 }
                 }
 
-                // 2a. Bento Glass Header
-                Item {
-                    id: ccHeader
+                // Top Navigation Tab Bar (Wi-Fi, Bluetooth, VPN, Hotspot, Energía)
+                TabSwitcher {
+                    id: ccTabBar
                     anchors.top: parent.top
                     anchors.left: parent.left
                     anchors.right: parent.right
-                    height: 32
-
-                    Row {
-                        anchors.left: parent.left
-                        anchors.verticalCenter: parent.verticalCenter
-                        spacing: 8
-
-                        Rectangle {
-                            width: 26
-                            height: 26
-                            radius: 13
-                            color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.18)
-                            anchors.verticalCenter: parent.verticalCenter
-
-                            Text {
-                                anchors.centerIn: parent
-                                text: "󰤨"
-                                font.family: Theme.iconFont
-                                font.pixelSize: 13
-                                color: Theme.accent
-                            }
-                        }
-
-                        Text {
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: "Centro de Conexión"
-                            font.family: Theme.fontDisplay
-                            font.pixelSize: 13
-                            font.weight: Font.DemiBold
-                            font.bold: true
-                            color: Theme.textPrimary
-                        }
-                    }
-
-                    // Botón Cerrar
-                    Rectangle {
-                        anchors.right: parent.right
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: 26
-                        height: 26
-                        radius: 13
-                        color: ccCloseHov.hovered ? Theme.surfaceHigh : "transparent"
-                        border.color: ccCloseHov.hovered ? Theme.outlineVariant : "transparent"
-                        border.width: 1
-
-                        Text {
-                            anchors.centerIn: parent
-                            text: "󰅖"
-                            font.family: Theme.iconFont
-                            font.pixelSize: 11
-                            color: ccCloseHov.hovered ? Theme.textPrimary : Theme.textMuted
-                        }
-
-                        HoverHandler { id: ccCloseHov; cursorShape: Qt.PointingHandCursor }
-                        MouseArea {
-                            anchors.fill: parent
-                            onClicked: root.closeControlCenter()
-                        }
+                    orientation: "horizontal"
+                    width: parent.width
+                    currentPage: root.controlCenterTab
+                    model: [
+                        { key: "wifi",      icon: "󰤨", label: "Wi-Fi"     },
+                        { key: "bluetooth", icon: "󰂯", label: "Bluetooth" },
+                        { key: "vpn",       icon: "󰦝", label: "VPN"       },
+                        { key: "hotspot",   icon: "󰀃", label: "Hotspot"   },
+                        { key: "power",     icon: "󰂄", label: "Energía"   }
+                    ]
+                    onPageChanged: function(key) {
+                        root.controlCenterTab = key;
                     }
                 }
 
-                // 2b. Segmented Bento Tab Switcher
-                Rectangle {
-                    id: ccTabBarFrame
-                    anchors.top: ccHeader.bottom
-                    anchors.topMargin: 8
-                    anchors.left: parent.left
-                    anchors.right: parent.right
-                    height: 36
-                    radius: 10
-                    color: Theme.surfaceContainerLow
-                    border.color: Theme.outlineVariant
-                    border.width: 1
-
-                    Row {
-                        anchors.fill: parent
-                        anchors.margins: 3
-                        spacing: 3
-
-                        Repeater {
-                            model: [
-                                { key: "wifi",      icon: "󰤨", label: "Wi-Fi" },
-                                { key: "bluetooth", icon: "󰂯", label: "Bluetooth" },
-                                { key: "vpn",       icon: "󰦝", label: "VPN" },
-                                { key: "hotspot",   icon: "󰀃", label: "Hotspot" },
-                                { key: "power",     icon: "󰂄", label: "Energía" }
-                            ]
-
-                            delegate: Rectangle {
-                                required property var modelData
-                                width: (parent.width - 4 * 3) / 5
-                                height: parent.height
-                                radius: 8
-                                color: root.controlCenterTab === modelData.key
-                                    ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.22)
-                                    : (tabBtnHov.hovered ? Theme.surfaceHigh : "transparent")
-                                border.color: root.controlCenterTab === modelData.key ? Theme.accent : "transparent"
-                                border.width: 1
-
-                                Behavior on color { ColorAnimation { duration: 120 } }
-                                Behavior on border.color { ColorAnimation { duration: 120 } }
-
-                                Row {
-                                    anchors.centerIn: parent
-                                    spacing: 4
-
-                                    Text {
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        text: modelData.icon
-                                        font.family: Theme.iconFont
-                                        font.pixelSize: 12
-                                        color: root.controlCenterTab === modelData.key ? Theme.accent : (tabBtnHov.hovered ? Theme.textPrimary : Theme.textSecondary)
-                                    }
-
-                                    Text {
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        text: modelData.label
-                                        font.family: Theme.fontDisplay
-                                        font.pixelSize: 10
-                                        font.bold: root.controlCenterTab === modelData.key
-                                        color: root.controlCenterTab === modelData.key ? Theme.accent : (tabBtnHov.hovered ? Theme.textPrimary : Theme.textSecondary)
-                                    }
-                                }
-
-                                HoverHandler { id: tabBtnHov; cursorShape: Qt.PointingHandCursor }
-                                MouseArea {
-                                    anchors.fill: parent
-                                    onClicked: root.controlCenterTab = modelData.key
-                                }
-                            }
-                        }
-                    }
-                }
-
-                // 2c. Tab Content Below TabBar
+                // Tab Content Below TabBar
                 Item {
                     id: ccTabContent
                     anchors {
-                        top: ccTabBarFrame.bottom
+                        top: ccTabBar.bottom
                         topMargin: 10
                         left: parent.left
                         right: parent.right
@@ -2608,10 +2269,10 @@ PanelWindow {
             Item {
                 id: notificationsView
                 anchors.fill: parent
-                anchors.topMargin: 12
+                anchors.topMargin: 10
                 anchors.leftMargin: 16
                 anchors.rightMargin: 16
-                anchors.bottomMargin: 14
+                anchors.bottomMargin: 10
                 opacity: root.isNotificationsOpen ? 1.0 : 0.0
                 visible: opacity > 0.01
 
@@ -2619,7 +2280,7 @@ PanelWindow {
                     NumberAnimation { duration: 180 }
                 }
 
-                // Header Row (Título + Badge + Limpiar + Cerrar)
+                // Header Row (Título + Badge + Botón Limpiar Todo)
                 Item {
                     id: notifHeader
                     anchors.top: parent.top
@@ -2632,27 +2293,11 @@ PanelWindow {
                         anchors.verticalCenter: parent.verticalCenter
                         spacing: 8
 
-                        Rectangle {
-                            width: 26
-                            height: 26
-                            radius: 13
-                            color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.18)
-                            anchors.verticalCenter: parent.verticalCenter
-
-                            Text {
-                                anchors.centerIn: parent
-                                text: "󰂚"
-                                font.family: Theme.iconFont
-                                font.pixelSize: 13
-                                color: Theme.accent
-                            }
-                        }
-
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
                             text: "Notificaciones"
                             font.family: Theme.fontDisplay
-                            font.pixelSize: 13
+                            font.pixelSize: 14
                             font.weight: Font.DemiBold
                             font.bold: true
                             color: Theme.textPrimary
@@ -2661,93 +2306,71 @@ PanelWindow {
                         Rectangle {
                             anchors.verticalCenter: parent.verticalCenter
                             visible: NotificationService.count > 0
-                            width: Math.max(18, notifCountTxt.implicitWidth + 8)
-                            height: 18
-                            radius: 9
+                            width: Math.max(16, notifCountTxt.implicitWidth + 6)
+                            height: 16
+                            radius: 8
                             color: Theme.accent
 
                             Text {
                                 id: notifCountTxt
                                 anchors.centerIn: parent
                                 text: NotificationService.count.toString()
-                                font.pixelSize: 10
+                                font.pixelSize: 9
                                 font.bold: true
                                 color: "#151412"
                             }
                         }
                     }
 
-                    Row {
+                    // Botón Limpiar todo
+                    Rectangle {
                         anchors.right: parent.right
                         anchors.verticalCenter: parent.verticalCenter
-                        spacing: 6
+                        visible: NotificationService.count > 0
+                        width: clearNotifRow.implicitWidth + 14
+                        height: 24
+                        radius: 6
+                        color: clearNotifHov.hovered ? Qt.rgba(248/255, 113/255, 113/255, 0.20) : Qt.rgba(1, 1, 1, 0.05)
+                        border.color: clearNotifHov.hovered ? "#f87171" : Qt.rgba(1, 1, 1, 0.10)
+                        border.width: 1
 
-                        // Botón Limpiar todo
-                        Rectangle {
-                            visible: NotificationService.count > 0
-                            width: clearNotifRow.implicitWidth + 14
-                            height: 26
-                            radius: 13
-                            color: clearNotifHov.hovered ? Qt.rgba(Theme.error.r, Theme.error.g, Theme.error.b, 0.18) : Theme.surfaceContainerLow
-                            border.color: clearNotifHov.hovered ? Theme.error : Theme.outlineVariant
-                            border.width: 1
+                        Behavior on color { ColorAnimation { duration: 120 } }
 
-                            Behavior on color { ColorAnimation { duration: 120 } }
-                            Behavior on border.color { ColorAnimation { duration: 120 } }
-
-                            Row {
-                                id: clearNotifRow
-                                anchors.centerIn: parent
-                                spacing: 5
-
-                                Text {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    text: "󰆴"
-                                    font.family: Theme.iconFont
-                                    font.pixelSize: 11
-                                    color: clearNotifHov.hovered ? Theme.error : Theme.textSecondary
-                                }
-
-                                Text {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    text: "Limpiar"
-                                    font.family: Theme.fontDisplay
-                                    font.pixelSize: 11
-                                    font.bold: true
-                                    color: clearNotifHov.hovered ? Theme.error : Theme.textSecondary
-                                }
-                            }
-
-                            HoverHandler { id: clearNotifHov; cursorShape: Qt.PointingHandCursor }
-                            MouseArea {
-                                anchors.fill: parent
-                                onClicked: NotificationService.dismissAll()
-                            }
-                        }
-
-                        // Botón Cerrar
-                        Rectangle {
-                            width: 26
-                            height: 26
-                            radius: 13
-                            color: notifCloseHov.hovered ? Theme.surfaceHigh : "transparent"
-                            border.color: notifCloseHov.hovered ? Theme.outlineVariant : "transparent"
-                            border.width: 1
+                        Row {
+                            id: clearNotifRow
+                            anchors.centerIn: parent
+                            spacing: 4
 
                             Text {
-                                anchors.centerIn: parent
-                                text: "󰅖"
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: "󰆴"
                                 font.family: Theme.iconFont
                                 font.pixelSize: 11
-                                color: notifCloseHov.hovered ? Theme.textPrimary : Theme.textMuted
+                                color: clearNotifHov.hovered ? "#f87171" : Theme.textSecondary
                             }
 
-                            HoverHandler { id: notifCloseHov; cursorShape: Qt.PointingHandCursor }
-                            MouseArea {
-                                anchors.fill: parent
-                                onClicked: root.closeNotifications()
+                            Text {
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: "Limpiar todo"
+                                font.pixelSize: 10
+                                font.bold: true
+                                color: clearNotifHov.hovered ? "#f87171" : Theme.textSecondary
                             }
                         }
+
+                        HoverHandler { id: clearNotifHov; cursorShape: Qt.PointingHandCursor }
+                        MouseArea {
+                            anchors.fill: parent
+                            onClicked: NotificationService.dismissAll()
+                        }
+                    }
+
+                    Rectangle {
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.bottom: parent.bottom
+                        height: 1
+                        color: Qt.rgba(1, 1, 1, 0.07)
                     }
                 }
 
@@ -2756,7 +2379,7 @@ PanelWindow {
                     id: notifListContainer
                     anchors {
                         top: notifHeader.bottom
-                        topMargin: 10
+                        topMargin: 8
                         left: parent.left
                         right: parent.right
                         bottom: parent.bottom
@@ -2765,47 +2388,30 @@ PanelWindow {
                     // Estado Vacío
                     Column {
                         anchors.centerIn: parent
-                        spacing: 12
+                        spacing: 10
                         visible: NotificationService.count === 0
 
-                        Rectangle {
+                        Text {
                             anchors.horizontalCenter: parent.horizontalCenter
-                            width: 56
-                            height: 56
-                            radius: 28
-                            color: Theme.surfaceContainerLow
-                            border.color: Theme.outlineVariant
-                            border.width: 1
-
-                            Text {
-                                anchors.centerIn: parent
-                                text: "󰂛"
-                                font.family: Theme.iconFont
-                                font.pixelSize: 24
-                                color: Theme.textMuted
-                            }
+                            text: "󰂛"
+                            font.family: Theme.iconFont
+                            font.pixelSize: 42
+                            color: Qt.rgba(1, 1, 1, 0.22)
                         }
 
-                        Column {
+                        Text {
                             anchors.horizontalCenter: parent.horizontalCenter
-                            spacing: 3
+                            text: "Sin notificaciones pendientes"
+                            font.pixelSize: 14
+                            font.bold: true
+                            color: Theme.textPrimary
+                        }
 
-                            Text {
-                                anchors.horizontalCenter: parent.horizontalCenter
-                                text: "Bandeja vacía"
-                                font.family: Theme.fontDisplay
-                                font.pixelSize: 13
-                                font.bold: true
-                                color: Theme.textPrimary
-                            }
-
-                            Text {
-                                anchors.horizontalCenter: parent.horizontalCenter
-                                text: "No hay notificaciones pendientes"
-                                font.family: Theme.fontDisplay
-                                font.pixelSize: 11
-                                color: Theme.textMuted
-                            }
+                        Text {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            text: "Todas las alertas fueron atendidas"
+                            font.pixelSize: 11
+                            color: Theme.textSecondary
                         }
                     }
 
@@ -2823,19 +2429,37 @@ PanelWindow {
                             required property var modelData
                             required property int index
 
-                            readonly property bool isCritical: (modelData && modelData.urgency === NotificationUrgency.Critical)
+                            readonly property color urgencyColor: {
+                                if (!modelData || modelData.urgency === undefined) return Theme.accent;
+                                switch (modelData.urgency) {
+                                    case NotificationUrgency.Critical: return "#f87171";
+                                    case NotificationUrgency.Low: return Qt.rgba(1, 1, 1, 0.25);
+                                    default: return Theme.accent;
+                                }
+                            }
 
                             width: rightNotifListView.width
                             implicitHeight: nCardLayout.implicitHeight + 20
                             radius: 12
-                            color: nCardHov.hovered ? Theme.surfaceHigh : Theme.surfaceContainer
-                            border.color: isCritical
-                                ? Theme.error
-                                : (nCardHov.hovered ? Theme.accent : Theme.outlineVariant)
+                            color: Qt.rgba(1, 1, 1, 0.04)
+                            border.color: nCardHov.hovered ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(1, 1, 1, 0.07)
                             border.width: 1
 
-                            Behavior on color { ColorAnimation { duration: 120 } }
                             Behavior on border.color { ColorAnimation { duration: 120 } }
+
+                            // Franja indicadora de urgencia
+                            Rectangle {
+                                anchors {
+                                    left: parent.left
+                                    top: parent.top
+                                    bottom: parent.bottom
+                                    topMargin: 10
+                                    bottomMargin: 10
+                                }
+                                width: 3
+                                radius: 2
+                                color: nCard.urgencyColor
+                            }
 
                             ColumnLayout {
                                 id: nCardLayout
@@ -2843,28 +2467,24 @@ PanelWindow {
                                     left: parent.left
                                     right: parent.right
                                     top: parent.top
-                                    leftMargin: 12
+                                    leftMargin: 14
                                     rightMargin: 12
                                     topMargin: 10
                                 }
-                                spacing: 5
+                                spacing: 4
 
                                 RowLayout {
                                     Layout.fillWidth: true
-                                    spacing: 8
+                                    spacing: 6
 
-                                    // App Icon / Glyph
-                                    Rectangle {
-                                        width: 22
-                                        height: 22
-                                        radius: 6
-                                        color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.15)
-                                        clip: true
+                                    Item {
+                                        width: 16
+                                        height: 16
+                                        Layout.alignment: Qt.AlignVCenter
 
                                         Image {
                                             id: nIcon
                                             anchors.fill: parent
-                                            anchors.margins: 2
                                             source: {
                                                 var ic = nCard.modelData?.appIcon ?? "";
                                                 if (ic === "") return "";
@@ -2876,13 +2496,19 @@ PanelWindow {
                                             visible: status === Image.Ready
                                         }
 
-                                        Text {
-                                            anchors.centerIn: parent
+                                        Rectangle {
+                                            anchors.fill: parent
+                                            radius: width / 2
+                                            color: Qt.rgba(1, 1, 1, 0.10)
                                             visible: nIcon.status !== Image.Ready
-                                            text: root.cleanNotificationAppName(nCard.modelData?.appName).charAt(0).toUpperCase()
-                                            color: Theme.accent
-                                            font.pixelSize: 10
-                                            font.bold: true
+
+                                            Text {
+                                                anchors.centerIn: parent
+                                                text: root.cleanNotificationAppName(nCard.modelData?.appName).charAt(0).toUpperCase()
+                                                color: Theme.textPrimary
+                                                font.pixelSize: 9
+                                                font.bold: true
+                                            }
                                         }
                                     }
 
@@ -2890,7 +2516,6 @@ PanelWindow {
                                         text: root.cleanNotificationAppName(nCard.modelData?.appName)
                                         font.family: Theme.fontDisplay
                                         font.pixelSize: 11
-                                        font.weight: Font.DemiBold
                                         font.bold: true
                                         color: Theme.textSecondary
                                         Layout.fillWidth: true
@@ -2899,17 +2524,17 @@ PanelWindow {
 
                                     // Botón Descartar individual
                                     Rectangle {
-                                        width: 22
-                                        height: 22
-                                        radius: 11
-                                        color: nDismissHov.hovered ? Qt.rgba(Theme.error.r, Theme.error.g, Theme.error.b, 0.18) : "transparent"
+                                        width: 18
+                                        height: 18
+                                        radius: 9
+                                        color: nDismissHov.hovered ? Qt.rgba(1, 1, 1, 0.12) : "transparent"
 
                                         Text {
                                             anchors.centerIn: parent
                                             text: "󰅖"
                                             font.family: Theme.iconFont
                                             font.pixelSize: 10
-                                            color: nDismissHov.hovered ? Theme.error : Theme.textMuted
+                                            color: nDismissHov.hovered ? "#f87171" : Theme.textMuted
                                         }
 
                                         HoverHandler { id: nDismissHov; cursorShape: Qt.PointingHandCursor }
@@ -2935,11 +2560,10 @@ PanelWindow {
                                 Text {
                                     Layout.fillWidth: true
                                     text: nCard.modelData?.body ?? ""
-                                    font.family: Theme.fontDisplay
                                     font.pixelSize: 11
                                     color: Theme.textSecondary
                                     elide: Text.ElideRight
-                                    maximumLineCount: 3
+                                    maximumLineCount: 2
                                     wrapMode: Text.WordWrap
                                     textFormat: Text.StyledText
                                     visible: text !== ""

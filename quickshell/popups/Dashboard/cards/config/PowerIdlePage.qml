@@ -638,6 +638,7 @@ Item {
                                                 val = Math.max(1, Math.min(15, val));
                                                 text = val;
                                                 ConfigService.idleDimMinutes = val;
+                                                ConfigService.applyIdleTimers();
                                             }
                                         }
                                     }
@@ -687,9 +688,10 @@ Item {
                                     var ratio = Math.max(0.0, Math.min(1.0, mouseX / parent.width));
                                     ConfigService.idleDimMinutes = Math.round(1 + ratio * 14);
                                 }
-                                onClicked: event => updateDim(event.x)
+                                onClicked: event => { updateDim(event.x); ConfigService.applyIdleTimers(); }
                                 onPressed: event => updateDim(event.x)
                                 onPositionChanged: event => updateDim(event.x)
+                                onReleased: ConfigService.applyIdleTimers()
                             }
                         }
                     }
@@ -741,6 +743,7 @@ Item {
                                                 val = Math.max(2, Math.min(30, val));
                                                 text = val;
                                                 ConfigService.idleLockMinutes = val;
+                                                ConfigService.applyIdleTimers();
                                             }
                                         }
                                     }
@@ -789,9 +792,10 @@ Item {
                                     var ratio = Math.max(0.0, Math.min(1.0, mouseX / parent.width));
                                     ConfigService.idleLockMinutes = Math.round(2 + ratio * 28);
                                 }
-                                onClicked: event => updateLock(event.x)
+                                onClicked: event => { updateLock(event.x); ConfigService.applyIdleTimers(); }
                                 onPressed: event => updateLock(event.x)
                                 onPositionChanged: event => updateLock(event.x)
+                                onReleased: ConfigService.applyIdleTimers()
                             }
                         }
                     }
@@ -843,6 +847,7 @@ Item {
                                                 val = Math.max(5, Math.min(60, val));
                                                 text = val;
                                                 ConfigService.idleSuspendMinutes = val;
+                                                ConfigService.applyIdleTimers();
                                             }
                                         }
                                     }
@@ -891,60 +896,10 @@ Item {
                                     var ratio = Math.max(0.0, Math.min(1.0, mouseX / parent.width));
                                     ConfigService.idleSuspendMinutes = Math.round(5 + ratio * 55);
                                 }
-                                onClicked: event => updateSuspend(event.x)
+                                onClicked: event => { updateSuspend(event.x); ConfigService.applyIdleTimers(); }
                                 onPressed: event => updateSuspend(event.x)
                                 onPositionChanged: event => updateSuspend(event.x)
-                            }
-                        }
-                    }
-
-                    // ── Apply Timers Action Button ──
-                    RowLayout {
-                        Layout.fillWidth: true
-
-                        Item { Layout.fillWidth: true }
-
-                        Rectangle {
-                            Layout.preferredHeight: 30
-                            implicitWidth: applyBtnTxt.implicitWidth + 24
-                            radius: 8
-                            color: applyMouse.containsMouse
-                                ? Theme.accent
-                                : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.15)
-                            border.color: Theme.accent
-                            border.width: 1
-
-                            Behavior on color { ColorAnimation { duration: 120 } }
-
-                            RowLayout {
-                                id: applyBtnTxt
-                                anchors.centerIn: parent
-                                spacing: 6
-
-                                Text {
-                                    text: "󰄬"
-                                    font.family: Theme.iconFont
-                                    font.pixelSize: 12
-                                    color: applyMouse.containsMouse ? Theme.cardBackground : Theme.accent
-                                }
-
-                                Text {
-                                    text: I18n.t("idle_apply_btn")
-                                    font.family: Theme.fontDisplay
-                                    font.pixelSize: 11
-                                    font.bold: true
-                                    color: applyMouse.containsMouse ? Theme.cardBackground : Theme.accent
-                                }
-                            }
-
-                            MouseArea {
-                                id: applyMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    ConfigService.applyIdleTimers();
-                                }
+                                onReleased: ConfigService.applyIdleTimers()
                             }
                         }
                     }

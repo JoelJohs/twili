@@ -151,6 +151,14 @@ Item {
             keys: ["SUPER", "W"],
             cmd: ["skwd", "wall", "toggle"]
         },
+        {
+            id: "shell_gamer",
+            category: "shell",
+            name: "Modo Juego (Rendimiento)",
+            desc: "Pausa efectos y optimiza CPU/GPU para juegos",
+            keys: ["SUPER", "G"],
+            cmd: ["twili", "gamer", "toggle"]
+        },
 
         // ── 3. Gestión de Ventanas (Hyprland) ──
         {

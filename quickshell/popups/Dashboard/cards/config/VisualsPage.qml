@@ -27,7 +27,7 @@ Item {
             spacing: 18
 
             // ══════════════════════════════════════════════════════════
-            // BLOQUE 1: MOTOR LIQUID GLASS (TWILI CORE)
+            // BLOQUE 1: SUPERFICIES Y CRISTAL
             // ══════════════════════════════════════════════════════════
             Column {
                 width: parent.width
@@ -37,7 +37,7 @@ Item {
                     width: parent.width
                     spacing: 2
                     Text {
-                        text: I18n.lang === "es" ? "Motor Liquid Glass (Translucidez & Bisel)" : "Liquid Glass Engine (Translucency & Bevel)"
+                        text: I18n.lang === "es" ? "Transparencia y Superficies" : "Transparency & Surfaces"
                         font.family: Theme.fontDisplay
                         font.pixelSize: 14
                         font.bold: true
@@ -45,8 +45,8 @@ Item {
                     }
                     Text {
                         text: I18n.lang === "es"
-                            ? "Control desacoplado de opacidad acrílica y refracción especular de la Shell y Terminal."
-                            : "Decoupled opacity and specular crystal bevel controls for Twili Shell and Terminal."
+                            ? "Ajusta el nivel de cristal translúcido en la shell y ventanas."
+                            : "Adjust translucent glass and opacity for shell and windows."
                         font.family: Theme.fontDisplay
                         font.pixelSize: 11
                         color: Theme.textMuted
@@ -85,8 +85,8 @@ Item {
                                 }
                                 Text {
                                     text: Theme.shellLiquidEnabled
-                                        ? (I18n.lang === "es" ? "Efecto acrílico y bisel translúcido activo en barra y dashboard." : "Acrylic blur and specular highlight active.")
-                                        : (I18n.lang === "es" ? "Superficie sólida opaca de alto rendimiento." : "Solid opaque high-performance surface.")
+                                        ? (I18n.lang === "es" ? "Efecto de cristal translúcido en barra y dashboard." : "Translucent glass active on bar and dashboard.")
+                                        : (I18n.lang === "es" ? "Superficie sólida opaca." : "Solid opaque surface.")
                                     font.family: Theme.fontDisplay
                                     font.pixelSize: 10
                                     color: Theme.textMuted
@@ -119,13 +119,15 @@ Item {
                             }
                         }
 
-                        Rectangle { width: parent.width; height: 1; color: Theme.outlineVariant; opacity: 0.25 }
+                        Rectangle { width: parent.width; height: 1; color: Theme.outlineVariant; opacity: 0.18 }
 
-                        // Row 2: Shell Opacity Slider (60% .. 100%)
+                        // Row 2: Shell Opacity Slider (45% .. 100%)
                         Column {
                             width: parent.width
-                            spacing: 6
-                            opacity: Theme.shellLiquidEnabled ? 1.0 : 0.45
+                            spacing: 8
+                            opacity: Theme.shellLiquidEnabled ? 1.0 : 0.40
+
+                            Behavior on opacity { NumberAnimation { duration: 150 } }
 
                             RowLayout {
                                 width: parent.width
@@ -138,62 +140,38 @@ Item {
                                 }
                                 Item { Layout.fillWidth: true }
 
-                                Row {
-                                    spacing: 4
-                                    Rectangle {
-                                        width: 44
-                                        height: 22
-                                        radius: 6
-                                        color: Qt.rgba(1, 1, 1, 0.08)
-                                        border.color: shellOpInput.activeFocus ? Theme.accent : Theme.outlineVariant
-                                        border.width: 1
-
-                                        TextInput {
-                                            id: shellOpInput
-                                            anchors.fill: parent
-                                            anchors.margins: 2
-                                            horizontalAlignment: Text.AlignHCenter
-                                            verticalAlignment: Text.AlignVCenter
-                                            font.family: Theme.fontMono
-                                            font.pixelSize: 11
-                                            font.bold: true
-                                            color: Theme.accent
-                                            selectByMouse: true
-                                            validator: IntValidator { bottom: 45; top: 100 }
-                                            text: !activeFocus ? Math.round(Theme.shellLiquidOpacity * 100) : text
-                                            onEditingFinished: {
-                                                var val = parseInt(text, 10);
-                                                if (!isNaN(val)) {
-                                                    val = Math.max(45, Math.min(100, val));
-                                                    text = val;
-                                                    Theme.setShellLiquidOpacity(val / 100.0);
-                                                }
-                                            }
-                                        }
-                                    }
-
-                                    Text {
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        text: "%"
-                                        font.family: Theme.fontMono
-                                        font.pixelSize: 11
-                                        font.bold: true
-                                        color: Theme.textMuted
-                                    }
+                                Text {
+                                    text: Math.round(Theme.shellLiquidOpacity * 100) + "%"
+                                    font.family: Theme.fontMono
+                                    font.pixelSize: 12
+                                    font.bold: true
+                                    color: Theme.accent
                                 }
                             }
 
                             Rectangle {
                                 width: parent.width
-                                height: 6
-                                radius: 3
+                                height: 8
+                                radius: 4
                                 color: Qt.rgba(1, 1, 1, 0.08)
 
                                 Rectangle {
                                     width: parent.width * Math.max(0, Math.min(1, (Theme.shellLiquidOpacity - 0.45) / 0.55))
                                     height: parent.height
-                                    radius: 3
+                                    radius: 4
                                     color: Theme.accent
+                                }
+
+                                Rectangle {
+                                    width: 14
+                                    height: 14
+                                    radius: 7
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    x: Math.max(0, Math.min(parent.width - width, (parent.width * Math.max(0, Math.min(1, (Theme.shellLiquidOpacity - 0.45) / 0.55))) - width / 2))
+                                    color: "#ffffff"
+                                    border.color: Theme.accent
+                                    border.width: 2
+                                    visible: Theme.shellLiquidEnabled
                                 }
 
                                 MouseArea {
@@ -213,17 +191,16 @@ Item {
                             }
                         }
 
-                        Rectangle { width: parent.width; height: 1; color: Theme.outlineVariant; opacity: 0.25 }
-
-                        // Row 3: Quick Presets
+                        // Row 3: Quick Presets (Segmented Pills)
                         Row {
                             spacing: 8
-                            opacity: Theme.shellLiquidEnabled ? 1.0 : 0.45
+                            opacity: Theme.shellLiquidEnabled ? 1.0 : 0.40
+                            Behavior on opacity { NumberAnimation { duration: 150 } }
 
                             readonly property var presets: [
                                 { label: I18n.lang === "es" ? "Sutil" : "Subtle", opacity: 0.88, bevel: 0.12 },
                                 { label: I18n.lang === "es" ? "Equilibrado" : "Balanced", opacity: 0.75, bevel: 0.22 },
-                                { label: I18n.lang === "es" ? "Cristal Puro" : "Pure Crystal", opacity: 0.60, bevel: 0.32 }
+                                { label: I18n.lang === "es" ? "Puro" : "Pure", opacity: 0.60, bevel: 0.32 }
                             ]
 
                             Repeater {
@@ -232,21 +209,24 @@ Item {
                                 delegate: Rectangle {
                                     id: presetDelegate
                                     required property var modelData
-                                    width: 120
-                                    height: 30
-                                    radius: 8
-                                    readonly property bool isCurrent: Math.abs(Theme.shellLiquidOpacity - presetDelegate.modelData.opacity) < 0.03
-                                    color: isCurrent ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.25) : Qt.rgba(1, 1, 1, 0.05)
-                                    border.color: isCurrent ? Theme.accent : Theme.outlineVariant
+                                    width: 100
+                                    height: 26
+                                    radius: 13
+                                    readonly property bool isCurrent: Math.abs(Theme.shellLiquidOpacity - presetDelegate.modelData.opacity) < 0.04
+                                    color: isCurrent ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.20) : Qt.rgba(1, 1, 1, 0.05)
+                                    border.color: isCurrent ? Theme.accent : "transparent"
                                     border.width: 1
+
+                                    Behavior on color { ColorAnimation { duration: 120 } }
+                                    Behavior on border.color { ColorAnimation { duration: 120 } }
 
                                     Text {
                                         anchors.centerIn: parent
-                                        text: presetDelegate.modelData.label + " (" + Math.round(presetDelegate.modelData.opacity * 100) + "%)"
+                                        text: presetDelegate.modelData.label
                                         font.family: Theme.fontDisplay
-                                        font.pixelSize: 10
-                                        font.bold: parent.isCurrent
-                                        color: parent.isCurrent ? Theme.textPrimary : Theme.textMuted
+                                        font.pixelSize: 11
+                                        font.bold: presetDelegate.isCurrent
+                                        color: presetDelegate.isCurrent ? Theme.accent : Theme.textMuted
                                     }
 
                                     MouseArea {
@@ -260,63 +240,6 @@ Item {
                                     }
                                 }
                             }
-                        }
-
-                        Rectangle { width: parent.width; height: 1; color: Theme.outlineVariant; opacity: 0.25 }
-
-                        // Row 4: Save Changes
-                        RowLayout {
-                            width: parent.width
-
-                            Text {
-                                id: shellSaveFeedback
-                                Layout.fillWidth: true
-                                text: ""
-                                font.family: Theme.fontDisplay
-                                font.pixelSize: 11
-                                color: Theme.accent
-                            }
-
-                            Rectangle {
-                                Layout.preferredWidth: 140
-                                Layout.preferredHeight: 30
-                                radius: 8
-                                color: saveShellBtnHover.containsMouse ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.25) : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.14)
-                                border.color: Theme.accent
-                                border.width: 1
-
-                                RowLayout {
-                                    anchors.centerIn: parent
-                                    spacing: 6
-                                    Text { font.family: Theme.iconFont; font.pixelSize: 12; color: Theme.accent; text: "󰄬" }
-                                    Text {
-                                        text: I18n.lang === "es" ? "Guardar Cambios" : "Save Changes"
-                                        font.family: Theme.fontDisplay
-                                        font.pixelSize: 11
-                                        font.bold: true
-                                        color: Theme.textPrimary
-                                    }
-                                }
-
-                                MouseArea {
-                                    id: saveShellBtnHover
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: {
-                                        Theme.saveLiquidSettings();
-                                        shellSaveFeedback.text = I18n.lang === "es" ? "󰄬 Guardado con éxito" : "󰄬 Saved successfully";
-                                        shellSaveTimer.restart();
-                                    }
-                                }
-                            }
-                        }
-
-                        Timer {
-                            id: shellSaveTimer
-                            interval: 2500
-                            repeat: false
-                            onTriggered: shellSaveFeedback.text = ""
                         }
                     }
                 }
@@ -345,7 +268,7 @@ Item {
                                 Layout.fillWidth: true
                                 spacing: 2
                                 Text {
-                                    text: I18n.lang === "es" ? "Translucidez en Ventanas (Kitty & Aplicaciones)" : "Windows & Terminal Translucency"
+                                    text: I18n.lang === "es" ? "Transparencia en Ventanas" : "Window Translucency"
                                     font.family: Theme.fontDisplay
                                     font.pixelSize: 12
                                     font.bold: true
@@ -353,8 +276,8 @@ Item {
                                 }
                                 Text {
                                     text: Theme.terminalLiquidEnabled
-                                        ? (I18n.lang === "es" ? "Regla activa: terminal translúcido con desenfoque de fondo." : "Active rule: translucent terminal with backdrop blur.")
-                                        : (I18n.lang === "es" ? "Todas las ventanas 100% sólidas sin transparencia." : "All application windows 100% solid.")
+                                        ? (I18n.lang === "es" ? "Opacidad y desenfoque de fondo en Kitty y terminales." : "Translucent terminal with background blur.")
+                                        : (I18n.lang === "es" ? "Ventanas 100% sólidas sin transparencia." : "Windows 100% solid.")
                                     font.family: Theme.fontDisplay
                                     font.pixelSize: 10
                                     color: Theme.textMuted
@@ -387,13 +310,14 @@ Item {
                             }
                         }
 
-                        Rectangle { width: parent.width; height: 1; color: Theme.outlineVariant; opacity: 0.25 }
+                        Rectangle { width: parent.width; height: 1; color: Theme.outlineVariant; opacity: 0.18 }
 
                         // Row 2: Terminal Opacity Slider (70% .. 100%)
                         Column {
                             width: parent.width
-                            spacing: 6
-                            opacity: Theme.terminalLiquidEnabled ? 1.0 : 0.45
+                            spacing: 8
+                            opacity: Theme.terminalLiquidEnabled ? 1.0 : 0.40
+                            Behavior on opacity { NumberAnimation { duration: 150 } }
 
                             RowLayout {
                                 width: parent.width
@@ -406,62 +330,38 @@ Item {
                                 }
                                 Item { Layout.fillWidth: true }
 
-                                Row {
-                                    spacing: 4
-                                    Rectangle {
-                                        width: 44
-                                        height: 22
-                                        radius: 6
-                                        color: Qt.rgba(1, 1, 1, 0.08)
-                                        border.color: termOpInput.activeFocus ? Theme.accent : Theme.outlineVariant
-                                        border.width: 1
-
-                                        TextInput {
-                                            id: termOpInput
-                                            anchors.fill: parent
-                                            anchors.margins: 2
-                                            horizontalAlignment: Text.AlignHCenter
-                                            verticalAlignment: Text.AlignVCenter
-                                            font.family: Theme.fontMono
-                                            font.pixelSize: 11
-                                            font.bold: true
-                                            color: Theme.accent
-                                            selectByMouse: true
-                                            validator: IntValidator { bottom: 70; top: 100 }
-                                            text: !activeFocus ? Math.round(Theme.terminalLiquidOpacity * 100) : text
-                                            onEditingFinished: {
-                                                var val = parseInt(text, 10);
-                                                if (!isNaN(val)) {
-                                                    val = Math.max(70, Math.min(100, val));
-                                                    text = val;
-                                                    Theme.setTerminalLiquidOpacity(val / 100.0);
-                                                }
-                                            }
-                                        }
-                                    }
-
-                                    Text {
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        text: "%"
-                                        font.family: Theme.fontMono
-                                        font.pixelSize: 11
-                                        font.bold: true
-                                        color: Theme.textMuted
-                                    }
+                                Text {
+                                    text: Math.round(Theme.terminalLiquidOpacity * 100) + "%"
+                                    font.family: Theme.fontMono
+                                    font.pixelSize: 12
+                                    font.bold: true
+                                    color: Theme.accent
                                 }
                             }
 
                             Rectangle {
                                 width: parent.width
-                                height: 6
-                                radius: 3
+                                height: 8
+                                radius: 4
                                 color: Qt.rgba(1, 1, 1, 0.08)
 
                                 Rectangle {
                                     width: parent.width * Math.max(0, Math.min(1, (Theme.terminalLiquidOpacity - 0.70) / 0.30))
                                     height: parent.height
-                                    radius: 3
+                                    radius: 4
                                     color: Theme.accent
+                                }
+
+                                Rectangle {
+                                    width: 14
+                                    height: 14
+                                    radius: 7
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    x: Math.max(0, Math.min(parent.width - width, (parent.width * Math.max(0, Math.min(1, (Theme.terminalLiquidOpacity - 0.70) / 0.30))) - width / 2))
+                                    color: "#ffffff"
+                                    border.color: Theme.accent
+                                    border.width: 2
+                                    visible: Theme.terminalLiquidEnabled
                                 }
 
                                 MouseArea {
@@ -481,17 +381,16 @@ Item {
                             }
                         }
 
-                        Rectangle { width: parent.width; height: 1; color: Theme.outlineVariant; opacity: 0.25 }
-
-                        // Row 3: Terminal Quick Presets
+                        // Row 3: Terminal Quick Presets (Segmented Pills)
                         Row {
                             spacing: 8
-                            opacity: Theme.terminalLiquidEnabled ? 1.0 : 0.45
+                            opacity: Theme.terminalLiquidEnabled ? 1.0 : 0.40
+                            Behavior on opacity { NumberAnimation { duration: 150 } }
 
                             readonly property var presets: [
                                 { label: I18n.lang === "es" ? "Sutil" : "Subtle", opacity: 0.90 },
                                 { label: I18n.lang === "es" ? "Equilibrado" : "Balanced", opacity: 0.80 },
-                                { label: I18n.lang === "es" ? "Cristal Puro" : "Pure Crystal", opacity: 0.70 }
+                                { label: I18n.lang === "es" ? "Puro" : "Pure", opacity: 0.70 }
                             ]
 
                             Repeater {
@@ -500,21 +399,24 @@ Item {
                                 delegate: Rectangle {
                                     id: termPresetDelegate
                                     required property var modelData
-                                    width: 120
-                                    height: 30
-                                    radius: 8
-                                    readonly property bool isCurrent: Math.abs(Theme.terminalLiquidOpacity - termPresetDelegate.modelData.opacity) < 0.03
-                                    color: isCurrent ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.25) : Qt.rgba(1, 1, 1, 0.05)
-                                    border.color: isCurrent ? Theme.accent : Theme.outlineVariant
+                                    width: 100
+                                    height: 26
+                                    radius: 13
+                                    readonly property bool isCurrent: Math.abs(Theme.terminalLiquidOpacity - termPresetDelegate.modelData.opacity) < 0.04
+                                    color: isCurrent ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.20) : Qt.rgba(1, 1, 1, 0.05)
+                                    border.color: isCurrent ? Theme.accent : "transparent"
                                     border.width: 1
+
+                                    Behavior on color { ColorAnimation { duration: 120 } }
+                                    Behavior on border.color { ColorAnimation { duration: 120 } }
 
                                     Text {
                                         anchors.centerIn: parent
-                                        text: termPresetDelegate.modelData.label + " (" + Math.round(termPresetDelegate.modelData.opacity * 100) + "%)"
+                                        text: termPresetDelegate.modelData.label
                                         font.family: Theme.fontDisplay
-                                        font.pixelSize: 10
-                                        font.bold: parent.isCurrent
-                                        color: parent.isCurrent ? Theme.textPrimary : Theme.textMuted
+                                        font.pixelSize: 11
+                                        font.bold: termPresetDelegate.isCurrent
+                                        color: termPresetDelegate.isCurrent ? Theme.accent : Theme.textMuted
                                     }
 
                                     MouseArea {
@@ -525,63 +427,6 @@ Item {
                                     }
                                 }
                             }
-                        }
-
-                        Rectangle { width: parent.width; height: 1; color: Theme.outlineVariant; opacity: 0.25 }
-
-                        // Row 4: Save Changes
-                        RowLayout {
-                            width: parent.width
-
-                            Text {
-                                id: termSaveFeedback
-                                Layout.fillWidth: true
-                                text: ""
-                                font.family: Theme.fontDisplay
-                                font.pixelSize: 11
-                                color: Theme.accent
-                            }
-
-                            Rectangle {
-                                Layout.preferredWidth: 140
-                                Layout.preferredHeight: 30
-                                radius: 8
-                                color: saveTermBtnHover.containsMouse ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.25) : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.14)
-                                border.color: Theme.accent
-                                border.width: 1
-
-                                RowLayout {
-                                    anchors.centerIn: parent
-                                    spacing: 6
-                                    Text { font.family: Theme.iconFont; font.pixelSize: 12; color: Theme.accent; text: "󰄬" }
-                                    Text {
-                                        text: I18n.lang === "es" ? "Guardar Cambios" : "Save Changes"
-                                        font.family: Theme.fontDisplay
-                                        font.pixelSize: 11
-                                        font.bold: true
-                                        color: Theme.textPrimary
-                                    }
-                                }
-
-                                MouseArea {
-                                    id: saveTermBtnHover
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: {
-                                        Theme.saveLiquidSettings();
-                                        termSaveFeedback.text = I18n.lang === "es" ? "󰄬 Guardado con éxito" : "󰄬 Saved successfully";
-                                        termSaveTimer.restart();
-                                    }
-                                }
-                            }
-                        }
-
-                        Timer {
-                            id: termSaveTimer
-                            interval: 2500
-                            repeat: false
-                            onTriggered: termSaveFeedback.text = ""
                         }
                     }
                 }
@@ -1287,63 +1132,6 @@ Item {
                                 }
                             }
                         }
-
-                        Rectangle { width: parent.width; height: 1; color: Theme.outlineVariant; opacity: 0.25 }
-
-                        // Row 5: Save Geometry Changes
-                        RowLayout {
-                            width: parent.width
-
-                            Text {
-                                id: geomSaveFeedback
-                                Layout.fillWidth: true
-                                text: ""
-                                font.family: Theme.fontDisplay
-                                font.pixelSize: 11
-                                color: Theme.accent
-                            }
-
-                            Rectangle {
-                                Layout.preferredWidth: 140
-                                Layout.preferredHeight: 30
-                                radius: 8
-                                color: saveGeomBtnHover.containsMouse ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.25) : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.14)
-                                border.color: Theme.accent
-                                border.width: 1
-
-                                RowLayout {
-                                    anchors.centerIn: parent
-                                    spacing: 6
-                                    Text { font.family: Theme.iconFont; font.pixelSize: 12; color: Theme.accent; text: "󰄬" }
-                                    Text {
-                                        text: I18n.lang === "es" ? "Guardar Cambios" : "Save Changes"
-                                        font.family: Theme.fontDisplay
-                                        font.pixelSize: 11
-                                        font.bold: true
-                                        color: Theme.textPrimary
-                                    }
-                                }
-
-                                MouseArea {
-                                    id: saveGeomBtnHover
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: {
-                                        ConfigService.applyHyprGeometry();
-                                        geomSaveFeedback.text = I18n.lang === "es" ? "󰄬 Guardado con éxito" : "󰄬 Saved successfully";
-                                        geomSaveTimer.restart();
-                                    }
-                                }
-                            }
-                        }
-
-                        Timer {
-                            id: geomSaveTimer
-                            interval: 2500
-                            repeat: false
-                            onTriggered: geomSaveFeedback.text = ""
-                        }
                     }
                 }
 
@@ -1550,6 +1338,16 @@ Item {
                                     color: Theme.accent
                                 }
 
+                                Rectangle {
+                                    x: Math.max(0, Math.min(parent.width - 12, (parent.width * Math.max(0, Math.min(1, ConfigService.hyprShadowRange / 40.0))) - 6))
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: 12
+                                    height: 12
+                                    radius: 6
+                                    color: "#FFFFFF"
+                                    visible: ConfigService.hyprShadowEnabled
+                                }
+
                                 MouseArea {
                                     anchors.fill: parent
                                     anchors.margins: -8
@@ -1566,63 +1364,6 @@ Item {
                                     onPositionChanged: mouse => { if (pressed) updateShadowRange(mouse); }
                                 }
                             }
-                        }
-
-                        Rectangle { width: parent.width; height: 1; color: Theme.outlineVariant; opacity: 0.25 }
-
-                        // Row 3: Save Shadow Changes
-                        RowLayout {
-                            width: parent.width
-
-                            Text {
-                                id: shadowSaveFeedback
-                                Layout.fillWidth: true
-                                text: ""
-                                font.family: Theme.fontDisplay
-                                font.pixelSize: 11
-                                color: Theme.accent
-                            }
-
-                            Rectangle {
-                                Layout.preferredWidth: 140
-                                Layout.preferredHeight: 30
-                                radius: 8
-                                color: saveShadowBtnHover.containsMouse ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.25) : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.14)
-                                border.color: Theme.accent
-                                border.width: 1
-
-                                RowLayout {
-                                    anchors.centerIn: parent
-                                    spacing: 6
-                                    Text { font.family: Theme.iconFont; font.pixelSize: 12; color: Theme.accent; text: "󰄬" }
-                                    Text {
-                                        text: I18n.lang === "es" ? "Guardar Cambios" : "Save Changes"
-                                        font.family: Theme.fontDisplay
-                                        font.pixelSize: 11
-                                        font.bold: true
-                                        color: Theme.textPrimary
-                                    }
-                                }
-
-                                MouseArea {
-                                    id: saveShadowBtnHover
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: {
-                                        ConfigService.applyHyprGeometry();
-                                        shadowSaveFeedback.text = I18n.lang === "es" ? "󰄬 Guardado con éxito" : "󰄬 Saved successfully";
-                                        shadowSaveTimer.restart();
-                                    }
-                                }
-                            }
-                        }
-
-                        Timer {
-                            id: shadowSaveTimer
-                            interval: 2500
-                            repeat: false
-                            onTriggered: shadowSaveFeedback.text = ""
                         }
                     }
                 }
