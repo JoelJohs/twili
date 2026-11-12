@@ -1362,6 +1362,62 @@ Item {
                         anchors.margins: 14
                         spacing: 12
 
+                        // Row 0: GPU Eco Tuning Switch (Vega 3)
+                        RowLayout {
+                            width: parent.width
+                            spacing: 12
+
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                spacing: 2
+                                Text {
+                                    text: I18n.lang === "es" ? "Ahorro GPU (VFR & Blur Optimizado)" : "GPU Power Saving (VFR & Optimized Blur)"
+                                    font.family: Theme.fontDisplay
+                                    font.pixelSize: 12
+                                    font.bold: true
+                                    color: Theme.textPrimary
+                                }
+                                Text {
+                                    text: I18n.lang === "es"
+                                        ? "misc:vfr activo, blur ligero (passes=2, size=6, xray) y sombras suaves (render_power=2) para Radeon Vega 3."
+                                        : "Active misc:vfr, lightweight blur (passes=2, size=6, xray), and soft shadows (render_power=2) for Radeon Vega 3."
+                                    font.family: Theme.fontDisplay
+                                    font.pixelSize: 10
+                                    color: Theme.textMuted
+                                }
+                            }
+
+                            Rectangle {
+                                Layout.preferredWidth: 44
+                                Layout.preferredHeight: 24
+                                radius: 12
+                                color: ConfigService.gpuEcoTuning ? Theme.accent : Qt.rgba(1, 1, 1, 0.12)
+                                border.color: ConfigService.gpuEcoTuning ? Theme.accent : Theme.outlineVariant
+                                border.width: 1
+
+                                Rectangle {
+                                    width: 18
+                                    height: 18
+                                    radius: 9
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    x: ConfigService.gpuEcoTuning ? 22 : 4
+                                    color: ConfigService.gpuEcoTuning ? Theme.textOnPrimary : Theme.textPrimary
+                                    Behavior on x { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+                                }
+
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        ConfigService.gpuEcoTuning = !ConfigService.gpuEcoTuning;
+                                        ConfigService.applyHyprGeometry();
+                                    }
+                                }
+                            }
+                        }
+
+                        Rectangle { width: parent.width; height: 1; color: Theme.outlineVariant; opacity: 0.25 }
+
                         // Row 1: Shadows Switch
                         RowLayout {
                             width: parent.width

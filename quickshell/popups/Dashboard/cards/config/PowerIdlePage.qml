@@ -113,6 +113,67 @@ Item {
                         }
                     }
 
+                    // ── Auto Power Profile Switch (AC / Battery) ──
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 12
+
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 2
+
+                            Text {
+                                text: I18n.lang === "es" ? "Perfil Automático (AC / Batería)" : "Auto Power Profile (AC / Battery)"
+                                font.family: Theme.fontDisplay
+                                font.pixelSize: 12
+                                font.bold: true
+                                color: Theme.text
+                            }
+
+                            Text {
+                                text: I18n.lang === "es"
+                                    ? "Ahorro de energía en batería (power-saver), balanceado al conectar cargador (balanced)."
+                                    : "Power-saver when unplugged, balanced when connected to AC charger."
+                                font.family: Theme.fontDisplay
+                                font.pixelSize: 10
+                                color: Theme.textSecondary
+                            }
+                        }
+
+                        Rectangle {
+                            Layout.preferredWidth: 44
+                            Layout.preferredHeight: 24
+                            radius: 12
+                            color: ConfigService.autoPowerProfile
+                                ? Theme.accent
+                                : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.16)
+                            border.color: ConfigService.autoPowerProfile ? Theme.accent : Theme.cardBorder
+                            border.width: 1
+
+                            Behavior on color { ColorAnimation { duration: 150 } }
+
+                            Rectangle {
+                                width: 18
+                                height: 18
+                                radius: 9
+                                color: ConfigService.autoPowerProfile ? "#ffffff" : Theme.textSecondary
+                                anchors.verticalCenter: parent.verticalCenter
+                                x: ConfigService.autoPowerProfile ? parent.width - width - 3 : 3
+
+                                Behavior on x { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    ConfigService.autoPowerProfile = !ConfigService.autoPowerProfile;
+                                }
+                            }
+                        }
+                    }
+
                     // ── Power Profiles Selector (powerprofilesctl) ──
                     ColumnLayout {
                         Layout.fillWidth: true

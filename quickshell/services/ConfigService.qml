@@ -34,10 +34,12 @@ Singleton {
     property alias hyprShadowEnabled: configAdapter.hyprShadowEnabled
     property alias hyprShadowRange: configAdapter.hyprShadowRange
     property alias hyprBlurVibrancy: configAdapter.hyprBlurVibrancy
+    property alias gpuEcoTuning: configAdapter.gpuEcoTuning
     property alias dynamicThemeOverride: configAdapter.dynamicThemeOverride
     property alias themePreset: configAdapter.themePreset
     property alias themeMode: configAdapter.themeMode
     property alias activePowerProfile: configAdapter.activePowerProfile
+    property alias autoPowerProfile: configAdapter.autoPowerProfile
     property alias batteryCare80: configAdapter.batteryCare80
     property alias idleDimMinutes: configAdapter.idleDimMinutes
     property alias idleLockMinutes: configAdapter.idleLockMinutes
@@ -80,9 +82,22 @@ Singleton {
         var shadowEnabled = root.adapter.hyprShadowEnabled;
         var shadowRange = root.adapter.hyprShadowRange;
         var blurVibrancy = root.adapter.hyprBlurVibrancy;
+        var gpuEco = root.adapter.gpuEcoTuning;
 
-        var luaCode = "hl.config({ general = { gaps_in = " + gapsIn + ", gaps_out = " + gapsOut + ", border_size = " + borderSize + " }, decoration = { rounding = " + rounding + ", shadow = { enabled = " + (shadowEnabled ? "true" : "false") + ", range = " + shadowRange + " }, blur = { vibrancy = " + blurVibrancy.toFixed(2) + " } } })";
+        var blurPasses = gpuEco ? 2 : 3;
+        var blurSize = gpuEco ? 6 : 8;
+        var shadowPower = gpuEco ? 2 : 4;
+        var blurXray = gpuEco ? "true" : "false";
+
+        var luaCode = "hl.config({ general = { gaps_in = " + gapsIn + ", gaps_out = " + gapsOut + ", border_size = " + borderSize + " }, decoration = { rounding = " + rounding + ", shadow = { enabled = " + (shadowEnabled ? "true" : "false") + ", range = " + shadowRange + ", render_power = " + shadowPower + " }, blur = { vibrancy = " + blurVibrancy.toFixed(2) + ", passes = " + blurPasses + ", size = " + blurSize + ", xray = " + blurXray + ", new_optimizations = true } }, misc = { vfr = true } })";
         Quickshell.execDetached(["hyprctl", "repl", luaCode]);
+
+        Quickshell.execDetached(["hyprctl", "keyword", "misc:vfr", "true"]);
+        Quickshell.execDetached(["hyprctl", "keyword", "decoration:blur:passes", blurPasses.toString()]);
+        Quickshell.execDetached(["hyprctl", "keyword", "decoration:blur:size", blurSize.toString()]);
+        Quickshell.execDetached(["hyprctl", "keyword", "decoration:blur:xray", blurXray]);
+        Quickshell.execDetached(["hyprctl", "keyword", "decoration:blur:new_optimizations", "true"]);
+        Quickshell.execDetached(["hyprctl", "keyword", "decoration:shadow:render_power", shadowPower.toString()]);
 
         var overridesPath = root.stateDir + "/twili/hypr_overrides.conf";
         var confContent = "# Twili Hyprland Visual Overrides (Auto-generated)\n"
@@ -92,7 +107,13 @@ Singleton {
             + "decoration:rounding = " + rounding + "\n"
             + "decoration:shadow:enabled = " + (shadowEnabled ? "true" : "false") + "\n"
             + "decoration:shadow:range = " + shadowRange + "\n"
-            + "decoration:blur:vibrancy = " + blurVibrancy.toFixed(2) + "\n";
+            + "decoration:shadow:render_power = " + shadowPower + "\n"
+            + "decoration:blur:vibrancy = " + blurVibrancy.toFixed(2) + "\n"
+            + "decoration:blur:passes = " + blurPasses + "\n"
+            + "decoration:blur:size = " + blurSize + "\n"
+            + "decoration:blur:new_optimizations = true\n"
+            + "decoration:blur:xray = " + blurXray + "\n"
+            + "misc:vfr = true\n";
 
         saveOverridesProc.command = [
             "bash", "-c",
@@ -419,10 +440,12 @@ Singleton {
             property bool hyprShadowEnabled: true
             property int hyprShadowRange: 15
             property real hyprBlurVibrancy: 0.40
+            property bool gpuEcoTuning: true
             property bool dynamicThemeOverride: false
             property string themePreset: "auto"
             property string themeMode: "dark"
             property string activePowerProfile: "balanced" // "power-saver" | "balanced" | "performance"
+            property bool autoPowerProfile: true
             property bool batteryCare80: false
             property int idleDimMinutes: 5
             property int idleLockMinutes: 10
