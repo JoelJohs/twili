@@ -154,7 +154,7 @@ Item {
 
     Process { id: bluemanProc; command: ["blueman-manager"]; running: false }
 
-    Timer { interval: 8000; repeat: true; running: true; onTriggered: if (!root._scanning) root._loadDevices() }
+    Timer { interval: 8000; repeat: true; running: root.visible; onTriggered: if (!root._scanning) root._loadDevices() }
 
     function _loadDevices() {
         if (listProc.running) return

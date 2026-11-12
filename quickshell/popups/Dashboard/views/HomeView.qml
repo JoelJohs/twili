@@ -17,6 +17,8 @@ import "../cards"
 Item {
     id: root
 
+    property bool active: false
+
     RowLayout {
         anchors.fill: parent
         spacing: 10
@@ -61,6 +63,7 @@ Item {
 
         // ── COLUMNA 3 (Derecha): Controles Rápidos Bento (Brain_Shell QuickSettings) ──
         QuickSettingsCard {
+            active: root.active
             Layout.preferredWidth: 225
             Layout.minimumWidth: 225
             Layout.maximumWidth: 225

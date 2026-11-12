@@ -36,6 +36,8 @@ Rectangle {
     border.width: 1
     clip: true
 
+    property bool active: false
+
     // ─────────────────────────────────────────────────────────
     //  Wi-Fi
     // ─────────────────────────────────────────────────────────
@@ -400,32 +402,29 @@ Rectangle {
         Quickshell.execDetached([configDir + "/hypr/binds/screenshot.sh", "full"]);
     }
 
-    // Periodic state polling
-    Timer {
-        interval: 3000
-        running: true
-        repeat: true
-        onTriggered: {
-            root._wifiPoll()
-            root._btPoll()
-            nlCheck.running = false; nlCheck.running = true
-            caffeineCheck.running = false; caffeineCheck.running = true
-            airplaneCheck.running = false; airplaneCheck.running = true
-            hsActiveCheckProc.running = false; hsActiveCheckProc.running = true
-            recCheckProc.running = false; recCheckProc.running = true
-            filterCheckProc.running = false; filterCheckProc.running = true
+    function _pollAll() {
+        root._wifiPoll();
+        root._btPoll();
+        nlCheck.running = false; nlCheck.running = true;
+        caffeineCheck.running = false; caffeineCheck.running = true;
+        airplaneCheck.running = false; airplaneCheck.running = true;
+        hsActiveCheckProc.running = false; hsActiveCheckProc.running = true;
+        recCheckProc.running = false; recCheckProc.running = true;
+        filterCheckProc.running = false; filterCheckProc.running = true;
+    }
+
+    onActiveChanged: {
+        if (root.active) {
+            root._pollAll();
         }
     }
 
-    Component.onCompleted: {
-        root._wifiPoll()
-        root._btPoll()
-        nlCheck.running = true
-        caffeineCheck.running = true
-        airplaneCheck.running = true
-        hsActiveCheckProc.running = true
-        recCheckProc.running = true
-        filterCheckProc.running = true
+    // Periodic state polling (hibernates when Dashboard/Home is inactive)
+    Timer {
+        interval: 3000
+        running: root.active
+        repeat: true
+        onTriggered: root._pollAll()
     }
 
     // ─────────────────────────────────────────────────────────

@@ -272,23 +272,23 @@ PanelWindow {
 
     Process {
         id: netStatusProc
-        command: [
-            "sh", "-c",
-            "if nmcli -t -f TYPE,STATE dev 2>/dev/null | grep -q '^wifi:connected'; then sig=$(nmcli -t -f in-use,signal dev wifi list --rescan no 2>/dev/null | grep '^\\*' | cut -d: -f2 | head -n1); echo \"connected:$sig\"; else echo \"disconnected\"; fi"
-        ]
+        command: ["nmcli", "-t", "-f", "in-use,signal", "dev", "wifi", "list", "--rescan", "no"]
         running: true
-        stdout: SplitParser {
-            onRead: data => {
-                var clean = data.trim();
-                if (!clean) return;
-                if (clean.startsWith("connected")) {
-                    root.wifiConnected = true;
-                    var parts = clean.split(":");
-                    if (parts.length > 1 && parts[1].length > 0) {
-                        var parsed = parseInt(parts[1]);
-                        if (!isNaN(parsed) && parsed > 0) root.wifiSignal = parsed;
+        stdout: StdioCollector {
+            onStreamFinished: {
+                var found = false;
+                var lines = text.split("\n");
+                for (var i = 0; i < lines.length; i++) {
+                    var l = lines[i].trim();
+                    if (l.startsWith("*:")) {
+                        root.wifiConnected = true;
+                        var sig = parseInt(l.substring(2));
+                        if (!isNaN(sig) && sig > 0) root.wifiSignal = sig;
+                        found = true;
+                        break;
                     }
-                } else if (clean === "disconnected") {
+                }
+                if (!found) {
                     root.wifiConnected = false;
                 }
             }
@@ -308,7 +308,7 @@ PanelWindow {
     }
 
     Timer {
-        interval: 15000
+        interval: 60000
         running: true
         repeat: true
         onTriggered: {

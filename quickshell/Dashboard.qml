@@ -293,6 +293,7 @@ PanelWindow {
                     HomeView {
                         anchors.fill: parent
                         visible: root.activeTab === "home"
+                        active: root.isOpen && root.activeTab === "home"
                     }
 
                     // ═════════════════════════════════════════

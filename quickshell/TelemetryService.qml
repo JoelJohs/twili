@@ -55,17 +55,18 @@ QtObject {
     property var diskList: []
     property string activeProfile: "balanced"
 
-    // ── Single Subprocess Runner (Zero Shell Spawns) ──────────
+    // ── Single Streaming Subprocess Runner (Zero Shell Spawns) ──
     property var _statsProc: Process {
         id: statsProc
-        command: ["twili", "stats", "--json"]
-        running: false
-        stdout: StdioCollector {
-            onStreamFinished: {
-                if (!text || text.trim() === "") return;
+        command: ["twili", "stats", "--json", "--watch", "2"]
+        running: root.active
+        stdout: SplitParser {
+            onRead: data => {
+                var clean = data.trim();
+                if (!clean) return;
                 try {
-                    var data = JSON.parse(text);
-                    root._parseStats(data);
+                    var parsed = JSON.parse(clean);
+                    root._parseStats(parsed);
                 } catch (e) {}
             }
         }
@@ -129,25 +130,8 @@ QtObject {
         root.activeProfile = data.profile || "balanced";
     }
 
-    function refresh() {
-        if (!statsProc.running) {
-            statsProc.running = true;
-        }
-    }
-
-    // ── 2.0s Telemetry Polling Timer (Hibernated when !active) ──
-    property var _pollTimer: Timer {
-        id: pollTimer
-        interval: 2000
-        repeat: true
-        running: root.active
-        onTriggered: root.refresh()
-    }
-
-    onActiveChanged: {
-        if (root.active) {
-            // Immediate sampling upon wake-up so UI responds instantly
-            statsProc.running = false;
+    function refresh(): void {
+        if (!statsProc.running && root.active) {
             statsProc.running = true;
         }
     }
