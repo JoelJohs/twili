@@ -467,20 +467,12 @@ PanelWindow {
     property string ramUsage: TelemetryService.ramUsedStr
     property string cpuTemp: TelemetryService.cpuTempStr
 
-    function playNotificationSound(): void {
-        Quickshell.execDetached([
-            "sh", "-c",
-            "canberra-gtk-play -i message -f /usr/share/sounds/freedesktop/stereo/message.oga 2>/dev/null || pw-play /usr/share/sounds/freedesktop/stereo/message.oga 2>/dev/null || true"
-        ]);
-    }
-
     Connections {
         target: NotificationService
         function onNotificationAdded(n) {
             if (!n || !n.tracked) return;
-            root.playNotificationSound();
 
-            // Si un menú de la muesca derecha está abierto, solo emitir chime sin superponer el alert.
+            // Si un menú de la muesca derecha está abierto, ignorar para evitar superponer el alert.
             // Si están abiertos audio, clipboard, shell central o menú de sesión (izquierda), sí se muestra.
             if (root.isControlCenterOpen || root.isNotificationsOpen) return;
 

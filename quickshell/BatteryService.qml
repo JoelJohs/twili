@@ -44,29 +44,10 @@ QtObject {
         return h + " h " + (m < 10 ? "0" : "") + m + " min";
     }
 
-    // ── Notificaciones reactivas y Chime estilo KDE Plasma ───
+    // ── Notificaciones reactivas de batería ───────────────────
     property bool _notifiedLow20: false
     property bool _notifiedCritical10: false
     property bool _notifiedFull: false
-    property bool _lastIsCharging: root.isCharging
-    property bool _soundReady: false
-
-    property var _soundReadyTimer: Timer {
-        interval: 1500
-        running: true
-        repeat: false
-        onTriggered: {
-            root._lastIsCharging = root.isCharging;
-            root._soundReady = true;
-        }
-    }
-
-    function playSound(soundName) {
-        Quickshell.execDetached([
-            "sh", "-c",
-            "canberra-gtk-play -i " + soundName + " -f /usr/share/sounds/freedesktop/stereo/" + soundName + ".oga 2>/dev/null || pw-play /usr/share/sounds/freedesktop/stereo/" + soundName + ".oga 2>/dev/null || true"
-        ]);
-    }
 
     onBatteryPercentChanged: {
         if (!root.hasBattery) return;
@@ -77,7 +58,6 @@ QtObject {
 
             if (root.isCareMode && root.batteryPercent >= 80 && !_notifiedFull) {
                 _notifiedFull = true;
-                root.playSound("complete");
                 Quickshell.execDetached([
                     "notify-send", "-a", "Twili Notify",
                     "Límite de carga (80%)",
@@ -85,7 +65,6 @@ QtObject {
                 ]);
             } else if (!root.isCareMode && root.batteryPercent >= 100 && !_notifiedFull) {
                 _notifiedFull = true;
-                root.playSound("complete");
                 Quickshell.execDetached([
                     "notify-send", "-a", "Twili Notify",
                     "Batería cargada (100%)",
@@ -97,7 +76,6 @@ QtObject {
 
             if (root.batteryPercent <= 10 && !_notifiedCritical10) {
                 _notifiedCritical10 = true;
-                root.playSound("dialog-warning");
                 Quickshell.execDetached([
                     "notify-send", "-a", "Twili Notify", "-u", "critical",
                     "Batería crítica (10%)",
@@ -105,24 +83,11 @@ QtObject {
                 ]);
             } else if (root.batteryPercent <= 20 && !_notifiedLow20 && !_notifiedCritical10) {
                 _notifiedLow20 = true;
-                root.playSound("dialog-warning");
                 Quickshell.execDetached([
                     "notify-send", "-a", "Twili Notify", "-u", "critical",
                     "Batería baja (20%)",
                     "Conecta el cargador"
                 ]);
-            }
-        }
-    }
-
-    onIsChargingChanged: {
-        if (!root._soundReady || !root.hasBattery) return;
-        if (root.isCharging !== root._lastIsCharging) {
-            root._lastIsCharging = root.isCharging;
-            if (root.isCharging) {
-                root.playSound("power-plug");
-            } else {
-                root.playSound("power-unplug");
             }
         }
     }
