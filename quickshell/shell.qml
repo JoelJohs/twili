@@ -123,16 +123,6 @@ ShellRoot {
         launcherRef: launcherOverlay
     }
 
-    // ── Automatic AC / Battery Brightness Watcher ─────────────
-    Process {
-        id: brightnessWatcher
-        command: [
-            (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/hypr/binds/brightness.sh",
-            "watch"
-        ]
-        running: true
-    }
-
     // ── Clipboard History Store Watchers (wl-paste -> cliphist)
     Process {
         command: ["wl-paste", "--watch", "cliphist", "store"]

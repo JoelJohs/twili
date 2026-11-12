@@ -6,6 +6,7 @@ import Quickshell.Wayland
 import Quickshell.Hyprland
 import Quickshell.Services.Pipewire
 import "../components"
+import "../services"
 import ".."
 
 // ============================================================
@@ -19,7 +20,7 @@ PanelWindow {
 
     readonly property int fw: Theme.cornerRadius
     readonly property int fh: Theme.cornerRadius
-    readonly property int popupHeight: 340
+    readonly property int popupHeight: 330
     readonly property int popupWidth: 160
 
     WlrLayershell.namespace: "twili:quickcontrol"
@@ -38,9 +39,9 @@ PanelWindow {
     visible: true
 
     readonly property bool isShellFullscreen: {
-        if (Hyprland.focusedWorkspace?.hasFullscreen) return true;
-        if (Hyprland.activeToplevel?.fullscreen) return true;
-        if (Hyprland.activeToplevel?.lastIpcObject?.fullscreen > 0) return true;
+        if (Hyprland.focusedWorkspace && Hyprland.focusedWorkspace.hasFullscreen) return true;
+        if (Hyprland.activeToplevel && Hyprland.activeToplevel.fullscreen) return true;
+        if (Hyprland.activeToplevel && Hyprland.activeToplevel.lastIpcObject && Hyprland.activeToplevel.lastIpcObject.fullscreen > 0) return true;
         return false;
     }
 
@@ -96,7 +97,7 @@ PanelWindow {
     property bool isOpen: false
     property bool triggerHovered: false
 
-    function open(): void {
+    function open() {
         autoDismissTimer.stop();
         hoverDwellTimer.stop();
         root.isOpen = true;
@@ -105,14 +106,14 @@ PanelWindow {
         });
     }
 
-    function close(): void {
+    function close() {
         autoDismissTimer.stop();
         hoverDwellTimer.stop();
         root.isOpen = false;
         root.triggerHovered = false;
     }
 
-    function toggle(): void {
+    function toggle() {
         if (root.isOpen) root.close();
         else root.open();
     }
@@ -140,18 +141,6 @@ PanelWindow {
 
     readonly property real currentVolume: (root.sink && root.sink.audio) ? root.sink.audio.volume : 0.0
     readonly property bool currentMuted: (root.sink && root.sink.audio) ? root.sink.audio.muted : false
-    property bool _ready: false
-    Component.onCompleted: Qt.callLater(() => { root._ready = true; })
-
-    onCurrentVolumeChanged: {
-        if (!root._ready) return;
-        root.pingOsd();
-    }
-
-    onCurrentMutedChanged: {
-        if (!root._ready) return;
-        root.pingOsd();
-    }
 
     // ── Brightness State (Centralized via BrightnessService) ───
     onIsOpenChanged: {
@@ -163,38 +152,34 @@ PanelWindow {
         }
     }
 
-    Connections {
-        target: BrightnessService
-        function onBrightnessChanged() {
-            if (!root._ready) return;
-            root.pingOsd();
-        }
-    }
-
     // ── IPC Handler ───────────────────────────────────────────
     IpcHandler {
         target: "quickcontrol"
 
-        function toggle(): void {
+        function ping() {
+            root.pingOsd();
+        }
+
+        function toggle() {
             root.toggle();
         }
 
-        function show(): void {
+        function show() {
             root.open();
         }
 
-        function hide(): void {
+        function hide() {
             root.close();
         }
 
-        function showVolume(val: real): void {
-            if (root.sink?.ready) {
+        function showVolume(val: real) {
+            if (root.sink && root.sink.ready) {
                 root.sink.audio.volume = Math.max(0.0, Math.min(1.5, val / 100));
             }
             root.pingOsd();
         }
 
-        function showBrightness(val: real): void {
+        function showBrightness(val: real) {
             BrightnessService.updateFromOsd(val);
             root.pingOsd();
         }
@@ -241,58 +226,64 @@ PanelWindow {
                 flareHeight: root.fh
             }
 
-            // Sliders Container
-            Row {
+            // Sliders & Gamer Mode Container
+            Column {
                 anchors {
                     fill: parent
-                    topMargin: root.fh + 18
-                    bottomMargin: root.fh + 14
+                    topMargin: root.fh + 14
+                    bottomMargin: root.fh + 12
                     leftMargin: 8
                     rightMargin: 12
                 }
-                spacing: 12
+                spacing: 14
                 anchors.horizontalCenter: parent.horizontalCenter
 
-                // 1. Audio Slider
-                ChannelColumn {
-                    maxValue: 1.5
-                    label: "Audio"
-                    icon: {
-                        if (!root.sink?.ready) return "󰕾";
-                        if (root.sink.audio.muted) return "󰖁";
-                        if (root.sink.audio.volume > 0.6) return "󰕾";
-                        if (root.sink.audio.volume > 0.2) return "󰖀";
-                        return "󰕿";
-                    }
-                    value: root.sink?.ready ? root.sink.audio.volume : 0
-                    muted: root.sink?.audio?.muted ?? false
-                    active: root.sink?.ready ?? false
+                // Sliders Row
+                Row {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    spacing: 12
 
-                    onVolumeChanged: v => {
-                        if (root.sink?.ready) {
-                            root.sink.audio.volume = v;
-                            root.pingOsd();
+                    // 1. Audio Slider
+                    ChannelColumn {
+                        maxValue: 1.5
+                        label: "Audio"
+                        icon: {
+                            if (!root.sink || !root.sink.ready) return "󰕾";
+                            if (root.sink.audio.muted) return "󰖁";
+                            if (root.sink.audio.volume > 0.6) return "󰕾";
+                            if (root.sink.audio.volume > 0.2) return "󰖀";
+                            return "󰕿";
+                        }
+                        value: (root.sink && root.sink.ready) ? root.sink.audio.volume : 0
+                        muted: (root.sink && root.sink.audio) ? Boolean(root.sink.audio.muted) : false
+                        active: (root.sink && root.sink.ready) ? true : false
+
+                        onVolumeChanged: v => {
+                            if (root.sink && root.sink.ready) {
+                                root.sink.audio.volume = v;
+                                root.pingOsd();
+                            }
+                        }
+                        onMuteToggled: {
+                            if (root.sink && root.sink.ready) {
+                                root.sink.audio.muted = !root.sink.audio.muted;
+                                root.pingOsd();
+                            }
                         }
                     }
-                    onMuteToggled: {
-                        if (root.sink?.ready) {
-                            root.sink.audio.muted = !root.sink.audio.muted;
+
+                    // 2. Brightness Slider
+                    ChannelColumn {
+                        label: "Brillo"
+                        icon: BrightnessService.icon
+                        value: BrightnessService.brightness
+                        muted: false
+                        active: true
+
+                        onVolumeChanged: v => {
+                            BrightnessService.setBrightness(v * 100);
                             root.pingOsd();
                         }
-                    }
-                }
-
-                // 2. Brightness Slider
-                ChannelColumn {
-                    label: "Brillo"
-                    icon: BrightnessService.icon
-                    value: BrightnessService.brightness
-                    muted: false
-                    active: true
-
-                    onVolumeChanged: v => {
-                        BrightnessService.setBrightness(v * 100);
-                        root.pingOsd();
                     }
                 }
             }

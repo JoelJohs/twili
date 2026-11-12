@@ -80,16 +80,16 @@ QtObject {
                 root.playSound("complete");
                 Quickshell.execDetached([
                     "notify-send", "-a", "Twili Notify",
-                    "Modo Cuidado Alcanzado (80%)",
-                    "La batería ha llegado al límite fijado para proteger su vida útil."
+                    "Límite de carga (80%)",
+                    "Carga pausada para cuidar la batería"
                 ]);
             } else if (!root.isCareMode && root.batteryPercent >= 100 && !_notifiedFull) {
                 _notifiedFull = true;
                 root.playSound("complete");
                 Quickshell.execDetached([
                     "notify-send", "-a", "Twili Notify",
-                    "Batería Completa (100%)",
-                    "Carga finalizada al 100%."
+                    "Batería cargada (100%)",
+                    ""
                 ]);
             }
         } else {
@@ -100,16 +100,16 @@ QtObject {
                 root.playSound("dialog-warning");
                 Quickshell.execDetached([
                     "notify-send", "-a", "Twili Notify", "-u", "critical",
-                    "Batería Crítica (10%)",
-                    "Queda muy poca energía. Conecta el cargador inmediatamente."
+                    "Batería crítica (10%)",
+                    "Conecta el cargador"
                 ]);
             } else if (root.batteryPercent <= 20 && !_notifiedLow20 && !_notifiedCritical10) {
                 _notifiedLow20 = true;
                 root.playSound("dialog-warning");
                 Quickshell.execDetached([
                     "notify-send", "-a", "Twili Notify", "-u", "critical",
-                    "Batería Baja (20%)",
-                    "Nivel de batería al 20%. Conecta el equipo al cargador."
+                    "Batería baja (20%)",
+                    "Conecta el cargador"
                 ]);
             }
         }

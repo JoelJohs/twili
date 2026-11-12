@@ -458,17 +458,6 @@ PanelWindow {
         }
     }
 
-    IpcHandler {
-        target: "osd"
-        function showBrightness(val: string): void {
-            var num = parseFloat(val);
-            if (isNaN(num)) num = 50;
-            BrightnessService.updateFromOsd(num);
-        }
-        function showVolume(val: string, muted: bool): void {
-        }
-    }
-
     // ── Dashboard Tabs & Hardware Monitoring State ─────────────
     property int selectedDashboardTab: 0 // 0: Resumen, 1: Calendario, 2: Rendimiento, 3: Herramientas, 4: Historial
     property bool nightLightActive: false

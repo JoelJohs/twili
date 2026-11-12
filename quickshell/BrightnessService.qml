@@ -29,6 +29,7 @@ QtObject {
         id: curBrightnessFile
         path: "/sys/class/backlight/" + root.backlightDevice + "/brightness"
         printErrors: false
+        watchChanges: true
         onLoaded: {
             var txt = curBrightnessFile.text().trim();
             if (!txt && root.backlightDevice === "amdgpu_bl1") {
@@ -36,6 +37,10 @@ QtObject {
             } else {
                 root._parseBrightness();
             }
+        }
+        onFileChanged: {
+            reload();
+            root._parseBrightness();
         }
     }
 
@@ -73,14 +78,6 @@ QtObject {
         if (isNaN(num)) return;
         var clamped = Math.max(1, Math.min(100, Math.round(num)));
         root.brightness = clamped / 100.0;
-    }
-
-    // Polling timer to catch external events (Fn keys, AC/battery change)
-    property var _pollTimer: Timer {
-        interval: 1500
-        repeat: true
-        running: true
-        onTriggered: root.refresh()
     }
 
     Component.onCompleted: {

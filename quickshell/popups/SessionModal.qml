@@ -26,6 +26,7 @@ PanelWindow {
     property var settingsRef: null
 
     property bool sessionVisible: false
+    property bool windowVisible: false
     property string pendingConfirmId: ""
     property int focusedIndex: 0
     property string uptimeString: "--"
@@ -43,10 +44,19 @@ PanelWindow {
     }
 
     color: "transparent"
-    visible: root.sessionVisible
+    visible: root.sessionVisible || root.windowVisible
 
     mask: Region {
-        item: root.sessionVisible ? backdropArea : null
+        item: (root.sessionVisible || root.windowVisible) ? backdropArea : null
+    }
+
+    Timer {
+        id: closeTimer
+        interval: 180
+        repeat: false
+        onTriggered: {
+            root.windowVisible = false;
+        }
     }
 
     FileView {
@@ -108,9 +118,11 @@ PanelWindow {
         if (root.settingsRef && root.settingsRef.settingsVisible) {
             root.settingsRef.close();
         }
+        closeTimer.stop();
         root.pendingConfirmId = "";
         root.focusedIndex = 0;
         root.reloadUptime();
+        root.windowVisible = true;
         root.sessionVisible = true;
         cardBody.forceActiveFocus();
     }
@@ -119,6 +131,7 @@ PanelWindow {
         confirmTimer.stop();
         root.pendingConfirmId = "";
         root.sessionVisible = false;
+        closeTimer.restart();
     }
 
     function toggle() {
