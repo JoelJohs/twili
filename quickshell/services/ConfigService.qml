@@ -46,6 +46,11 @@ Singleton {
     property alias idleSuspendMinutes: configAdapter.idleSuspendMinutes
     property alias nightLightEnabled: configAdapter.nightLightEnabled
     property alias nightLightTemp: configAdapter.nightLightTemp
+    property bool gamerModeActive: false
+
+    function toggleGamerMode(): void {
+        Quickshell.execDetached(["twili", "gamer", "toggle"]);
+    }
 
     // ── Storage & Maintenance Telemetry ───────────────────────────────────
     property string diskRootUsage: "..."
@@ -450,6 +455,37 @@ Singleton {
             property int idleSuspendMinutes: 20
             property bool nightLightEnabled: false
             property int nightLightTemp: 4500              // Kelvin (2500 .. 6500)
+        }
+    }
+
+    // ── Gamer Mode State Watcher ──────────────────────────────────────────
+    FileView {
+        id: gamerModeFileView
+        path: root.stateDir + "/twili/gamer_mode.json"
+        watchChanges: true
+        onFileChanged: root._parseGamerMode()
+        onLoaded: root._parseGamerMode()
+    }
+
+    function _parseGamerMode(): void {
+        gamerModeFileView.reload();
+        var raw = gamerModeFileView.text();
+        if (!raw || raw.trim() === "") return;
+        try {
+            const data = JSON.parse(raw);
+            const isGamer = Boolean(data.active);
+            if (root.gamerModeActive !== isGamer) {
+                root.gamerModeActive = isGamer;
+                if (typeof Theme !== "undefined" && Theme.setShellLiquidEnabled) {
+                    if (isGamer) {
+                        Theme.setShellLiquidEnabled(false);
+                    } else if (data.previous_liquid !== false) {
+                        Theme.setShellLiquidEnabled(true);
+                    }
+                }
+            }
+        } catch (e) {
+            // ignore
         }
     }
 

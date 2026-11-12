@@ -174,6 +174,97 @@ Item {
                         }
                     }
 
+                    // ── Gamer Mode Low-Latency Banner (Vega 3 1-Click Boost) ──
+                    Rectangle {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 52
+                        radius: 10
+                        color: ConfigService.gamerModeActive
+                            ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16)
+                            : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.04)
+                        border.color: ConfigService.gamerModeActive ? Theme.accent : Theme.cardBorder
+                        border.width: 1
+
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.leftMargin: 12
+                            anchors.rightMargin: 12
+                            spacing: 10
+
+                            Rectangle {
+                                Layout.preferredWidth: 32
+                                Layout.preferredHeight: 32
+                                radius: 8
+                                color: ConfigService.gamerModeActive
+                                    ? Theme.accent
+                                    : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.08)
+
+                                Text {
+                                    anchors.centerIn: parent
+                                    font.family: Theme.iconFont
+                                    font.pixelSize: 16
+                                    color: ConfigService.gamerModeActive ? Theme.textOnPrimary : Theme.text
+                                    text: "󰊴"
+                                }
+                            }
+
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                spacing: 1
+
+                                Text {
+                                    text: "Modo Gamer (Low-Latency 1-Click)"
+                                    font.family: Theme.fontDisplay
+                                    font.pixelSize: 11
+                                    font.bold: true
+                                    color: ConfigService.gamerModeActive ? Theme.accent : Theme.text
+                                }
+
+                                Text {
+                                    text: ConfigService.gamerModeActive
+                                        ? "Activo: 0 pasadas shader, sombras y wallpaper congelados (SUPER+G)"
+                                        : "Libera el 100% de la Vega 3 y fija perfil de rendimiento (SUPER+G)"
+                                    font.family: Theme.fontDisplay
+                                    font.pixelSize: 9
+                                    color: Theme.textSecondary
+                                }
+                            }
+
+                            Rectangle {
+                                Layout.preferredWidth: 44
+                                Layout.preferredHeight: 24
+                                radius: 12
+                                color: ConfigService.gamerModeActive
+                                    ? Theme.accent
+                                    : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.16)
+                                border.color: ConfigService.gamerModeActive ? Theme.accent : Theme.cardBorder
+                                border.width: 1
+
+                                Behavior on color { ColorAnimation { duration: 150 } }
+
+                                Rectangle {
+                                    width: 18
+                                    height: 18
+                                    radius: 9
+                                    color: ConfigService.gamerModeActive ? "#ffffff" : Theme.textSecondary
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    x: ConfigService.gamerModeActive ? parent.width - width - 3 : 3
+
+                                    Behavior on x { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+                                }
+
+                                MouseArea {
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        ConfigService.toggleGamerMode();
+                                    }
+                                }
+                            }
+                        }
+                    }
+
                     // ── Power Profiles Selector (powerprofilesctl) ──
                     ColumnLayout {
                         Layout.fillWidth: true
