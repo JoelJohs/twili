@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import "popups"
+import "services"
 
 // ============================================================
 // Twili Shell Root
@@ -17,6 +18,22 @@ import "popups"
 
 ShellRoot {
     id: root
+
+    IpcHandler {
+        target: "focus"
+
+        function toggle(): void {
+            ConfigService.toggleFocusMode();
+        }
+
+        function on(): void {
+            ConfigService.focusModeActive = true;
+        }
+
+        function off(): void {
+            ConfigService.focusModeActive = false;
+        }
+    }
 
     Variants {
         model: Quickshell.screens

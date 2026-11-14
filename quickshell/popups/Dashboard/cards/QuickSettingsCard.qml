@@ -280,7 +280,7 @@ Rectangle {
     //  Focus Mode & Do Not Disturb
     // ─────────────────────────────────────────────────────────
     function _focusToggle() {
-        ShellState.focusMode = !ShellState.focusMode
+        ConfigService.toggleFocusMode()
     }
 
     function _dndToggle() {
@@ -701,8 +701,8 @@ Rectangle {
                     TglBtn {
                         width: tileGrid.btnW
                         height: tileGrid.btnH
-                        on: ShellState.focusMode
-                        icon: ShellState.focusMode ? "󱃕" : "󰍻"
+                        on: ConfigService.focusModeActive
+                        icon: ConfigService.focusModeActive ? "󱃕" : "󰍻"
                         label: "Focus Mode"
                         onToggled: root._focusToggle()
                     }

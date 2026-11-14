@@ -25,7 +25,15 @@ Singleton {
     property alias defaultDashboardTab: configAdapter.defaultDashboardTab
     property alias defaultAppsMode: configAdapter.defaultAppsMode
     property alias focusModeBoot: configAdapter.focusModeBoot
+    property alias focusModeOnBoot: configAdapter.focusModeBoot
     property alias focusModeHoverExpand: configAdapter.focusModeHoverExpand
+    property bool focusModeActive: false
+    readonly property int edgeTriggerThickness: 6
+    property bool _focusBootApplied: false
+
+    function toggleFocusMode(): void {
+        focusModeActive = !focusModeActive;
+    }
     property alias shellLiquidPreset: configAdapter.shellLiquidPreset
     property alias hyprGapsIn: configAdapter.hyprGapsIn
     property alias hyprGapsOut: configAdapter.hyprGapsOut
@@ -417,6 +425,10 @@ Singleton {
         onAdapterUpdated: fileWriteTimer.restart()
         onLoaded: {
             root.ready = true;
+            if (!root._focusBootApplied) {
+                root._focusBootApplied = true;
+                root.focusModeActive = configAdapter.focusModeBoot;
+            }
             if (typeof I18n !== "undefined" && root.adapter.language) {
                 I18n.lang = root.adapter.language;
             }
@@ -424,6 +436,10 @@ Singleton {
         onLoadFailed: function(error) {
             writeAdapter();
             root.ready = true;
+            if (!root._focusBootApplied) {
+                root._focusBootApplied = true;
+                root.focusModeActive = configAdapter.focusModeBoot;
+            }
         }
 
         JsonAdapter {

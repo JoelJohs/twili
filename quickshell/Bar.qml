@@ -139,6 +139,44 @@ PanelWindow {
     }
 
     readonly property bool isSurfaceExpanded: (morphOverlay && morphOverlay.isOpen) || root.isControlCenterOpen || root.isNotificationsOpen || root.isSessionMenuOpen || root.isDashboardOpen || root.isMiniPlayerOpen
+    property bool focusHovered: false
+    property bool focusGraceActive: false
+    readonly property bool anyPopupOpen: root.isSurfaceExpanded
+        || Popups.quickOpen
+        || Popups.clipboardOpen
+        || Popups.wallpaperOpen
+        || Popups.dashboardOpen
+        || WallpaperService.isOpen
+        || (root.sessionMenuRef ? root.sessionMenuRef.isOpen : false)
+    readonly property bool barRevealed: !ConfigService.focusModeActive || root.focusHovered || root.focusGraceActive || root.anyPopupOpen
+
+    Timer {
+        id: focusGraceTimer
+        interval: 450
+        repeat: false
+        onTriggered: root.focusGraceActive = false
+    }
+
+    onAnyPopupOpenChanged: {
+        if (anyPopupOpen) {
+            focusGraceTimer.stop();
+            root.focusGraceActive = false;
+        } else if (ConfigService.focusModeActive && !root.focusHovered) {
+            root.focusGraceActive = true;
+            focusGraceTimer.restart();
+        }
+    }
+
+    Connections {
+        target: ConfigService
+        function onFocusModeActiveChanged() {
+            if (!ConfigService.focusModeActive) {
+                focusGraceTimer.stop();
+                root.focusGraceActive = false;
+                root.focusHovered = false;
+            }
+        }
+    }
 
     function closeAllSurfaces(): void {
         root.isMiniPlayerOpen = false;
@@ -153,16 +191,46 @@ PanelWindow {
     // Standard base bar dimension: implicitHeight: 44
     // Fixed surface height (screen.height) prevents Wayland buffer re-negotiation & surface jumping
     implicitHeight: screen ? screen.height : 1080
-    exclusiveZone: 44
+    exclusiveZone: ConfigService.focusModeActive ? 0 : 44
     color: "transparent"
 
     mask: Region {
-        item: isSurfaceExpanded ? ((root.isControlCenterOpen || root.isNotificationsOpen || root.isSessionMenuOpen || root.isDashboardOpen || root.isMiniPlayerOpen) ? ccBackdrop : morphOverlay.backdropAreaItem) : leftNotch
+        item: isSurfaceExpanded
+            ? ((root.isControlCenterOpen || root.isNotificationsOpen || root.isSessionMenuOpen || root.isDashboardOpen || root.isMiniPlayerOpen) ? ccBackdrop : morphOverlay.backdropAreaItem)
+            : (root.barRevealed ? leftNotch : (ConfigService.focusModeHoverExpand ? topEdgeTrigger : null))
         Region {
-            item: isSurfaceExpanded ? (root.isMiniPlayerOpen ? centerNotch : null) : centerNotch
+            item: isSurfaceExpanded ? (root.isMiniPlayerOpen ? centerNotch : null) : (root.barRevealed ? centerNotch : null)
         }
         Region {
-            item: isSurfaceExpanded ? ((root.isControlCenterOpen || root.isNotificationsOpen) ? rightNotch : (root.isSessionMenuOpen ? leftNotch : null)) : rightNotch
+            item: isSurfaceExpanded ? ((root.isControlCenterOpen || root.isNotificationsOpen) ? rightNotch : (root.isSessionMenuOpen ? leftNotch : null)) : (root.barRevealed ? rightNotch : null)
+        }
+    }
+
+    // ── Top-Edge Hover Hotspot for Focus Mode ─────────────────
+    Item {
+        id: topEdgeTrigger
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.right: parent.right
+        height: ConfigService.edgeTriggerThickness
+        z: 50
+
+        HoverHandler {
+            id: topEdgeHover
+            enabled: ConfigService.focusModeActive && ConfigService.focusModeHoverExpand
+            onHoveredChanged: {
+                if (hovered) {
+                    focusGraceTimer.stop();
+                    root.focusGraceActive = false;
+                    root.focusHovered = true;
+                } else if (!barHoverHandler.hovered) {
+                    root.focusHovered = false;
+                    if (ConfigService.focusModeActive && !root.anyPopupOpen) {
+                        root.focusGraceActive = true;
+                        focusGraceTimer.restart();
+                    }
+                }
+            }
         }
     }
 
@@ -566,7 +634,19 @@ PanelWindow {
     // ── Bar Content Area ──────────────────────────────────────
     Item {
         id: barContent
-        anchors.fill: parent
+        x: 0
+        y: root.barRevealed ? 0 : -(Theme.notchHeight + 8)
+        width: parent.width
+        height: parent.height
+        opacity: root.barRevealed ? 1.0 : 0.0
+        visible: opacity > 0.01
+
+        Behavior on y {
+            NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+        }
+        Behavior on opacity {
+            NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+        }
 
         // ── Seamless Organic Chassis (Brain_Shell 2D Canvas) ──
         SeamlessBarShape {
@@ -590,6 +670,24 @@ PanelWindow {
             anchors.left: parent.left
             anchors.right: parent.right
             height: Math.max(Theme.notchHeight, Math.max(root.cHeight, Math.max(root.lHeight, root.rHeight)))
+
+            HoverHandler {
+                id: barHoverHandler
+                enabled: ConfigService.focusModeActive && ConfigService.focusModeHoverExpand && root.barRevealed
+                onHoveredChanged: {
+                    if (hovered) {
+                        focusGraceTimer.stop();
+                        root.focusGraceActive = false;
+                        root.focusHovered = true;
+                    } else if (!topEdgeHover.hovered) {
+                        root.focusHovered = false;
+                        if (ConfigService.focusModeActive && !root.anyPopupOpen) {
+                            root.focusGraceActive = true;
+                            focusGraceTimer.restart();
+                        }
+                    }
+                }
+            }
 
             // ══════════════════════════════════════════════════════════
             // NOTCH IZQUIERDO: Expansión In-Place (Sesión / Workspaces)
@@ -1880,6 +1978,34 @@ PanelWindow {
                                 hoverEnabled: true
                                 cursorShape: BatteryService.isBusy ? Qt.WaitCursor : Qt.PointingHandCursor
                                 onClicked: root.toggleControlCenter("power")
+                            }
+                        }
+
+                        // Glifo 3b: Indicador / Toggle rápido de Focus Mode (visible cuando está activo)
+                        Rectangle {
+                            id: focusModePill
+                            visible: ConfigService.focusModeActive
+                            implicitHeight: 24
+                            implicitWidth: 26
+                            radius: 12
+                            color: focusPillMouse.containsMouse ? Theme.itemHover : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16)
+                            border.width: 1
+                            border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.35)
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: "󱃕"
+                                font.family: root.iconFont
+                                font.pixelSize: 13
+                                color: Theme.accent
+                            }
+
+                            MouseArea {
+                                id: focusPillMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: ConfigService.toggleFocusMode()
                             }
                         }
 
