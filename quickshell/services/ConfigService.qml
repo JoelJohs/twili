@@ -95,7 +95,7 @@ Singleton {
         var blurXray = gpuEco ? "true" : "false";
 
         var luaCode = "hl.config({ general = { gaps_in = " + gapsIn + ", gaps_out = " + gapsOut + ", border_size = " + borderSize + " }, decoration = { rounding = " + rounding + ", shadow = { enabled = " + (shadowEnabled ? "true" : "false") + ", range = " + shadowRange + ", render_power = " + shadowPower + " }, blur = { vibrancy = " + blurVibrancy.toFixed(2) + ", passes = " + blurPasses + ", size = " + blurSize + ", xray = " + blurXray + ", new_optimizations = true } } })";
-        Quickshell.execDetached(["hyprctl", "repl", luaCode]);
+        Quickshell.execDetached(["hyprctl", "eval", luaCode]);
 
         Quickshell.execDetached(["hyprctl", "keyword", "decoration:blur:passes", blurPasses.toString()]);
         Quickshell.execDetached(["hyprctl", "keyword", "decoration:blur:size", blurSize.toString()]);
