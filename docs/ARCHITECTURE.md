@@ -57,15 +57,18 @@
 
 ## 2. Responsabilidad de cada componente
 
-### 2.1 CLI `twili` (Python + uv + Typer)
+### 2.1 CLI `twili` (Rust 2021)
 **Es el único punto de entrada autorizado para tocar el sistema.** Todo lo demás (agentes de código incluidos) declara intención en el repo; `twili` es quien la ejecuta.
 
 Responsabilidades:
 - Leer manifests/templates del repo.
 - Instalar/actualizar paquetes de sistema (pacman/paru) de forma idempotente.
-- Generar archivos de configuración reales a partir de templates + el tema activo, y depositarlos en paths XDG — con patrón híbrido: el archivo principal de cada app es **symlink** al repo (contenido humano: keybinds, gaps, layout), y solo el fragmento de colores es **generado** por `twili` en cada `theme apply` (nunca tocado a mano). Ver sección 5.
+- Generar archivos de configuración reales a partir de templates y depositarlos en paths XDG.
 - Habilitar/recargar servicios `systemd --user` relevantes.
-- Snapshots y rollback.
+- Snapshots preventivos y rollback BTRFS.
+- Streaming continuo de telemetría de hardware (`twili stats --watch`) y control atómico de compositor (`twili gamer`).
+
+Para conocer los patrones técnicos de código y las decisiones visuales en detalle, consulta [docs/PATRONES_DISENO.md](PATRONES_DISENO.md).
 
 Lo que **no** hace: no contiene lógica de UI, no decide colores (eso es de matugen), no decide qué wallpaper mostrar (eso es de skwd-wall).
 
