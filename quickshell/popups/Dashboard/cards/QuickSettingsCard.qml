@@ -360,11 +360,11 @@ Rectangle {
         root.currentFilter = turningOff ? "" : name;
 
         if (turningOff) {
-            filterApplyProc.command = ["bash", "-c", "hyprctl eval \"hl.config({ decoration = { screen_shader = '' } })\""];
+            filterApplyProc.command = ["hyprctl", "eval", "hl.config({ decoration = { screen_shader = '' } })"];
         } else {
             var configDir = Quickshell.env("XDG_CONFIG_HOME") || ((Quickshell.env("HOME") || "") + "/.config");
             var targetShader = configDir + "/hypr/shaders/" + name + ".glsl";
-            filterApplyProc.command = ["bash", "-c", "hyprctl eval \"hl.config({ decoration = { screen_shader = '" + targetShader + "' } })\""];
+            filterApplyProc.command = ["hyprctl", "eval", "hl.config({ decoration = { screen_shader = '" + targetShader + "' } })"];
         }
         filterApplyProc.running = false;
         filterApplyProc.running = true;
