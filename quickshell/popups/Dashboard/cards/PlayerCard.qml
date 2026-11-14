@@ -58,7 +58,7 @@ Rectangle {
     Timer {
         interval: 1000
         repeat: true
-        running: root.isPlaying && (root.trackLength > 0) && !root.isSeeking
+        running: root.visible && root.isPlaying && (root.trackLength > 0) && !root.isSeeking
         onTriggered: {
             if (root.trackLength > 0) {
                 root.trackPosition = Math.min(root.trackPosition + 1.0, root.trackLength);

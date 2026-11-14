@@ -2327,7 +2327,7 @@ PanelWindow {
                                             to: 360
                                             duration: 8000
                                             loops: Animation.Infinite
-                                            running: root.isMediaPlaying
+                                            running: (root.currentState === "expanded") && root.isMediaPlaying
                                         }
 
                                         // Concentric vinyl grooves
@@ -2605,7 +2605,7 @@ PanelWindow {
 
                                         // Paw Tapping Animation when music plays
                                         SequentialAnimation {
-                                            running: root.isMediaPlaying
+                                            running: (root.currentState === "expanded") && root.isMediaPlaying
                                             loops: Animation.Infinite
 
                                             ParallelAnimation {
