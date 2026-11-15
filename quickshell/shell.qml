@@ -86,18 +86,8 @@ ShellRoot {
         id: keybindCheatSheetOverlay
     }
 
-    QuickControl {
-        id: quickControlOverlay
-    }
-
     AudioPopup {
         id: audioPopupOverlay
-        quickControlRef: quickControlOverlay
-    }
-
-    ClipboardPopup {
-        id: clipboardPopupOverlay
-        quickControlRef: quickControlOverlay
     }
 
     WallpaperDrawer {

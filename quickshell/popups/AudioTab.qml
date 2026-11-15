@@ -6,39 +6,28 @@ import "../services"
 
 // ============================================================
 // Twili Shell - AudioTab (Top Control Center)
-// Master Volume (AudioService) + Screen Brightness (BrightnessService)
 // ============================================================
 
 Item {
     id: root
 
+    implicitHeight: audioCol.implicitHeight + 8
+
     readonly property int volPct: Math.round(AudioService.volume * 100)
     readonly property int brightPct: BrightnessService.brightnessPercent
 
     Column {
-        anchors.fill: parent
+        id: audioCol
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
         anchors.margins: 4
-        spacing: 14
+        spacing: 12
 
-        // ── 1. Header ─────────────────────────────────────────
-        Item {
-            width: parent.width
-            height: 32
-
-            Text {
-                anchors.left: parent.left
-                anchors.verticalCenter: parent.verticalCenter
-                text: "Audio y Brillo"
-                font.pixelSize: 16
-                font.weight: Font.Bold
-                color: Theme.textPrimary
-            }
-        }
-
-        // ── 2. Volumen Maestro Card ───────────────────────────
+        // ── Volumen ───────────────────────────────────────────
         Rectangle {
             width: parent.width
-            height: volCol.implicitHeight + 28
+            height: volCol.implicitHeight + 24
             radius: Theme.cornerRadius
             color: Qt.rgba(1, 1, 1, 0.04)
             border.color: Qt.rgba(1, 1, 1, 0.08)
@@ -50,17 +39,17 @@ Item {
                     left: parent.left
                     right: parent.right
                     top: parent.top
-                    margins: 14
+                    margins: 12
                 }
-                spacing: 12
+                spacing: 10
 
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: 10
 
                     Rectangle {
-                        Layout.preferredWidth: 34
-                        Layout.preferredHeight: 34
+                        Layout.preferredWidth: 32
+                        Layout.preferredHeight: 32
                         radius: 10
                         color: AudioService.muted
                             ? Qt.rgba(Theme.error.r, Theme.error.g, Theme.error.b, 0.18)
@@ -72,7 +61,7 @@ Item {
                             anchors.centerIn: parent
                             text: AudioService.muted ? "󰝟" : (root.volPct > 50 ? "󰕾" : (root.volPct > 0 ? "󰖀" : "󰕿"))
                             font.family: Theme.iconFont
-                            font.pixelSize: 16
+                            font.pixelSize: 15
                             color: AudioService.muted ? Theme.error : Theme.accent
                         }
 
@@ -89,7 +78,7 @@ Item {
 
                         Text {
                             Layout.fillWidth: true
-                            text: "Volumen Maestro"
+                            text: "Volumen"
                             font.family: Theme.fontDisplay
                             font.pixelSize: 13
                             font.bold: true
@@ -98,7 +87,7 @@ Item {
 
                         Text {
                             Layout.fillWidth: true
-                            text: AudioService.defaultSink?.description || AudioService.defaultSink?.name || "Salida predeterminada"
+                            text: AudioService.defaultSink?.description || AudioService.defaultSink?.name || "Salida"
                             font.family: Theme.fontDisplay
                             font.pixelSize: 10
                             color: Theme.textSecondary
@@ -115,7 +104,6 @@ Item {
                     }
                 }
 
-                // Volume Slider (0..150%)
                 Rectangle {
                     id: volTrack
                     Layout.fillWidth: true
@@ -148,10 +136,10 @@ Item {
             }
         }
 
-        // ── 3. Brillo de Pantalla Card ────────────────────────
+        // ── Brillo ────────────────────────────────────────────
         Rectangle {
             width: parent.width
-            height: brightCol.implicitHeight + 28
+            height: brightCol.implicitHeight + 24
             radius: Theme.cornerRadius
             color: Qt.rgba(1, 1, 1, 0.04)
             border.color: Qt.rgba(1, 1, 1, 0.08)
@@ -163,17 +151,17 @@ Item {
                     left: parent.left
                     right: parent.right
                     top: parent.top
-                    margins: 14
+                    margins: 12
                 }
-                spacing: 12
+                spacing: 10
 
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: 10
 
                     Rectangle {
-                        Layout.preferredWidth: 34
-                        Layout.preferredHeight: 34
+                        Layout.preferredWidth: 32
+                        Layout.preferredHeight: 32
                         radius: 10
                         color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16)
                         border.color: Theme.accent
@@ -183,14 +171,14 @@ Item {
                             anchors.centerIn: parent
                             text: BrightnessService.icon
                             font.family: Theme.iconFont
-                            font.pixelSize: 16
+                            font.pixelSize: 15
                             color: Theme.accent
                         }
                     }
 
                     Text {
                         Layout.fillWidth: true
-                        text: "Brillo de Pantalla"
+                        text: "Brillo"
                         font.family: Theme.fontDisplay
                         font.pixelSize: 13
                         font.bold: true
@@ -206,7 +194,6 @@ Item {
                     }
                 }
 
-                // Brightness Slider (1..100%)
                 Rectangle {
                     id: brightTrack
                     Layout.fillWidth: true

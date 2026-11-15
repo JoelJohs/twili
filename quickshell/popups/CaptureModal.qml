@@ -232,26 +232,13 @@ PanelWindow {
                         }
                     }
 
-                    ColumnLayout {
+                    Text {
                         Layout.fillWidth: true
-                        spacing: 1
-
-                        Text {
-                            text: I18n.lang === "es" ? "Captura, OCR y Grabación" : "Capture, OCR & Recording"
-                            font.family: Theme.fontDisplay
-                            font.pixelSize: 15
-                            font.weight: Font.DemiBold
-                            color: Theme.textPrimary
-                        }
-
-                        Text {
-                            text: I18n.lang === "es"
-                                  ? "El modal se oculta 250 ms antes de capturar"
-                                  : "Modal hides 250 ms before capture"
-                            font.family: Theme.fontDisplay
-                            font.pixelSize: 11
-                            color: Theme.textSecondary
-                        }
+                        text: I18n.lang === "es" ? "Captura y grabación" : "Capture & Recording"
+                        font.family: Theme.fontDisplay
+                        font.pixelSize: 15
+                        font.weight: Font.DemiBold
+                        color: Theme.textPrimary
                     }
 
                     Rectangle {
@@ -346,7 +333,7 @@ PanelWindow {
 
                 // ── Section 1: Capture & OCR ───────────────────────
                 Text {
-                    text: I18n.lang === "es" ? "CAPTURA Y TEXTO" : "CAPTURE & TEXT"
+                    text: I18n.lang === "es" ? "CAPTURA" : "CAPTURE"
                     font.family: Theme.fontDisplay
                     font.pixelSize: 10
                     font.weight: Font.Bold
@@ -456,7 +443,7 @@ PanelWindow {
 
                     Text {
                         Layout.fillWidth: true
-                        text: I18n.lang === "es" ? "GRABACIÓN DE PANTALLA" : "SCREEN RECORDING"
+                        text: I18n.lang === "es" ? "GRABACIÓN" : "RECORDING"
                         font.family: Theme.fontDisplay
                         font.pixelSize: 10
                         font.weight: Font.Bold

@@ -328,6 +328,30 @@ PanelWindow {
         }
     }
 
+    IpcHandler {
+        target: "clipboard"
+
+        function toggle(): void {
+            if (root.isNotificationsOpen && root.notifPanelTab === "clipboard") {
+                root.closeNotifications();
+            } else {
+                root.notifPanelTab = "clipboard";
+                ClipboardService.refresh();
+                root.openNotifications();
+            }
+        }
+
+        function open(): void {
+            root.notifPanelTab = "clipboard";
+            ClipboardService.refresh();
+            root.openNotifications();
+        }
+
+        function close(): void {
+            root.closeNotifications();
+        }
+    }
+
     // ── Wi-Fi Real-time Tracking ──────────────────────────────
     property bool wifiConnected: true
     property int wifiSignal: 75
@@ -622,9 +646,14 @@ PanelWindow {
                 )))
 
     property int rHeight: root.isControlCenterOpen
-        ? 460
+        ? (root.controlCenterTab === "audio" && audioLoader.item
+            ? Math.max(200, Math.min(460, audioLoader.item.implicitHeight + 66))
+            : 460)
         : (root.isNotificationsOpen
-            ? 400
+            ? ((root.notifPanelTab === "notifications" && NotificationService.count === 0)
+               || (root.notifPanelTab === "clipboard" && ClipboardService.items.length === 0)
+                ? 200
+                : 400)
             : (root.hasActiveBanner ? 95 : Theme.notchHeight))
 
     Behavior on rWidth {
@@ -2404,11 +2433,11 @@ PanelWindow {
                     width: parent.width
                     currentPage: root.controlCenterTab
                     model: [
-                        { key: "audio",     icon: "󰕾", label: "Audio"     },
                         { key: "wifi",      icon: "󰤨", label: "Wi-Fi"     },
                         { key: "bluetooth", icon: "󰂯", label: "Bluetooth" },
                         { key: "vpn",       icon: "󰦝", label: "VPN"       },
                         { key: "hotspot",   icon: "󰀃", label: "Hotspot"   },
+                        { key: "audio",     icon: "󰕾", label: "Audio"     },
                         { key: "power",     icon: "󰂄", label: "Energía"   }
                     ]
                     onPageChanged: function(key) {
@@ -2428,6 +2457,7 @@ PanelWindow {
                     }
 
                     Loader {
+                        id: audioLoader
                         anchors.fill: parent
                         active: root.isControlCenterOpen && root.controlCenterTab === "audio"
                         visible: active
@@ -2691,17 +2721,10 @@ PanelWindow {
 
                         Text {
                             anchors.horizontalCenter: parent.horizontalCenter
-                            text: "Sin notificaciones pendientes"
-                            font.pixelSize: 14
+                            text: "Sin notificaciones"
+                            font.pixelSize: 13
                             font.bold: true
                             color: Theme.textPrimary
-                        }
-
-                        Text {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            text: "Todas las alertas fueron atendidas"
-                            font.pixelSize: 11
-                            color: Theme.textSecondary
                         }
                     }
 

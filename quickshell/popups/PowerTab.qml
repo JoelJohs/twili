@@ -367,8 +367,8 @@ Item {
                 Text {
                     width: parent.width
                     text: root.isCare
-                          ? "La carga se detiene automáticamente en el 80% para preservar la vida útil química de la batería de litio."
-                          : "La batería se cargará hasta el 100% para máxima autonomía durante viajes o uso portátil prolongado."
+                          ? "Carga limitada al 80%."
+                          : "Carga completa hasta el 100%."
                     font.pixelSize: 11
                     color: Qt.rgba(1, 1, 1, 0.55)
                     wrapMode: Text.WordWrap
@@ -458,7 +458,7 @@ Item {
 
                         Text {
                             Layout.fillWidth: true
-                            text: ConfigService.gamerModeActive ? "Perfil Térmico (Gamer)" : "Perfil Térmico"
+                            text: ConfigService.gamerModeActive ? "Perfil (Gamer)" : "Perfil de energía"
                             font.pixelSize: 12
                             font.weight: Font.Bold
                             color: ConfigService.gamerModeActive ? Theme.accent : Theme.text
@@ -467,8 +467,8 @@ Item {
                         Text {
                             Layout.fillWidth: true
                             text: ConfigService.autoPowerProfile
-                                ? "Auto AC activo: AC → Turbo · Batería → Ahorro"
-                                : "Auto AC desactivado (cambio manual)"
+                                ? "AC: Turbo · Batería: Ahorro"
+                                : "Manual"
                             font.pixelSize: 10
                             color: Qt.rgba(1, 1, 1, 0.55)
                             elide: Text.ElideRight
