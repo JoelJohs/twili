@@ -58,6 +58,7 @@ Singleton {
     property alias displayTopology: configAdapter.displayTopology
     property var monitorOverrideLines: []
     property bool gamerModeActive: false
+    property bool hasPerformanceProfile: false
 
     function toggleGamerMode(): void {
         Quickshell.execDetached(["twili", "gamer", "toggle"]);
@@ -195,6 +196,15 @@ Singleton {
         id: saveOverridesProc
     }
 
+    function resetVisualOverrides(): void {
+        root.monitorOverrideLines = [];
+        var overridesPath = root.stateDir + "/twili/hypr_overrides.conf";
+        Quickshell.execDetached([
+            "bash", "-c",
+            "rm -f '" + overridesPath + "' && hyprctl reload >/dev/null 2>&1 && notify-send -a 'Twili' -t 2000 'Overrides Visuales' 'Restablecidos a valores base'"
+        ]);
+    }
+
     // ── Power & Display Methods ──────────────────────────────────────────
     function setPowerProfile(profile) {
         if (!root.adapter) return;
@@ -286,6 +296,17 @@ Singleton {
                 if (p === "performance" || p === "balanced" || p === "power-saver") {
                     if (root.adapter) root.adapter.activePowerProfile = p;
                 }
+            }
+        }
+    }
+
+    Process {
+        id: powerProfileListProc
+        command: ["powerprofilesctl", "list"]
+        running: true
+        stdout: SplitParser {
+            onRead: data => {
+                if (data.indexOf("performance:") !== -1) root.hasPerformanceProfile = true;
             }
         }
     }

@@ -7,6 +7,7 @@ import Quickshell.Services.Pipewire
 import Quickshell.Services.Mpris
 import Quickshell.Services.Notifications
 import Quickshell.Services.UPower
+import "services"
 
 // ============================================================
 // Twili Shell Dynamic Island (Unified Central Island)
@@ -730,7 +731,7 @@ PanelWindow {
 
     function setPowerProfile(profileName) {
         root.hwProfile = profileName;
-        Quickshell.execDetached(["powerprofilesctl", "set", profileName]);
+        ConfigService.setPowerProfile(profileName);
     }
 
     function formatBytes(bytes) {
@@ -3231,6 +3232,7 @@ PanelWindow {
                                                     { id: "performance", label: "Rendimiento", icon: "󰓅" }
                                                 ]
                                                 delegate: Rectangle {
+                                                    visible: modelData.id !== "performance" || ConfigService.hasPerformanceProfile
                                                     implicitHeight: 24
                                                     implicitWidth: profRow.implicitWidth + 14
                                                     radius: 12

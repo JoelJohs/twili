@@ -75,10 +75,16 @@ Item {
                 visible: root.activeCategoryIndex === 5
             }
 
-            // 6: Acerca de Twili
-            AboutPage {
+            // 6: Diagnóstico y Mantenimiento
+            DiagnosticsPage {
                 anchors.fill: parent
                 visible: root.activeCategoryIndex === 6
+            }
+
+            // 7: Acerca de Twili
+            AboutPage {
+                anchors.fill: parent
+                visible: root.activeCategoryIndex === 7
             }
         }
     }

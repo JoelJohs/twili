@@ -527,7 +527,7 @@ Item {
                                 anchors.fill: parent
                                 cursorShape: Qt.PointingHandCursor
                                 onClicked: {
-                                    Quickshell.execDetached(["powerprofilesctl", "set", "power-saver"]);
+                                    ConfigService.setPowerProfile("power-saver");
                                     root.activeProfile = "power-saver";
                                 }
                             }
@@ -554,7 +554,7 @@ Item {
                                 anchors.fill: parent
                                 cursorShape: Qt.PointingHandCursor
                                 onClicked: {
-                                    Quickshell.execDetached(["powerprofilesctl", "set", "balanced"]);
+                                    ConfigService.setPowerProfile("balanced");
                                     root.activeProfile = "balanced";
                                 }
                             }

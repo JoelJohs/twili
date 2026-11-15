@@ -132,8 +132,12 @@ Item {
 
                             Text {
                                 text: I18n.lang === "es"
-                                    ? "Ahorro de energía en batería (power-saver), balanceado al conectar cargador (balanced)."
-                                    : "Power-saver when unplugged, balanced when connected to AC charger."
+                                    ? (ConfigService.hasPerformanceProfile
+                                        ? "Equilibrado en batería (balanced), turbo al conectar cargador (performance)."
+                                        : "Ahorro en batería (power-saver), equilibrado al conectar cargador (balanced).")
+                                    : (ConfigService.hasPerformanceProfile
+                                        ? "Balanced on battery, performance when connected to AC charger."
+                                        : "Power-saver on battery, balanced when connected to AC charger.")
                                 font.family: Theme.fontDisplay
                                 font.pixelSize: 10
                                 color: Theme.textSecondary
@@ -293,6 +297,7 @@ Item {
                                     id: profileBtn
                                     required property var modelData
                                     required property int index
+                                    visible: profileBtn.modelData.id !== "performance" || ConfigService.hasPerformanceProfile
 
                                     readonly property bool isSelected: ConfigService.activePowerProfile === profileBtn.modelData.id
 

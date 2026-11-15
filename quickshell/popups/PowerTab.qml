@@ -467,7 +467,7 @@ Item {
                         Text {
                             Layout.fillWidth: true
                             text: ConfigService.autoPowerProfile
-                                ? "AC: Turbo · Batería: Ahorro"
+                                ? (ConfigService.hasPerformanceProfile ? "AC: Turbo · Batería: Equilibrado" : "AC: Equilibrado · Batería: Ahorro")
                                 : "Manual"
                             font.pixelSize: 10
                             color: Qt.rgba(1, 1, 1, 0.55)
@@ -518,6 +518,7 @@ Item {
                             id: pwrSeg
                             required property var modelData
                             required property int index
+                            visible: pwrSeg.modelData.id !== "performance" || ConfigService.hasPerformanceProfile
                             readonly property bool active: ConfigService.activePowerProfile === pwrSeg.modelData.id
 
                             Layout.fillWidth: true
