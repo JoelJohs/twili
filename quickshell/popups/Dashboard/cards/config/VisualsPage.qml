@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
+import Quickshell.Hyprland
 import "../../../../"
 import "../../../../services"
 
@@ -1468,6 +1469,117 @@ Item {
                                     anchors.fill: parent
                                     cursorShape: Qt.PointingHandCursor
                                     onClicked: ConfigService.focusModeOnBoot = !ConfigService.focusModeOnBoot
+                                }
+                            }
+                        }
+
+                        Rectangle { width: parent.width; height: 1; color: Theme.outlineVariant; opacity: 0.25 }
+
+                        // Row 5: Multi-Monitor Topology Selector
+                        ColumnLayout {
+                            width: parent.width
+                            spacing: 8
+
+                            RowLayout {
+                                Layout.fillWidth: true
+                                spacing: 8
+
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 2
+                                    Text {
+                                        text: I18n.lang === "es" ? "Proyección Multi-Monitor" : "Multi-Monitor Projection"
+                                        font.family: Theme.fontDisplay
+                                        font.pixelSize: 12
+                                        font.bold: true
+                                        color: Theme.textPrimary
+                                    }
+                                    Text {
+                                        text: (I18n.lang === "es" ? "Salida activa: " : "Active output: ")
+                                            + (Hyprland.focusedMonitor ? Hyprland.focusedMonitor.name : "eDP-1")
+                                        font.family: Theme.fontDisplay
+                                        font.pixelSize: 10
+                                        color: Theme.textMuted
+                                    }
+                                }
+
+                                Rectangle {
+                                    Layout.preferredWidth: openDispTxt.implicitWidth + 14
+                                    Layout.preferredHeight: 24
+                                    radius: 12
+                                    color: Theme.surfaceHigh
+                                    border.color: Theme.cardBorder
+                                    border.width: 1
+
+                                    Text {
+                                        id: openDispTxt
+                                        anchors.centerIn: parent
+                                        text: I18n.lang === "es" ? "Selector" : "Modal"
+                                        font.family: Theme.fontDisplay
+                                        font.pixelSize: 10
+                                        font.bold: true
+                                        color: Theme.textPrimary
+                                    }
+
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: {
+                                            Popups.dashboardOpen = false;
+                                            Quickshell.execDetached(["quickshell", "ipc", "call", "dashboard", "close"]);
+                                            Popups.displayOpen = true;
+                                        }
+                                    }
+                                }
+                            }
+
+                            RowLayout {
+                                Layout.fillWidth: true
+                                spacing: 6
+
+                                Repeater {
+                                    model: [
+                                        { id: "internal", label: I18n.lang === "es" ? "Solo PC" : "PC only", needsExt: false },
+                                        { id: "mirror", label: I18n.lang === "es" ? "Duplicar" : "Mirror", needsExt: true },
+                                        { id: "extend", label: I18n.lang === "es" ? "Extender" : "Extend", needsExt: true },
+                                        { id: "external", label: I18n.lang === "es" ? "Externa" : "External", needsExt: true }
+                                    ]
+
+                                    delegate: Rectangle {
+                                        id: dispSeg
+                                        required property var modelData
+                                        required property int index
+                                        readonly property bool active: ConfigService.displayTopology === dispSeg.modelData.id
+                                        readonly property bool disabled: dispSeg.modelData.needsExt && (!Hyprland.monitors || Hyprland.monitors.values.length < 2)
+
+                                        Layout.fillWidth: true
+                                        Layout.preferredHeight: 28
+                                        radius: 8
+                                        color: dispSeg.active
+                                            ? Theme.accent
+                                            : (dispMouse.containsMouse && !dispSeg.disabled ? Theme.surfaceHigh : Theme.surfaceLow)
+                                        border.color: dispSeg.active ? Theme.accent : Theme.cardBorder
+                                        border.width: 1
+                                        opacity: dispSeg.disabled ? 0.45 : 1.0
+
+                                        Text {
+                                            anchors.centerIn: parent
+                                            text: dispSeg.modelData.label
+                                            font.family: Theme.fontDisplay
+                                            font.pixelSize: 10
+                                            font.bold: dispSeg.active
+                                            color: dispSeg.active ? Theme.textOnPrimary : Theme.textPrimary
+                                        }
+
+                                        MouseArea {
+                                            id: dispMouse
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            enabled: !dispSeg.disabled
+                                            cursorShape: dispSeg.disabled ? Qt.ForbiddenCursor : Qt.PointingHandCursor
+                                            onClicked: ConfigService.applyDisplayTopology(dispSeg.modelData.id)
+                                        }
+                                    }
                                 }
                             }
                         }

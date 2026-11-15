@@ -112,52 +112,21 @@ PanelWindow {
         }
     }
 
-    function dispatchMonitorRule(rule: string): void {
-        if (Hyprland.usingLua) {
-            Hyprland.dispatch('hl.dsp.exec_raw("keyword monitor ' + rule + '")');
-        } else {
-            Hyprland.dispatch("keyword monitor " + rule);
+    function applyTopology(modeId: string): void {
+        if (ConfigService.applyDisplayTopology(modeId)) {
+            root.close();
         }
     }
 
-    function applyTopology(modeId: string): void {
-        var info = root.monitorInfo;
-        if (modeId !== "internal" && !info.hasExternal) return;
-
-        var rules = [];
-        var intName = info.internalName;
-        var exts = info.externals;
-
-        if (modeId === "internal") {
-            rules.push(intName + ",preferred,auto,1");
-            for (var i = 0; i < exts.length; i++) {
-                rules.push(exts[i].name + ",disable");
-            }
-        } else if (modeId === "mirror") {
-            rules.push(intName + ",preferred,auto,1");
-            for (var j = 0; j < exts.length; j++) {
-                rules.push(exts[j].name + ",preferred,auto,1,mirror," + intName);
-            }
-        } else if (modeId === "extend") {
-            rules.push(intName + ",preferred,auto,1");
-            for (var k = 0; k < exts.length; k++) {
-                rules.push(exts[k].name + ",preferred,auto-right,1");
-            }
-        } else if (modeId === "external") {
-            if (exts.length > 0) {
-                rules.push(exts[0].name + ",preferred,0x0,1");
-                for (var m = 1; m < exts.length; m++) {
-                    rules.push(exts[m].name + ",preferred,auto-right,1");
-                }
-                rules.push(intName + ",disable");
+    Connections {
+        target: Popups
+        function onDisplayOpenChanged() {
+            if (Popups.displayOpen && !root.isOpen) {
+                root.open();
+            } else if (!Popups.displayOpen && root.isOpen) {
+                root.close();
             }
         }
-
-        for (var r = 0; r < rules.length; r++) {
-            root.dispatchMonitorRule(rules[r]);
-        }
-        ConfigService.setDisplayTopology(modeId, rules);
-        root.close();
     }
 
     function open(): void {

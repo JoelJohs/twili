@@ -3,6 +3,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Hyprland
 
 // ============================================================
 // Twili Shell - ConfigService (Singleton)
@@ -147,6 +148,47 @@ Singleton {
         }
         root.monitorOverrideLines = Array.isArray(monitorRules) ? monitorRules : [];
         root.applyHyprGeometry();
+    }
+
+    function applyDisplayTopology(modeId) {
+        var mons = Hyprland.monitors ? Hyprland.monitors.values : [];
+        var intName = "eDP-1";
+        var exts = [];
+        for (var i = 0; i < mons.length; i++) {
+            var m = mons[i];
+            if (!m || !m.name) continue;
+            if (m.name.indexOf("eDP") === 0) intName = m.name;
+            else exts.push(m.name);
+        }
+        if (modeId !== "internal" && exts.length === 0) return false;
+
+        var rules = [];
+        if (modeId === "internal") {
+            rules.push(intName + ",preferred,auto,1");
+            for (var j = 0; j < exts.length; j++) rules.push(exts[j] + ",disable");
+        } else if (modeId === "mirror") {
+            rules.push(intName + ",preferred,auto,1");
+            for (var k = 0; k < exts.length; k++) rules.push(exts[k] + ",preferred,auto,1,mirror," + intName);
+        } else if (modeId === "extend") {
+            rules.push(intName + ",preferred,auto,1");
+            for (var n = 0; n < exts.length; n++) rules.push(exts[n] + ",preferred,auto-right,1");
+        } else if (modeId === "external") {
+            rules.push(exts[0] + ",preferred,0x0,1");
+            for (var p = 1; p < exts.length; p++) rules.push(exts[p] + ",preferred,auto-right,1");
+            rules.push(intName + ",disable");
+        } else {
+            return false;
+        }
+
+        for (var r = 0; r < rules.length; r++) {
+            if (Hyprland.usingLua) {
+                Hyprland.dispatch('hl.dsp.exec_raw("keyword monitor ' + rules[r] + '")');
+            } else {
+                Hyprland.dispatch("keyword monitor " + rules[r]);
+            }
+        }
+        root.setDisplayTopology(modeId, rules);
+        return true;
     }
 
     Process {

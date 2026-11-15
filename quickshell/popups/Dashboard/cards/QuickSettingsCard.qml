@@ -786,6 +786,27 @@ Rectangle {
                         onToggled: root._screenshot()
                     }
 
+                    // 13. Multi-Monitor Projection (DisplayModal)
+                    TglBtn {
+                        width: tileGrid.btnW
+                        height: tileGrid.btnH
+                        on: ConfigService.displayTopology !== "internal"
+                        icon: "󰍹"
+                        label: I18n.lang === "es" ? "Pantallas" : "Display"
+                        sublabel: {
+                            var m = ConfigService.displayTopology;
+                            if (m === "mirror") return I18n.lang === "es" ? "Espejo" : "Mirror";
+                            if (m === "extend") return I18n.lang === "es" ? "Extender" : "Extend";
+                            if (m === "external") return I18n.lang === "es" ? "Externa" : "External";
+                            return I18n.lang === "es" ? "Solo PC" : "PC only";
+                        }
+                        onToggled: {
+                            Popups.dashboardOpen = false;
+                            Quickshell.execDetached(["quickshell", "ipc", "call", "dashboard", "close"]);
+                            Popups.displayOpen = true;
+                        }
+                    }
+
 
                 }
             }
