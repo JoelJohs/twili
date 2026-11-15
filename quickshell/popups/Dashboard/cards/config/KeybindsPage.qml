@@ -337,9 +337,17 @@ Item {
             id: "sys_shot_region",
             category: "system",
             name: "Captura de Región Interactiva",
-            desc: "Selecciona un área de pantalla para copiar/guardar",
+            desc: "Selecciona un área para editar, copiar o guardar",
             keys: ["PRINT"],
-            cmd: ["bash", "-c", "~/.config/hypr/binds/screenshot.sh region"]
+            cmd: ["bash", "-c", "~/.config/hypr/binds/screenshot.sh area-review"]
+        },
+        {
+            id: "sys_capture_modal",
+            category: "system",
+            name: "Modal de Captura, OCR y Grabación",
+            desc: "Abre el selector de captura, OCR y wf-recorder",
+            keys: ["SUPER", "PRINT"],
+            cmd: ["quickshell", "ipc", "call", "capture", "toggle"]
         },
         {
             id: "sys_shot_full",
