@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Io
 import "../"
 import "../components"
+import "../services"
 
 // ============================================================
 // Twili Shell - PowerTab
@@ -25,10 +26,18 @@ Item {
     readonly property bool isCare: BatteryService.isCareMode
     readonly property bool isBusy: BatteryService.isBusy
 
-    Column {
+    Flickable {
         anchors.fill: parent
         anchors.margins: 4
-        spacing: 14
+        contentWidth: width
+        contentHeight: powerCol.implicitHeight
+        clip: true
+        boundsBehavior: Flickable.StopAtBounds
+
+        Column {
+            id: powerCol
+            width: parent.width
+            spacing: 14
 
         // ── 1. Header ─────────────────────────────────────────
         Item {
@@ -418,6 +427,114 @@ Item {
                     }
                 }
             }
+        }
+
+        // ── 5. Perfil Térmico + Automatización AC/Batería ─────
+        Rectangle {
+            width: parent.width
+            height: thermalCol.implicitHeight + 24
+            radius: Theme.cornerRadius
+            color: Qt.rgba(1, 1, 1, 0.04)
+            border.color: Qt.rgba(1, 1, 1, 0.08)
+            border.width: 1
+
+            ColumnLayout {
+                id: thermalCol
+                anchors {
+                    left: parent.left
+                    right: parent.right
+                    top: parent.top
+                    margins: 12
+                }
+                spacing: 10
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 8
+
+                    Text {
+                        Layout.fillWidth: true
+                        text: ConfigService.gamerModeActive ? "Perfil Térmico (Gamer)" : "Perfil Térmico"
+                        font.pixelSize: 12
+                        font.weight: Font.Bold
+                        color: ConfigService.gamerModeActive ? Theme.accent : Theme.text
+                    }
+
+                    Rectangle {
+                        Layout.preferredWidth: autoAcLbl.implicitWidth + 14
+                        Layout.preferredHeight: 22
+                        radius: 11
+                        color: ConfigService.autoPowerProfile
+                            ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.20)
+                            : Qt.rgba(1, 1, 1, 0.06)
+                        border.color: ConfigService.autoPowerProfile ? Theme.active : Qt.rgba(1, 1, 1, 0.12)
+                        border.width: 1
+
+                        Text {
+                            id: autoAcLbl
+                            anchors.centerIn: parent
+                            text: "Auto AC"
+                            font.pixelSize: 10
+                            font.weight: Font.Bold
+                            color: ConfigService.autoPowerProfile ? Theme.active : Qt.rgba(1, 1, 1, 0.60)
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: ConfigService.autoPowerProfile = !ConfigService.autoPowerProfile
+                        }
+                    }
+                }
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 8
+                    opacity: ConfigService.gamerModeActive ? 0.45 : 1.0
+
+                    Repeater {
+                        model: [
+                            { id: "power-saver", label: "Ahorro" },
+                            { id: "balanced", label: "Balance" },
+                            { id: "performance", label: "Turbo" }
+                        ]
+
+                        delegate: Rectangle {
+                            id: pwrSeg
+                            required property var modelData
+                            required property int index
+                            readonly property bool active: ConfigService.activePowerProfile === pwrSeg.modelData.id
+
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 32
+                            radius: 8
+                            color: pwrSeg.active
+                                ? Theme.active
+                                : (pwrSegMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.10) : Qt.rgba(1, 1, 1, 0.04))
+                            border.color: pwrSeg.active ? Theme.active : Qt.rgba(1, 1, 1, 0.10)
+                            border.width: 1
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: pwrSeg.modelData.label
+                                font.pixelSize: 11
+                                font.bold: pwrSeg.active
+                                color: pwrSeg.active ? Theme.textOnPrimary : Theme.text
+                            }
+
+                            MouseArea {
+                                id: pwrSegMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                enabled: !ConfigService.gamerModeActive
+                                cursorShape: ConfigService.gamerModeActive ? Qt.ForbiddenCursor : Qt.PointingHandCursor
+                                onClicked: ConfigService.setPowerProfile(pwrSeg.modelData.id)
+                            }
+                        }
+                    }
+                }
+            }
+        }
         }
     }
 }

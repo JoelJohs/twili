@@ -38,6 +38,7 @@ PanelWindow {
     property bool isControlCenterOpen: false
     property string controlCenterTab: "wifi" // "wifi" | "bluetooth" | "vpn" | "hotspot" | "power"
     property bool isNotificationsOpen: false
+    property string notifPanelTab: "notifications" // "notifications" | "clipboard"
     property bool isSessionMenuOpen: false
 
     function toggleControlCenter(tab: string): void {
@@ -2477,53 +2478,126 @@ PanelWindow {
                     NumberAnimation { duration: 180 }
                 }
 
-                // Header Row (Título + Badge + Botón Limpiar Todo)
+                // Header Row (Tabs Notificaciones | Portapapeles + Botón Limpiar/Vaciar)
                 Item {
                     id: notifHeader
                     anchors.top: parent.top
                     anchors.left: parent.left
                     anchors.right: parent.right
-                    height: 32
+                    height: 36
 
                     Row {
                         anchors.left: parent.left
                         anchors.verticalCenter: parent.verticalCenter
-                        spacing: 8
+                        spacing: 6
 
-                        Text {
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: "Notificaciones"
-                            font.family: Theme.fontDisplay
-                            font.pixelSize: 14
-                            font.weight: Font.DemiBold
-                            font.bold: true
-                            color: Theme.textPrimary
+                        Rectangle {
+                            height: 28
+                            width: notifTabRow.implicitWidth + 18
+                            radius: 10
+                            color: root.notifPanelTab === "notifications" ? Theme.surfaceHigh : "transparent"
+                            border.width: root.notifPanelTab === "notifications" ? 1 : 0
+                            border.color: Theme.cardBorder
+
+                            Row {
+                                id: notifTabRow
+                                anchors.centerIn: parent
+                                spacing: 6
+
+                                Text {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: "Notificaciones"
+                                    font.family: Theme.fontDisplay
+                                    font.pixelSize: 12
+                                    font.weight: root.notifPanelTab === "notifications" ? Font.DemiBold : Font.Medium
+                                    color: root.notifPanelTab === "notifications" ? Theme.textPrimary : Theme.textSecondary
+                                }
+
+                                Rectangle {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    visible: NotificationService.count > 0
+                                    width: Math.max(16, notifCountTxt.implicitWidth + 6)
+                                    height: 16
+                                    radius: 8
+                                    color: Theme.accent
+
+                                    Text {
+                                        id: notifCountTxt
+                                        anchors.centerIn: parent
+                                        text: NotificationService.count.toString()
+                                        font.pixelSize: 9
+                                        font.bold: true
+                                        color: Theme.textOnPrimary
+                                    }
+                                }
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: root.notifPanelTab = "notifications"
+                            }
                         }
 
                         Rectangle {
-                            anchors.verticalCenter: parent.verticalCenter
-                            visible: NotificationService.count > 0
-                            width: Math.max(16, notifCountTxt.implicitWidth + 6)
-                            height: 16
-                            radius: 8
-                            color: Theme.accent
+                            height: 28
+                            width: clipTabRow.implicitWidth + 18
+                            radius: 10
+                            color: root.notifPanelTab === "clipboard" ? Theme.surfaceHigh : "transparent"
+                            border.width: root.notifPanelTab === "clipboard" ? 1 : 0
+                            border.color: Theme.cardBorder
 
-                            Text {
-                                id: notifCountTxt
+                            Row {
+                                id: clipTabRow
                                 anchors.centerIn: parent
-                                text: NotificationService.count.toString()
-                                font.pixelSize: 9
-                                font.bold: true
-                                color: "#151412"
+                                spacing: 6
+
+                                Text {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: "Portapapeles"
+                                    font.family: Theme.fontDisplay
+                                    font.pixelSize: 12
+                                    font.weight: root.notifPanelTab === "clipboard" ? Font.DemiBold : Font.Medium
+                                    color: root.notifPanelTab === "clipboard" ? Theme.textPrimary : Theme.textSecondary
+                                }
+
+                                Rectangle {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    visible: ClipboardService.items.length > 0
+                                    width: Math.max(16, clipCountTxt.implicitWidth + 6)
+                                    height: 16
+                                    radius: 8
+                                    color: Theme.surfaceContainer
+
+                                    Text {
+                                        id: clipCountTxt
+                                        anchors.centerIn: parent
+                                        text: ClipboardService.items.length.toString()
+                                        font.pixelSize: 9
+                                        font.bold: true
+                                        color: Theme.textSecondary
+                                    }
+                                }
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    root.notifPanelTab = "clipboard";
+                                    ClipboardService.refresh();
+                                }
                             }
                         }
                     }
 
-                    // Botón Limpiar todo
+                    // Botón Limpiar todo / Vaciar
                     Rectangle {
                         anchors.right: parent.right
                         anchors.verticalCenter: parent.verticalCenter
-                        visible: NotificationService.count > 0
+                        visible: root.notifPanelTab === "notifications"
+                            ? (NotificationService.count > 0)
+                            : (ClipboardService.items.length > 0)
                         width: clearNotifRow.implicitWidth + 14
                         height: 24
                         radius: 6
@@ -2548,7 +2622,7 @@ PanelWindow {
 
                             Text {
                                 anchors.verticalCenter: parent.verticalCenter
-                                text: "Limpiar todo"
+                                text: root.notifPanelTab === "notifications" ? "Limpiar todo" : "Vaciar"
                                 font.pixelSize: 10
                                 font.bold: true
                                 color: clearNotifHov.hovered ? "#f87171" : Theme.textSecondary
@@ -2558,7 +2632,13 @@ PanelWindow {
                         HoverHandler { id: clearNotifHov; cursorShape: Qt.PointingHandCursor }
                         MouseArea {
                             anchors.fill: parent
-                            onClicked: NotificationService.dismissAll()
+                            onClicked: {
+                                if (root.notifPanelTab === "notifications") {
+                                    NotificationService.dismissAll();
+                                } else {
+                                    ClipboardService.wipe();
+                                }
+                            }
                         }
                     }
 
@@ -2571,7 +2651,7 @@ PanelWindow {
                     }
                 }
 
-                // Contenido de Notificaciones (Empty state o ListView)
+                // Contenido de Notificaciones o Portapapeles
                 Item {
                     id: notifListContainer
                     anchors {
@@ -2581,6 +2661,11 @@ PanelWindow {
                         right: parent.right
                         bottom: parent.bottom
                     }
+
+                    // ── Tab 1: Notificaciones ─────────────────────
+                    Item {
+                        anchors.fill: parent
+                        visible: root.notifPanelTab === "notifications"
 
                     // Estado Vacío
                     Column {
@@ -2770,10 +2855,125 @@ PanelWindow {
                             HoverHandler { id: nCardHov }
                         }
                     }
+                    } // Fin Tab 1: Notificaciones
+
+                    // ── Tab 2: Portapapeles (ClipboardService) ────
+                    Item {
+                        anchors.fill: parent
+                        visible: root.notifPanelTab === "clipboard"
+
+                        Column {
+                            anchors.centerIn: parent
+                            spacing: 10
+                            visible: ClipboardService.items.length === 0
+
+                            Text {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                text: "󰅍"
+                                font.family: Theme.iconFont
+                                font.pixelSize: 40
+                                color: Qt.rgba(1, 1, 1, 0.22)
+                            }
+
+                            Text {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                text: "Portapapeles vacío"
+                                font.pixelSize: 14
+                                font.bold: true
+                                color: Theme.textPrimary
+                            }
+                        }
+
+                        ListView {
+                            id: topClipListView
+                            anchors.fill: parent
+                            visible: ClipboardService.items.length > 0
+                            clip: true
+                            spacing: 6
+                            model: ClipboardService.items
+
+                            delegate: Rectangle {
+                                id: clipCard
+                                required property var modelData
+                                required property int index
+
+                                width: topClipListView.width
+                                implicitHeight: modelData.isImage ? 76 : Math.min(68, clipTxt.implicitHeight + 18)
+                                radius: 10
+                                color: clipRowMouse.containsMouse ? Theme.surfaceHigh : Qt.rgba(1, 1, 1, 0.04)
+                                border.color: clipRowMouse.containsMouse ? Theme.accent : Qt.rgba(1, 1, 1, 0.08)
+                                border.width: 1
+
+                                RowLayout {
+                                    anchors.fill: parent
+                                    anchors.margins: 8
+                                    spacing: 8
+
+                                    Image {
+                                        visible: clipCard.modelData.isImage
+                                        Layout.preferredWidth: 88
+                                        Layout.preferredHeight: 58
+                                        source: clipCard.modelData.isImage ? clipCard.modelData.thumbUrl : ""
+                                        fillMode: Image.PreserveAspectCrop
+                                        asynchronous: true
+                                        cache: true
+                                        sourceSize: Qt.size(160, 90)
+                                    }
+
+                                    Text {
+                                        id: clipTxt
+                                        Layout.fillWidth: true
+                                        text: clipCard.modelData.isImage ? "Imagen copiada" : clipCard.modelData.text
+                                        font.family: Theme.fontDisplay
+                                        font.pixelSize: 11
+                                        color: Theme.textPrimary
+                                        wrapMode: Text.Wrap
+                                        maximumLineCount: 2
+                                        elide: Text.ElideRight
+                                    }
+
+                                    Rectangle {
+                                        Layout.preferredWidth: 24
+                                        Layout.preferredHeight: 24
+                                        radius: 6
+                                        color: clipDelMouse.containsMouse ? Qt.rgba(248/255, 113/255, 113/255, 0.22) : "transparent"
+
+                                        Text {
+                                            anchors.centerIn: parent
+                                            text: "󰅖"
+                                            font.family: Theme.iconFont
+                                            font.pixelSize: 12
+                                            color: clipDelMouse.containsMouse ? "#f87171" : Theme.textSecondary
+                                        }
+
+                                        MouseArea {
+                                            id: clipDelMouse
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: ClipboardService.deleteItem(clipCard.modelData.raw)
+                                        }
+                                    }
+                                }
+
+                                MouseArea {
+                                    id: clipRowMouse
+                                    anchors.fill: parent
+                                    anchors.rightMargin: 32
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        ClipboardService.copyItem(clipCard.modelData.raw);
+                                        root.closeNotifications();
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
             }
-            }
         }
+    }
     }
 
     // ── UNIFIED MORPH OVERLAY (Container Transform, z: 30) ───
