@@ -88,6 +88,10 @@ ShellRoot {
         id: overviewModalOverlay
     }
 
+    DisplayModal {
+        id: displayModalOverlay
+    }
+
     WorkspaceOverview {
         id: workspaceOverviewOverlay
         dynamicIslandRef: dynamicIslandOverlay

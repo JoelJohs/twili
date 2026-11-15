@@ -54,6 +54,8 @@ Singleton {
     property alias idleSuspendMinutes: configAdapter.idleSuspendMinutes
     property alias nightLightEnabled: configAdapter.nightLightEnabled
     property alias nightLightTemp: configAdapter.nightLightTemp
+    property alias displayTopology: configAdapter.displayTopology
+    property var monitorOverrideLines: []
     property bool gamerModeActive: false
 
     function toggleGamerMode(): void {
@@ -126,11 +128,25 @@ Singleton {
             + "decoration:blur:new_optimizations = true\n"
             + "decoration:blur:xray = " + blurXray + "\n";
 
+        if (root.monitorOverrideLines && root.monitorOverrideLines.length > 0) {
+            for (var i = 0; i < root.monitorOverrideLines.length; i++) {
+                confContent += "monitor = " + root.monitorOverrideLines[i] + "\n";
+            }
+        }
+
         saveOverridesProc.command = [
             "bash", "-c",
             "printf '%s' '" + confContent.replace(/'/g, "'\\''") + "' > '" + overridesPath + ".tmp' && mv -f '" + overridesPath + ".tmp' '" + overridesPath + "'"
         ];
         saveOverridesProc.running = true;
+    }
+
+    function setDisplayTopology(mode, monitorRules) {
+        if (root.adapter) {
+            root.adapter.displayTopology = mode;
+        }
+        root.monitorOverrideLines = Array.isArray(monitorRules) ? monitorRules : [];
+        root.applyHyprGeometry();
     }
 
     Process {
@@ -471,6 +487,7 @@ Singleton {
             property int idleSuspendMinutes: 20
             property bool nightLightEnabled: false
             property int nightLightTemp: 4500              // Kelvin (2500 .. 6500)
+            property string displayTopology: "internal"    // "internal" | "mirror" | "extend" | "external"
         }
     }
 

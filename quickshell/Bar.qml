@@ -147,6 +147,7 @@ PanelWindow {
         || Popups.wallpaperOpen
         || Popups.dashboardOpen
         || Popups.overviewOpen
+        || Popups.displayOpen
         || WallpaperService.isOpen
         || (root.sessionMenuRef ? root.sessionMenuRef.isOpen : false)
     readonly property bool barRevealed: !ConfigService.focusModeActive || root.focusHovered || root.focusGraceActive || root.anyPopupOpen
