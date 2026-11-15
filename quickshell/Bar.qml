@@ -635,7 +635,7 @@ PanelWindow {
     }
 
     property int rWidth: root.isControlCenterOpen
-        ? 420
+        ? 470
         : (root.isNotificationsOpen
             ? 380
             : (root.hasActiveBanner

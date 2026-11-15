@@ -711,8 +711,8 @@ Item {
                     visible: !root._scanning && root._allDevices.length === 0 && root._btPowered
                     Column { anchors.centerIn: parent; spacing: 10
                         Text { anchors.horizontalCenter: parent.horizontalCenter; text: "󰂯"; font.family: Theme.iconFont; font.pixelSize: 32; color: Qt.rgba(1,1,1,0.08) }
-                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: "No devices found"; font.pixelSize: 12; color: Qt.rgba(1,1,1,0.2) }
-                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: "Tap Scan to discover nearby devices"; font.pixelSize: 10; color: Qt.rgba(1,1,1,0.14) }
+                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: "Sin dispositivos"; font.pixelSize: 12; color: Qt.rgba(1,1,1,0.35) }
+                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: "Pulsa Buscar"; font.pixelSize: 10; color: Qt.rgba(1,1,1,0.22) }
                     }
                 }
 

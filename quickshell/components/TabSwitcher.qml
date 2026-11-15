@@ -126,11 +126,11 @@ Item {
 
                 Row {
                     anchors.centerIn: parent
-                    spacing: 6
+                    spacing: 4
 
                     Text {
                         font.family: Theme.iconFont
-                        font.pixelSize: 13
+                        font.pixelSize: 12
                         color: (root.currentPage === modelData.key) ? Theme.accent : Theme.text
                         opacity: (root.currentPage === modelData.key) ? 1.0 : (hTabMouse.containsMouse ? 0.95 : 0.72)
                         text: modelData.icon || ""
@@ -140,7 +140,7 @@ Item {
                         visible: modelData.label !== undefined && modelData.label !== ""
                         text: modelData.label || ""
                         font.family: Theme.fontDisplay
-                        font.pixelSize: 11
+                        font.pixelSize: 10
                         font.bold: root.currentPage === modelData.key
                         color: (root.currentPage === modelData.key) ? Theme.accent : Theme.text
                         opacity: (root.currentPage === modelData.key) ? 1.0 : (hTabMouse.containsMouse ? 0.95 : 0.72)
