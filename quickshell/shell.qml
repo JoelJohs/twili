@@ -84,6 +84,10 @@ ShellRoot {
         id: wallpaperDrawerOverlay
     }
 
+    OverviewModal {
+        id: overviewModalOverlay
+    }
+
     WorkspaceOverview {
         id: workspaceOverviewOverlay
         dynamicIslandRef: dynamicIslandOverlay

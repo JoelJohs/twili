@@ -146,6 +146,7 @@ PanelWindow {
         || Popups.clipboardOpen
         || Popups.wallpaperOpen
         || Popups.dashboardOpen
+        || Popups.overviewOpen
         || WallpaperService.isOpen
         || (root.sessionMenuRef ? root.sessionMenuRef.isOpen : false)
     readonly property bool barRevealed: !ConfigService.focusModeActive || root.focusHovered || root.focusGraceActive || root.anyPopupOpen
@@ -894,21 +895,49 @@ PanelWindow {
                             }
                         }
 
-                        MouseArea {
-                            id: scratchpadMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                if (Hyprland.usingLua) {
-                                    Hyprland.dispatch('hl.dsp.workspace.toggle_special()');
-                                } else {
-                                    Hyprland.dispatch("togglespecialworkspace");
+                            MouseArea {
+                                id: scratchpadMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    if (Hyprland.usingLua) {
+                                        Hyprland.dispatch('hl.dsp.workspace.toggle_special()');
+                                    } else {
+                                        Hyprland.dispatch("togglespecialworkspace");
+                                    }
                                 }
                             }
                         }
-                    }
-                } // leftIsland
+
+                        // Module: Grid Exposé Trigger
+                        Rectangle {
+                            id: overviewPill
+                            implicitHeight: 24
+                            implicitWidth: 24
+                            radius: 12
+                            color: Popups.overviewOpen
+                                   ? Theme.accent
+                                   : (overviewMouse.containsMouse ? Theme.itemHover : "transparent")
+                            border.width: 0
+
+                            Text {
+                                anchors.centerIn: parent
+                                font.family: root.iconFont
+                                font.pixelSize: 12
+                                text: "󰕰"
+                                color: Popups.overviewOpen ? Theme.textOnPrimary : Theme.textPrimary
+                            }
+
+                            MouseArea {
+                                id: overviewMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: Quickshell.execDetached(["quickshell", "ipc", "call", "overview", "toggle"])
+                            }
+                        }
+                    } // leftIsland
             } // restingLeftContainer
 
             // 2. ESTADO EXPANDIDO: In-Place Bento Session Panel
