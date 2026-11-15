@@ -452,12 +452,27 @@ Item {
                     Layout.fillWidth: true
                     spacing: 8
 
-                    Text {
+                    ColumnLayout {
                         Layout.fillWidth: true
-                        text: ConfigService.gamerModeActive ? "Perfil Térmico (Gamer)" : "Perfil Térmico"
-                        font.pixelSize: 12
-                        font.weight: Font.Bold
-                        color: ConfigService.gamerModeActive ? Theme.accent : Theme.text
+                        spacing: 2
+
+                        Text {
+                            Layout.fillWidth: true
+                            text: ConfigService.gamerModeActive ? "Perfil Térmico (Gamer)" : "Perfil Térmico"
+                            font.pixelSize: 12
+                            font.weight: Font.Bold
+                            color: ConfigService.gamerModeActive ? Theme.accent : Theme.text
+                        }
+
+                        Text {
+                            Layout.fillWidth: true
+                            text: ConfigService.autoPowerProfile
+                                ? "Auto AC activo: AC → Turbo · Batería → Ahorro"
+                                : "Auto AC desactivado (cambio manual)"
+                            font.pixelSize: 10
+                            color: Qt.rgba(1, 1, 1, 0.55)
+                            elide: Text.ElideRight
+                        }
                     }
 
                     Rectangle {

@@ -2005,7 +2005,7 @@ PanelWindow {
                                     if (mouse.button === Qt.RightButton) {
                                         AudioService.toggleMute();
                                     } else {
-                                        Quickshell.execDetached(["quickshell", "ipc", "call", "quickcontrol", "toggle"]);
+                                        root.toggleControlCenter("audio");
                                     }
                                 }
                                 onWheel: wheel => {
@@ -2404,6 +2404,7 @@ PanelWindow {
                     width: parent.width
                     currentPage: root.controlCenterTab
                     model: [
+                        { key: "audio",     icon: "󰕾", label: "Audio"     },
                         { key: "wifi",      icon: "󰤨", label: "Wi-Fi"     },
                         { key: "bluetooth", icon: "󰂯", label: "Bluetooth" },
                         { key: "vpn",       icon: "󰦝", label: "VPN"       },
@@ -2424,6 +2425,13 @@ PanelWindow {
                         left: parent.left
                         right: parent.right
                         bottom: parent.bottom
+                    }
+
+                    Loader {
+                        anchors.fill: parent
+                        active: root.isControlCenterOpen && root.controlCenterTab === "audio"
+                        visible: active
+                        source: "popups/AudioTab.qml"
                     }
 
                     Loader {

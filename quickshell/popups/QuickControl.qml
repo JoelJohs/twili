@@ -46,7 +46,7 @@ PanelWindow {
     }
 
     mask: Region {
-        item: root.isOpen ? backdropArea : (root.isShellFullscreen ? null : edgeTriggerStrip)
+        item: root.isOpen ? backdropArea : null
     }
 
     // ── Fullscreen Backdrop (Click outside to close) ─────────
@@ -76,21 +76,15 @@ PanelWindow {
 
     Item {
         id: edgeTriggerStrip
+        visible: false
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
-        width: 3
-        height: root.popupHeight
+        width: 1
+        height: 1
 
         HoverHandler {
             id: edgeHover
-            enabled: !root.isShellFullscreen
-            onHoveredChanged: {
-                if (hovered) {
-                    hoverDwellTimer.restart();
-                } else {
-                    hoverDwellTimer.stop();
-                }
-            }
+            enabled: false
         }
     }
 

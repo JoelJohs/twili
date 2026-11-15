@@ -199,7 +199,22 @@ Singleton {
     function setPowerProfile(profile) {
         if (!root.adapter) return;
         root.adapter.activePowerProfile = profile;
-        Quickshell.execDetached(["powerprofilesctl", "set", profile]);
+        var label = profile === "performance" ? "Turbo" : (profile === "power-saver" ? "Ahorro" : "Balance");
+        Quickshell.execDetached([
+            "bash", "-c",
+            "if powerprofilesctl set " + profile + " 2>/dev/null; then notify-send -a 'Twili' -t 1800 -r 9998 'Perfil de Energía' 'Activo: " + label + "'; else notify-send -a 'Twili' -u normal -t 2500 'Perfil de Energía' 'No se pudo cambiar a " + label + "'; fi"
+        ]);
+        powerProfileSyncTimer.restart();
+    }
+
+    Timer {
+        id: powerProfileSyncTimer
+        interval: 250
+        repeat: false
+        onTriggered: {
+            powerProfileQueryProc.running = false;
+            powerProfileQueryProc.running = true;
+        }
     }
 
     function setBatteryCare(enabled) {
