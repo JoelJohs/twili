@@ -27,6 +27,7 @@ PanelWindow {
     property bool windowVisible: false
     property var quickControlRef: null
     property string searchText: ""
+    property string filterMode: "all" // "all" | "images"
 
     WlrLayershell.namespace: "twili:clipboard"
     WlrLayershell.layer: WlrLayer.Overlay
@@ -352,6 +353,18 @@ PanelWindow {
                             selectByMouse: true
                             text: root.searchText
                             onTextChanged: root.searchText = text
+                            Keys.onReturnPressed: {
+                                if (clipList.count > 0 && clipList.model && clipList.model[0]) {
+                                    ClipboardService.copyItem(clipList.model[0].raw);
+                                    root.close();
+                                }
+                            }
+                            Keys.onEnterPressed: {
+                                if (clipList.count > 0 && clipList.model && clipList.model[0]) {
+                                    ClipboardService.copyItem(clipList.model[0].raw);
+                                    root.close();
+                                }
+                            }
 
                             Text {
                                 anchors.fill: parent
@@ -385,6 +398,52 @@ PanelWindow {
                     }
                 }
 
+                // ── Filter Tabs (Todos / Imágenes) ─────────────
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 6
+
+                    Repeater {
+                        model: [
+                            { key: "all", label: "Todos" },
+                            { key: "images", label: "󰋩 Imágenes" }
+                        ]
+
+                        delegate: Rectangle {
+                            id: filterTab
+                            required property var modelData
+                            required property int index
+                            readonly property bool active: root.filterMode === filterTab.modelData.key
+                            Layout.preferredWidth: filterLbl.implicitWidth + 18
+                            Layout.preferredHeight: 24
+                            radius: 12
+                            color: active
+                                   ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.20)
+                                   : Theme.surfaceLow
+                            border.color: active ? Theme.accent : Theme.cardBorder
+                            border.width: 1
+
+                            Text {
+                                id: filterLbl
+                                anchors.centerIn: parent
+                                text: filterTab.modelData.label
+                                font.family: Theme.fontDisplay
+                                font.pixelSize: 11
+                                font.bold: filterTab.active
+                                color: filterTab.active ? Theme.accent : Theme.textSecondary
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: root.filterMode = filterTab.modelData.key
+                            }
+                        }
+                    }
+
+                    Item { Layout.fillWidth: true }
+                }
+
                 // ── Items List ─────────────────────────────────
                 Item {
                     Layout.fillWidth: true
@@ -399,13 +458,17 @@ PanelWindow {
 
                         model: {
                             var all = ClipboardService.items;
-                            if (!root.searchText || root.searchText.trim() === "") return all;
-                            var q = root.searchText.trim().toLowerCase();
+                            var onlyImages = root.filterMode === "images";
+                            var q = (root.searchText || "").trim().toLowerCase();
+                            if (!onlyImages && q === "") return all;
                             var res = [];
                             for (var i = 0; i < all.length; i++) {
-                                if (all[i].text.toLowerCase().indexOf(q) !== -1) {
-                                    res.push(all[i]);
+                                var entry = all[i];
+                                if (onlyImages && !entry.isImage) continue;
+                                if (q !== "" && entry.text.toLowerCase().indexOf(q) === -1 && (!entry.imageBadge || entry.imageBadge.toLowerCase().indexOf(q) === -1)) {
+                                    continue;
                                 }
+                                res.push(entry);
                             }
                             return res;
                         }
@@ -418,11 +481,11 @@ PanelWindow {
                             implicitHeight: col.implicitHeight + 16
                             radius: 10
                             color: itemMouse.containsMouse
-                                   ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.12)
-                                   : Qt.rgba(Theme.islandSurfaceBorder.r, Theme.islandSurfaceBorder.g, Theme.islandSurfaceBorder.b, 0.08)
+                                   ? Theme.surfaceHigh
+                                   : Theme.surfaceContainer
                             border.color: itemMouse.containsMouse
-                                          ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.35)
-                                          : Theme.islandSurfaceBorder
+                                          ? Theme.accent
+                                          : Theme.cardBorder
                             border.width: 1
 
                             Behavior on color { ColorAnimation { duration: 120 } }
@@ -434,24 +497,44 @@ PanelWindow {
                                 anchors.margins: 8
                                 spacing: 6
 
-                                // Top row: Icon / Type & Delete Button
+                                // Top row: Icon / Type, Metadata Badge & Delete Button
                                 RowLayout {
                                     Layout.fillWidth: true
+                                    spacing: 6
 
                                     Text {
-                                        text: modelData.isImage ? "󰋩 Imagen" : "󰅍 Texto"
+                                        text: card.modelData.isImage ? "󰋩 Imagen" : "󰅍 Texto"
                                         font.family: Theme.iconFont
                                         font.pixelSize: 10
                                         font.bold: true
-                                        color: modelData.isImage ? "#f59e0b" : Theme.accent
+                                        color: card.modelData.isImage ? Theme.accent : Theme.textSecondary
+                                    }
+
+                                    Rectangle {
+                                        visible: card.modelData.isImage && Boolean(card.modelData.imageBadge)
+                                        Layout.preferredWidth: metaText.implicitWidth + 10
+                                        Layout.preferredHeight: 16
+                                        radius: 6
+                                        color: Theme.surfaceLow
+                                        border.color: Theme.cardBorder
+                                        border.width: 1
+
+                                        Text {
+                                            id: metaText
+                                            anchors.centerIn: parent
+                                            text: card.modelData.imageBadge || ""
+                                            font.family: Theme.fontMono
+                                            font.pixelSize: 9
+                                            color: Theme.textSecondary
+                                        }
                                     }
 
                                     Item { Layout.fillWidth: true }
 
                                     // Quick Delete Single Item
                                     Rectangle {
-                                        implicitWidth: 20
-                                        implicitHeight: 20
+                                        Layout.preferredWidth: 20
+                                        Layout.preferredHeight: 20
                                         radius: 10
                                         visible: itemMouse.containsMouse
                                         color: delMouse.containsMouse ? Qt.rgba(Theme.error.r, Theme.error.g, Theme.error.b, 0.25) : "transparent"
@@ -468,38 +551,38 @@ PanelWindow {
                                             anchors.fill: parent
                                             hoverEnabled: true
                                             cursorShape: Qt.PointingHandCursor
-                                            onClicked: ClipboardService.deleteItem(modelData.raw)
+                                            onClicked: ClipboardService.deleteItem(card.modelData.raw)
                                         }
                                     }
                                 }
 
                                 // Content preview: Image thumbnail or Text snippet
-                                Item {
+                                Rectangle {
                                     Layout.fillWidth: true
-                                    visible: modelData.isImage
-                                    implicitHeight: modelData.isImage ? 90 : 0
+                                    Layout.preferredHeight: card.modelData.isImage ? 108 : 0
+                                    visible: card.modelData.isImage
+                                    radius: 8
+                                    color: Theme.surfaceLow
+                                    border.color: Theme.cardBorder
+                                    border.width: 1
+                                    clip: true
 
-                                    Rectangle {
+                                    Image {
                                         anchors.fill: parent
-                                        radius: 6
-                                        color: Qt.rgba(0, 0, 0, 0.30)
-                                        clip: true
-
-                                        Image {
-                                            anchors.fill: parent
-                                            anchors.margins: 4
-                                            source: modelData.thumbUrl || ""
-                                            fillMode: Image.PreserveAspectFit
-                                            smooth: true
-                                            asynchronous: true
-                                        }
+                                        source: card.modelData.thumbUrl || ""
+                                        fillMode: Image.PreserveAspectCrop
+                                        smooth: true
+                                        asynchronous: true
+                                        cache: true
+                                        sourceSize.width: 360
+                                        sourceSize.height: 160
                                     }
                                 }
 
                                 Text {
-                                    visible: !modelData.isImage
+                                    visible: !card.modelData.isImage
                                     Layout.fillWidth: true
-                                    text: modelData.text
+                                    text: card.modelData.text
                                     color: Theme.textPrimary
                                     font.family: Theme.fontDisplay
                                     font.pixelSize: 12
@@ -516,7 +599,7 @@ PanelWindow {
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
                                 onClicked: {
-                                    ClipboardService.copyItem(modelData.raw);
+                                    ClipboardService.copyItem(card.modelData.raw);
                                     root.close();
                                 }
                             }
