@@ -35,6 +35,26 @@ ShellRoot {
         }
     }
 
+    IpcHandler {
+        target: "capture"
+
+        function toggle(): void {
+            captureModalOverlay.toggle();
+        }
+
+        function open(): void {
+            captureModalOverlay.open();
+        }
+
+        function close(): void {
+            captureModalOverlay.close();
+        }
+
+        function stopRecording(): void {
+            CaptureService.stopRecording();
+        }
+    }
+
     Variants {
         model: Quickshell.screens
 
@@ -90,6 +110,10 @@ ShellRoot {
 
     DisplayModal {
         id: displayModalOverlay
+    }
+
+    CaptureModal {
+        id: captureModalOverlay
     }
 
     WorkspaceOverview {

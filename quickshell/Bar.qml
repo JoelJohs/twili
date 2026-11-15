@@ -1870,6 +1870,55 @@ PanelWindow {
                         anchors.rightMargin: Theme.notchPadding
                         spacing: 8
 
+                        // Píldora Indicadora de Grabación Activa (solo visible grabando)
+                        Rectangle {
+                            id: recordingPill
+                            visible: CaptureService.isRecording
+                            implicitHeight: 24
+                            implicitWidth: recRow.implicitWidth + 14
+                            radius: 12
+                            color: recStopMouse.containsMouse ? Theme.error : Theme.surfaceLow
+                            border.width: 1
+                            border.color: Theme.error
+
+                            RowLayout {
+                                id: recRow
+                                anchors.centerIn: parent
+                                spacing: 5
+
+                                Rectangle {
+                                    Layout.preferredWidth: 7
+                                    Layout.preferredHeight: 7
+                                    radius: 4
+                                    color: recStopMouse.containsMouse ? Theme.textOnPrimary : Theme.error
+                                }
+
+                                Text {
+                                    text: CaptureService.elapsedText
+                                    font.family: Theme.fontDisplay
+                                    font.pixelSize: 11
+                                    font.weight: Font.DemiBold
+                                    color: recStopMouse.containsMouse ? Theme.textOnPrimary : Theme.textPrimary
+                                }
+
+                                Text {
+                                    text: I18n.lang === "es" ? "󰓛 Detener" : "󰓛 Stop"
+                                    font.family: Theme.fontDisplay
+                                    font.pixelSize: 11
+                                    font.weight: Font.DemiBold
+                                    color: recStopMouse.containsMouse ? Theme.textOnPrimary : Theme.error
+                                }
+                            }
+
+                            MouseArea {
+                                id: recStopMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: CaptureService.stopRecording()
+                            }
+                        }
+
                         // Glifo 1: Conectividad (Wi-Fi + Bluetooth)
                         Rectangle {
                             id: connPill

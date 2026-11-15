@@ -23,6 +23,7 @@ QtObject {
     property bool clipboardOpen: false
     property bool overviewOpen: false
     property bool displayOpen: false
+    property bool captureOpen: false
 
     // Per-popup active page keys
     property string audioPage: "output"
@@ -50,5 +51,6 @@ QtObject {
         clipboardOpen = false;
         overviewOpen = false;
         displayOpen = false;
+        captureOpen = false;
     }
 }

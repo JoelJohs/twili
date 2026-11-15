@@ -288,42 +288,15 @@ Rectangle {
     }
 
     // ─────────────────────────────────────────────────────────
-    //  Screen Recording (wf-recorder)
+    //  Screen Recording (delegated to CaptureService)
     // ─────────────────────────────────────────────────────────
-    property bool isRecording: false
-
-    Process {
-        id: recCheckProc
-        command: ["bash", "-c", "pgrep -x wf-recorder"]
-        running: false
-        stdout: SplitParser {
-            onRead: function(l) {
-                root.isRecording = (l.trim() !== "");
-            }
-        }
-        onExited: function(code) {
-            if (code !== 0) root.isRecording = false;
-        }
-    }
-
-    Timer {
-        id: recCheckTimer
-        interval: 1000
-        repeat: false
-        onTriggered: {
-            recCheckProc.running = false
-            recCheckProc.running = true
-        }
-    }
+    readonly property bool isRecording: CaptureService.isRecording
 
     function _toggleRecording() {
-        if (root.isRecording) {
-            Quickshell.execDetached(["bash", "-c", "pkill -INT wf-recorder && notify-send -a 'Twili' -i camera-video 'Grabación Detenida' 'El video se guardó en ~/Videos/Recordings/'"]);
-            root.isRecording = false;
-            recCheckTimer.restart();
+        if (CaptureService.isRecording) {
+            CaptureService.stopRecording();
         } else {
-            Quickshell.execDetached(["bash", "-c", "if command -v wf-recorder >/dev/null 2>&1; then mkdir -p ~/Videos/Recordings && wf-recorder -f \"$HOME/Videos/Recordings/recording_$(date +%Y%m%d_%H%M%S).mp4\" >/dev/null 2>&1 & notify-send -a 'Twili' -i camera-video 'Grabando Pantalla' 'Grabación iniciada... Clic de nuevo para detener.'; else notify-send -a 'Twili' -u normal -i dialog-information 'Grabación de Pantalla' 'wf-recorder no está instalado. Para activarlo ejecuta: sudo pacman -S wf-recorder'; fi"]);
-            recCheckTimer.restart();
+            root._screenshot();
         }
     }
 
@@ -398,8 +371,9 @@ Rectangle {
     }
 
     function _screenshot() {
-        var configDir = Quickshell.env("XDG_CONFIG_HOME") || ((Quickshell.env("HOME") || "") + "/.config");
-        Quickshell.execDetached([configDir + "/hypr/binds/screenshot.sh", "full"]);
+        Popups.dashboardOpen = false;
+        Quickshell.execDetached(["quickshell", "ipc", "call", "dashboard", "close"]);
+        Popups.captureOpen = true;
     }
 
     function _pollAll() {
@@ -409,7 +383,6 @@ Rectangle {
         caffeineCheck.running = false; caffeineCheck.running = true;
         airplaneCheck.running = false; airplaneCheck.running = true;
         hsActiveCheckProc.running = false; hsActiveCheckProc.running = true;
-        recCheckProc.running = false; recCheckProc.running = true;
         filterCheckProc.running = false; filterCheckProc.running = true;
     }
 
@@ -775,14 +748,14 @@ Rectangle {
                         onToggled: root._openCheatSheet()
                     }
 
-                    // 12. Screen Capture (grim screenshot)
+                    // 12. Screen Capture (CaptureModal)
                     TglBtn {
                         width: tileGrid.btnW
                         height: tileGrid.btnH
-                        on: false
+                        on: Popups.captureOpen
                         icon: "󰹑"
-                        label: "Capture"
-                        sublabel: "grim"
+                        label: I18n.lang === "es" ? "Captura" : "Capture"
+                        sublabel: "OCR · Rec"
                         onToggled: root._screenshot()
                     }
 
