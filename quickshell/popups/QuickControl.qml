@@ -20,8 +20,8 @@ PanelWindow {
 
     readonly property int fw: Theme.cornerRadius
     readonly property int fh: Theme.cornerRadius
-    readonly property int popupHeight: 330
-    readonly property int popupWidth: 160
+    readonly property int popupHeight: 495
+    readonly property int popupWidth: 236
 
     WlrLayershell.namespace: "twili:quickcontrol"
     WlrLayershell.layer: WlrLayer.Overlay
@@ -283,6 +283,199 @@ PanelWindow {
                         onVolumeChanged: v => {
                             BrightnessService.setBrightness(v * 100);
                             root.pingOsd();
+                        }
+                    }
+                }
+
+                // ── Bento Power & Asus Battery Care Card ─────────────
+                Rectangle {
+                    id: powerCard
+                    width: parent.width
+                    height: powerCardCol.implicitHeight + 16
+                    radius: Theme.cornerRadius
+                    color: Theme.surfaceHigh
+                    border.color: Theme.cardBorder
+                    border.width: 1
+
+                    ColumnLayout {
+                        id: powerCardCol
+                        anchors {
+                            left: parent.left
+                            right: parent.right
+                            top: parent.top
+                            margins: 8
+                        }
+                        spacing: 8
+
+                        // Fila 1: Salud de Batería Asus (Umbral 80%)
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 6
+
+                            Text {
+                                text: BatteryService.getBatteryIcon(BatteryService.batteryPercent, BatteryService.isCharging)
+                                font.family: Theme.iconFont
+                                font.pixelSize: 14
+                                color: BatteryService.isCareMode ? Theme.accent : Theme.textPrimary
+                            }
+
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                spacing: 0
+
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: BatteryService.batteryPercent + "%"
+                                    font.family: Theme.fontDisplay
+                                    font.pixelSize: 11
+                                    font.bold: true
+                                    color: Theme.textPrimary
+                                }
+
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: BatteryService.isCharging
+                                        ? (BatteryService.isCareMode ? "Conectado (Límite 80%)" : "Cargando")
+                                        : "En batería"
+                                    font.family: Theme.fontDisplay
+                                    font.pixelSize: 9
+                                    color: Theme.textSecondary
+                                    elide: Text.ElideRight
+                                }
+                            }
+
+                            Rectangle {
+                                Layout.preferredWidth: careBtnText.implicitWidth + 12
+                                Layout.preferredHeight: 22
+                                radius: 11
+                                color: BatteryService.isCareMode
+                                    ? Theme.accent
+                                    : (careMouse.containsMouse ? Theme.surfaceContainer : Theme.surfaceLow)
+                                border.color: BatteryService.isCareMode ? Theme.accent : Theme.cardBorder
+                                border.width: 1
+                                opacity: BatteryService.isBusy ? 0.5 : 1.0
+
+                                Text {
+                                    id: careBtnText
+                                    anchors.centerIn: parent
+                                    text: "Límite 80%"
+                                    font.family: Theme.fontDisplay
+                                    font.pixelSize: 9
+                                    font.bold: true
+                                    color: BatteryService.isCareMode ? Theme.textOnPrimary : Theme.textPrimary
+                                }
+
+                                MouseArea {
+                                    id: careMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    enabled: !BatteryService.isBusy
+                                    cursorShape: BatteryService.isBusy ? Qt.WaitCursor : Qt.PointingHandCursor
+                                    onClicked: BatteryService.toggleThreshold()
+                                }
+                            }
+                        }
+
+                        Rectangle {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 1
+                            color: Theme.cardBorder
+                        }
+
+                        // Fila 2: Perfil Térmico + Auto AC
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 6
+
+                            RowLayout {
+                                Layout.fillWidth: true
+                                spacing: 4
+
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: ConfigService.gamerModeActive ? "Perfil (Gamer)" : "Perfil Térmico"
+                                    font.family: Theme.fontDisplay
+                                    font.pixelSize: 9
+                                    font.bold: true
+                                    color: ConfigService.gamerModeActive ? Theme.accent : Theme.textSecondary
+                                    elide: Text.ElideRight
+                                }
+
+                                Rectangle {
+                                    Layout.preferredWidth: autoAcText.implicitWidth + 10
+                                    Layout.preferredHeight: 18
+                                    radius: 9
+                                    color: ConfigService.autoPowerProfile
+                                        ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.22)
+                                        : Theme.surfaceLow
+                                    border.color: ConfigService.autoPowerProfile ? Theme.accent : Theme.cardBorder
+                                    border.width: 1
+
+                                    Text {
+                                        id: autoAcText
+                                        anchors.centerIn: parent
+                                        text: "Auto AC"
+                                        font.family: Theme.fontDisplay
+                                        font.pixelSize: 8
+                                        font.bold: true
+                                        color: ConfigService.autoPowerProfile ? Theme.accent : Theme.textSecondary
+                                    }
+
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: ConfigService.autoPowerProfile = !ConfigService.autoPowerProfile
+                                    }
+                                }
+                            }
+
+                            RowLayout {
+                                Layout.fillWidth: true
+                                spacing: 4
+                                opacity: ConfigService.gamerModeActive ? 0.45 : 1.0
+
+                                Repeater {
+                                    model: [
+                                        { id: "power-saver", label: "Ahorro" },
+                                        { id: "balanced", label: "Balance" },
+                                        { id: "performance", label: "Turbo" }
+                                    ]
+
+                                    delegate: Rectangle {
+                                        id: profSeg
+                                        required property var modelData
+                                        required property int index
+                                        readonly property bool active: ConfigService.activePowerProfile === profSeg.modelData.id
+
+                                        Layout.fillWidth: true
+                                        Layout.preferredHeight: 24
+                                        radius: 8
+                                        color: profSeg.active
+                                            ? Theme.accent
+                                            : (profMouse.containsMouse ? Theme.surfaceContainer : Theme.surfaceLow)
+                                        border.color: profSeg.active ? Theme.accent : Theme.cardBorder
+                                        border.width: 1
+
+                                        Text {
+                                            anchors.centerIn: parent
+                                            text: profSeg.modelData.label
+                                            font.family: Theme.fontDisplay
+                                            font.pixelSize: 9
+                                            font.bold: profSeg.active
+                                            color: profSeg.active ? Theme.textOnPrimary : Theme.textPrimary
+                                        }
+
+                                        MouseArea {
+                                            id: profMouse
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            enabled: !ConfigService.gamerModeActive
+                                            cursorShape: ConfigService.gamerModeActive ? Qt.ForbiddenCursor : Qt.PointingHandCursor
+                                            onClicked: ConfigService.setPowerProfile(profSeg.modelData.id)
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
                 }
