@@ -2,6 +2,7 @@
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Window
+import "."
 
 // ============================================================
 // Twili SDDM Theme (Pure Qt6, Zero FBOs)
@@ -51,8 +52,22 @@ Rectangle {
     property int userIndex: (typeof userModel !== "undefined" && userModel && userModel.lastIndex >= 0) ? userModel.lastIndex : 0
     property string errorMessage: ""
     property bool capsLockOn: false
-    property string timeStr: Qt.formatTime(new Date(), "HH : mm")
-    property string dateStr: Qt.formatDate(new Date(), "dddd, d 'de' MMMM")
+
+    function formatTime(d) {
+        const hh = String(d.getHours()).padStart(2, "0");
+        const mm = String(d.getMinutes()).padStart(2, "0");
+        return hh + " : " + mm;
+    }
+
+    function formatDateEs(d) {
+        const days = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
+        const months = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
+                        "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
+        return days[d.getDay()] + ", " + d.getDate() + " de " + months[d.getMonth()] + " " + d.getFullYear();
+    }
+
+    property string timeStr: formatTime(new Date())
+    property string dateStr: formatDateEs(new Date())
 
     readonly property string currentUser: {
         if (typeof userModel !== "undefined" && userModel) {
@@ -90,8 +105,8 @@ Rectangle {
         repeat: true
         onTriggered: {
             const now = new Date();
-            root.timeStr = Qt.formatTime(now, "HH : mm");
-            root.dateStr = Qt.formatDate(now, "dddd, d 'de' MMMM");
+            root.timeStr = root.formatTime(now);
+            root.dateStr = root.formatDateEs(now);
         }
     }
 
@@ -129,76 +144,21 @@ Rectangle {
         }
     }
 
-    // ── Notch-Frame Perimeter Canvas (Inverted Radius Cutouts) ─
-    Canvas {
+    // ── Notch-Frame Perimeter Canvas (Concave Notches, Zero FBOs) ─
+    NotchFrameCanvas {
         id: notchFrameCanvas
         visible: root.layoutPreset === "notch-frame"
         anchors.fill: parent
-
-        onWidthChanged: if (visible) requestPaint()
-        onHeightChanged: if (visible) requestPaint()
-        onVisibleChanged: if (visible) requestPaint()
-
-        onPaint: {
-            const ctx = getContext("2d");
-            const w = width;
-            const h = height;
-            if (w <= 0 || h <= 0) return;
-            ctx.reset();
-
-            const pad = 18;
-            const r = 22;
-            const topW = Math.min(360, w * 0.34);
-            const topH = 92;
-            const botW = Math.min(450, w * 0.40);
-            const botH = 166;
-            const cx = w / 2;
-
-            // Outer frame filled with SurfaceColor using even-odd cutout
-            ctx.fillStyle = Qt.rgba(root.surfaceColor.r, root.surfaceColor.g, root.surfaceColor.b, 0.94);
-            ctx.beginPath();
-            ctx.rect(0, 0, w, h);
-
-            // Inner viewport path with top & bottom notch protrusions (counter-clockwise)
-            const x1 = pad;
-            const x2 = w - pad;
-            const y1 = pad;
-            const y2 = h - pad;
-            const tl = cx - topW / 2;
-            const tr = cx + topW / 2;
-            const bl = cx - botW / 2;
-            const br = cx + botW / 2;
-
-            ctx.moveTo(x1 + r, y1);
-            ctx.lineTo(x1, y1 + r);
-            ctx.lineTo(x1, y2 - r);
-            ctx.quadraticCurveTo(x1, y2, x1 + r, y2);
-            // Bottom notch protrusion
-            ctx.lineTo(bl - r, y2);
-            ctx.quadraticCurveTo(bl, y2, bl, y2 - r);
-            ctx.lineTo(bl, y2 - botH + r);
-            ctx.quadraticCurveTo(bl, y2 - botH, bl + r, y2 - botH);
-            ctx.lineTo(br - r, y2 - botH);
-            ctx.quadraticCurveTo(br, y2 - botH, br, y2 - botH + r);
-            ctx.lineTo(br, y2 - r);
-            ctx.quadraticCurveTo(br, y2, br + r, y2);
-            ctx.lineTo(x2 - r, y2);
-            ctx.quadraticCurveTo(x2, y2, x2, y2 - r);
-            ctx.lineTo(x2, y1 + r);
-            ctx.quadraticCurveTo(x2, y1, x2 - r, y1);
-            // Top notch protrusion
-            ctx.lineTo(tr + r, y1);
-            ctx.quadraticCurveTo(tr, y1, tr, y1 + r);
-            ctx.lineTo(tr, y1 + topH - r);
-            ctx.quadraticCurveTo(tr, y1 + topH, tr - r, y1 + topH);
-            ctx.lineTo(tl + r, y1 + topH);
-            ctx.quadraticCurveTo(tl, y1 + topH, tl, y1 + topH - r);
-            ctx.lineTo(tl, y1 + r);
-            ctx.quadraticCurveTo(tl, y1, tl - r, y1);
-            ctx.closePath();
-
-            ctx.fill("evenodd");
-        }
+        fillColor: Qt.rgba(root.surfaceColor.r, root.surfaceColor.g, root.surfaceColor.b, 0.96)
+        strokeColor: root.borderColor
+        strokeWidth: 1.5
+        sideMargin: 54
+        topMargin: 54
+        bottomMargin: 78
+        topNotchWidth: Math.min(440, width * 0.34)
+        topNotchDepth: 96
+        bottomNotchWidth: Math.min(460, width * 0.36)
+        bottomNotchDepth: 108
     }
 
     // ── Alternative Containers (minimal-center / side-card) ───
@@ -228,7 +188,7 @@ Rectangle {
         anchors.left: root.layoutPreset === "side-card" ? parent.left : undefined
         anchors.leftMargin: root.layoutPreset === "side-card" ? 48 : 0
         anchors.top: root.layoutPreset === "minimal-center" ? undefined : parent.top
-        anchors.topMargin: root.layoutPreset === "side-card" ? 80 : 22
+        anchors.topMargin: root.layoutPreset === "side-card" ? 80 : 20
         anchors.verticalCenter: root.layoutPreset === "minimal-center" ? parent.verticalCenter : undefined
         anchors.verticalCenterOffset: root.layoutPreset === "minimal-center" ? -90 : 0
         spacing: 2
@@ -237,7 +197,7 @@ Rectangle {
             anchors.horizontalCenter: root.layoutPreset === "side-card" ? undefined : parent.horizontalCenter
             text: root.timeStr
             font.family: root.fontUI
-            font.pixelSize: 44
+            font.pixelSize: root.layoutPreset === "notch-frame" ? 72 : 44
             font.bold: true
             color: root.textColor
         }
@@ -246,14 +206,27 @@ Rectangle {
             anchors.horizontalCenter: root.layoutPreset === "side-card" ? undefined : parent.horizontalCenter
             text: root.dateStr
             font.family: root.fontUI
-            font.pixelSize: 12
+            font.pixelSize: 13
             color: root.subtextColor
         }
     }
 
+    // ── Top-Right Lock Indicator ──────────────────────────────
+    Text {
+        visible: root.layoutPreset === "notch-frame"
+        anchors.top: parent.top
+        anchors.right: parent.right
+        anchors.topMargin: 16
+        anchors.rightMargin: 54
+        text: "󰌾"
+        font.family: root.fontMono
+        font.pixelSize: 14
+        color: root.accentColor
+    }
+
     // ── Login Box (Avatar + Greeting + Password) ──────────────
     ColumnLayout {
-        width: 320
+        width: 340
         anchors.horizontalCenter: root.layoutPreset === "side-card" ? undefined : parent.horizontalCenter
         anchors.left: root.layoutPreset === "side-card" ? parent.left : undefined
         anchors.leftMargin: root.layoutPreset === "side-card" ? 40 : 0
@@ -261,19 +234,19 @@ Rectangle {
         anchors.bottomMargin: root.layoutPreset === "side-card" ? 180 : 28
         anchors.verticalCenter: root.layoutPreset === "minimal-center" ? parent.verticalCenter : undefined
         anchors.verticalCenterOffset: root.layoutPreset === "minimal-center" ? 55 : 0
-        spacing: 8
+        spacing: 10
 
         RowLayout {
             Layout.alignment: root.layoutPreset === "side-card" ? Qt.AlignLeft : Qt.AlignHCenter
-            spacing: 10
+            spacing: 12
 
             Rectangle {
-                Layout.preferredWidth: 42
-                Layout.preferredHeight: 42
-                radius: 21
+                Layout.preferredWidth: 46
+                Layout.preferredHeight: 46
+                radius: 12
                 color: root.surfaceHighColor
                 border.color: root.accentColor
-                border.width: 2
+                border.width: 1.5
                 clip: true
 
                 Image {
@@ -295,18 +268,18 @@ Rectangle {
             }
 
             ColumnLayout {
-                spacing: 1
+                spacing: 2
                 Text {
-                    text: "Welcome back, " + root.currentUser
+                    text: "Bienvenido, " + root.currentUser
                     font.family: root.fontUI
-                    font.pixelSize: 13
-                    font.bold: true
+                    font.pixelSize: 14
+                    font.weight: Font.DemiBold
                     color: root.textColor
                 }
                 Text {
-                    text: "Logging in to " + root.currentSessionName
+                    text: "Sesión " + root.currentSessionName
                     font.family: root.fontMono
-                    font.pixelSize: 10
+                    font.pixelSize: 11
                     color: root.subtextColor
                 }
             }
@@ -390,7 +363,7 @@ Rectangle {
 
     // ── Bottom-Left: Session & User Switcher ──────────────────
     Row {
-        anchors { left: parent.left; bottom: parent.bottom; margins: 26 }
+        anchors { left: parent.left; bottom: parent.bottom; leftMargin: 54; bottomMargin: 24 }
         spacing: 8
 
         Rectangle {
@@ -453,7 +426,7 @@ Rectangle {
 
     // ── Bottom-Right: Power Controls ──────────────────────────
     Row {
-        anchors { right: parent.right; bottom: parent.bottom; margins: 26 }
+        anchors { right: parent.right; bottom: parent.bottom; rightMargin: 54; bottomMargin: 24 }
         spacing: 8
 
         Repeater {

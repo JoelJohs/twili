@@ -1,0 +1,1 @@
+../../quickshell/files/components/NotchFrameCanvas.qml

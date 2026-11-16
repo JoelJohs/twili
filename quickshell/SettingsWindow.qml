@@ -557,7 +557,7 @@ PanelWindow {
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
                             onClicked: {
-                                Quickshell.execDetached(["uwsm", "app", "--", "hyprlock"]);
+                                Quickshell.execDetached(["sh", "-c", "quickshell ipc call lock lock || uwsm app -- hyprlock"]);
                                 root.close();
                             }
                         }

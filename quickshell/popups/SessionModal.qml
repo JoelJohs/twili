@@ -75,7 +75,7 @@ PanelWindow {
     }
 
     readonly property var actions: [
-        { id: "lock",     label: I18n.t("session_lock"),     icon: "󰌾", key: "L", critical: false, command: ["hyprlock"] },
+        { id: "lock",     label: I18n.t("session_lock"),     icon: "󰌾", key: "L", critical: false, command: ["sh", "-c", "quickshell ipc call lock lock || hyprlock"] },
         { id: "suspend",  label: I18n.t("session_suspend"),  icon: "󰤄", key: "S", critical: false, command: ["systemctl", "suspend"] },
         { id: "logout",   label: I18n.t("session_logout"),   icon: "󰍃", key: "E", critical: true,  command: ["hyprctl", "dispatch", "exit"] },
         { id: "reboot",   label: I18n.t("session_reboot"),   icon: "󰜉", key: "R", critical: true,  command: ["systemctl", "reboot"] },

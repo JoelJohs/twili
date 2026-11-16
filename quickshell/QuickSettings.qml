@@ -675,7 +675,7 @@ PanelWindow {
     // ── Session Management (UWSM / systemctl) ─────────────────
     function lockSession(): void {
         root.close();
-        Quickshell.execDetached(["uwsm", "app", "--", "hyprlock"]);
+        Quickshell.execDetached(["sh", "-c", "quickshell ipc call lock lock || uwsm app -- hyprlock"]);
     }
     function suspendSession(): void {
         root.close();

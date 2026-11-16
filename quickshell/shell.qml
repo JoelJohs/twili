@@ -36,6 +36,18 @@ ShellRoot {
     }
 
     IpcHandler {
+        target: "lock"
+
+        function lock(): void {
+            lockScreenOverlay.lock();
+        }
+
+        function unlock(): void {
+            lockScreenOverlay.unlock();
+        }
+    }
+
+    IpcHandler {
         target: "capture"
 
         function toggle(): void {
@@ -161,6 +173,10 @@ ShellRoot {
         dynamicIslandRef: dynamicIslandOverlay
         quickSettingsRef: quickSettingsOverlay
         launcherRef: launcherOverlay
+    }
+
+    LockScreen {
+        id: lockScreenOverlay
     }
 
     // ── Clipboard History Store Watchers (wl-paste -> cliphist)

@@ -116,7 +116,7 @@ PanelWindow {
 
     function executeSessionAction(act: string): void {
         if (act === "lock") {
-            Quickshell.execDetached(["hyprlock"]);
+            Quickshell.execDetached(["sh", "-c", "quickshell ipc call lock lock || hyprlock"]);
         } else if (act === "suspend") {
             Quickshell.execDetached(["systemctl", "suspend"]);
         } else if (act === "exit") {

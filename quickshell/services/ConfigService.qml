@@ -274,7 +274,7 @@ Singleton {
             "[ -f \"$BG\" ] || BG=\"${XDG_CACHE_HOME:-$HOME/.cache}/twili/lock_wallpaper_blurred.png\"; " +
             "REPO=$(dirname $(dirname $(readlink -f \"$HOME/.config/quickshell\"))); " +
             "TD=\"$REPO/sddm/twili\"; " +
-            "CMD=\"mkdir -p /usr/share/sddm/themes/twili && cp -f '$TD/Main.qml' '$TD/metadata.desktop' /usr/share/sddm/themes/twili/ && install -m 0644 '$ST' /usr/share/sddm/themes/twili/theme.conf\"; " +
+            "CMD=\"mkdir -p /usr/share/sddm/themes/twili && cp -fL '$TD/Main.qml' '$TD/NotchFrameCanvas.qml' '$TD/metadata.desktop' /usr/share/sddm/themes/twili/ && install -m 0644 '$ST' /usr/share/sddm/themes/twili/theme.conf\"; " +
             "[ -f \"$BG\" ] && CMD=\"$CMD && install -m 0644 '$BG' /usr/share/sddm/themes/twili/background.png\"; " +
             "VID='" + qSrc + "'; " +
             "if [ -n \"$VID\" ] && [ -f \"$VID\" ]; then EXT=\"${VID##*.}\"; EXT=$(echo \"$EXT\" | tr '[:upper:]' '[:lower:]'); " +
@@ -319,7 +319,7 @@ Singleton {
         var suspendSec = root.adapter.idleSuspendMinutes * 60;
 
         var conf = "general {\n"
-            + "    lock_cmd = pidof hyprlock || hyprlock\n"
+            + "    lock_cmd = quickshell ipc call lock lock || pidof hyprlock || hyprlock\n"
             + "    before_sleep_cmd = loginctl lock-session\n"
             + "}\n\n"
             + "listener {\n"
