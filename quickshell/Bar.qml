@@ -155,7 +155,7 @@ PanelWindow {
 
     Timer {
         id: focusGraceTimer
-        interval: 450
+        interval: 600
         repeat: false
         onTriggered: root.focusGraceActive = false
     }

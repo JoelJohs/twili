@@ -1,0 +1,144 @@
+{
+  "categories": [
+    {
+      "id": "arrows",
+      "label": "Flechas y UI",
+      "icon": "→",
+      "items": [
+        { "char": "→", "name": "Flecha derecha", "keys": "arrow right flecha derecha apuntar" },
+        { "char": "←", "name": "Flecha izquierda", "keys": "arrow left flecha izquierda retroceder" },
+        { "char": "↑", "name": "Flecha arriba", "keys": "arrow up flecha arriba subir" },
+        { "char": "↓", "name": "Flecha abajo", "keys": "arrow down flecha abajo bajar" },
+        { "char": "⇒", "name": "Implica doble", "keys": "implies double arrow logica matematicas" },
+        { "char": "⇔", "name": "Si y solo si", "keys": "equivalent si y solo si equivalence" },
+        { "char": "↗", "name": "Diagonal arriba derecha", "keys": "arrow northeast external link enlace" },
+        { "char": "↩", "name": "Enter / Retorno", "keys": "return enter volver salto" },
+        { "char": "⌘", "name": "Command / Meta", "keys": "command cmd super meta mac tecla" },
+        { "char": "⌥", "name": "Option / Alt", "keys": "option alt tecla modificador" },
+        { "char": "⌃", "name": "Control / Ctrl", "keys": "control ctrl tecla modificador" },
+        { "char": "⇧", "name": "Shift / Mayús", "keys": "shift mayus tecla modificador" },
+        { "char": "✓", "name": "Marca de verificación", "keys": "check checkmark visto bueno correcto listo" },
+        { "char": "✗", "name": "Marca de cruz", "keys": "cross ballot mark error tachado mal" }
+      ]
+    },
+    {
+      "id": "math",
+      "label": "Matemáticas y Lógica",
+      "icon": "∑",
+      "items": [
+        { "char": "λ", "name": "Lambda", "keys": "lambda funcion calculo fisica" },
+        { "char": "≠", "name": "No es igual", "keys": "not equal desigual diferente distinto" },
+        { "char": "≤", "name": "Menor o igual", "keys": "less than or equal menor o igual math" },
+        { "char": "≥", "name": "Mayor o igual", "keys": "greater than or equal mayor o igual math" },
+        { "char": "∞", "name": "Infinito", "keys": "infinity infinito math limite siempre" },
+        { "char": "∑", "name": "Sumatoria", "keys": "sum sigma sumatoria total matematicas math" },
+        { "char": "∫", "name": "Integral", "keys": "integral calculo matematicas area" },
+        { "char": "∏", "name": "Productoria", "keys": "product pi productoria matematicas" },
+        { "char": "√", "name": "Raíz cuadrada", "keys": "sqrt root raiz cuadrada matematicas" },
+        { "char": "≈", "name": "Aproximadamente", "keys": "approx approximately igual similar parecido" },
+        { "char": "±", "name": "Más o menos", "keys": "plus minus mas o menos tolerancia" },
+        { "char": "×", "name": "Multiplicación", "keys": "multiply veces cruz multiplicacion" },
+        { "char": "÷", "name": "División", "keys": "divide entre division matematicas" },
+        { "char": "π", "name": "Número Pi", "keys": "pi constante circulo 3.1416" },
+        { "char": "μ", "name": "Micro / Mu", "keys": "mu micro pequeno unidad fisica" },
+        { "char": "Ω", "name": "Ohmio / Omega", "keys": "omega ohm resistencia electrica" },
+        { "char": "∀", "name": "Para todo", "keys": "forall universal cuantificador logica" },
+        { "char": "∃", "name": "Existe", "keys": "exists existencial cuantificador logica" },
+        { "char": "∈", "name": "Pertenece a", "keys": "element in conjunto pertenece" },
+        { "char": "°", "name": "Grados", "keys": "degree grados temperatura angulo celsius" }
+      ]
+    },
+    {
+      "id": "dev",
+      "label": "Desarrollo y Git",
+      "icon": "󰘦",
+      "items": [
+        { "char": "󰘳", "name": "Terminal / Código", "keys": "terminal prompt bash zsh fish consola cli" },
+        { "char": "󰘦", "name": "Rama Git", "keys": "git branch rama version commit" },
+        { "char": "󰊢", "name": "Git Repo", "keys": "git github repo repositorio codigo" },
+        { "char": "󰅍", "name": "Portapapeles", "keys": "clipboard paste copy portapapeles copiar" },
+        { "char": "󰒓", "name": "Configuración / Gear", "keys": "settings gear tuerca herramientas ajuste config" },
+        { "char": "󰀻", "name": "Launcher / Dashboard", "keys": "launcher app dashboard menu inicio grid" },
+        { "char": "󰖯", "name": "Scratchpad / Oculto", "keys": "scratchpad folder package box paquete caja" },
+        { "char": "󰈹", "name": "Firefox / Web", "keys": "firefox web browser navegador internet" },
+        { "char": "󰙯", "name": "Discord", "keys": "discord chat voz amigos" },
+        { "char": "󰏲", "name": "Telegram", "keys": "telegram chat mensaje comunicacion" },
+        { "char": "󰊴", "name": "Steam / Juegos", "keys": "steam game controller joystick juego jugar" }
+      ]
+    },
+    {
+      "id": "media",
+      "label": "Media y Sistema",
+      "icon": "󰓃",
+      "items": [
+        { "char": "󰓇", "name": "Spotify / Música", "keys": "spotify music audio sonido reproducir" },
+        { "char": "󰕼", "name": "VLC / Reproductor", "keys": "vlc cone player video media pelicula" },
+        { "char": "󰓃", "name": "Altavoz / Audio", "keys": "speaker volume audio altavoz parlante" },
+        { "char": "󰝟", "name": "Silencio / Mute", "keys": "mute silent volume off silenciado apagado" },
+        { "char": "󰋋", "name": "Auriculares / Headset", "keys": "headphones cascos auriculares diadema" },
+        { "char": "󰖔", "name": "Luz Nocturna / Luna", "keys": "moon night light luna noche descanso" },
+        { "char": "󰂱", "name": "Bluetooth", "keys": "bluetooth bt inalambrico wireless" },
+        { "char": "󰤨", "name": "Wi-Fi Excelente", "keys": "wifi red network internet senal conexion" },
+        { "char": "󰤮", "name": "Wi-Fi Desconectado", "keys": "wifi off desconectado sin internet" },
+        { "char": "󰂄", "name": "Batería Cargando", "keys": "battery charging bateria cargando energia ac" },
+        { "char": "󰁹", "name": "Batería Llena", "keys": "battery full bateria 100 pila llena" },
+        { "char": "󰂃", "name": "Batería Crítica", "keys": "battery critical alert bateria baja vacia" },
+        { "char": "󰍹", "name": "Monitor / Pantalla", "keys": "monitor screen display pantalla escritorio" },
+        { "char": "󰌌", "name": "Teclado", "keys": "keyboard teclado escribir input" },
+        { "char": "󰍽", "name": "Ratón / Mouse", "keys": "mouse raton cursor puntero" }
+      ]
+    },
+    {
+      "id": "symbols",
+      "label": "Símbolos y Decoración",
+      "icon": "★",
+      "items": [
+        { "char": "★", "name": "Estrella rellena", "keys": "star estrella favorito rating" },
+        { "char": "☆", "name": "Estrella hueca", "keys": "star outline estrella" },
+        { "char": "•", "name": "Viñeta / Punto", "keys": "bullet dot punto separador" },
+        { "char": "—", "name": "Raya / Em dash", "keys": "em dash guion largo separador" },
+        { "char": "©", "name": "Copyright", "keys": "copyright derecho reservado legal" },
+        { "char": "™", "name": "Marca registrada", "keys": "trademark marca registrada producto" },
+        { "char": "§", "name": "Sección", "keys": "section seccion parrafo" },
+        { "char": "¶", "name": "Calderón / Párrafo", "keys": "pilcrow paragraph parrafo" }
+      ]
+    },
+    {
+      "id": "emojis",
+      "label": "Emojis",
+      "icon": "😀",
+      "items": [
+        { "char": "😀", "name": "Sonrisa alegre", "keys": "smile happy feliz alegria carita" },
+        { "char": "😂", "name": "Risa con lágrimas", "keys": "laugh tear risa llorar divertido lol" },
+        { "char": "🤣", "name": "Risa en el suelo", "keys": "rofl rolling laughing jajaja" },
+        { "char": "😍", "name": "Ojos de corazón", "keys": "love heart amor enamorado gustar" },
+        { "char": "🥰", "name": "Sonrisa con corazones", "keys": "hearts in love carino tierno" },
+        { "char": "😎", "name": "Gafas de sol", "keys": "cool sunglasses gafas chulo pro" },
+        { "char": "🥳", "name": "Fiesta y matasuegras", "keys": "party celebration celebracion cumpleanos fiesta" },
+        { "char": "🤔", "name": "Pensativo", "keys": "think thinking pensar duda sospecha hmm" },
+        { "char": "🤫", "name": "Silencio", "keys": "shh quiet silencio secreto" },
+        { "char": "😴", "name": "Durmiendo", "keys": "sleep sleeping dormir sueno zzz" },
+        { "char": "🔥", "name": "Fuego", "keys": "fire fuego flame caliente hot lit trending" },
+        { "char": "✨", "name": "Brillos", "keys": "sparkles stars destellos brillo magia magic" },
+        { "char": "🎉", "name": "Matasuegras / Confeti", "keys": "tada party fest confeti fiesta celebracion" },
+        { "char": "🚀", "name": "Cohete", "keys": "rocket cohete speed velocidad despegar launch" },
+        { "char": "💡", "name": "Bombilla", "keys": "bulb idea luz light pensar solucion" },
+        { "char": "💻", "name": "Portátil", "keys": "laptop computer pc computadora compu tech" },
+        { "char": "🎧", "name": "Auriculares", "keys": "headphones audio musica music escuchar cascos" },
+        { "char": "☕", "name": "Café", "keys": "coffee cafe taza bebida drink break" },
+        { "char": "🍕", "name": "Pizza", "keys": "pizza comida food dinner cena snack" },
+        { "char": "🌮", "name": "Taco", "keys": "taco comida mexicana food cena snack" },
+        { "char": "👍", "name": "Pulgar arriba", "keys": "thumbs up like bueno ok aprobado" },
+        { "char": "👎", "name": "Pulgar abajo", "keys": "thumbs down dislike malo rechazar no" },
+        { "char": "👏", "name": "Aplausos", "keys": "clap applause aplauso bravo genial" },
+        { "char": "🙏", "name": "Manos juntas", "keys": "pray please gracias thanks por favor ruego" },
+        { "char": "❤️", "name": "Corazón rojo", "keys": "heart red love amor rojo corazon" },
+        { "char": "💜", "name": "Corazón morado", "keys": "heart purple morado violeta love" },
+        { "char": "💙", "name": "Corazón azul", "keys": "heart blue azul love" },
+        { "char": "🟢", "name": "Círculo verde", "keys": "green circle online activo verde" },
+        { "char": "🔴", "name": "Círculo rojo", "keys": "red circle error stop rojo parar" },
+        { "char": "⭐", "name": "Estrella", "keys": "star estrella favorito favorite calificar" }
+      ]
+    }
+  ]
+}

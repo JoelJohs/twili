@@ -484,6 +484,7 @@ Item {
                                 { id: "sync", label: "Sincronizar Dotfiles", danger: false },
                                 { id: "audio", label: "Reiniciar Audio / CAVA", danger: false },
                                 { id: "sddm", label: "Sincronizar SDDM", danger: false },
+                                { id: "wifi_powersave", label: "Desactivar Powersave Wi-Fi", danger: false },
                                 { id: "reset", label: root.confirmResetPending ? "Confirmar Restablecer (4s)" : "Restablecer Overrides Visuales", danger: true }
                             ]
 
@@ -534,6 +535,16 @@ Item {
                                         } else if (aid === "sddm") {
                                             root.actionFeedback = "Sincronizando tema SDDM...";
                                             ConfigService.syncSddmTheme();
+                                        } else if (aid === "wifi_powersave") {
+                                            root.actionFeedback = "Aplicando wifi.powersave = 2...";
+                                            maintProc.command = [
+                                                "bash", "-c",
+                                                "REPO=$(dirname $(dirname $(readlink -f \"$HOME/.config/quickshell\"))); " +
+                                                "SRC=\"$REPO/networkmanager/wifi-powersave-off.conf\"; " +
+                                                "pkexec bash -c \"install -Dm0644 '$SRC' /etc/NetworkManager/conf.d/wifi-powersave-off.conf && nmcli general reload\" && " +
+                                                "notify-send -a 'Twili' -t 2000 'Wi-Fi' 'wifi.powersave = 2 aplicado'"
+                                            ];
+                                            maintProc.running = true;
                                         } else if (aid === "reset") {
                                             if (!root.confirmResetPending) {
                                                 root.confirmResetPending = true;

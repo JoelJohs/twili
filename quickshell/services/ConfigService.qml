@@ -29,7 +29,7 @@ Singleton {
     property alias focusModeOnBoot: configAdapter.focusModeBoot
     property alias focusModeHoverExpand: configAdapter.focusModeHoverExpand
     property bool focusModeActive: false
-    readonly property int edgeTriggerThickness: 6
+    readonly property int edgeTriggerThickness: 4
     property bool _focusBootApplied: false
 
     function toggleFocusMode(): void {
