@@ -385,6 +385,7 @@ PanelWindow {
                     // ── Oblique 13° Carousel Area OR Wallhaven Search ──
                     Item {
                         id: carouselViewport
+                        readonly property var activeList: root.typeFilter === "wallhaven" ? whList : carouselList
                         Layout.fillWidth: true
                         Layout.preferredHeight: 290
                         clip: true
@@ -455,13 +456,31 @@ PanelWindow {
                             }
 
                             ListView {
+                                id: whList
                                 Layout.fillWidth: true
                                 Layout.fillHeight: true
                                 orientation: ListView.Horizontal
                                 spacing: 12
                                 clip: true
                                 boundsBehavior: Flickable.StopAtBounds
+                                flickableDirection: Flickable.HorizontalFlick
                                 model: root.whResults
+
+                                Behavior on contentX {
+                                    enabled: !leftHover.hovered && !rightHover.hovered
+                                    NumberAnimation {
+                                        duration: 220
+                                        easing.type: Easing.OutCubic
+                                    }
+                                }
+
+                                WheelHandler {
+                                    target: whList
+                                    onWheel: (event) => {
+                                        var delta = event.angleDelta.y !== 0 ? event.angleDelta.y : event.angleDelta.x;
+                                        whList.contentX = Math.max(0, Math.min(Math.max(0, whList.contentWidth - whList.width), whList.contentX - delta * 2));
+                                    }
+                                }
 
                                 delegate: Rectangle {
                                     id: whCard
@@ -602,9 +621,10 @@ PanelWindow {
                                 id: leftScrollTimer
                                 interval: 16
                                 repeat: true
-                                running: leftHover.hovered && carouselList.contentX > 0
+                                running: leftHover.hovered && carouselViewport.activeList.contentX > 0
                                 onTriggered: {
-                                    carouselList.contentX = Math.max(0, carouselList.contentX - 12);
+                                    var list = carouselViewport.activeList;
+                                    list.contentX = Math.max(0, list.contentX - 12);
                                 }
                             }
                         }
@@ -639,9 +659,10 @@ PanelWindow {
                                 id: rightScrollTimer
                                 interval: 16
                                 repeat: true
-                                running: rightHover.hovered && carouselList.contentX < (carouselList.contentWidth - carouselList.width)
+                                running: rightHover.hovered && carouselViewport.activeList.contentX < (carouselViewport.activeList.contentWidth - carouselViewport.activeList.width)
                                 onTriggered: {
-                                    carouselList.contentX = Math.min(carouselList.contentWidth - carouselList.width, carouselList.contentX + 12);
+                                    var list = carouselViewport.activeList;
+                                    list.contentX = Math.min(Math.max(0, list.contentWidth - list.width), list.contentX + 12);
                                 }
                             }
                         }
