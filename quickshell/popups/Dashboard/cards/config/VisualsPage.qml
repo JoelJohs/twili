@@ -2045,9 +2045,10 @@ Item {
 
                         Repeater {
                             model: [
-                                { id: "notch-frame",    label: "Marco Muescas", icon: "󰍹" },
-                                { id: "minimal-center", label: "Minimalista",   icon: "󰌾" },
-                                { id: "side-card",      label: "Panel Lateral", icon: "󰕮" }
+                                { id: "notch-frame",     label: "Marco Muescas",  icon: "󰍹" },
+                                { id: "caelestia-bento", label: "Bento Completo", icon: "󰕰" },
+                                { id: "minimal-center",  label: "Minimalista",    icon: "󰌾" },
+                                { id: "side-card",       label: "Panel Lateral",  icon: "󰕮" }
                             ]
 
                             delegate: Rectangle {

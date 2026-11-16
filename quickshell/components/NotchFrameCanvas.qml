@@ -7,15 +7,15 @@ Canvas {
     property color fillColor: "#1a2121"
     property color strokeColor: "#3f4949"
     property real strokeWidth: 1.5
-    property real sideMargin: 54
-    property real topMargin: 54
-    property real bottomMargin: 78
-    property real topNotchWidth: Math.min(440, width * 0.34)
-    property real topNotchDepth: 96
+    property real sideMargin: 92
+    property real topMargin: 72
+    property real bottomMargin: 72
+    property real topNotchWidth: Math.min(500, width * 0.36)
+    property real topNotchDepth: 103
     property real bottomNotchWidth: Math.min(460, width * 0.36)
-    property real bottomNotchDepth: 108
-    property real cornerRadius: 28
-    property real notchRadius: 26
+    property real bottomNotchDepth: 84
+    property real cornerRadius: 34
+    property real notchRadius: 34
 
     onWidthChanged: if (visible) requestPaint()
     onHeightChanged: if (visible) requestPaint()
@@ -84,6 +84,26 @@ Canvas {
         ctx.rect(0, 0, w, h);
         traceInnerCutout();
         ctx.fill("evenodd");
+
+        // Layered inner shadow clipped to the cutout (zero FBOs)
+        ctx.save();
+        ctx.beginPath();
+        traceInnerCutout();
+        ctx.clip();
+        const shadowLayers = [
+            { width: 10, alpha: 0.02 },
+            { width: 7,  alpha: 0.05 },
+            { width: 4,  alpha: 0.10 },
+            { width: 2,  alpha: 0.16 }
+        ];
+        for (let i = 0; i < shadowLayers.length; i++) {
+            ctx.strokeStyle = Qt.rgba(0, 0, 0, shadowLayers[i].alpha);
+            ctx.lineWidth = shadowLayers[i].width;
+            ctx.beginPath();
+            traceInnerCutout();
+            ctx.stroke();
+        }
+        ctx.restore();
 
         if (root.strokeWidth > 0) {
             ctx.strokeStyle = root.strokeColor;

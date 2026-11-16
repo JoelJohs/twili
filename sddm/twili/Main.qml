@@ -2,6 +2,7 @@
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Window
+import QtCore
 import "."
 
 // ============================================================
@@ -121,11 +122,23 @@ Rectangle {
 
     // ── Pre-blurred Image Fallback + Optional Live Video Wallpaper ──
     Image {
+        id: bgImg
+        property int fallbackStep: 0
+        readonly property string cacheBase: StandardPaths.writableLocation(StandardPaths.GenericCacheLocation)
         anchors.fill: parent
-        source: root.bgIsVideo ? root.bgFallback : root.bgSource
+        source: {
+            if (fallbackStep === 0) return root.bgIsVideo ? root.bgFallback : root.bgSource;
+            if (fallbackStep === 1) return cacheBase + "/twili/sddm_wallpaper_blurred.png";
+            return cacheBase + "/twili/lock_wallpaper_blurred.png";
+        }
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
         visible: status === Image.Ready
+        onStatusChanged: {
+            if (status === Image.Error && fallbackStep < 2) {
+                fallbackStep += 1;
+            }
+        }
     }
 
     Loader {
@@ -152,13 +165,13 @@ Rectangle {
         fillColor: Qt.rgba(root.surfaceColor.r, root.surfaceColor.g, root.surfaceColor.b, 0.96)
         strokeColor: root.borderColor
         strokeWidth: 1.5
-        sideMargin: 54
-        topMargin: 54
-        bottomMargin: 78
-        topNotchWidth: Math.min(440, width * 0.34)
-        topNotchDepth: 96
+        sideMargin: 92
+        topMargin: 72
+        bottomMargin: 72
+        topNotchWidth: Math.min(500, width * 0.36)
+        topNotchDepth: 103
         bottomNotchWidth: Math.min(460, width * 0.36)
-        bottomNotchDepth: 108
+        bottomNotchDepth: 84
     }
 
     // ── Alternative Containers (minimal-center / side-card) ───
@@ -188,16 +201,16 @@ Rectangle {
         anchors.left: root.layoutPreset === "side-card" ? parent.left : undefined
         anchors.leftMargin: root.layoutPreset === "side-card" ? 48 : 0
         anchors.top: root.layoutPreset === "minimal-center" ? undefined : parent.top
-        anchors.topMargin: root.layoutPreset === "side-card" ? 80 : 20
+        anchors.topMargin: root.layoutPreset === "side-card" ? 80 : 28
         anchors.verticalCenter: root.layoutPreset === "minimal-center" ? parent.verticalCenter : undefined
         anchors.verticalCenterOffset: root.layoutPreset === "minimal-center" ? -90 : 0
-        spacing: 2
+        spacing: 4
 
         Text {
             anchors.horizontalCenter: root.layoutPreset === "side-card" ? undefined : parent.horizontalCenter
             text: root.timeStr
             font.family: root.fontUI
-            font.pixelSize: root.layoutPreset === "notch-frame" ? 72 : 44
+            font.pixelSize: root.layoutPreset === "notch-frame" ? 78 : 44
             font.bold: true
             color: root.textColor
         }
@@ -211,38 +224,68 @@ Rectangle {
         }
     }
 
-    // ── Top-Right Lock Indicator ──────────────────────────────
-    Text {
+    // ── Top-Right Lock & Keyboard Status (Pure QML, Zero Missing Glyphs) ──
+    Row {
         visible: root.layoutPreset === "notch-frame"
         anchors.top: parent.top
         anchors.right: parent.right
-        anchors.topMargin: 16
-        anchors.rightMargin: 54
-        text: "󰌾"
-        font.family: root.fontMono
-        font.pixelSize: 14
-        color: root.accentColor
+        anchors.topMargin: 24
+        anchors.rightMargin: 92
+        spacing: 10
+
+        Text {
+            anchors.verticalCenter: parent.verticalCenter
+            text: root.capsLockOn ? "ES · MAYÚS" : "ES"
+            font.family: root.fontMono
+            font.pixelSize: 11
+            color: root.capsLockOn ? root.errorColor : root.subtextColor
+        }
+
+        Item {
+            width: 14
+            height: 16
+            anchors.verticalCenter: parent.verticalCenter
+
+            Rectangle {
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: 1
+                width: 8
+                height: 8
+                radius: 4
+                color: "transparent"
+                border.color: root.accentColor
+                border.width: 1.8
+            }
+            Rectangle {
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: 6
+                width: 12
+                height: 9
+                radius: 2
+                color: root.accentColor
+            }
+        }
     }
 
     // ── Login Box (Avatar + Greeting + Password) ──────────────
     ColumnLayout {
-        width: 340
+        width: 360
         anchors.horizontalCenter: root.layoutPreset === "side-card" ? undefined : parent.horizontalCenter
         anchors.left: root.layoutPreset === "side-card" ? parent.left : undefined
         anchors.leftMargin: root.layoutPreset === "side-card" ? 40 : 0
         anchors.bottom: root.layoutPreset === "minimal-center" ? undefined : parent.bottom
-        anchors.bottomMargin: root.layoutPreset === "side-card" ? 180 : 28
+        anchors.bottomMargin: root.layoutPreset === "side-card" ? 180 : 26
         anchors.verticalCenter: root.layoutPreset === "minimal-center" ? parent.verticalCenter : undefined
         anchors.verticalCenterOffset: root.layoutPreset === "minimal-center" ? 55 : 0
-        spacing: 10
+        spacing: 12
 
         RowLayout {
             Layout.alignment: root.layoutPreset === "side-card" ? Qt.AlignLeft : Qt.AlignHCenter
-            spacing: 12
+            spacing: 14
 
             Rectangle {
-                Layout.preferredWidth: 46
-                Layout.preferredHeight: 46
+                Layout.preferredWidth: 52
+                Layout.preferredHeight: 52
                 radius: 12
                 color: root.surfaceHighColor
                 border.color: root.accentColor
@@ -261,7 +304,7 @@ Rectangle {
                     visible: parent.children[0].status !== Image.Ready
                     text: root.currentUser.charAt(0).toUpperCase()
                     font.family: root.fontUI
-                    font.pixelSize: 16
+                    font.pixelSize: 18
                     font.bold: true
                     color: root.accentColor
                 }
@@ -270,14 +313,14 @@ Rectangle {
             ColumnLayout {
                 spacing: 2
                 Text {
-                    text: "Bienvenido, " + root.currentUser
+                    text: root.currentUser
                     font.family: root.fontUI
-                    font.pixelSize: 14
+                    font.pixelSize: 20
                     font.weight: Font.DemiBold
                     color: root.textColor
                 }
                 Text {
-                    text: "Sesión " + root.currentSessionName
+                    text: root.currentSessionName + " • Arch Linux"
                     font.family: root.fontMono
                     font.pixelSize: 11
                     color: root.subtextColor
@@ -287,15 +330,17 @@ Rectangle {
 
         Rectangle {
             Layout.fillWidth: true
-            Layout.preferredHeight: 42
+            Layout.preferredHeight: 36
             radius: 12
-            color: root.surfaceHighColor
-            border.color: root.errorMessage !== "" ? root.errorColor : (pwdInput.activeFocus ? root.accentColor : root.borderColor)
-            border.width: 1
+            color: Qt.rgba(root.textColor.r, root.textColor.g, root.textColor.b, pwdInput.activeFocus ? 0.11 : 0.07)
+            border.color: root.errorMessage !== "" ? root.errorColor : "transparent"
+            border.width: root.errorMessage !== "" ? 1.5 : 0
+
+            Behavior on color { ColorAnimation { duration: 140 } }
 
             RowLayout {
                 anchors.fill: parent
-                anchors.leftMargin: 12
+                anchors.leftMargin: 14
                 anchors.rightMargin: 8
                 spacing: 8
 
@@ -320,8 +365,9 @@ Rectangle {
                     Text {
                         anchors.fill: parent
                         verticalAlignment: Text.AlignVCenter
+                        horizontalAlignment: pwdInput.text.length === 0 ? Text.AlignHCenter : Text.AlignLeft
                         visible: !pwdInput.text
-                        text: "Introduce tu contraseña..."
+                        text: "Contraseña"
                         font.family: root.fontUI
                         font.pixelSize: 12
                         color: root.subtextColor
@@ -329,15 +375,16 @@ Rectangle {
                 }
 
                 Rectangle {
-                    Layout.preferredWidth: 28
-                    Layout.preferredHeight: 28
-                    radius: 8
+                    visible: pwdInput.text.length > 0
+                    Layout.preferredWidth: 24
+                    Layout.preferredHeight: 24
+                    radius: 12
                     color: root.accentColor
 
                     Text {
                         anchors.centerIn: parent
                         text: "→"
-                        font.pixelSize: 13
+                        font.pixelSize: 12
                         font.bold: true
                         color: root.bgColor
                     }
@@ -361,30 +408,49 @@ Rectangle {
         }
     }
 
-    // ── Bottom-Left: Session & User Switcher ──────────────────
+    // ── Bottom-Left: Sysfetch Swatches + Flat Session Pill ────
     Row {
-        anchors { left: parent.left; bottom: parent.bottom; leftMargin: 54; bottomMargin: 24 }
-        spacing: 8
+        anchors { left: parent.left; bottom: parent.bottom; leftMargin: 92; bottomMargin: 20 }
+        spacing: 12
+
+        Row {
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 5
+            Repeater {
+                model: [root.accentColor, root.surfaceHighColor, root.textColor, root.subtextColor, root.errorColor]
+                delegate: Rectangle {
+                    required property color modelData
+                    width: 9
+                    height: 9
+                    radius: 4.5
+                    color: modelData
+                }
+            }
+        }
 
         Rectangle {
-            width: sessTxt.implicitWidth + 18
-            height: 26
-            radius: 8
-            color: root.surfaceHighColor
-            border.color: root.borderColor
-            border.width: 1
+            width: sessTxt.implicitWidth + 24
+            height: 32
+            radius: 16
+            color: sessMouse.containsMouse
+                ? Qt.rgba(root.textColor.r, root.textColor.g, root.textColor.b, 0.14)
+                : Qt.rgba(root.textColor.r, root.textColor.g, root.textColor.b, 0.06)
+
+            Behavior on color { ColorAnimation { duration: 140 } }
 
             Text {
                 id: sessTxt
                 anchors.centerIn: parent
-                text: "Sesión: " + root.currentSessionName
+                text: root.currentSessionName
                 font.family: root.fontMono
-                font.pixelSize: 10
+                font.pixelSize: 11
                 color: root.textColor
             }
 
             MouseArea {
+                id: sessMouse
                 anchors.fill: parent
+                hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
                 onClicked: {
                     if (typeof sessionModel !== "undefined" && sessionModel && sessionModel.rowCount() > 0) {
@@ -396,24 +462,28 @@ Rectangle {
 
         Rectangle {
             visible: typeof userModel !== "undefined" && userModel && userModel.rowCount() > 1
-            width: usrTxt.implicitWidth + 18
-            height: 26
-            radius: 8
-            color: root.surfaceHighColor
-            border.color: root.borderColor
-            border.width: 1
+            width: usrTxt.implicitWidth + 24
+            height: 32
+            radius: 16
+            color: usrMouse.containsMouse
+                ? Qt.rgba(root.textColor.r, root.textColor.g, root.textColor.b, 0.14)
+                : Qt.rgba(root.textColor.r, root.textColor.g, root.textColor.b, 0.06)
+
+            Behavior on color { ColorAnimation { duration: 140 } }
 
             Text {
                 id: usrTxt
                 anchors.centerIn: parent
-                text: "Usuario: " + root.currentUser
+                text: root.currentUser
                 font.family: root.fontMono
-                font.pixelSize: 10
+                font.pixelSize: 11
                 color: root.subtextColor
             }
 
             MouseArea {
+                id: usrMouse
                 anchors.fill: parent
+                hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
                 onClicked: {
                     if (typeof userModel !== "undefined" && userModel && userModel.rowCount() > 0) {
@@ -424,35 +494,50 @@ Rectangle {
         }
     }
 
-    // ── Bottom-Right: Power Controls ──────────────────────────
+    // ── Bottom-Right: Flat Tonal Power Pills ──────────────────
     Row {
-        anchors { right: parent.right; bottom: parent.bottom; rightMargin: 54; bottomMargin: 24 }
+        anchors { right: parent.right; bottom: parent.bottom; rightMargin: 92; bottomMargin: 20 }
         spacing: 8
 
         Repeater {
             model: [
-                { id: "suspend", label: "Suspender" },
-                { id: "reboot",  label: "Reiniciar" },
-                { id: "power",   label: "Apagar"    }
+                { id: "suspend", icon: "⏾", label: "Suspender" },
+                { id: "reboot",  icon: "↻", label: "Reiniciar" },
+                { id: "power",   icon: "⏻", label: "Apagar"    }
             ]
 
             delegate: Rectangle {
                 id: pwrBtn
                 required property var modelData
-                width: pwrLbl.implicitWidth + 16
-                height: 26
-                radius: 8
-                color: pwrMouse.containsMouse ? root.accentColor : root.surfaceHighColor
-                border.color: root.borderColor
-                border.width: 1
+                width: pwrRow.implicitWidth + 24
+                height: 32
+                radius: 16
+                color: pwrMouse.pressed
+                    ? root.accentColor
+                    : (pwrMouse.containsMouse
+                        ? Qt.rgba(root.textColor.r, root.textColor.g, root.textColor.b, 0.14)
+                        : Qt.rgba(root.textColor.r, root.textColor.g, root.textColor.b, 0.06))
 
-                Text {
-                    id: pwrLbl
+                Behavior on color { ColorAnimation { duration: 140 } }
+
+                Row {
+                    id: pwrRow
                     anchors.centerIn: parent
-                    text: pwrBtn.modelData.label
-                    font.family: root.fontUI
-                    font.pixelSize: 10
-                    color: pwrMouse.containsMouse ? root.bgColor : root.textColor
+                    spacing: 6
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: pwrBtn.modelData.icon
+                        font.pixelSize: 12
+                        color: pwrMouse.pressed ? root.bgColor : root.accentColor
+                    }
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: pwrBtn.modelData.label
+                        font.family: root.fontUI
+                        font.pixelSize: 11
+                        font.weight: Font.Medium
+                        color: pwrMouse.pressed ? root.bgColor : root.textColor
+                    }
                 }
 
                 MouseArea {
