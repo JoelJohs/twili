@@ -562,7 +562,7 @@ Item {
                                     MouseArea {
                                         anchors.fill: parent
                                         cursorShape: Qt.PointingHandCursor
-                                        onClicked: Quickshell.execDetached(["twili", "theme", "mode", "dark"])
+                                        onClicked: ConfigService.setColorScheme("dark")
                                     }
                                 }
 
@@ -587,7 +587,7 @@ Item {
                                     MouseArea {
                                         anchors.fill: parent
                                         cursorShape: Qt.PointingHandCursor
-                                        onClicked: Quickshell.execDetached(["twili", "theme", "mode", "light"])
+                                        onClicked: ConfigService.setColorScheme("light")
                                     }
                                 }
                             }

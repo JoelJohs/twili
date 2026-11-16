@@ -171,7 +171,9 @@ PanelWindow {
             if (list && list.length > 0) item = list[0];
         }
         if (!item || !item.path) return;
-        var m = item.suggestedMode || root.selectedMode;
+        var m = (ConfigService.themeMode === "dark" || ConfigService.themeMode === "light")
+            ? ConfigService.themeMode
+            : (item.suggestedMode || root.selectedMode);
         var s = item.suggestedScheme || root.selectedScheme;
         WallpaperService.applyWallpaper(item.path, m, s);
         root.close();

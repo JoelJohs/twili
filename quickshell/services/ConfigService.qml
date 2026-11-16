@@ -243,6 +243,33 @@ Singleton {
         shaderDebounceTimer.restart();
     }
 
+    property string _pendingColorScheme: ""
+
+    Timer {
+        id: colorSchemeTimer
+        interval: 150
+        repeat: false
+        onTriggered: {
+            if (root._pendingColorScheme === "") return;
+            colorSchemeProc.command = ["twili", "theme", "apply", "--scheme", root._pendingColorScheme, "--no-wallpaper"];
+            colorSchemeProc.running = false;
+            colorSchemeProc.running = true;
+        }
+    }
+
+    Process {
+        id: colorSchemeProc
+        command: ["twili", "theme", "apply", "--scheme", "dark", "--no-wallpaper"]
+        running: false
+    }
+
+    function setColorScheme(scheme: string): void {
+        if (scheme !== "dark" && scheme !== "light" && scheme !== "auto") return;
+        if (root.adapter) root.adapter.themeMode = scheme;
+        root._pendingColorScheme = scheme;
+        colorSchemeTimer.restart();
+    }
+
     function setLockscreenPreset(preset: string): void {
         if (!root.adapter) return;
         root.adapter.lockscreenPreset = preset;

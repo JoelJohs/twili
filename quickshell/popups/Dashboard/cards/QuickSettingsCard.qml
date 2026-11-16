@@ -725,7 +725,7 @@ Rectangle {
                         sublabel: Theme.isDark ? "Dark Scheme" : "Light Scheme"
                         onToggled: {
                             var nextMode = Theme.isDark ? "light" : "dark";
-                            Quickshell.execDetached(["twili", "theme", "mode", nextMode]);
+                            ConfigService.setColorScheme(nextMode);
                         }
                     }
 
