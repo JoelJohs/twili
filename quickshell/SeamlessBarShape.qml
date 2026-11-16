@@ -25,16 +25,21 @@ Canvas {
     property real borderWidth: Theme.borderStroke
     property bool fullChassis: true
 
-    onWidthChanged: requestPaint()
-    onHeightChanged: requestPaint()
-    onLeftWidthChanged: requestPaint()
-    onLeftHeightChanged: requestPaint()
-    onCenterWidthChanged: requestPaint()
-    onCenterHeightChanged: requestPaint()
-    onRightWidthChanged: requestPaint()
-    onRightHeightChanged: requestPaint()
-    onColorChanged: requestPaint()
-    onBorderColorChanged: requestPaint()
+    function _paint(): void {
+        if (visible && width > 0 && height > 0) requestPaint();
+    }
+
+    onVisibleChanged: _paint()
+    onWidthChanged: _paint()
+    onHeightChanged: _paint()
+    onLeftWidthChanged: _paint()
+    onLeftHeightChanged: _paint()
+    onCenterWidthChanged: _paint()
+    onCenterHeightChanged: _paint()
+    onRightWidthChanged: _paint()
+    onRightHeightChanged: _paint()
+    onColorChanged: _paint()
+    onBorderColorChanged: _paint()
 
     onPaint: {
         var ctx = getContext("2d");

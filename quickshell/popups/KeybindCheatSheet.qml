@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls
@@ -240,15 +241,16 @@ PanelWindow {
                         { key: "windows", icon: "󰖲", label: "Ventanas" },
                         { key: "workspaces", icon: "󰒋", label: "Espacios" },
                         { key: "system", icon: "󰌌", label: "Sistema" },
-                        { key: "tools", icon: "󰹑", label: "Herramientas" }
+                        { key: "tools", icon: "󰹑", label: "Captura y Media" }
                     ]
 
                     delegate: Rectangle {
+                        id: catPill
                         required property var modelData
                         implicitWidth: catPillRow.implicitWidth + 18
                         implicitHeight: 24
                         radius: 12
-                        color: root.selectedCategory === modelData.key
+                        color: root.selectedCategory === catPill.modelData.key
                             ? Theme.accent
                             : (catHov.hovered ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(1, 1, 1, 0.04))
 
@@ -258,18 +260,18 @@ PanelWindow {
                             spacing: 5
 
                             Text {
-                                text: parent.parent.modelData.icon
+                                text: catPill.modelData.icon
                                 font.family: "Symbols Nerd Font"
                                 font.pixelSize: 11
-                                color: root.selectedCategory === parent.parent.modelData.key ? Theme.textOnPrimary : Theme.accent
+                                color: root.selectedCategory === catPill.modelData.key ? Theme.textOnPrimary : Theme.accent
                             }
 
                             Text {
-                                text: parent.parent.modelData.label
+                                text: catPill.modelData.label
                                 font.family: Theme.fontDisplay
                                 font.pixelSize: 10
                                 font.bold: true
-                                color: root.selectedCategory === parent.parent.modelData.key ? Theme.textOnPrimary : Theme.textSecondary
+                                color: root.selectedCategory === catPill.modelData.key ? Theme.textOnPrimary : Theme.textSecondary
                             }
                         }
 
@@ -277,7 +279,7 @@ PanelWindow {
                         MouseArea {
                             anchors.fill: parent
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: root.selectedCategory = parent.modelData.key
+                            onClicked: root.selectedCategory = catPill.modelData.key
                         }
                     }
                 }
@@ -297,6 +299,7 @@ PanelWindow {
                 model: root.filteredKeybinds
 
                 delegate: Rectangle {
+                    id: bindRow
                     required property var modelData
                     width: bindsList.width
                     height: 40
@@ -313,7 +316,7 @@ PanelWindow {
                         anchors.rightMargin: 12
 
                         Text {
-                            text: modelData.desc
+                            text: bindRow.modelData.desc
                             font.family: Theme.fontDisplay
                             font.pixelSize: 12
                             font.bold: true
@@ -328,9 +331,10 @@ PanelWindow {
                             Layout.alignment: Qt.AlignRight
 
                             Repeater {
-                                model: modelData.keys
+                                model: bindRow.modelData.keys
 
                                 delegate: Rectangle {
+                                    id: keyChip
                                     required property string modelData
                                     implicitWidth: kTxt.implicitWidth + 10
                                     implicitHeight: 22
@@ -342,7 +346,7 @@ PanelWindow {
                                     Text {
                                         id: kTxt
                                         anchors.centerIn: parent
-                                        text: parent.modelData
+                                        text: keyChip.modelData
                                         font.family: Theme.fontMono
                                         font.pixelSize: 10
                                         font.bold: true
@@ -374,7 +378,6 @@ PanelWindow {
         { cat: "windows", desc: "Cerrar ventana activa", keys: ["SUPER", "Q"] },
         { cat: "windows", desc: "Alternar ventana flotante", keys: ["SUPER", "SHIFT", "V"] },
         { cat: "windows", desc: "Pantalla completa (Fullscreen)", keys: ["SUPER", "F"] },
-        { cat: "windows", desc: "Alternar división vertical / horizontal", keys: ["SUPER", "P"] },
         { cat: "windows", desc: "Mover foco (Izquierda, Abajo, Arriba, Derecha)", keys: ["SUPER", "H / J / K / L"] },
         { cat: "windows", desc: "Mover ventana activa", keys: ["SUPER", "SHIFT", "H / J / K / L"] },
         { cat: "windows", desc: "Redimensionar ventana (con ratón)", keys: ["SUPER", "Clic Derecho"] },
@@ -390,12 +393,17 @@ PanelWindow {
         // Sistema
         { cat: "system", desc: "Atajos de Teclado (Cheat Sheet)", keys: ["SUPER", "/"] },
         { cat: "system", desc: "Atajos de Teclado (Cheat Sheet)", keys: ["SUPER", "F1"] },
+        { cat: "system", desc: "Modo Gamer 1-Click (Bajo Consumo/Latencia)", keys: ["SUPER", "G"] },
+        { cat: "system", desc: "Selector Multi-Monitor", keys: ["SUPER", "P"] },
+        { cat: "system", desc: "Alternar Modo Enfoque (Focus Mode)", keys: ["SUPER", "SHIFT", "F"] },
         { cat: "system", desc: "Bloquear pantalla (Hyprlock)", keys: ["SUPER", "L"] },
+        { cat: "system", desc: "Menú de Sesión / Powermenu", keys: ["SUPER", "X"] },
         { cat: "system", desc: "Menú de salida / Apagado", keys: ["SUPER", "SHIFT", "E"] },
         { cat: "system", desc: "Dashboard Bento Central", keys: ["SUPER", "D"] },
         { cat: "system", desc: "Alternar fondo de pantalla animado", keys: ["SUPER", "W"] },
 
-        // Herramientas & Captura
+        // Captura y Media
+        { cat: "tools", desc: "Modal unificado de Captura, OCR y Grabación", keys: ["SUPER", "PRINT"] },
         { cat: "tools", desc: "Captura de región interactiva", keys: ["PRINT"] },
         { cat: "tools", desc: "Captura de ventana activa", keys: ["ALT", "PRINT"] },
         { cat: "tools", desc: "Captura de pantalla completa", keys: ["CTRL", "PRINT"] },

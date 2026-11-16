@@ -2280,9 +2280,14 @@ PanelWindow {
                                         property color trackColor: Theme.islandSurfaceBorder
                                         property color progressColor: Theme.accent
 
-                                        onProgressChanged: requestPaint()
-                                        onTrackColorChanged: requestPaint()
-                                        onProgressColorChanged: requestPaint()
+                                        function _paint(): void {
+                                            if (visible && width > 0 && height > 0) requestPaint();
+                                        }
+
+                                        onVisibleChanged: _paint()
+                                        onProgressChanged: _paint()
+                                        onTrackColorChanged: _paint()
+                                        onProgressColorChanged: _paint()
 
                                         onPaint: {
                                             var ctx = getContext("2d");

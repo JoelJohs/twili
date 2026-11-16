@@ -26,14 +26,19 @@ Canvas {
     // Screen perimeter chassis thickness (b) so flares emerge seamlessly from the inner frame line
     property int frameBorderWidth: Theme.borderWidth
 
-    onWidthChanged: requestPaint()
-    onHeightChanged: requestPaint()
-    onAttachedEdgeChanged: requestPaint()
-    onColorChanged: requestPaint()
-    onBorderColorChanged: requestPaint()
-    onFlareWidthChanged: requestPaint()
-    onFlareHeightChanged: requestPaint()
-    onFrameBorderWidthChanged: requestPaint()
+    function _paint(): void {
+        if (visible && width > 0 && height > 0) requestPaint();
+    }
+
+    onVisibleChanged: _paint()
+    onWidthChanged: _paint()
+    onHeightChanged: _paint()
+    onAttachedEdgeChanged: _paint()
+    onColorChanged: _paint()
+    onBorderColorChanged: _paint()
+    onFlareWidthChanged: _paint()
+    onFlareHeightChanged: _paint()
+    onFrameBorderWidthChanged: _paint()
 
     onPaint: {
         var ctx = getContext("2d");

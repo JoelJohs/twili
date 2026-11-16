@@ -81,12 +81,19 @@ Item {
             }
         }
 
+        function _paint(): void {
+            if (root.visible && arc.visible && arc.width > 0 && arc.height > 0) arc.requestPaint();
+        }
+
+        onVisibleChanged: _paint()
+
         Connections {
             target: root
-            function onPercentChanged() { arc.requestPaint() }
-            function onActiveChanged() { arc.requestPaint() }
-            function onAccentColorChanged() { arc.requestPaint() }
-            function onSizeChanged() { arc.requestPaint() }
+            function onVisibleChanged() { arc._paint() }
+            function onPercentChanged() { arc._paint() }
+            function onActiveChanged() { arc._paint() }
+            function onAccentColorChanged() { arc._paint() }
+            function onSizeChanged() { arc._paint() }
         }
     }
 

@@ -5,6 +5,7 @@ import Quickshell.Wayland
 import Quickshell.Io
 import Quickshell.Services.Pipewire
 import Quickshell.Services.Mpris
+import "services"
 import "CavaParser.js" as CavaParser
 
 // ============================================================
@@ -83,8 +84,8 @@ PanelWindow {
             "EOF\n" +
             "exec cava -p \"$CONFIG\" 2>/dev/null"
         ]
-        // Strictly zero CPU overhead when stopped or muted
-        running: root.isEnabled && root.isAudioActive
+        // Strictly zero CPU overhead when stopped, muted, or Gamer Mode active
+        running: root.isEnabled && root.isAudioActive && !ConfigService.gamerModeActive
 
         stdout: SplitParser {
             splitMarker: "\n"
@@ -101,7 +102,7 @@ PanelWindow {
         anchors.margins: 10
         anchors.bottomMargin: 16
         spacing: 3
-        opacity: (root.isEnabled && root.isAudioActive) ? 0.9 : 0.0
+        opacity: (root.isEnabled && root.isAudioActive && !ConfigService.gamerModeActive) ? 0.9 : 0.0
 
         Behavior on opacity {
             NumberAnimation { duration: 280; easing.type: Easing.OutCubic }
