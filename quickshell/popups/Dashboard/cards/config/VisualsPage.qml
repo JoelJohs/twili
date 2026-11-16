@@ -17,12 +17,16 @@ Item {
 
     property var uiFonts: ["sans-serif"]
     property var monoFonts: ["monospace"]
-    property int uiFontIdx: 0
-    property int monoFontIdx: 0
+    property string openFontRole: ""
+    property string fontSearch: ""
 
     onVisibleChanged: {
         if (visible && uiFonts.length <= 1) {
             fontScanProc.running = true;
+        }
+        if (!visible) {
+            openFontRole = "";
+            fontSearch = "";
         }
     }
 
@@ -33,23 +37,15 @@ Item {
             "python3 -c \"import subprocess,json; "
             + "u=sorted({l.split(',')[0].strip() for l in subprocess.check_output(['fc-list',':','family'],text=True).splitlines() if l.strip()}); "
             + "m=sorted({l.split(',')[0].strip() for l in subprocess.check_output(['fc-list',':spacing=100','family'],text=True).splitlines() if l.strip()}); "
-            + "print(json.dumps({'ui':['sans-serif']+u[:40],'mono':['monospace']+m[:30]}))\""
+            + "print(json.dumps({'ui':['sans-serif']+u,'mono':['monospace']+m}))\""
         ]
         running: false
         stdout: SplitParser {
             onRead: data => {
                 try {
                     const d = JSON.parse(data.trim());
-                    if (Array.isArray(d.ui) && d.ui.length > 0) {
-                        root.uiFonts = d.ui;
-                        const idx = d.ui.indexOf(ConfigService.uiFontFamily);
-                        root.uiFontIdx = idx >= 0 ? idx : 0;
-                    }
-                    if (Array.isArray(d.mono) && d.mono.length > 0) {
-                        root.monoFonts = d.mono;
-                        const midx = d.mono.indexOf(ConfigService.monoFontFamily);
-                        root.monoFontIdx = midx >= 0 ? midx : 0;
-                    }
+                    if (Array.isArray(d.ui) && d.ui.length > 0) root.uiFonts = d.ui;
+                    if (Array.isArray(d.mono) && d.mono.length > 0) root.monoFonts = d.mono;
                 } catch (e) {}
             }
         }
@@ -1772,158 +1768,257 @@ Item {
                         color: Theme.cardBorder
                     }
 
-                    // Tipografía por rol
-                    Text {
-                        text: I18n.lang === "es" ? "Tipografía del Sistema" : "System Typography"
-                        font.family: Theme.fontDisplay
-                        font.pixelSize: 13
-                        font.bold: true
-                        color: Theme.textPrimary
+                    // Tipografía por rol (Selector buscable estilo Caelestia)
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Text {
+                            text: I18n.lang === "es" ? "Tipografía del Sistema" : "System Typography"
+                            font.family: Theme.fontDisplay
+                            font.pixelSize: 13
+                            font.bold: true
+                            color: Theme.textPrimary
+                            Layout.fillWidth: true
+                        }
+                        Rectangle {
+                            Layout.preferredWidth: resetFontLbl.implicitWidth + 14
+                            Layout.preferredHeight: 22
+                            radius: 6
+                            color: resetFontMouse.containsMouse ? Theme.surfaceContainer : Theme.surfaceLow
+                            border.color: Theme.cardBorder
+                            border.width: 1
+                            Text {
+                                id: resetFontLbl
+                                anchors.centerIn: parent
+                                text: I18n.lang === "es" ? "Restablecer" : "Reset"
+                                font.family: Theme.fontDisplay
+                                font.pixelSize: 10
+                                color: Theme.textSecondary
+                            }
+                            MouseArea {
+                                id: resetFontMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    ConfigService.uiFontFamily = "sans-serif";
+                                    ConfigService.monoFontFamily = "monospace";
+                                }
+                            }
+                        }
                     }
 
                     RowLayout {
                         Layout.fillWidth: true
-                        spacing: 10
+                        spacing: 8
 
-                        // UI Font
-                        Rectangle {
-                            Layout.fillWidth: true
-                            Layout.preferredHeight: 62
-                            radius: 8
-                            color: Theme.surfaceLow
-                            border.color: Theme.cardBorder
-                            border.width: 1
+                        Repeater {
+                            model: [
+                                { role: "ui", title: "UI / Interfaz", current: ConfigService.uiFontFamily },
+                                { role: "mono", title: "Monospace / Código", current: ConfigService.monoFontFamily }
+                            ]
 
-                            ColumnLayout {
-                                anchors.fill: parent
-                                anchors.margins: 8
-                                spacing: 4
+                            delegate: Rectangle {
+                                id: fontRolePill
+                                required property var modelData
+                                required property int index
+                                readonly property bool isOpen: root.openFontRole === fontRolePill.modelData.role
+
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: 44
+                                radius: 8
+                                color: fontRolePill.isOpen ? Theme.surfaceContainer : Theme.surfaceLow
+                                border.color: fontRolePill.isOpen ? Theme.accent : Theme.cardBorder
+                                border.width: 1
 
                                 RowLayout {
-                                    Layout.fillWidth: true
-                                    Text {
-                                        text: "UI"
-                                        font.family: Theme.fontDisplay
-                                        font.pixelSize: 10
-                                        font.bold: true
-                                        color: Theme.textSecondary
+                                    anchors.fill: parent
+                                    anchors.leftMargin: 10
+                                    anchors.rightMargin: 10
+                                    spacing: 6
+
+                                    ColumnLayout {
                                         Layout.fillWidth: true
-                                    }
-                                    Text {
-                                        text: "◀"
-                                        font.pixelSize: 11
-                                        color: Theme.accent
-                                        MouseArea {
-                                            anchors.fill: parent
-                                            cursorShape: Qt.PointingHandCursor
-                                            onClicked: {
-                                                root.uiFontIdx = (root.uiFontIdx - 1 + root.uiFonts.length) % root.uiFonts.length;
-                                                ConfigService.uiFontFamily = root.uiFonts[root.uiFontIdx];
-                                            }
+                                        spacing: 1
+                                        Text {
+                                            text: fontRolePill.modelData.title
+                                            font.family: Theme.fontDisplay
+                                            font.pixelSize: 9
+                                            color: Theme.textSecondary
+                                        }
+                                        Text {
+                                            text: fontRolePill.modelData.current
+                                            font.family: fontRolePill.modelData.current
+                                            font.pixelSize: 11
+                                            font.bold: true
+                                            color: Theme.textPrimary
+                                            elide: Text.ElideRight
+                                            Layout.fillWidth: true
                                         }
                                     }
+
                                     Text {
-                                        text: ConfigService.uiFontFamily
-                                        font.family: Theme.fontDisplay
-                                        font.pixelSize: 10
-                                        color: Theme.textPrimary
-                                        elide: Text.ElideRight
-                                        Layout.maximumWidth: 130
-                                    }
-                                    Text {
-                                        text: "▶"
-                                        font.pixelSize: 11
-                                        color: Theme.accent
-                                        MouseArea {
-                                            anchors.fill: parent
-                                            cursorShape: Qt.PointingHandCursor
-                                            onClicked: {
-                                                root.uiFontIdx = (root.uiFontIdx + 1) % root.uiFonts.length;
-                                                ConfigService.uiFontFamily = root.uiFonts[root.uiFontIdx];
-                                            }
-                                        }
+                                        text: fontRolePill.isOpen ? "▴" : "▾"
+                                        font.pixelSize: 12
+                                        color: fontRolePill.isOpen ? Theme.accent : Theme.textSecondary
                                     }
                                 }
 
-                                Text {
-                                    text: "AaBbCc 0123 — Vista previa UI"
-                                    font.family: Theme.fontDisplay
-                                    font.pixelSize: 11
-                                    color: Theme.textSecondary
-                                    elide: Text.ElideRight
-                                    Layout.fillWidth: true
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        if (fontRolePill.isOpen) {
+                                            root.openFontRole = "";
+                                        } else {
+                                            root.fontSearch = "";
+                                            fontFilterInput.text = "";
+                                            root.openFontRole = fontRolePill.modelData.role;
+                                            Qt.callLater(() => fontFilterInput.forceActiveFocus());
+                                        }
+                                    }
                                 }
                             }
                         }
+                    }
 
-                        // Mono Font
-                        Rectangle {
-                            Layout.fillWidth: true
-                            Layout.preferredHeight: 62
-                            radius: 8
-                            color: Theme.surfaceLow
-                            border.color: Theme.cardBorder
-                            border.width: 1
+                    // Lista desplegable con buscador y vista previa real por fuente
+                    Rectangle {
+                        visible: root.openFontRole !== ""
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 175
+                        radius: 8
+                        color: Theme.surfaceLow
+                        border.color: Theme.accent
+                        border.width: 1
+                        clip: true
 
-                            ColumnLayout {
-                                anchors.fill: parent
-                                anchors.margins: 8
-                                spacing: 4
+                        ColumnLayout {
+                            anchors.fill: parent
+                            anchors.margins: 8
+                            spacing: 6
 
-                                RowLayout {
-                                    Layout.fillWidth: true
-                                    Text {
-                                        text: "Mono"
-                                        font.family: Theme.fontDisplay
-                                        font.pixelSize: 10
-                                        font.bold: true
-                                        color: Theme.textSecondary
-                                        Layout.fillWidth: true
-                                    }
-                                    Text {
-                                        text: "◀"
-                                        font.pixelSize: 11
-                                        color: Theme.accent
-                                        MouseArea {
-                                            anchors.fill: parent
-                                            cursorShape: Qt.PointingHandCursor
-                                            onClicked: {
-                                                root.monoFontIdx = (root.monoFontIdx - 1 + root.monoFonts.length) % root.monoFonts.length;
-                                                ConfigService.monoFontFamily = root.monoFonts[root.monoFontIdx];
-                                            }
-                                        }
-                                    }
-                                    Text {
-                                        text: ConfigService.monoFontFamily
-                                        font.family: Theme.fontMono
-                                        font.pixelSize: 10
-                                        color: Theme.textPrimary
-                                        elide: Text.ElideRight
-                                        Layout.maximumWidth: 130
-                                    }
-                                    Text {
-                                        text: "▶"
-                                        font.pixelSize: 11
-                                        color: Theme.accent
-                                        MouseArea {
-                                            anchors.fill: parent
-                                            cursorShape: Qt.PointingHandCursor
-                                            onClicked: {
-                                                root.monoFontIdx = (root.monoFontIdx + 1) % root.monoFonts.length;
-                                                ConfigService.monoFontFamily = root.monoFonts[root.monoFontIdx];
-                                            }
-                                        }
-                                    }
-                                }
+                            Rectangle {
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: 28
+                                radius: 6
+                                color: Theme.surfaceContainer
+                                border.color: fontFilterInput.activeFocus ? Theme.accent : Theme.cardBorder
+                                border.width: 1
 
-                                Text {
-                                    text: "AaBbCc 0123 — Mono"
-                                    font.family: Theme.fontMono
+                                TextInput {
+                                    id: fontFilterInput
+                                    anchors.fill: parent
+                                    anchors.leftMargin: 8
+                                    anchors.rightMargin: 8
+                                    verticalAlignment: TextInput.AlignVCenter
+                                    font.family: Theme.fontDisplay
                                     font.pixelSize: 11
-                                    color: Theme.textSecondary
-                                    elide: Text.ElideRight
-                                    Layout.fillWidth: true
+                                    color: Theme.textPrimary
+                                    clip: true
+                                    onTextChanged: root.fontSearch = text.trim().toLowerCase()
+
+                                    Text {
+                                        anchors.fill: parent
+                                        verticalAlignment: Text.AlignVCenter
+                                        visible: !fontFilterInput.text && !fontFilterInput.activeFocus
+                                        text: I18n.lang === "es" ? "Filtrar fuente instalada..." : "Filter installed font..."
+                                        font.family: Theme.fontDisplay
+                                        font.pixelSize: 11
+                                        color: Theme.textSecondary
+                                    }
                                 }
+                            }
+
+                            ListView {
+                                Layout.fillWidth: true
+                                Layout.fillHeight: true
+                                clip: true
+                                spacing: 3
+                                boundsBehavior: Flickable.StopAtBounds
+                                model: {
+                                    const src = root.openFontRole === "mono" ? root.monoFonts : root.uiFonts;
+                                    const q = root.fontSearch;
+                                    return q ? src.filter(f => f.toLowerCase().indexOf(q) !== -1) : src;
+                                }
+
+                                delegate: Rectangle {
+                                    id: fRow
+                                    required property string modelData
+                                    readonly property bool selected: (root.openFontRole === "mono" ? ConfigService.monoFontFamily : ConfigService.uiFontFamily) === fRow.modelData
+
+                                    width: ListView.view ? ListView.view.width : 200
+                                    height: 28
+                                    radius: 6
+                                    color: fRow.selected ? Theme.accent : (fMouse.containsMouse ? Theme.surfaceHigh : "transparent")
+
+                                    RowLayout {
+                                        anchors.fill: parent
+                                        anchors.leftMargin: 8
+                                        anchors.rightMargin: 8
+                                        spacing: 6
+
+                                        Text {
+                                            text: fRow.modelData
+                                            font.family: fRow.modelData
+                                            font.pixelSize: 11
+                                            font.bold: fRow.selected
+                                            color: fRow.selected ? Theme.textOnPrimary : Theme.textPrimary
+                                            elide: Text.ElideRight
+                                            Layout.fillWidth: true
+                                        }
+
+                                        Text {
+                                            visible: fRow.selected
+                                            text: "✔"
+                                            font.pixelSize: 10
+                                            color: Theme.textOnPrimary
+                                        }
+                                    }
+
+                                    MouseArea {
+                                        id: fMouse
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: {
+                                            if (root.openFontRole === "mono") ConfigService.monoFontFamily = fRow.modelData;
+                                            else ConfigService.uiFontFamily = fRow.modelData;
+                                            root.openFontRole = "";
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Vista previa combinada en vivo
+                    Rectangle {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 46
+                        radius: 8
+                        color: Theme.surfaceLow
+                        border.color: Theme.cardBorder
+                        border.width: 1
+
+                        ColumnLayout {
+                            anchors.fill: parent
+                            anchors.margins: 8
+                            spacing: 2
+                            Text {
+                                text: "UI: AaBbCc 0123 — El veloz murciélago hindú"
+                                font.family: Theme.fontDisplay
+                                font.pixelSize: 11
+                                color: Theme.textPrimary
+                                elide: Text.ElideRight
+                                Layout.fillWidth: true
+                            }
+                            Text {
+                                text: "Mono: fn main() { println!(\"Twili v1.1\"); }"
+                                font.family: Theme.fontMono
+                                font.pixelSize: 10
+                                color: Theme.textSecondary
+                                elide: Text.ElideRight
+                                Layout.fillWidth: true
                             }
                         }
                     }
