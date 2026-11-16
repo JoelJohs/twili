@@ -141,8 +141,8 @@ QtObject {
     }
     readonly property string iconFont: "Symbols Nerd Font"
     readonly property string fontIcons: "Symbols Nerd Font"
-    readonly property string fontDisplay: "sans-serif"
-    readonly property string fontMono: "monospace"
+    readonly property string fontDisplay: ConfigService.uiFontFamily || "sans-serif"
+    readonly property string fontMono: ConfigService.monoFontFamily || "monospace"
     readonly property int animSpatial: animDurationSpatial
     readonly property int animFast: animDurationFast
     readonly property int animNormal: animDurationNormal

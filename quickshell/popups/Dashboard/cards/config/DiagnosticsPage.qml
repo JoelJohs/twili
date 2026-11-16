@@ -483,6 +483,7 @@ Item {
                                 { id: "scan", label: "Re-escanear Wallpapers", danger: false },
                                 { id: "sync", label: "Sincronizar Dotfiles", danger: false },
                                 { id: "audio", label: "Reiniciar Audio / CAVA", danger: false },
+                                { id: "sddm", label: "Sincronizar SDDM", danger: false },
                                 { id: "reset", label: root.confirmResetPending ? "Confirmar Restablecer (4s)" : "Restablecer Overrides Visuales", danger: true }
                             ]
 
@@ -529,6 +530,10 @@ Item {
                                         } else if (aid === "audio") {
                                             root.actionFeedback = "Reiniciando PipeWire / CAVA...";
                                             maintProc.command = ["bash", "-c", "systemctl --user restart pipewire pipewire-pulse wireplumber && (pkill -x cava >/dev/null 2>&1 || true) && notify-send -a 'Twili' -t 1800 'Audio' 'PipeWire y CAVA reiniciados'"];
+                                            maintProc.running = true;
+                                        } else if (aid === "sddm") {
+                                            root.actionFeedback = "Sincronizando tema SDDM...";
+                                            maintProc.command = ["bash", "-c", "SRC=\"${XDG_STATE_HOME:-$HOME/.local/state}/twili/sddm_theme.conf\"; if [ -f \"$SRC\" ] && [ -d /usr/share/sddm/themes/twili ]; then pkexec cp \"$SRC\" /usr/share/sddm/themes/twili/theme.conf && notify-send -a 'Twili' -t 1800 'SDDM' 'Tema sincronizado'; else notify-send -a 'Twili' -t 2200 'SDDM' 'Plantilla lista en sddm_theme.conf (tema twili no instalado)'; fi"];
                                             maintProc.running = true;
                                         } else if (aid === "reset") {
                                             if (!root.confirmResetPending) {

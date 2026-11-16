@@ -330,17 +330,9 @@ Rectangle {
 
     function _filterApply(name) {
         var turningOff = (name === "" || name === root.currentFilter);
-        root.currentFilter = turningOff ? "" : name;
-
-        if (turningOff) {
-            filterApplyProc.command = ["hyprctl", "eval", "hl.config({ decoration = { screen_shader = '' } })"];
-        } else {
-            var configDir = Quickshell.env("XDG_CONFIG_HOME") || ((Quickshell.env("HOME") || "") + "/.config");
-            var targetShader = configDir + "/hypr/shaders/" + name + ".glsl";
-            filterApplyProc.command = ["hyprctl", "eval", "hl.config({ decoration = { screen_shader = '" + targetShader + "' } })"];
-        }
-        filterApplyProc.running = false;
-        filterApplyProc.running = true;
+        var nextName = turningOff ? "" : name;
+        root.currentFilter = nextName;
+        ConfigService.applyScreenShader(nextName, ConfigService.shaderIntensity);
         root.filterPickerOpen = false;
     }
 
@@ -944,6 +936,57 @@ Rectangle {
                             anchors.fill: parent
                             cursorShape: Qt.PointingHandCursor
                             onClicked: root._filterApply(parent.modelData)
+                        }
+                    }
+                }
+
+                // Intensity Slider (when a shader is active)
+                ColumnLayout {
+                    visible: root.currentFilter !== ""
+                    width: filterCol.width
+                    spacing: 4
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Text {
+                            text: "Intensidad"
+                            font.family: Theme.fontDisplay
+                            font.pixelSize: 10
+                            color: Theme.textSecondary
+                            Layout.fillWidth: true
+                        }
+                        Text {
+                            text: Math.round(ConfigService.shaderIntensity * 100) + "%"
+                            font.family: Theme.fontMono
+                            font.pixelSize: 10
+                            color: Theme.accent
+                        }
+                    }
+
+                    Rectangle {
+                        id: qsShaderTrack
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 6
+                        radius: 3
+                        color: Theme.surfaceLow
+
+                        Rectangle {
+                            width: Math.max(6, parent.width * ((ConfigService.shaderIntensity - 0.1) / 0.9))
+                            height: parent.height
+                            radius: 3
+                            color: Theme.accent
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            anchors.margins: -6
+                            cursorShape: Qt.PointingHandCursor
+                            function updateVal(mx) {
+                                var pct = Math.max(0.0, Math.min(1.0, mx / qsShaderTrack.width));
+                                ConfigService.applyScreenShader(root.currentFilter, 0.1 + pct * 0.9);
+                            }
+                            onPressed: function(e) { updateVal(e.x); }
+                            onPositionChanged: function(e) { if (pressed) updateVal(e.x); }
                         }
                     }
                 }

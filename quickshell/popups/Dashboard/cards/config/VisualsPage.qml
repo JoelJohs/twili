@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
+import Quickshell.Io
 import Quickshell.Hyprland
 import "../../../../"
 import "../../../../services"
@@ -13,6 +14,46 @@ import "../../../../services"
 
 Item {
     id: root
+
+    property var uiFonts: ["sans-serif"]
+    property var monoFonts: ["monospace"]
+    property int uiFontIdx: 0
+    property int monoFontIdx: 0
+
+    onVisibleChanged: {
+        if (visible && uiFonts.length <= 1) {
+            fontScanProc.running = true;
+        }
+    }
+
+    Process {
+        id: fontScanProc
+        command: [
+            "bash", "-c",
+            "python3 -c \"import subprocess,json; "
+            + "u=sorted({l.split(',')[0].strip() for l in subprocess.check_output(['fc-list',':','family'],text=True).splitlines() if l.strip()}); "
+            + "m=sorted({l.split(',')[0].strip() for l in subprocess.check_output(['fc-list',':spacing=100','family'],text=True).splitlines() if l.strip()}); "
+            + "print(json.dumps({'ui':['sans-serif']+u[:40],'mono':['monospace']+m[:30]}))\""
+        ]
+        running: false
+        stdout: SplitParser {
+            onRead: data => {
+                try {
+                    const d = JSON.parse(data.trim());
+                    if (Array.isArray(d.ui) && d.ui.length > 0) {
+                        root.uiFonts = d.ui;
+                        const idx = d.ui.indexOf(ConfigService.uiFontFamily);
+                        root.uiFontIdx = idx >= 0 ? idx : 0;
+                    }
+                    if (Array.isArray(d.mono) && d.mono.length > 0) {
+                        root.monoFonts = d.mono;
+                        const midx = d.mono.indexOf(ConfigService.monoFontFamily);
+                        root.monoFontIdx = midx >= 0 ? midx : 0;
+                    }
+                } catch (e) {}
+            }
+        }
+    }
 
     Flickable {
         id: flickable
@@ -1580,6 +1621,308 @@ Item {
                                             onClicked: ConfigService.applyDisplayTopology(dispSeg.modelData.id)
                                         }
                                     }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ══════════════════════════════════════════════════════════
+            // SECCIÓN 4: SHADERS GLSL Y TIPOGRAFÍA (v1.1 #4 & #11)
+            // ══════════════════════════════════════════════════════════
+            Rectangle {
+                width: parent.width
+                height: extraVisualsCol.implicitHeight + 24
+                radius: Theme.cornerRadius
+                color: Theme.surfaceHigh
+                border.color: Theme.cardBorder
+                border.width: 1
+
+                ColumnLayout {
+                    id: extraVisualsCol
+                    anchors.fill: parent
+                    anchors.margins: 14
+                    spacing: 12
+
+                    Text {
+                        text: I18n.lang === "es" ? "Shaders GLSL de Pantalla" : "Screen GLSL Shaders"
+                        font.family: Theme.fontDisplay
+                        font.pixelSize: 13
+                        font.bold: true
+                        color: Theme.textPrimary
+                    }
+
+                    GridLayout {
+                        Layout.fillWidth: true
+                        columns: 4
+                        columnSpacing: 6
+                        rowSpacing: 6
+
+                        Repeater {
+                            model: [
+                                { id: "", label: "Ninguno", swatch: "#36333a", icon: "󰅖" },
+                                { id: "Chroma", label: "Chroma", swatch: "#e06c75", icon: "󰏘" },
+                                { id: "Grayscale", label: "Grayscale", swatch: "#8b949e", icon: "󰚀" },
+                                { id: "HDR", label: "HDR", swatch: "#e5c07b", icon: "󰃠" },
+                                { id: "HighContrast", label: "Contrast", swatch: "#61afef", icon: "󰆗" },
+                                { id: "invert-colors", label: "Invert", swatch: "#c678dd", icon: "󰌁" },
+                                { id: "Sepia", label: "Sepia", swatch: "#d19a66", icon: "󰋫" }
+                            ]
+
+                            delegate: Rectangle {
+                                id: shPill
+                                required property var modelData
+                                required property int index
+                                readonly property bool active: ConfigService.activeShader === shPill.modelData.id
+
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: 30
+                                radius: 8
+                                color: shPill.active ? Theme.accent : (shMouse.containsMouse ? Theme.surfaceContainer : Theme.surfaceLow)
+                                border.color: shPill.active ? Theme.accent : Theme.cardBorder
+                                border.width: 1
+
+                                RowLayout {
+                                    anchors.centerIn: parent
+                                    spacing: 5
+
+                                    Rectangle {
+                                        Layout.preferredWidth: 10
+                                        Layout.preferredHeight: 10
+                                        radius: 5
+                                        color: shPill.modelData.swatch
+                                    }
+
+                                    Text {
+                                        text: shPill.modelData.label
+                                        font.family: Theme.fontDisplay
+                                        font.pixelSize: 10
+                                        font.bold: shPill.active
+                                        color: shPill.active ? Theme.textOnPrimary : Theme.textPrimary
+                                    }
+                                }
+
+                                MouseArea {
+                                    id: shMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: ConfigService.applyScreenShader(shPill.modelData.id, ConfigService.shaderIntensity)
+                                }
+                            }
+                        }
+                    }
+
+                    // Slider de intensidad (visible si hay shader activo)
+                    ColumnLayout {
+                        visible: ConfigService.activeShader !== ""
+                        Layout.fillWidth: true
+                        spacing: 4
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            Text {
+                                text: I18n.lang === "es" ? "Intensidad del Shader" : "Shader Intensity"
+                                font.family: Theme.fontDisplay
+                                font.pixelSize: 11
+                                color: Theme.textSecondary
+                                Layout.fillWidth: true
+                            }
+                            Text {
+                                text: Math.round(ConfigService.shaderIntensity * 100) + "%"
+                                font.family: Theme.fontMono
+                                font.pixelSize: 11
+                                font.bold: true
+                                color: Theme.accent
+                            }
+                        }
+
+                        Rectangle {
+                            id: visShaderTrack
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 8
+                            radius: 4
+                            color: Theme.surfaceLow
+
+                            Rectangle {
+                                width: Math.max(8, parent.width * ((ConfigService.shaderIntensity - 0.1) / 0.9))
+                                height: parent.height
+                                radius: 4
+                                color: Theme.accent
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                anchors.margins: -6
+                                cursorShape: Qt.PointingHandCursor
+                                function updateIntensity(mx) {
+                                    const pct = Math.max(0.0, Math.min(1.0, mx / visShaderTrack.width));
+                                    ConfigService.applyScreenShader(ConfigService.activeShader, 0.1 + pct * 0.9);
+                                }
+                                onPressed: e => updateIntensity(e.x)
+                                onPositionChanged: e => { if (pressed) updateIntensity(e.x); }
+                            }
+                        }
+                    }
+
+                    Rectangle {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 1
+                        color: Theme.cardBorder
+                    }
+
+                    // Tipografía por rol
+                    Text {
+                        text: I18n.lang === "es" ? "Tipografía del Sistema" : "System Typography"
+                        font.family: Theme.fontDisplay
+                        font.pixelSize: 13
+                        font.bold: true
+                        color: Theme.textPrimary
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 10
+
+                        // UI Font
+                        Rectangle {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 62
+                            radius: 8
+                            color: Theme.surfaceLow
+                            border.color: Theme.cardBorder
+                            border.width: 1
+
+                            ColumnLayout {
+                                anchors.fill: parent
+                                anchors.margins: 8
+                                spacing: 4
+
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    Text {
+                                        text: "UI"
+                                        font.family: Theme.fontDisplay
+                                        font.pixelSize: 10
+                                        font.bold: true
+                                        color: Theme.textSecondary
+                                        Layout.fillWidth: true
+                                    }
+                                    Text {
+                                        text: "◀"
+                                        font.pixelSize: 11
+                                        color: Theme.accent
+                                        MouseArea {
+                                            anchors.fill: parent
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: {
+                                                root.uiFontIdx = (root.uiFontIdx - 1 + root.uiFonts.length) % root.uiFonts.length;
+                                                ConfigService.uiFontFamily = root.uiFonts[root.uiFontIdx];
+                                            }
+                                        }
+                                    }
+                                    Text {
+                                        text: ConfigService.uiFontFamily
+                                        font.family: Theme.fontDisplay
+                                        font.pixelSize: 10
+                                        color: Theme.textPrimary
+                                        elide: Text.ElideRight
+                                        Layout.maximumWidth: 130
+                                    }
+                                    Text {
+                                        text: "▶"
+                                        font.pixelSize: 11
+                                        color: Theme.accent
+                                        MouseArea {
+                                            anchors.fill: parent
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: {
+                                                root.uiFontIdx = (root.uiFontIdx + 1) % root.uiFonts.length;
+                                                ConfigService.uiFontFamily = root.uiFonts[root.uiFontIdx];
+                                            }
+                                        }
+                                    }
+                                }
+
+                                Text {
+                                    text: "AaBbCc 0123 — Vista previa UI"
+                                    font.family: Theme.fontDisplay
+                                    font.pixelSize: 11
+                                    color: Theme.textSecondary
+                                    elide: Text.ElideRight
+                                    Layout.fillWidth: true
+                                }
+                            }
+                        }
+
+                        // Mono Font
+                        Rectangle {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 62
+                            radius: 8
+                            color: Theme.surfaceLow
+                            border.color: Theme.cardBorder
+                            border.width: 1
+
+                            ColumnLayout {
+                                anchors.fill: parent
+                                anchors.margins: 8
+                                spacing: 4
+
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    Text {
+                                        text: "Mono"
+                                        font.family: Theme.fontDisplay
+                                        font.pixelSize: 10
+                                        font.bold: true
+                                        color: Theme.textSecondary
+                                        Layout.fillWidth: true
+                                    }
+                                    Text {
+                                        text: "◀"
+                                        font.pixelSize: 11
+                                        color: Theme.accent
+                                        MouseArea {
+                                            anchors.fill: parent
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: {
+                                                root.monoFontIdx = (root.monoFontIdx - 1 + root.monoFonts.length) % root.monoFonts.length;
+                                                ConfigService.monoFontFamily = root.monoFonts[root.monoFontIdx];
+                                            }
+                                        }
+                                    }
+                                    Text {
+                                        text: ConfigService.monoFontFamily
+                                        font.family: Theme.fontMono
+                                        font.pixelSize: 10
+                                        color: Theme.textPrimary
+                                        elide: Text.ElideRight
+                                        Layout.maximumWidth: 130
+                                    }
+                                    Text {
+                                        text: "▶"
+                                        font.pixelSize: 11
+                                        color: Theme.accent
+                                        MouseArea {
+                                            anchors.fill: parent
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: {
+                                                root.monoFontIdx = (root.monoFontIdx + 1) % root.monoFonts.length;
+                                                ConfigService.monoFontFamily = root.monoFonts[root.monoFontIdx];
+                                            }
+                                        }
+                                    }
+                                }
+
+                                Text {
+                                    text: "AaBbCc 0123 — Mono"
+                                    font.family: Theme.fontMono
+                                    font.pixelSize: 11
+                                    color: Theme.textSecondary
+                                    elide: Text.ElideRight
+                                    Layout.fillWidth: true
                                 }
                             }
                         }

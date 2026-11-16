@@ -56,6 +56,10 @@ Singleton {
     property alias nightLightEnabled: configAdapter.nightLightEnabled
     property alias nightLightTemp: configAdapter.nightLightTemp
     property alias displayTopology: configAdapter.displayTopology
+    property alias activeShader: configAdapter.activeShader
+    property alias shaderIntensity: configAdapter.shaderIntensity
+    property alias uiFontFamily: configAdapter.uiFontFamily
+    property alias monoFontFamily: configAdapter.monoFontFamily
     property var monitorOverrideLines: []
     property bool gamerModeActive: false
     property bool hasPerformanceProfile: false
@@ -203,6 +207,38 @@ Singleton {
             "bash", "-c",
             "rm -f '" + overridesPath + "' && hyprctl reload >/dev/null 2>&1 && notify-send -a 'Twili' -t 2000 'Overrides Visuales' 'Restablecidos a valores base'"
         ]);
+    }
+
+    Timer {
+        id: shaderDebounceTimer
+        interval: 120
+        repeat: false
+        onTriggered: {
+            const name = root.activeShader;
+            const intensity = Math.max(0.1, Math.min(1.0, root.shaderIntensity));
+            if (!name) {
+                Quickshell.execDetached(["hyprctl", "eval", "hl.config({ decoration = { screen_shader = '' } })"]);
+                return;
+            }
+            const cfgDir = Quickshell.env("XDG_CONFIG_HOME") || ((Quickshell.env("HOME") || "") + "/.config");
+            const cacheDir = Quickshell.env("XDG_CACHE_HOME") || ((Quickshell.env("HOME") || "") + "/.cache");
+            const srcPath = cfgDir + "/hypr/shaders/" + name + ".glsl";
+            const outPath = cacheDir + "/twili/active_shader.glsl";
+            const py = "import pathlib; s=pathlib.Path('" + srcPath + "').read_text().replace('void main()','void _twili_orig_main()',1); "
+                + "s += '\\nvoid main() { vec4 _twili_orig = texture(tex, v_texcoord); _twili_orig_main(); fragColor = mix(_twili_orig, fragColor, " + intensity.toFixed(2) + "); }\\n'; "
+                + "out=pathlib.Path('" + outPath + "'); out.parent.mkdir(parents=True, exist_ok=True); out.write_text(s)";
+            Quickshell.execDetached([
+                "bash", "-c",
+                "python3 -c \"" + py + "\" && hyprctl eval \"hl.config({ decoration = { screen_shader = '" + outPath + "' } })\""
+            ]);
+        }
+    }
+
+    function applyScreenShader(name: string, intensity: real): void {
+        if (!root.adapter) return;
+        root.adapter.activeShader = name;
+        root.adapter.shaderIntensity = Math.max(0.1, Math.min(1.0, intensity));
+        shaderDebounceTimer.restart();
     }
 
     // ── Power & Display Methods ──────────────────────────────────────────
@@ -566,6 +602,10 @@ Singleton {
             property bool nightLightEnabled: false
             property int nightLightTemp: 4500              // Kelvin (2500 .. 6500)
             property string displayTopology: "internal"    // "internal" | "mirror" | "extend" | "external"
+            property string activeShader: ""
+            property real shaderIntensity: 0.75
+            property string uiFontFamily: "sans-serif"
+            property string monoFontFamily: "monospace"
         }
     }
 
