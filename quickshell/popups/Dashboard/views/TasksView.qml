@@ -29,6 +29,14 @@ Item {
     property var    _tasks:    []
     property int    _nextId:   0
     property string _filePath: ""
+    property bool   _ignoreNextFileChange: false
+    readonly property bool _hasPendingReminders: {
+        for (let i = 0; i < root._tasks.length; i++) {
+            const t = root._tasks[i];
+            if (t && t.column !== 2 && (t.dueDate || "") !== "" && !t.notified) return true;
+        }
+        return false;
+    }
 
     // ── Animation tracking ────────────────────────────────────────────────────
     property var _newCardIds:      ({})   // id → true (y slide-in on creation)
@@ -89,28 +97,73 @@ Item {
         running: false
         onRunningChanged: {
             if (!running && root._filePath !== "") {
-                rdProc.command = ["cat", root._filePath]
-                rdProc.running = false
-                rdProc.running = true
+                tasksFile.reload()
             }
         }
     }
 
-    Process {
-        id: rdProc
-        command: []
-        running: false
-        stdout: StdioCollector {
-            id: rdBuf
-            onStreamFinished: {
-                try {
-                    var o = JSON.parse(rdBuf.text)
-                    root._tasks  = o.tasks  || []
-                    root._nextId = o.nextId || 0
-                } catch(e) {
-                    root._tasks = []
-                    root._nextId = 0
+    FileView {
+        id: tasksFile
+        path: root._filePath
+        watchChanges: root._filePath !== ""
+        onFileChanged: {
+            if (root._ignoreNextFileChange) {
+                root._ignoreNextFileChange = false
+                return
+            }
+            tasksFile.reload()
+        }
+        onLoaded: {
+            try {
+                const o = JSON.parse(tasksFile.text())
+                root._tasks  = o.tasks  || []
+                root._nextId = o.nextId || 0
+            } catch(e) {
+                root._tasks = []
+                root._nextId = 0
+            }
+        }
+    }
+
+    function _parseDueTimestamp(s) {
+        if (!s || s.length < 10) return NaN
+        const dp = s.substring(0, 10).split("-")
+        if (dp.length !== 3) return NaN
+        let hh = 9, mm = 0
+        if (s.length >= 16) {
+            const tp = s.substring(11, 16).split(":")
+            hh = parseInt(tp[0]) || 0
+            mm = parseInt(tp[1]) || 0
+        }
+        return new Date(parseInt(dp[0]), parseInt(dp[1]) - 1, parseInt(dp[2]), hh, mm, 0).getTime()
+    }
+
+    Timer {
+        id: reminderTimer
+        interval: 30000
+        repeat: true
+        running: root._hasPendingReminders
+        onTriggered: {
+            const nowMs = Date.now()
+            let changed = false
+            const list = root._tasks.slice()
+            for (let i = 0; i < list.length; i++) {
+                const t = list[i]
+                if (!t || t.column === 2 || t.notified || !(t.dueDate || "")) continue
+                const dueMs = root._parseDueTimestamp(t.dueDate)
+                if (!isNaN(dueMs) && dueMs <= nowMs) {
+                    Quickshell.execDetached([
+                        "notify-send", "-a", "Twili Tasks", "-u", "normal",
+                        "Recordatorio de tarea", t.title || "Tarea vencida"
+                    ])
+                    const copy = Object.assign({}, t, { notified: true })
+                    list[i] = copy
+                    changed = true
                 }
+            }
+            if (changed) {
+                root._tasks = list
+                root._save()
             }
         }
     }
@@ -118,6 +171,7 @@ Item {
     // ── Save (Atomic write via .tmp file and mv) ──────────────────────────────
     function _save() {
         if (_filePath === "") return
+        root._ignoreNextFileChange = true
         var s = JSON.stringify({ tasks: _tasks, nextId: _nextId })
         wrProc.command = [
             "bash", "-c",
@@ -306,6 +360,7 @@ Item {
             result = now.getFullYear() + "-" + _zp2(now.getMonth()+1) + "-" + _zp2(now.getDate()) + " " + timePart
         }
         _patchTask(root.pickerTaskId, "dueDate", result)
+        _patchTask(root.pickerTaskId, "notified", false)
         root.pickerTaskId = -1
     }
 

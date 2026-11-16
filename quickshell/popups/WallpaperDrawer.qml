@@ -57,7 +57,11 @@ PanelWindow {
     }
 
     // ── Active Selection & Filter State ──────────────────────
-    property string typeFilter: "all" // "all" | "image" | "video" | "gif"
+    property string typeFilter: "all" // "all" | "image" | "video" | "gif" | "wallhaven"
+    property string whQuery: ""
+    property var whResults: []
+    property bool whSearching: false
+    property string whDownloadingId: ""
     property var selectedItem: null
     property string selectedPath: ""
     property string selectedMode: "auto"
@@ -121,6 +125,42 @@ PanelWindow {
         }
         if (item.suggestedScheme) {
             root.selectedScheme = item.suggestedScheme;
+        }
+    }
+
+    function searchWallhaven(q) {
+        var term = (q || "").trim();
+        if (!term || root.whSearching) return;
+        root.whSearching = true;
+        whSearchProc.command = ["twili", "wallpaper", "search", "--query", term];
+        whSearchProc.running = true;
+    }
+
+    Process {
+        id: whSearchProc
+        running: false
+        stdout: SplitParser {
+            onRead: function(line) {
+                try {
+                    var parsed = JSON.parse(line.trim());
+                    if (Array.isArray(parsed)) root.whResults = parsed;
+                } catch (e) {}
+            }
+        }
+        onExited: function() {
+            root.whSearching = false;
+        }
+    }
+
+    Process {
+        id: whDownloadProc
+        running: false
+        onExited: function(code) {
+            root.whDownloadingId = "";
+            if (code === 0) {
+                WallpaperService.refreshCatalog();
+                root.typeFilter = "image";
+            }
         }
     }
 
@@ -342,15 +382,156 @@ PanelWindow {
                         }
                     }
 
-                    // ── Oblique 13° Carousel Area (Edge Auto-Scroll + Wheel) ──
+                    // ── Oblique 13° Carousel Area OR Wallhaven Search ──
                     Item {
                         id: carouselViewport
                         Layout.fillWidth: true
                         Layout.preferredHeight: 290
                         clip: true
 
+                        // Wallhaven Mode (On-demand API Search & 1-Click Download)
+                        ColumnLayout {
+                            visible: root.typeFilter === "wallhaven"
+                            anchors.fill: parent
+                            spacing: 10
+
+                            RowLayout {
+                                Layout.fillWidth: true
+                                spacing: 8
+
+                                Rectangle {
+                                    Layout.fillWidth: true
+                                    Layout.preferredHeight: 34
+                                    radius: 8
+                                    color: Theme.surfaceLow
+                                    border.color: whInput.activeFocus ? Theme.accent : Theme.cardBorder
+                                    border.width: 1
+
+                                    TextInput {
+                                        id: whInput
+                                        anchors.fill: parent
+                                        anchors.leftMargin: 10
+                                        anchors.rightMargin: 10
+                                        verticalAlignment: TextInput.AlignVCenter
+                                        font.family: Theme.fontDisplay
+                                        font.pixelSize: 12
+                                        color: Theme.textPrimary
+                                        clip: true
+                                        onAccepted: root.searchWallhaven(text)
+
+                                        Text {
+                                            anchors.fill: parent
+                                            verticalAlignment: Text.AlignVCenter
+                                            visible: !whInput.text && !whInput.activeFocus
+                                            text: "Buscar en Wallhaven (ej. cyberpunk, minimal, anime)..."
+                                            font.family: Theme.fontDisplay
+                                            font.pixelSize: 12
+                                            color: Theme.textSecondary
+                                        }
+                                    }
+                                }
+
+                                Rectangle {
+                                    Layout.preferredWidth: 96
+                                    Layout.preferredHeight: 34
+                                    radius: 8
+                                    color: Theme.accent
+
+                                    Text {
+                                        anchors.centerIn: parent
+                                        text: root.whSearching ? "Buscando..." : "Buscar"
+                                        font.family: Theme.fontDisplay
+                                        font.pixelSize: 12
+                                        font.bold: true
+                                        color: Theme.textOnPrimary
+                                    }
+
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: root.searchWallhaven(whInput.text)
+                                    }
+                                }
+                            }
+
+                            ListView {
+                                Layout.fillWidth: true
+                                Layout.fillHeight: true
+                                orientation: ListView.Horizontal
+                                spacing: 12
+                                clip: true
+                                boundsBehavior: Flickable.StopAtBounds
+                                model: root.whResults
+
+                                delegate: Rectangle {
+                                    id: whCard
+                                    required property var modelData
+                                    required property int index
+                                    width: 240
+                                    height: 230
+                                    radius: 10
+                                    color: Theme.surfaceHigh
+                                    border.color: whMouse.containsMouse ? Theme.accent : Theme.cardBorder
+                                    border.width: 1
+                                    clip: true
+
+                                    ColumnLayout {
+                                        anchors.fill: parent
+                                        anchors.margins: 8
+                                        spacing: 6
+
+                                        Image {
+                                            Layout.fillWidth: true
+                                            Layout.fillHeight: true
+                                            source: whCard.modelData.thumb_url || ""
+                                            fillMode: Image.PreserveAspectCrop
+                                            asynchronous: true
+                                            sourceSize.width: 320
+                                            sourceSize.height: 180
+                                        }
+
+                                        RowLayout {
+                                            Layout.fillWidth: true
+                                            Text {
+                                                text: whCard.modelData.resolution || ""
+                                                font.family: Theme.fontMono
+                                                font.pixelSize: 10
+                                                color: Theme.textSecondary
+                                                Layout.fillWidth: true
+                                            }
+                                            Text {
+                                                text: root.whDownloadingId === whCard.modelData.id ? "Descargando..." : "Descargar"
+                                                font.family: Theme.fontDisplay
+                                                font.pixelSize: 10
+                                                font.bold: true
+                                                color: Theme.accent
+                                            }
+                                        }
+                                    }
+
+                                    MouseArea {
+                                        id: whMouse
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: {
+                                            if (root.whDownloadingId !== "") return;
+                                            root.whDownloadingId = whCard.modelData.id;
+                                            whDownloadProc.command = [
+                                                "twili", "wallpaper", "download",
+                                                "--url", whCard.modelData.full_url,
+                                                "--id", whCard.modelData.id
+                                            ];
+                                            whDownloadProc.running = true;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
                         ListView {
                             id: carouselList
+                            visible: root.typeFilter !== "wallhaven"
                             anchors.fill: parent
                             orientation: ListView.Horizontal
                             spacing: 14
@@ -477,10 +658,11 @@ PanelWindow {
 
                             Repeater {
                                 model: [
-                                    { id: "all",   icon: "󰄲", label: "Todos"  },
-                                    { id: "image", icon: "󰋩", label: "Fotos"  },
-                                    { id: "video", icon: "󰕧", label: "Videos" },
-                                    { id: "gif",   icon: "󰵸", label: "GIFs"   }
+                                    { id: "all",       icon: "󰄲", label: "Todos"     },
+                                    { id: "image",     icon: "󰋩", label: "Fotos"     },
+                                    { id: "video",     icon: "󰕧", label: "Videos"    },
+                                    { id: "gif",       icon: "󰵸", label: "GIFs"      },
+                                    { id: "wallhaven", icon: "󰖟", label: "Wallhaven" }
                                 ]
 
                                 delegate: Rectangle {
