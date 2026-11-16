@@ -2022,6 +2022,76 @@ Item {
                             }
                         }
                     }
+
+                    Rectangle {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 1
+                        color: Theme.cardBorder
+                    }
+
+                    // Estilo de Bloqueo y Login (Lockscreen / SDDM)
+                    Text {
+                        text: I18n.lang === "es" ? "Estilo de Bloqueo y Login (Lockscreen / SDDM)" : "Lockscreen & Login Style (Hyprlock / SDDM)"
+                        font.family: Theme.fontDisplay
+                        font.pixelSize: 13
+                        font.bold: true
+                        color: Theme.textPrimary
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 8
+
+                        Repeater {
+                            model: [
+                                { id: "notch-frame",    label: "Marco Muescas", icon: "󰍹" },
+                                { id: "minimal-center", label: "Minimalista",   icon: "󰌾" },
+                                { id: "side-card",      label: "Panel Lateral", icon: "󰕮" }
+                            ]
+
+                            delegate: Rectangle {
+                                id: lockCard
+                                required property var modelData
+                                required property int index
+                                readonly property bool active: ConfigService.lockscreenPreset === lockCard.modelData.id
+
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: 42
+                                radius: 8
+                                color: lockCard.active ? Theme.accent : (lockMouse.containsMouse ? Theme.surfaceContainer : Theme.surfaceLow)
+                                border.color: lockCard.active ? Theme.accent : Theme.cardBorder
+                                border.width: 1
+
+                                RowLayout {
+                                    anchors.centerIn: parent
+                                    spacing: 6
+
+                                    Text {
+                                        text: lockCard.modelData.icon
+                                        font.family: Theme.iconFont
+                                        font.pixelSize: 13
+                                        color: lockCard.active ? Theme.textOnPrimary : Theme.accent
+                                    }
+
+                                    Text {
+                                        text: lockCard.modelData.label
+                                        font.family: Theme.fontDisplay
+                                        font.pixelSize: 11
+                                        font.bold: lockCard.active
+                                        color: lockCard.active ? Theme.textOnPrimary : Theme.textPrimary
+                                    }
+                                }
+
+                                MouseArea {
+                                    id: lockMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: ConfigService.setLockscreenPreset(lockCard.modelData.id)
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }

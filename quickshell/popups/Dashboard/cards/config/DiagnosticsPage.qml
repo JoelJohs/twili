@@ -533,7 +533,17 @@ Item {
                                             maintProc.running = true;
                                         } else if (aid === "sddm") {
                                             root.actionFeedback = "Sincronizando tema SDDM...";
-                                            maintProc.command = ["bash", "-c", "SRC=\"${XDG_STATE_HOME:-$HOME/.local/state}/twili/sddm_theme.conf\"; if [ -f \"$SRC\" ] && [ -d /usr/share/sddm/themes/twili ]; then pkexec cp \"$SRC\" /usr/share/sddm/themes/twili/theme.conf && notify-send -a 'Twili' -t 1800 'SDDM' 'Tema sincronizado'; else notify-send -a 'Twili' -t 2200 'SDDM' 'Plantilla lista en sddm_theme.conf (tema twili no instalado)'; fi"];
+                                            maintProc.command = [
+                                                "bash", "-c",
+                                                "ST=\"${XDG_STATE_HOME:-$HOME/.local/state}/twili/sddm_theme.conf\"; " +
+                                                "BG=\"${XDG_CACHE_HOME:-$HOME/.cache}/twili/lock_wallpaper_blurred.png\"; " +
+                                                "REPO=$(dirname $(dirname $(readlink -f \"$HOME/.config/quickshell\"))); " +
+                                                "TD=\"$REPO/sddm/twili\"; " +
+                                                "CMD=\"mkdir -p /usr/share/sddm/themes/twili && cp -f '$TD/Main.qml' '$TD/metadata.desktop' /usr/share/sddm/themes/twili/ && install -m 0644 '$ST' /usr/share/sddm/themes/twili/theme.conf\"; " +
+                                                "[ -f \"$BG\" ] && CMD=\"$CMD && install -m 0644 '$BG' /usr/share/sddm/themes/twili/background.png\"; " +
+                                                "[ -f \"$HOME/.face\" ] && CMD=\"$CMD && install -m 0644 '$HOME/.face' /usr/share/sddm/themes/twili/avatar.png\"; " +
+                                                "pkexec bash -c \"$CMD\" && notify-send -a 'Twili' -t 2000 'SDDM' 'Tema y fondo sincronizados'"
+                                            ];
                                             maintProc.running = true;
                                         } else if (aid === "reset") {
                                             if (!root.confirmResetPending) {

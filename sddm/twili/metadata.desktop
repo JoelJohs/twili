@@ -1,0 +1,12 @@
+[SddmGreeterTheme]
+Name=Twili
+Description=Twili Bento & Notch Frame SDDM Theme (Qt6)
+Author=Twili
+Copyright=(c) 2026 Twili
+License=GPL-3.0
+Type=sddm-theme
+Version=1.1.0
+Website=https://github.com/jojo/Twili
+MainScript=Main.qml
+ConfigFile=theme.conf
+QtVersion=6

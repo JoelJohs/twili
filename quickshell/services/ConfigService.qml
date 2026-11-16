@@ -60,6 +60,7 @@ Singleton {
     property alias shaderIntensity: configAdapter.shaderIntensity
     property alias uiFontFamily: configAdapter.uiFontFamily
     property alias monoFontFamily: configAdapter.monoFontFamily
+    property alias lockscreenPreset: configAdapter.lockscreenPreset
     property var monitorOverrideLines: []
     property bool gamerModeActive: false
     property bool hasPerformanceProfile: false
@@ -239,6 +240,16 @@ Singleton {
         root.adapter.activeShader = name;
         root.adapter.shaderIntensity = Math.max(0.1, Math.min(1.0, intensity));
         shaderDebounceTimer.restart();
+    }
+
+    function setLockscreenPreset(preset: string): void {
+        if (!root.adapter) return;
+        root.adapter.lockscreenPreset = preset;
+        const pFile = root.stateDir + "/twili/lock_preset";
+        Quickshell.execDetached([
+            "bash", "-c",
+            "mkdir -p '" + root.stateDir + "/twili' && printf '%s' '" + preset + "' > '" + pFile + "' && twili theme apply >/dev/null 2>&1"
+        ]);
     }
 
     // ── Power & Display Methods ──────────────────────────────────────────
@@ -606,6 +617,7 @@ Singleton {
             property real shaderIntensity: 0.75
             property string uiFontFamily: "sans-serif"
             property string monoFontFamily: "monospace"
+            property string lockscreenPreset: "notch-frame"
         }
     }
 
