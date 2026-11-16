@@ -1,16 +1,18 @@
 // qmllint disable unqualified
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Window
 
 // ============================================================
 // Twili SDDM Theme (Pure Qt6, Zero FBOs)
 // Supports LayoutPreset: "notch-frame" | "minimal-center" | "side-card"
+// Supports static pre-blurred PNG and live video wallpapers (QtMultimedia)
 // ============================================================
 
 Rectangle {
     id: root
-    width: 1920
-    height: 1080
+    width: Screen.width > 0 ? Screen.width : 1920
+    height: Screen.height > 0 ? Screen.height : 1080
 
     function cfg(key, fallback) {
         if (typeof config !== "undefined" && config && config[key] !== undefined && config[key] !== "") {
@@ -19,18 +21,28 @@ Rectangle {
         return fallback;
     }
 
+    function safeColor(val, fallback) {
+        const s = String(val || "").trim();
+        if (/^#[0-9a-fA-F]{6}$/.test(s) || /^#[0-9a-fA-F]{8}$/.test(s)) {
+            return s;
+        }
+        return fallback;
+    }
+
     readonly property string layoutPreset: cfg("LayoutPreset", "notch-frame")
-    readonly property color bgColor: cfg("BackgroundColor", "#131218")
-    readonly property color surfaceColor: cfg("SurfaceColor", "#211e24")
-    readonly property color surfaceHighColor: cfg("SurfaceHighColor", "#2c292f")
-    readonly property color accentColor: cfg("AccentColor", "#bcc3ff")
-    readonly property color textColor: cfg("TextColor", "#f8fafc")
-    readonly property color subtextColor: cfg("SubtextColor", "#94a3b8")
-    readonly property color borderColor: cfg("BorderColor", "#45475a")
-    readonly property color errorColor: cfg("ErrorColor", "#ffb4ab")
+    readonly property color bgColor: safeColor(cfg("BackgroundColor", ""), "#131218")
+    readonly property color surfaceColor: safeColor(cfg("SurfaceColor", ""), "#211e24")
+    readonly property color surfaceHighColor: safeColor(cfg("SurfaceHighColor", ""), "#2c292f")
+    readonly property color accentColor: safeColor(cfg("AccentColor", ""), "#bcc3ff")
+    readonly property color textColor: safeColor(cfg("TextColor", ""), "#f8fafc")
+    readonly property color subtextColor: safeColor(cfg("SubtextColor", ""), "#94a3b8")
+    readonly property color borderColor: safeColor(cfg("BorderColor", ""), "#45475a")
+    readonly property color errorColor: safeColor(cfg("ErrorColor", ""), "#ffb4ab")
     readonly property string fontUI: cfg("FontFamily", "sans-serif")
     readonly property string fontMono: cfg("MonoFontFamily", "monospace")
     readonly property string bgSource: cfg("Background", "background.png")
+    readonly property string bgFallback: cfg("BackgroundFallback", "background.png")
+    readonly property bool bgIsVideo: /\.(mp4|webm|mkv)$/i.test(bgSource)
     readonly property string avatarSource: cfg("Avatar", "avatar.png")
 
     color: root.bgColor
@@ -92,13 +104,29 @@ Rectangle {
         }
     }
 
-    // ── Pre-blurred Background Image (0 live GPU blur) ────────
+    // ── Pre-blurred Image Fallback + Optional Live Video Wallpaper ──
     Image {
         anchors.fill: parent
-        source: root.bgSource
+        source: root.bgIsVideo ? root.bgFallback : root.bgSource
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
         visible: status === Image.Ready
+    }
+
+    Loader {
+        anchors.fill: parent
+        active: root.bgIsVideo
+        sourceComponent: Component {
+            Item {
+                anchors.fill: parent
+                // Loaded dynamically so QtMultimedia stays optional if not installed
+                Component.onCompleted: {
+                    const qmlStr = 'import QtQuick; import QtMultimedia; Item { anchors.fill: parent; MediaPlayer { id: mp; source: "'
+                        + root.bgSource + '"; loops: MediaPlayer.Infinite; videoOutput: vo; Component.onCompleted: play() } VideoOutput { id: vo; anchors.fill: parent; fillMode: VideoOutput.PreserveAspectCrop } }';
+                    try { Qt.createQmlObject(qmlStr, this, "SddmLiveVideo"); } catch (e) {}
+                }
+            }
+        }
     }
 
     // ── Notch-Frame Perimeter Canvas (Inverted Radius Cutouts) ─

@@ -19,6 +19,7 @@ Item {
     property var monoFonts: ["monospace"]
     property string openFontRole: ""
     property string fontSearch: ""
+    property bool sddmPickerOpen: false
 
     onVisibleChanged: {
         if (visible && uiFonts.length <= 1) {
@@ -2088,6 +2089,197 @@ Item {
                                     hoverEnabled: true
                                     cursorShape: Qt.PointingHandCursor
                                     onClicked: ConfigService.setLockscreenPreset(lockCard.modelData.id)
+                                }
+                            }
+                        }
+                    }
+
+                    // Fondo independiente para SDDM (Imagen o Live Wallpaper)
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 10
+
+                        Rectangle {
+                            Layout.preferredWidth: 88
+                            Layout.preferredHeight: 50
+                            radius: 8
+                            color: Theme.surfaceLow
+                            border.color: Theme.cardBorder
+                            border.width: 1
+                            clip: true
+
+                            Image {
+                                anchors.fill: parent
+                                source: {
+                                    const cacheDir = Quickshell.env("XDG_CACHE_HOME") || ((Quickshell.env("HOME") || "") + "/.cache");
+                                    return "file://" + cacheDir + "/twili/sddm_wallpaper_blurred.png";
+                                }
+                                fillMode: Image.PreserveAspectCrop
+                                asynchronous: true
+                                sourceSize.width: 176
+                                sourceSize.height: 100
+                            }
+                        }
+
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 2
+                            Text {
+                                text: I18n.lang === "es" ? "Fondo de Login (SDDM)" : "SDDM Login Background"
+                                font.family: Theme.fontDisplay
+                                font.pixelSize: 11
+                                font.bold: true
+                                color: Theme.textPrimary
+                            }
+                            Text {
+                                text: ConfigService.sddmWallpaperPath !== ""
+                                    ? ConfigService.sddmWallpaperPath.split("/").pop()
+                                    : (I18n.lang === "es" ? "Sigue el wallpaper actual" : "Follows active wallpaper")
+                                font.family: Theme.fontMono
+                                font.pixelSize: 10
+                                color: Theme.textSecondary
+                                elide: Text.ElideRight
+                                Layout.fillWidth: true
+                            }
+                        }
+
+                        Rectangle {
+                            Layout.preferredWidth: chgSddmLbl.implicitWidth + 18
+                            Layout.preferredHeight: 30
+                            radius: 8
+                            color: root.sddmPickerOpen ? Theme.accent : Theme.surfaceLow
+                            border.color: root.sddmPickerOpen ? Theme.accent : Theme.cardBorder
+                            border.width: 1
+
+                            Text {
+                                id: chgSddmLbl
+                                anchors.centerIn: parent
+                                text: "Cambiar imagen SDDM"
+                                font.family: Theme.fontDisplay
+                                font.pixelSize: 10
+                                font.bold: true
+                                color: root.sddmPickerOpen ? Theme.textOnPrimary : Theme.textPrimary
+                            }
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: root.sddmPickerOpen = !root.sddmPickerOpen
+                            }
+                        }
+
+                        Rectangle {
+                            Layout.preferredWidth: applySddmLbl.implicitWidth + 18
+                            Layout.preferredHeight: 30
+                            radius: 8
+                            color: Theme.accent
+
+                            Text {
+                                id: applySddmLbl
+                                anchors.centerIn: parent
+                                text: "Aplicar a SDDM"
+                                font.family: Theme.fontDisplay
+                                font.pixelSize: 10
+                                font.bold: true
+                                color: Theme.textOnPrimary
+                            }
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: ConfigService.syncSddmTheme()
+                            }
+                        }
+                    }
+
+                    // Selector compacto de fondos para SDDM (incluye Live Wallpapers)
+                    Rectangle {
+                        visible: root.sddmPickerOpen
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 110
+                        radius: 8
+                        color: Theme.surfaceLow
+                        border.color: Theme.accent
+                        border.width: 1
+                        clip: true
+
+                        ColumnLayout {
+                            anchors.fill: parent
+                            anchors.margins: 8
+                            spacing: 6
+
+                            RowLayout {
+                                Layout.fillWidth: true
+                                Text {
+                                    text: "Elige imagen o live wallpaper para SDDM:"
+                                    font.family: Theme.fontDisplay
+                                    font.pixelSize: 10
+                                    color: Theme.textSecondary
+                                    Layout.fillWidth: true
+                                }
+                                Rectangle {
+                                    Layout.preferredWidth: resetBgLbl.implicitWidth + 14
+                                    Layout.preferredHeight: 22
+                                    radius: 6
+                                    color: Theme.surfaceContainer
+                                    border.color: Theme.cardBorder
+                                    border.width: 1
+                                    Text {
+                                        id: resetBgLbl
+                                        anchors.centerIn: parent
+                                        text: "Usar fondo actual"
+                                        font.family: Theme.fontDisplay
+                                        font.pixelSize: 10
+                                        color: Theme.accent
+                                    }
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: {
+                                            ConfigService.setSddmWallpaper("");
+                                            root.sddmPickerOpen = false;
+                                        }
+                                    }
+                                }
+                            }
+
+                            ListView {
+                                Layout.fillWidth: true
+                                Layout.fillHeight: true
+                                orientation: ListView.Horizontal
+                                spacing: 8
+                                clip: true
+                                model: WallpaperService.wallpapers || []
+
+                                delegate: Rectangle {
+                                    id: sddmWallItem
+                                    required property var modelData
+                                    required property int index
+                                    readonly property bool sel: ConfigService.sddmWallpaperPath === sddmWallItem.modelData.path
+
+                                    width: 112
+                                    height: 64
+                                    radius: 6
+                                    color: Theme.surfaceHigh
+                                    border.color: sddmWallItem.sel ? Theme.accent : Theme.cardBorder
+                                    border.width: sddmWallItem.sel ? 2 : 1
+                                    clip: true
+
+                                    Image {
+                                        anchors.fill: parent
+                                        source: sddmWallItem.modelData.thumb ? ("file://" + sddmWallItem.modelData.thumb) : ""
+                                        fillMode: Image.PreserveAspectCrop
+                                        asynchronous: true
+                                        sourceSize.width: 224
+                                        sourceSize.height: 128
+                                    }
+
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: {
+                                            ConfigService.setSddmWallpaper(sddmWallItem.modelData.path || "");
+                                            root.sddmPickerOpen = false;
+                                        }
+                                    }
                                 }
                             }
                         }

@@ -61,6 +61,7 @@ Singleton {
     property alias uiFontFamily: configAdapter.uiFontFamily
     property alias monoFontFamily: configAdapter.monoFontFamily
     property alias lockscreenPreset: configAdapter.lockscreenPreset
+    property alias sddmWallpaperPath: configAdapter.sddmWallpaperPath
     property var monitorOverrideLines: []
     property bool gamerModeActive: false
     property bool hasPerformanceProfile: false
@@ -249,6 +250,37 @@ Singleton {
         Quickshell.execDetached([
             "bash", "-c",
             "mkdir -p '" + root.stateDir + "/twili' && printf '%s' '" + preset + "' > '" + pFile + "' && twili theme apply >/dev/null 2>&1"
+        ]);
+    }
+
+    function setSddmWallpaper(wallPath: string): void {
+        if (!root.adapter) return;
+        root.adapter.sddmWallpaperPath = wallPath || "";
+        const sFile = root.stateDir + "/twili/sddm_wallpaper_path";
+        const q = (wallPath || "").replace(/'/g, "'\\''");
+        Quickshell.execDetached([
+            "bash", "-c",
+            "mkdir -p '" + root.stateDir + "/twili' && printf '%s' '" + q + "' > '" + sFile + "' && twili theme apply >/dev/null 2>&1 && notify-send -a 'Twili' -t 1800 'SDDM' 'Fondo SDDM actualizado (pulsa Aplicar a SDDM para copiarlo al sistema)'"
+        ]);
+    }
+
+    function syncSddmTheme(): void {
+        const sddmSrc = (root.adapter && root.adapter.sddmWallpaperPath) ? root.adapter.sddmWallpaperPath : "";
+        const qSrc = sddmSrc.replace(/'/g, "'\\''");
+        Quickshell.execDetached([
+            "bash", "-c",
+            "ST=\"${XDG_STATE_HOME:-$HOME/.local/state}/twili/sddm_theme.conf\"; " +
+            "BG=\"${XDG_CACHE_HOME:-$HOME/.cache}/twili/sddm_wallpaper_blurred.png\"; " +
+            "[ -f \"$BG\" ] || BG=\"${XDG_CACHE_HOME:-$HOME/.cache}/twili/lock_wallpaper_blurred.png\"; " +
+            "REPO=$(dirname $(dirname $(readlink -f \"$HOME/.config/quickshell\"))); " +
+            "TD=\"$REPO/sddm/twili\"; " +
+            "CMD=\"mkdir -p /usr/share/sddm/themes/twili && cp -f '$TD/Main.qml' '$TD/metadata.desktop' /usr/share/sddm/themes/twili/ && install -m 0644 '$ST' /usr/share/sddm/themes/twili/theme.conf\"; " +
+            "[ -f \"$BG\" ] && CMD=\"$CMD && install -m 0644 '$BG' /usr/share/sddm/themes/twili/background.png\"; " +
+            "VID='" + qSrc + "'; " +
+            "if [ -n \"$VID\" ] && [ -f \"$VID\" ]; then EXT=\"${VID##*.}\"; EXT=$(echo \"$EXT\" | tr '[:upper:]' '[:lower:]'); " +
+            "if [ \"$EXT\" = \"mp4\" ] || [ \"$EXT\" = \"webm\" ] || [ \"$EXT\" = \"mkv\" ]; then CMD=\"$CMD && install -m 0644 '$VID' /usr/share/sddm/themes/twili/background.$EXT\"; fi; fi; " +
+            "[ -f \"$HOME/.face\" ] && CMD=\"$CMD && install -m 0644 '$HOME/.face' /usr/share/sddm/themes/twili/avatar.png\"; " +
+            "pkexec bash -c \"$CMD\" && notify-send -a 'Twili' -t 2000 'SDDM' 'Tema y fondo sincronizados en /usr/share/sddm/themes/twili'"
         ]);
     }
 
@@ -618,6 +650,7 @@ Singleton {
             property string uiFontFamily: "sans-serif"
             property string monoFontFamily: "monospace"
             property string lockscreenPreset: "notch-frame"
+            property string sddmWallpaperPath: ""
         }
     }
 

@@ -799,7 +799,36 @@ PanelWindow {
                             }
                         }
 
-                        // 3. Primary Apply Button
+                        // 3. Use in SDDM Button
+                        Rectangle {
+                            visible: root.typeFilter !== "wallhaven"
+                            Layout.preferredHeight: 36
+                            Layout.preferredWidth: sddmBtnTxt.implicitWidth + 20
+                            radius: 8
+                            color: sddmBtnHover.hovered ? Theme.surfaceHigh : Theme.cardBackground
+                            border.width: 1
+                            border.color: Theme.islandSurfaceBorder
+
+                            Text {
+                                id: sddmBtnTxt
+                                anchors.centerIn: parent
+                                text: "Usar en SDDM"
+                                color: Theme.textPrimary
+                                font.family: Theme.fontDisplay
+                                font.pixelSize: 11
+                                font.bold: true
+                            }
+
+                            HoverHandler { id: sddmBtnHover }
+                            TapHandler {
+                                onTapped: {
+                                    var item = root.selectedItem || ((root.filteredWallpapers && root.filteredWallpapers.length > 0) ? root.filteredWallpapers[0] : null);
+                                    if (item && item.path) ConfigService.setSddmWallpaper(item.path);
+                                }
+                            }
+                        }
+
+                        // 4. Primary Apply Button
                         Rectangle {
                             Layout.preferredHeight: 36
                             Layout.preferredWidth: 115
