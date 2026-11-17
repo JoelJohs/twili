@@ -1,0 +1,20 @@
+# Twili Shell — Manifiesto de Despliegue
+schema_version = 1
+
+[dotfiles.quickshell]
+source = "quickshell"
+target = "$XDG_CONFIG_HOME/quickshell"
+
+[dotfiles.quickshell_weather_script]
+source = "quickshell/scripts/weather.sh"
+target = "$XDG_CONFIG_HOME/quickshell/scripts/weather.sh"
+mode = "0755"
+
+[dotfiles.wallpapers]
+source = "wallpapers"
+target = "$XDG_DATA_HOME/twili/wallpapers"
+
+[dotfiles.sddm_twili]
+source = "sddm/twili"
+target = "/usr/share/sddm/themes/twili"
+privileged = true

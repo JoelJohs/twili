@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # ==============================================================================
 # Twili Master Installer
-# Orquesta la instalación de twili-cli, twili-dots, quickshell, sddm y wallpapers.
+# Orquesta la instalación de twili-cli (~/.local/bin/twili), twili-dots,
+# quickshell, sddm, wallpapers y estado inicial en $XDG_STATE_HOME/twili/.
 # ==============================================================================
 set -euo pipefail
 
@@ -10,6 +11,9 @@ TWILI_CLI_DIR="${TWILI_CLI_DIR:-$REPO_DIR/../twili-cli}"
 TWILI_DOTS_DIR="${TWILI_DOTS_DIR:-$REPO_DIR/../twili-dots}"
 XDG_CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
 XDG_DATA_HOME="${XDG_DATA_HOME:-$HOME/.local/share}"
+XDG_STATE_HOME="${XDG_STATE_HOME:-$HOME/.local/state}"
+STATE_REPOS="$XDG_STATE_HOME/twili/repos"
+LOCAL_BIN="$HOME/.local/bin"
 WALLPAPER_DEST="$XDG_DATA_HOME/twili/wallpapers"
 
 if ! command -v pacman &>/dev/null; then
@@ -17,28 +21,48 @@ if ! command -v pacman &>/dev/null; then
     exit 1
 fi
 
-# 1. Instalar o verificar twili-cli
-if ! command -v twili &>/dev/null; then
-    if [ -d "$TWILI_CLI_DIR" ]; then
-        echo "→ Compilando twili-cli..."
-        (cd "$TWILI_CLI_DIR" && cargo build --release)
-        sudo install -Dm755 "$TWILI_CLI_DIR/target/release/twili" /usr/local/bin/twili
-    else
-        echo "Error: twili no está en PATH y no se encontró $TWILI_CLI_DIR" >&2
-        exit 1
-    fi
+# 1. Compilar e instalar twili-cli en ~/.local/bin/twili
+mkdir -p "$LOCAL_BIN"
+if [ -d "$TWILI_CLI_DIR" ]; then
+    echo "→ Compilando twili-cli..."
+    (cd "$TWILI_CLI_DIR" && cargo build --release)
+    install -Dm755 "$TWILI_CLI_DIR/target/release/twili" "$LOCAL_BIN/twili"
+elif ! command -v twili &>/dev/null; then
+    echo "Error: twili no está en PATH y no se encontró $TWILI_CLI_DIR" >&2
+    exit 1
 fi
 
-# 2. Desplegar twili-dots (si existe el repo hermano)
+# 2. Inicializar clones de estado en $XDG_STATE_HOME/twili/repos/
+mkdir -p "$STATE_REPOS"
+init_state_repo() {
+    local name="$1" src_dir="$2" remote_url="$3"
+    local dest="$STATE_REPOS/$name"
+    if [ ! -d "$dest/.git" ]; then
+        if [ -d "$src_dir/.git" ]; then
+            git clone "$src_dir" "$dest"
+            local origin_url
+            origin_url="$(git -C "$src_dir" remote get-url origin 2>/dev/null || echo "$remote_url")"
+            git -C "$dest" remote set-url origin "$origin_url"
+        else
+            git clone --depth=1 "$remote_url" "$dest"
+        fi
+    fi
+}
+
+init_state_repo "twili-cli" "$TWILI_CLI_DIR" "${TWILI_CLI_REPO:-git@github.com:JoelJohs/twili-cli.git}"
+init_state_repo "twili-dots" "$TWILI_DOTS_DIR" "${TWILI_DOTS_REPO:-git@github.com:JoelJohs/twili-dots.git}"
+init_state_repo "twili" "$REPO_DIR" "${TWILI_REPO:-git@github.com:JoelJohs/twili.git}"
+
+# 3. Desplegar twili-dots (si existe el repo hermano)
 if [ -d "$TWILI_DOTS_DIR" ]; then
     echo "→ Aplicando dotfiles desde $TWILI_DOTS_DIR..."
     mkdir -p "$XDG_CONFIG_HOME/hypr" "$XDG_CONFIG_HOME/kitty"
     cp -a "$TWILI_DOTS_DIR/hyprland/." "$XDG_CONFIG_HOME/hypr/"
     cp -a "$TWILI_DOTS_DIR/kitty/." "$XDG_CONFIG_HOME/kitty/"
-    [ -f "$TWILI_DOTS_DIR/bin/skwd-wall" ] && sudo install -Dm755 "$TWILI_DOTS_DIR/bin/skwd-wall" /usr/local/bin/skwd-wall
+    [ -f "$TWILI_DOTS_DIR/bin/skwd-wall" ] && install -Dm755 "$TWILI_DOTS_DIR/bin/skwd-wall" "$LOCAL_BIN/skwd-wall"
 fi
 
-# 3. Desplegar Quickshell, SDDM y Wallpapers
+# 4. Desplegar Quickshell, SDDM y Wallpapers
 echo "→ Desplegando Quickshell en $XDG_CONFIG_HOME/quickshell..."
 mkdir -p "$XDG_CONFIG_HOME/quickshell"
 cp -a "$REPO_DIR/quickshell/." "$XDG_CONFIG_HOME/quickshell/"
@@ -52,7 +76,16 @@ fi
 mkdir -p "$WALLPAPER_DEST"
 find "$REPO_DIR/wallpapers" -maxdepth 1 -type f ! -name 'README.md' ! -name '.gitkeep' -exec cp -n {} "$WALLPAPER_DEST/" \;
 
-# 4. Aplicar tema inicial
+# 5. Guardar sync-state.json inicial
+cat > "$XDG_STATE_HOME/twili/sync-state.json" <<EOF
+{
+  "cli_rev": "$(git -C "$STATE_REPOS/twili-cli" rev-parse HEAD)",
+  "dots_rev": "$(git -C "$STATE_REPOS/twili-dots" rev-parse HEAD)",
+  "shell_rev": "$(git -C "$STATE_REPOS/twili" rev-parse HEAD)"
+}
+EOF
+
+# 6. Aplicar tema inicial
 echo "→ Inicializando tema Twili..."
-twili theme apply || true
+"$LOCAL_BIN/twili" theme apply || true
 echo "✓ Instalación de Twili completada."
