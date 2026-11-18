@@ -4,17 +4,28 @@ schema_version = 1
 [dotfiles.quickshell]
 source = "quickshell"
 target = "$XDG_CONFIG_HOME/quickshell"
+component = "shell"
 
 [dotfiles.quickshell_weather_script]
 source = "quickshell/scripts/weather.sh"
 target = "$XDG_CONFIG_HOME/quickshell/scripts/weather.sh"
 mode = "0755"
+component = "shell"
 
 [dotfiles.wallpapers]
 source = "wallpapers"
 target = "$XDG_DATA_HOME/twili/wallpapers"
+component = "wallpapers"
+
+[dotfiles.user_templates]
+source = "user-templates/README.md"
+target = "$XDG_CONFIG_HOME/twili/templates/README.md"
+component = "user-templates"
+optional = true
 
 [dotfiles.sddm_twili]
 source = "sddm/twili"
 target = "/usr/share/sddm/themes/twili"
 privileged = true
+component = "sddm"
+optional = true
