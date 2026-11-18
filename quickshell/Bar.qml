@@ -139,7 +139,9 @@ PanelWindow {
         right: true
     }
 
-    readonly property bool isSurfaceExpanded: (morphOverlay && morphOverlay.isOpen) || root.isControlCenterOpen || root.isNotificationsOpen || root.isSessionMenuOpen || root.isDashboardOpen || root.isMiniPlayerOpen
+    property var activeTrayMenuHandle: null
+    property real activeTrayMenuX: 0
+    readonly property bool isSurfaceExpanded: (morphOverlay && morphOverlay.isOpen) || root.isControlCenterOpen || root.isNotificationsOpen || root.isSessionMenuOpen || root.isDashboardOpen || root.isMiniPlayerOpen || root.activeTrayMenuHandle !== null
     property bool focusHovered: false
     property bool focusGraceActive: false
     readonly property bool anyPopupOpen: root.isSurfaceExpanded
@@ -182,6 +184,7 @@ PanelWindow {
     }
 
     function closeAllSurfaces(): void {
+        root.activeTrayMenuHandle = null;
         root.isMiniPlayerOpen = false;
         root.closeControlCenter();
         root.closeNotifications();
@@ -199,7 +202,7 @@ PanelWindow {
 
     mask: Region {
         item: isSurfaceExpanded
-            ? ((root.isControlCenterOpen || root.isNotificationsOpen || root.isSessionMenuOpen || root.isDashboardOpen || root.isMiniPlayerOpen) ? ccBackdrop : morphOverlay.backdropAreaItem)
+            ? ((root.isControlCenterOpen || root.isNotificationsOpen || root.isSessionMenuOpen || root.isDashboardOpen || root.isMiniPlayerOpen || root.activeTrayMenuHandle !== null) ? ccBackdrop : morphOverlay.backdropAreaItem)
             : (root.barRevealed ? leftNotch : (ConfigService.focusModeHoverExpand ? topEdgeTrigger : null))
         Region {
             item: isSurfaceExpanded ? (root.isMiniPlayerOpen ? centerNotch : null) : (root.barRevealed ? centerNotch : null)
@@ -242,12 +245,91 @@ PanelWindow {
         id: ccBackdrop
         anchors.fill: parent
         color: "transparent"
-        enabled: root.isControlCenterOpen || root.isNotificationsOpen || root.isSessionMenuOpen || root.isDashboardOpen || root.isMiniPlayerOpen
-        visible: root.isControlCenterOpen || root.isNotificationsOpen || root.isSessionMenuOpen || root.isDashboardOpen || root.isMiniPlayerOpen
+        enabled: root.isControlCenterOpen || root.isNotificationsOpen || root.isSessionMenuOpen || root.isDashboardOpen || root.isMiniPlayerOpen || root.activeTrayMenuHandle !== null
+        visible: root.isControlCenterOpen || root.isNotificationsOpen || root.isSessionMenuOpen || root.isDashboardOpen || root.isMiniPlayerOpen || root.activeTrayMenuHandle !== null
 
         MouseArea {
             anchors.fill: parent
             onClicked: root.closeAllSurfaces()
+        }
+    }
+
+    // ── SystemTray Context Menu (QsMenuOpener, immune to LayerShell xdg_popup bugs) ──
+    Rectangle {
+        id: trayMenuPopup
+        z: 200
+        visible: root.activeTrayMenuHandle !== null
+        x: Math.max(12, Math.min(root.width - width - 12, root.activeTrayMenuX - width / 2))
+        y: Theme.notchHeight + 6
+        width: 210
+        height: trayMenuCol.implicitHeight + 12
+        radius: 12
+        color: Qt.rgba(Theme.surfaceContainer.r, Theme.surfaceContainer.g, Theme.surfaceContainer.b, 0.96)
+        border.width: 1
+        border.color: Theme.islandSurfaceBorder
+
+        QsMenuOpener {
+            id: trayMenuOpener
+            menu: root.activeTrayMenuHandle
+        }
+
+        Column {
+            id: trayMenuCol
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: parent.top
+            anchors.margins: 6
+            spacing: 2
+
+            Repeater {
+                model: trayMenuOpener.children
+
+                delegate: Item {
+                    id: menuEntryItem
+                    required property QsMenuEntry modelData
+                    width: trayMenuCol.width
+                    height: modelData.isSeparator ? 7 : 28
+
+                    Rectangle {
+                        visible: menuEntryItem.modelData.isSeparator
+                        anchors.centerIn: parent
+                        width: parent.width - 12
+                        height: 1
+                        color: Theme.islandSurfaceBorder
+                    }
+
+                    Rectangle {
+                        visible: !menuEntryItem.modelData.isSeparator
+                        anchors.fill: parent
+                        radius: 7
+                        color: entryMouse.containsMouse && menuEntryItem.modelData.enabled ? Theme.itemHover : "transparent"
+
+                        Text {
+                            anchors.fill: parent
+                            anchors.leftMargin: 10
+                            anchors.rightMargin: 10
+                            verticalAlignment: Text.AlignVCenter
+                            text: menuEntryItem.modelData.text || ""
+                            font.family: Theme.fontDisplay
+                            font.pixelSize: 12
+                            color: menuEntryItem.modelData.enabled ? Theme.textPrimary : Theme.textMuted
+                            elide: Text.ElideRight
+                        }
+
+                        MouseArea {
+                            id: entryMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            enabled: menuEntryItem.modelData.enabled
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                menuEntryItem.modelData.triggered();
+                                root.activeTrayMenuHandle = null;
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 
@@ -2193,13 +2275,6 @@ PanelWindow {
                                                 implicitHeight: 15
                                             }
 
-                                            QsMenuAnchor {
-                                                id: trayMenuAnchor
-                                                menu: modelData.menu
-                                                anchor.window: root
-                                                anchor.item: trayItemDelegate
-                                            }
-
                                             MouseArea {
                                                 id: trayItemArea
                                                 anchors.fill: parent
@@ -2208,11 +2283,10 @@ PanelWindow {
                                                 cursorShape: Qt.PointingHandCursor
                                                 onClicked: mouse => {
                                                     var openMenu = function() {
-                                                        if (typeof modelData.display === "function") {
-                                                            var pt = trayItemDelegate.mapToItem(null, 0, trayItemDelegate.height + 4);
-                                                            modelData.display(root, pt.x, pt.y);
-                                                        } else if (modelData.hasMenu && modelData.menu) {
-                                                            trayMenuAnchor.open();
+                                                        if (modelData.hasMenu && modelData.menu) {
+                                                            var pt = trayItemDelegate.mapToItem(null, trayItemDelegate.width / 2, 0);
+                                                            root.activeTrayMenuX = pt.x;
+                                                            root.activeTrayMenuHandle = (root.activeTrayMenuHandle === modelData.menu) ? null : modelData.menu;
                                                         } else {
                                                             modelData.secondaryActivate();
                                                         }
