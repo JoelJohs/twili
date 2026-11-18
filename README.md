@@ -12,13 +12,13 @@ Shell de escritorio en **Quickshell (Qt6 QML)**, tema **SDDM** y fondos base par
 
 ## Descarga e instalación
 
-Requiere **Arch Linux** (`pacman`), `git` y `rust`/`cargo` (o `rustup`).
+Los 3 repositorios son **privados**, así que requiere **Arch Linux** (`pacman`), `git`, `base-devel`, `rustup` (`rustup default stable`) y acceso SSH a GitHub configurado (`ssh -T git@github.com` o `gh auth login`).
 
 ```bash
 mkdir -p ~/Twili && cd ~/Twili
-git clone https://github.com/JoelJohs/twili.git
-git clone https://github.com/JoelJohs/twili-cli.git
-git clone https://github.com/JoelJohs/twili-dots.git
+git clone git@github.com:JoelJohs/twili.git
+git clone git@github.com:JoelJohs/twili-cli.git
+git clone git@github.com:JoelJohs/twili-dots.git
 
 cd twili
 ./install.sh
@@ -34,6 +34,13 @@ systemctl --user daemon-reload
 systemctl --user enable --now twili-shell.service twili-wallpaper-guard.service twili-resizer.service
 ~/.local/bin/twili doctor --json
 ```
+
+### Guía rápida si lo instala un agente (IA) en una máquina limpia
+
+1. Verificar que el usuario ya tenga SSH con GitHub (`ssh -T git@github.com`); si no, pedirle que configure su llave SSH o `gh auth login`.
+2. Clonar los 3 repos por SSH en `~/Twili/` (`twili`, `twili-cli`, `twili-dots`).
+3. No ejecutar comandos con `sudo` por cuenta propia: pedirle al usuario que corra manualmente `./install.sh` (copia `sddm/twili` a `/usr/share/sddm/themes/twili`) y `~/.local/bin/twili install` (instala paquetes `pacman`/AUR y `/etc/NetworkManager/conf.d/wifi-powersave-off.conf`).
+4. Tras confirmar, habilitar los 3 servicios `--user` y certificar `failed: 0` con `~/.local/bin/twili doctor --json`.
 
 ## Actualización
 
