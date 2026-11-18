@@ -297,15 +297,22 @@ Singleton {
         Quickshell.execDetached([
             "bash", "-c",
             "ST=\"${XDG_STATE_HOME:-$HOME/.local/state}/twili/sddm_theme.conf\"; " +
-            "BG=\"${XDG_CACHE_HOME:-$HOME/.cache}/twili/sddm_wallpaper_blurred.png\"; " +
-            "[ -f \"$BG\" ] || BG=\"${XDG_CACHE_HOME:-$HOME/.cache}/twili/lock_wallpaper_blurred.png\"; " +
+            "BG_BLUR=\"${XDG_CACHE_HOME:-$HOME/.cache}/twili/sddm_wallpaper_blurred.png\"; " +
+            "[ -f \"$BG_BLUR\" ] || BG_BLUR=\"${XDG_CACHE_HOME:-$HOME/.cache}/twili/lock_wallpaper_blurred.png\"; " +
             "TD=\"${XDG_STATE_HOME:-$HOME/.local/state}/twili/repos/twili/sddm/twili\"; " +
             "[ -d \"$TD\" ] || TD=\"/usr/share/sddm/themes/twili\"; " +
-            "CMD=\"mkdir -p /usr/share/sddm/themes/twili && cp -fL '$TD/Main.qml' '$TD/NotchFrameCanvas.qml' '$TD/metadata.desktop' /usr/share/sddm/themes/twili/ && install -m 0644 '$ST' /usr/share/sddm/themes/twili/theme.conf\"; " +
-            "[ -f \"$BG\" ] && CMD=\"$CMD && install -m 0644 '$BG' /usr/share/sddm/themes/twili/background.png\"; " +
-            "VID='" + qSrc + "'; " +
-            "if [ -n \"$VID\" ] && [ -f \"$VID\" ]; then EXT=\"${VID##*.}\"; EXT=$(echo \"$EXT\" | tr '[:upper:]' '[:lower:]'); " +
-            "if [ \"$EXT\" = \"mp4\" ] || [ \"$EXT\" = \"webm\" ] || [ \"$EXT\" = \"mkv\" ]; then CMD=\"$CMD && install -m 0644 '$VID' /usr/share/sddm/themes/twili/background.$EXT\"; fi; fi; " +
+            "SRC='" + qSrc + "'; " +
+            "[ -n \"$SRC\" ] && [ -f \"$SRC\" ] || SRC=$(jq -r '.wallpaper_path // empty' \"${XDG_STATE_HOME:-$HOME/.local/state}/twili/theme/current.json\" 2>/dev/null || true); " +
+            "CMD=\"mkdir -p /usr/share/sddm/themes/twili && cp -fL '$TD/Main.qml' '$TD/metadata.desktop' /usr/share/sddm/themes/twili/ && install -m 0644 '$ST' /usr/share/sddm/themes/twili/theme.conf\"; " +
+            "[ -f \"$BG_BLUR\" ] && CMD=\"$CMD && install -m 0644 '$BG_BLUR' /usr/share/sddm/themes/twili/background_blurred.png\"; " +
+            "EXT=\"${SRC##*.}\"; EXT=$(echo \"$EXT\" | tr '[:upper:]' '[:lower:]'); " +
+            "if [ -n \"$SRC\" ] && [ -f \"$SRC\" ] && { [ \"$EXT\" = \"mp4\" ] || [ \"$EXT\" = \"webm\" ] || [ \"$EXT\" = \"mkv\" ]; }; then " +
+            "CMD=\"$CMD && install -m 0644 '$SRC' /usr/share/sddm/themes/twili/background.$EXT\"; " +
+            "[ -f \"$BG_BLUR\" ] && CMD=\"$CMD && install -m 0644 '$BG_BLUR' /usr/share/sddm/themes/twili/background.png\"; " +
+            "elif [ -n \"$SRC\" ] && [ -f \"$SRC\" ]; then " +
+            "CMD=\"$CMD && install -m 0644 '$SRC' /usr/share/sddm/themes/twili/background.png\"; " +
+            "elif [ -f \"$BG_BLUR\" ]; then " +
+            "CMD=\"$CMD && install -m 0644 '$BG_BLUR' /usr/share/sddm/themes/twili/background.png\"; fi; " +
             "[ -f \"$HOME/.face\" ] && CMD=\"$CMD && install -m 0644 '$HOME/.face' /usr/share/sddm/themes/twili/avatar.png\"; " +
             "pkexec bash -c \"$CMD\" && notify-send -a 'Twili' -t 2000 'SDDM' 'Tema y fondo sincronizados en /usr/share/sddm/themes/twili'"
         ]);

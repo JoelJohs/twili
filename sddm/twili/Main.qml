@@ -53,6 +53,7 @@ Rectangle {
 
     readonly property string bgSource: fileUrl(cfg("Background", "background.png"))
     readonly property string bgFallback: fileUrl(cfg("BackgroundFallback", "background.png"))
+    readonly property bool bgIsVideo: /\.(mp4|webm|mkv)$/i.test(bgSource)
     readonly property string blurredSource: fileUrl(cfg("BlurredBackground", "background_blurred.png"))
 
     color: root.bgColor
@@ -141,7 +142,7 @@ Rectangle {
         readonly property string cacheBase: StandardPaths.writableLocation(StandardPaths.GenericCacheLocation)
         anchors.fill: parent
         source: {
-            if (step === 0) return root.bgSource;
+            if (step === 0) return root.bgIsVideo ? root.bgFallback : root.bgSource;
             if (step === 1) return root.bgFallback;
             return fileUrl(cacheBase + "/twili/sddm_wallpaper_blurred.png");
         }
@@ -149,6 +150,20 @@ Rectangle {
         asynchronous: true
         onStatusChanged: {
             if (status === Image.Error && step < 2) step += 1;
+        }
+    }
+
+    Loader {
+        anchors.fill: parent
+        active: root.bgIsVideo
+        sourceComponent: Component {
+            Item {
+                Component.onCompleted: {
+                    const qmlStr = 'import QtQuick; import QtMultimedia; Item { anchors.fill: parent; MediaPlayer { source: "'
+                        + root.bgSource + '"; loops: MediaPlayer.Infinite; videoOutput: vo; Component.onCompleted: play() } VideoOutput { id: vo; anchors.fill: parent; fillMode: VideoOutput.PreserveAspectCrop } }';
+                    try { Qt.createQmlObject(qmlStr, this, "SddmLiveVideo"); } catch (e) {}
+                }
+            }
         }
     }
 
