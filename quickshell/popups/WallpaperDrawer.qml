@@ -556,6 +556,8 @@ PanelWindow {
                             anchors.fill: parent
                             orientation: ListView.Horizontal
                             spacing: 14
+                            leftMargin: 68
+                            rightMargin: 16
                             clip: true
                             boundsBehavior: Flickable.StopAtBounds
                             flickableDirection: Flickable.HorizontalFlick
@@ -588,7 +590,9 @@ PanelWindow {
                                 target: carouselList
                                 onWheel: (event) => {
                                     var delta = event.angleDelta.y !== 0 ? event.angleDelta.y : event.angleDelta.x;
-                                    carouselList.contentX = Math.max(0, Math.min(carouselList.contentWidth - carouselList.width, carouselList.contentX - delta * 2));
+                                    var minX = carouselList.originX;
+                                    var maxX = Math.max(minX, carouselList.originX + carouselList.contentWidth - carouselList.width);
+                                    carouselList.contentX = Math.max(minX, Math.min(maxX, carouselList.contentX - delta * 2));
                                 }
                             }
                         }
@@ -623,10 +627,10 @@ PanelWindow {
                                 id: leftScrollTimer
                                 interval: 16
                                 repeat: true
-                                running: leftHover.hovered && carouselViewport.activeList.contentX > 0
+                                running: leftHover.hovered && carouselViewport.activeList.contentX > carouselViewport.activeList.originX
                                 onTriggered: {
                                     var list = carouselViewport.activeList;
-                                    list.contentX = Math.max(0, list.contentX - 12);
+                                    list.contentX = Math.max(list.originX, list.contentX - 12);
                                 }
                             }
                         }
@@ -661,10 +665,11 @@ PanelWindow {
                                 id: rightScrollTimer
                                 interval: 16
                                 repeat: true
-                                running: rightHover.hovered && carouselViewport.activeList.contentX < (carouselViewport.activeList.contentWidth - carouselViewport.activeList.width)
+                                running: rightHover.hovered && carouselViewport.activeList.contentX < (carouselViewport.activeList.originX + carouselViewport.activeList.contentWidth - carouselViewport.activeList.width)
                                 onTriggered: {
                                     var list = carouselViewport.activeList;
-                                    list.contentX = Math.min(Math.max(0, list.contentWidth - list.width), list.contentX + 12);
+                                    var maxX = Math.max(list.originX, list.originX + list.contentWidth - list.width);
+                                    list.contentX = Math.min(maxX, list.contentX + 12);
                                 }
                             }
                         }

@@ -20,6 +20,8 @@ Scope {
     readonly property string homeDir: Quickshell.env("HOME") || ""
     readonly property string cacheDir: Quickshell.env("XDG_CACHE_HOME") || (homeDir ? (homeDir + "/.cache") : "")
     readonly property string lockWallpaperPath: cacheDir ? ("file://" + cacheDir + "/twili/lock_wallpaper_blurred.png") : ""
+    readonly property bool isVideoWallpaper: /\.(mp4|webm|mkv)$/i.test(Theme.wallpaperPath || "")
+    readonly property bool isGifWallpaper: /\.gif$/i.test(Theme.wallpaperPath || "")
     readonly property string sharpWallpaperPath: {
         const p = Theme.wallpaperPath || "";
         if (p !== "" && !/\.(mp4|webm|mkv|gif)$/i.test(p)) return "file://" + p;
@@ -239,6 +241,31 @@ Scope {
                     cache: false
                     onStatusChanged: {
                         if (status === Image.Error && fallbackStep < 2) fallbackStep += 1;
+                    }
+                }
+
+                // Live wallpaper (video / gif) on the right side when locked
+                AnimatedImage {
+                    anchors.fill: parent
+                    visible: root.isGifWallpaper
+                    playing: sessionLock.locked && root.isGifWallpaper
+                    source: root.isGifWallpaper ? ("file://" + Theme.wallpaperPath) : ""
+                    fillMode: Image.PreserveAspectCrop
+                    asynchronous: true
+                }
+
+                Loader {
+                    anchors.fill: parent
+                    active: sessionLock.locked && root.isVideoWallpaper
+                    sourceComponent: Component {
+                        Item {
+                            Component.onCompleted: {
+                                const src = ("file://" + Theme.wallpaperPath).replace(/"/g, '\\"');
+                                const qmlStr = 'import QtQuick; import QtMultimedia; Item { anchors.fill: parent; MediaPlayer { source: "'
+                                    + src + '"; loops: MediaPlayer.Infinite; videoOutput: vo; Component.onCompleted: play() } VideoOutput { id: vo; anchors.fill: parent; fillMode: VideoOutput.PreserveAspectCrop } }';
+                                try { Qt.createQmlObject(qmlStr, this, "LockLiveVideo"); } catch (e) {}
+                            }
+                        }
                     }
                 }
 
