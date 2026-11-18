@@ -1,6 +1,5 @@
 import QtQuick
 import Quickshell
-import "."
 
 // ============================================================
 // Twili Shell - ScreenBorder (Encapsulation Frame)

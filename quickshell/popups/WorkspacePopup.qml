@@ -15,6 +15,7 @@ Rectangle {
     id: root
 
     property bool isOpen: false
+    property var screen: null
     signal closeRequested()
 
     color: "transparent"

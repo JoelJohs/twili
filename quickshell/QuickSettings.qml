@@ -2238,7 +2238,7 @@ PanelWindow {
                                             Layout.fillWidth: true
                                             implicitHeight: 6
                                             radius: 3
-                                            color: Theme.sliderTrackBackground
+                                            color: Theme.surfaceContainer
                                             clip: true
 
                                             Rectangle {

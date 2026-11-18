@@ -357,7 +357,7 @@ PanelWindow {
                                 text: modelData.text
                                 font.pixelSize: 11
                                 font.bold: true
-                                color: actMouse.containsMouse ? Theme.onPrimary : Theme.textOnSurface
+                                color: actMouse.containsMouse ? Theme.textOnPrimary : Theme.textOnSurface
                             }
 
                             MouseArea {

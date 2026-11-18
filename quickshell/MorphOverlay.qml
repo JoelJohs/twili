@@ -1,7 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
 import "popups"
-import ".."
 
 // ============================================================
 // Twili Shell - MorphOverlay (Dynamic Island Architecture for Right Modules)

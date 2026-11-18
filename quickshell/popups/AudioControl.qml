@@ -114,13 +114,7 @@ Item {
                         width: parent.width
                         label: root.deviceName(modelData)
                         isDefault: Boolean(root.sink && root.sink.ready && modelData.name === root.sink.name)
-                        onClicked: {
-                            if (AudioService.setDefaultSink) {
-                                AudioService.setDefaultSink(modelData);
-                            } else {
-                                Pipewire.preferredDefaultAudioSink = modelData;
-                            }
-                        }
+                        onClicked: AudioService.selectSink(modelData)
                     }
                 }
 
@@ -169,13 +163,7 @@ Item {
                         width: parent.width
                         label: root.deviceName(modelData)
                         isDefault: Boolean(root.source && root.source.ready && modelData.name === root.source.name)
-                        onClicked: {
-                            if (AudioService.setDefaultSource) {
-                                AudioService.setDefaultSource(modelData);
-                            } else {
-                                Pipewire.preferredDefaultAudioSource = modelData;
-                            }
-                        }
+                        onClicked: Pipewire.preferredDefaultAudioSource = modelData
                     }
                 }
 
