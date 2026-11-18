@@ -14,6 +14,7 @@ import "../services"
 
 Scope {
     id: root
+    signal shakeRequested()
 
     readonly property string userName: Quickshell.env("USER") || "jojo"
     readonly property string homeDir: Quickshell.env("HOME") || ""
@@ -191,7 +192,7 @@ Scope {
                 root.passwordText = "";
                 root.dividerState = "error";
                 dividerResetTimer.restart();
-                lockSurface.triggerShake();
+                root.shakeRequested();
             }
         }
 
@@ -201,7 +202,7 @@ Scope {
             root.errorMessage = "Error PAM: " + PamError.toString(err);
             root.dividerState = "error";
             dividerResetTimer.restart();
-            lockSurface.triggerShake();
+            root.shakeRequested();
         }
     }
 
@@ -210,9 +211,6 @@ Scope {
 
         WlSessionLockSurface {
             id: lockSurface
-
-            signal shakeRequested()
-            function triggerShake(): void { shakeRequested(); }
 
             Rectangle {
                 id: surfaceRoot
@@ -363,7 +361,7 @@ Scope {
                             }
 
                             Connections {
-                                target: lockSurface
+                                target: root
                                 function onShakeRequested(): void { shakeAnim.restart(); }
                             }
 
