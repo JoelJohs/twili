@@ -299,8 +299,8 @@ Singleton {
             "ST=\"${XDG_STATE_HOME:-$HOME/.local/state}/twili/sddm_theme.conf\"; " +
             "BG=\"${XDG_CACHE_HOME:-$HOME/.cache}/twili/sddm_wallpaper_blurred.png\"; " +
             "[ -f \"$BG\" ] || BG=\"${XDG_CACHE_HOME:-$HOME/.cache}/twili/lock_wallpaper_blurred.png\"; " +
-            "REPO=$(dirname $(dirname $(readlink -f \"$HOME/.config/quickshell\"))); " +
-            "TD=\"$REPO/sddm/twili\"; " +
+            "TD=\"${XDG_STATE_HOME:-$HOME/.local/state}/twili/repos/twili/sddm/twili\"; " +
+            "[ -d \"$TD\" ] || TD=\"/usr/share/sddm/themes/twili\"; " +
             "CMD=\"mkdir -p /usr/share/sddm/themes/twili && cp -fL '$TD/Main.qml' '$TD/NotchFrameCanvas.qml' '$TD/metadata.desktop' /usr/share/sddm/themes/twili/ && install -m 0644 '$ST' /usr/share/sddm/themes/twili/theme.conf\"; " +
             "[ -f \"$BG\" ] && CMD=\"$CMD && install -m 0644 '$BG' /usr/share/sddm/themes/twili/background.png\"; " +
             "VID='" + qSrc + "'; " +
