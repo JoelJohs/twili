@@ -18,6 +18,7 @@ Rectangle {
     border.color: Theme.cardBorder
     border.width: 1
     clip: true
+    onVisibleChanged: if (visible) uptimeProc.running = true
 
     property string username: Quickshell.env("USER") || "user"
     property string hostname: "twili"
@@ -38,8 +39,8 @@ Rectangle {
 
     Process {
         id: uptimeProc
-        command: ["bash", "-c", "cat /proc/uptime 2>/dev/null"]
-        running: true
+        command: ["cat", "/proc/uptime"]
+        running: root.visible
         stdout: SplitParser {
             onRead: data => {
                 var sec = parseFloat(data.trim().split(" ")[0]);
@@ -60,7 +61,7 @@ Rectangle {
     Timer {
         interval: 60000
         repeat: true
-        running: true
+        running: root.visible
         onTriggered: uptimeProc.running = true
     }
 
