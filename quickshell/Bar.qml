@@ -2207,46 +2207,42 @@ PanelWindow {
                                                 acceptedButtons: Qt.LeftButton | Qt.RightButton
                                                 cursorShape: Qt.PointingHandCursor
                                                 onClicked: mouse => {
-                                                    if (mouse.button === Qt.RightButton) {
-                                                        if (modelData.hasMenu && modelData.menu) {
+                                                    var openMenu = function() {
+                                                        if (typeof modelData.display === "function") {
+                                                            var pt = trayItemDelegate.mapToItem(null, 0, trayItemDelegate.height + 4);
+                                                            modelData.display(root, pt.x, pt.y);
+                                                        } else if (modelData.hasMenu && modelData.menu) {
                                                             trayMenuAnchor.open();
                                                         } else {
                                                             modelData.secondaryActivate();
                                                         }
+                                                    };
+
+                                                    if (mouse.button === Qt.RightButton) {
+                                                        openMenu();
                                                     } else if (mouse.button === Qt.LeftButton) {
-                                                        if (modelData.onlyMenu) {
-                                                            if (modelData.hasMenu && modelData.menu) {
-                                                                trayMenuAnchor.open();
+                                                        var isSteam = ((modelData.id || "").toLowerCase().indexOf("steam") !== -1)
+                                                            || ((modelData.title || "").toLowerCase().indexOf("steam") !== -1);
+
+                                                        if (isSteam) {
+                                                            var steamWin = Hyprland.toplevels ? Hyprland.toplevels.values.find(w => w && (w.lastIpcObject?.class === "steam" || w.title === "Steam")) : null;
+                                                            if (steamWin) {
+                                                                if (steamWin.workspace) {
+                                                                    Hyprland.dispatch("workspace " + steamWin.workspace.id);
+                                                                }
+                                                                if (typeof steamWin.activate === "function") {
+                                                                    steamWin.activate();
+                                                                } else if (steamWin.address) {
+                                                                    var addr = "0x" + steamWin.address.toString().replace(/^0x/, '');
+                                                                    Hyprland.dispatch("focuswindow address:" + addr);
+                                                                }
                                                             } else {
-                                                                modelData.secondaryActivate();
+                                                                Quickshell.execDetached(["steam", "steam://open/main"]);
                                                             }
+                                                        } else if (modelData.onlyMenu) {
+                                                            openMenu();
                                                         } else {
                                                             modelData.activate();
-                                                            // Respaldo para clientes como Steam que en Linux no implementan Activate() en D-Bus
-                                                            if (modelData.id === "steam") {
-                                                                var steamWin = Hyprland.toplevels ? Hyprland.toplevels.values.find(w => w && (w.lastIpcObject?.class === "steam" || w.title === "Steam")) : null;
-                                                                if (steamWin) {
-                                                                    if (steamWin.workspace) {
-                                                                        if (Hyprland.usingLua) {
-                                                                            Hyprland.dispatch('hl.dsp.focus({ workspace = "' + steamWin.workspace.id + '" })');
-                                                                        } else {
-                                                                            Hyprland.dispatch("workspace " + steamWin.workspace.id);
-                                                                        }
-                                                                    }
-                                                                    if (typeof steamWin.activate === "function") {
-                                                                        steamWin.activate();
-                                                                    } else if (steamWin.address) {
-                                                                        var addr = "0x" + steamWin.address.toString().replace(/^0x/, '');
-                                                                        if (Hyprland.usingLua) {
-                                                                            Hyprland.dispatch('hl.dsp.focus({ window = "address:' + addr + '" })');
-                                                                        } else {
-                                                                            Hyprland.dispatch("focuswindow address:" + addr);
-                                                                        }
-                                                                    }
-                                                                } else if (modelData.hasMenu && modelData.menu) {
-                                                                    trayMenuAnchor.open();
-                                                                }
-                                                            }
                                                         }
                                                     }
                                                 }
