@@ -289,8 +289,8 @@ Scope {
 
                     Rectangle {
                         anchors.fill: parent
-                        color: Theme.surface
-                        opacity: 0.25
+                        color: "#0e0e14"
+                        opacity: 0.46
                     }
 
                     Rectangle {
@@ -323,14 +323,14 @@ Scope {
                                     font.family: Theme.fontMono
                                     font.pixelSize: 80
                                     font.bold: true
-                                    color: Theme.textPrimary
+                                    color: "#f4f4f8"
                                 }
                                 Text {
                                     text: ":"
                                     font.family: Theme.fontMono
                                     font.pixelSize: 72
                                     font.weight: Font.Light
-                                    color: Theme.textSecondary
+                                    color: "#c8c8d4"
                                 }
                                 Text {
                                     text: root.minsStr
@@ -346,7 +346,7 @@ Scope {
                                 text: root.dateStr
                                 font.family: Theme.fontDisplay
                                 font.pixelSize: 13
-                                color: Theme.textSecondary
+                                color: "#dcdce6"
                             }
 
                             Text {
@@ -355,8 +355,7 @@ Scope {
                                 text: root.weatherTemp + (root.weatherCond ? (" · " + root.weatherCond) : "")
                                 font.family: Theme.fontDisplay
                                 font.pixelSize: 12
-                                color: Theme.textPrimary
-                                opacity: 0.85
+                                color: "#f0f0f6"
                             }
                         }
 
@@ -439,7 +438,7 @@ Scope {
                                 font.family: Theme.fontDisplay
                                 font.pixelSize: 16
                                 font.weight: Font.DemiBold
-                                color: Theme.textPrimary
+                                color: "#f4f4f8"
                             }
 
                             // Translucent password pill (centered dots, no placeholder noise)
@@ -447,11 +446,11 @@ Scope {
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: 40
                                 radius: 20
-                                color: Qt.rgba(1, 1, 1, 0.10)
-                                border.width: 1
+                                color: Qt.rgba(0, 0, 0, 0.28)
+                                border.width: 1.5
                                 border.color: root.errorMessage !== ""
                                     ? Theme.error
-                                    : (pwdField.text.length > 0 ? Theme.accent : Qt.rgba(1, 1, 1, 0.18))
+                                    : (pwdField.text.length > 0 ? Theme.accent : Qt.rgba(1, 1, 1, 0.30))
 
                                 TextInput {
                                     id: pwdField
@@ -464,7 +463,7 @@ Scope {
                                     text: root.passwordText
                                     font.family: Theme.fontDisplay
                                     font.pixelSize: 14
-                                    color: Theme.textPrimary
+                                    color: "#f4f4f8"
                                     clip: true
                                     focus: true
                                     enabled: !root.authenticating
@@ -605,7 +604,7 @@ Scope {
                             Layout.alignment: Qt.AlignHCenter
                             font.family: Theme.fontMono
                             font.pixelSize: 11
-                            color: Theme.textSecondary
+                            color: "#dcdce6"
                             text: {
                                 const parts = [];
                                 if (BatteryService.hasBattery) parts.push((BatteryService.isCharging ? "⚡" : "") + BatteryService.batteryPercent + "%");
@@ -618,34 +617,65 @@ Scope {
                         // Bottom Power Controls (Suspend, Reboot, Shutdown)
                         RowLayout {
                             Layout.alignment: Qt.AlignHCenter
-                            spacing: 18
+                            spacing: 22
 
                             Repeater {
                                 model: [
-                                    { label: "Suspender", icon: "⏾", cmd: ["systemctl", "suspend"] },
-                                    { label: "Reiniciar", icon: "↻", cmd: ["systemctl", "reboot"] },
-                                    { label: "Apagar", icon: "⏻", cmd: ["systemctl", "poweroff"] }
+                                    { id: "suspend", label: "Suspender", cmd: ["systemctl", "suspend"] },
+                                    { id: "reboot",  label: "Reiniciar", cmd: ["systemctl", "reboot"] },
+                                    { id: "power",   label: "Apagar",    cmd: ["systemctl", "poweroff"] }
                                 ]
 
                                 delegate: ColumnLayout {
                                     id: pwrItem
                                     required property var modelData
-                                    spacing: 4
+                                    spacing: 5
 
                                     Rectangle {
                                         Layout.alignment: Qt.AlignHCenter
-                                        Layout.preferredWidth: 34
-                                        Layout.preferredHeight: 34
-                                        radius: 17
-                                        color: pwrMouse.containsMouse ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16) : "transparent"
+                                        Layout.preferredWidth: 36
+                                        Layout.preferredHeight: 36
+                                        radius: 18
+                                        color: pwrMouse.containsMouse ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.22) : Qt.rgba(0, 0, 0, 0.22)
                                         border.width: 1
-                                        border.color: pwrMouse.containsMouse ? Theme.accent : Qt.rgba(Theme.textSecondary.r, Theme.textSecondary.g, Theme.textSecondary.b, 0.4)
+                                        border.color: pwrMouse.containsMouse ? Theme.accent : Qt.rgba(1, 1, 1, 0.35)
 
-                                        Text {
+                                        Canvas {
                                             anchors.centerIn: parent
-                                            text: pwrItem.modelData.icon
-                                            font.pixelSize: 14
-                                            color: pwrMouse.containsMouse ? Theme.accent : Theme.textPrimary
+                                            width: 18
+                                            height: 18
+                                            property color strokeCol: pwrMouse.containsMouse ? Theme.accent : "#f4f4f8"
+                                            onStrokeColChanged: requestPaint()
+                                            onPaint: {
+                                                const ctx = getContext("2d");
+                                                ctx.clearRect(0, 0, width, height);
+                                                ctx.strokeStyle = strokeCol;
+                                                ctx.lineWidth = 1.7;
+                                                ctx.lineCap = "round";
+                                                const kind = pwrItem.modelData.id;
+                                                if (kind === "suspend") {
+                                                    ctx.beginPath();
+                                                    ctx.arc(9.5, 9, 5.5, 0.35 * Math.PI, 1.65 * Math.PI);
+                                                    ctx.stroke();
+                                                } else if (kind === "reboot") {
+                                                    ctx.beginPath();
+                                                    ctx.arc(9, 9, 5.5, 0.25 * Math.PI, 1.85 * Math.PI);
+                                                    ctx.stroke();
+                                                    ctx.beginPath();
+                                                    ctx.moveTo(13.5, 3.5);
+                                                    ctx.lineTo(14.5, 6.5);
+                                                    ctx.lineTo(11.5, 6.5);
+                                                    ctx.stroke();
+                                                } else {
+                                                    ctx.beginPath();
+                                                    ctx.arc(9, 9.5, 5.5, -0.32 * Math.PI, 1.32 * Math.PI);
+                                                    ctx.stroke();
+                                                    ctx.beginPath();
+                                                    ctx.moveTo(9, 3);
+                                                    ctx.lineTo(9, 8.5);
+                                                    ctx.stroke();
+                                                }
+                                            }
                                         }
 
                                         MouseArea {
@@ -662,7 +692,7 @@ Scope {
                                         text: pwrItem.modelData.label
                                         font.family: Theme.fontDisplay
                                         font.pixelSize: 10
-                                        color: Theme.textSecondary
+                                        color: "#dcdce6"
                                     }
                                 }
                             }
