@@ -303,22 +303,23 @@ Scope {
                         Behavior on color { ColorAnimation { duration: 150 } }
                     }
 
-                    // 3. Pure Floating Split-Glass Column (no opaque card boxes)
-                    ColumnLayout {
+                    // 3. Pure Floating Split-Glass Column (explicit horizontalCenter so nothing drifts)
+                    Column {
                         anchors.centerIn: parent
                         width: Math.min(340, parent.width * 0.82)
                         spacing: 22
 
                         // Hero Clock + Date + Weather (floating)
-                        ColumnLayout {
-                            Layout.fillWidth: true
+                        Column {
+                            width: parent.width
                             spacing: 6
 
-                            RowLayout {
-                                Layout.alignment: Qt.AlignHCenter
+                            Row {
+                                anchors.horizontalCenter: parent.horizontalCenter
                                 spacing: 4
 
                                 Text {
+                                    anchors.baseline: minsText.baseline
                                     text: root.hoursStr
                                     font.family: Theme.fontMono
                                     font.pixelSize: 80
@@ -326,6 +327,7 @@ Scope {
                                     color: "#f4f4f8"
                                 }
                                 Text {
+                                    anchors.baseline: minsText.baseline
                                     text: ":"
                                     font.family: Theme.fontMono
                                     font.pixelSize: 72
@@ -333,6 +335,7 @@ Scope {
                                     color: "#c8c8d4"
                                 }
                                 Text {
+                                    id: minsText
                                     text: root.minsStr
                                     font.family: Theme.fontMono
                                     font.pixelSize: 80
@@ -342,7 +345,8 @@ Scope {
                             }
 
                             Text {
-                                Layout.alignment: Qt.AlignHCenter
+                                width: parent.width
+                                horizontalAlignment: Text.AlignHCenter
                                 text: root.dateStr
                                 font.family: Theme.fontDisplay
                                 font.pixelSize: 13
@@ -351,7 +355,8 @@ Scope {
 
                             Text {
                                 visible: root.weatherTemp !== ""
-                                Layout.alignment: Qt.AlignHCenter
+                                width: parent.width
+                                horizontalAlignment: Text.AlignHCenter
                                 text: root.weatherTemp + (root.weatherCond ? (" · " + root.weatherCond) : "")
                                 font.family: Theme.fontDisplay
                                 font.pixelSize: 12
@@ -360,9 +365,9 @@ Scope {
                         }
 
                         // Identity + Minimalist PAM Input (floating)
-                        ColumnLayout {
+                        Column {
                             id: authBlock
-                            Layout.fillWidth: true
+                            width: parent.width
                             spacing: 12
 
                             property real shakeOffset: 0
@@ -383,9 +388,9 @@ Scope {
 
                             // 64x64 circular avatar (zero FBOs: Canvas clip)
                             Item {
-                                Layout.alignment: Qt.AlignHCenter
-                                Layout.preferredWidth: 64
-                                Layout.preferredHeight: 64
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                width: 64
+                                height: 64
 
                                 Image {
                                     id: avatarSrc
@@ -433,7 +438,8 @@ Scope {
                             }
 
                             Text {
-                                Layout.alignment: Qt.AlignHCenter
+                                width: parent.width
+                                horizontalAlignment: Text.AlignHCenter
                                 text: root.userName
                                 font.family: Theme.fontDisplay
                                 font.pixelSize: 16
@@ -443,8 +449,8 @@ Scope {
 
                             // Translucent password pill (centered dots, no placeholder noise)
                             Rectangle {
-                                Layout.fillWidth: true
-                                Layout.preferredHeight: 40
+                                width: parent.width
+                                height: 40
                                 radius: 20
                                 color: Qt.rgba(0, 0, 0, 0.28)
                                 border.width: 1.5
@@ -490,7 +496,8 @@ Scope {
 
                             Text {
                                 visible: root.capsLockOn || root.errorMessage !== ""
-                                Layout.alignment: Qt.AlignHCenter
+                                width: parent.width
+                                horizontalAlignment: Text.AlignHCenter
                                 text: root.errorMessage !== "" ? root.errorMessage : "Caps Lock activo"
                                 font.family: Theme.fontDisplay
                                 font.pixelSize: 11
@@ -499,13 +506,13 @@ Scope {
                         }
 
                         // Compact Floating MPRIS Media (no box)
-                        ColumnLayout {
+                        Column {
                             visible: root.activePlayer !== null && ((root.activePlayer.trackTitle || "") !== "" || root.isPlaying)
-                            Layout.fillWidth: true
+                            width: parent.width
                             spacing: 8
 
                             RowLayout {
-                                Layout.fillWidth: true
+                                width: parent.width
                                 spacing: 10
 
                                 Rectangle {
@@ -532,7 +539,7 @@ Scope {
                                         font.family: Theme.fontDisplay
                                         font.pixelSize: 12
                                         font.bold: true
-                                        color: Theme.textPrimary
+                                        color: "#f4f4f8"
                                         elide: Text.ElideRight
                                     }
                                     Text {
@@ -540,7 +547,7 @@ Scope {
                                         text: (root.activePlayer && root.activePlayer.trackArtist) ? root.activePlayer.trackArtist : ""
                                         font.family: Theme.fontDisplay
                                         font.pixelSize: 11
-                                        color: Theme.textSecondary
+                                        color: "#dcdce6"
                                         elide: Text.ElideRight
                                     }
                                 }
@@ -550,7 +557,7 @@ Scope {
                                     Text {
                                         text: "⏮"
                                         font.pixelSize: 13
-                                        color: Theme.textSecondary
+                                        color: "#dcdce6"
                                         MouseArea {
                                             anchors.fill: parent
                                             cursorShape: Qt.PointingHandCursor
@@ -570,7 +577,7 @@ Scope {
                                     Text {
                                         text: "⏭"
                                         font.pixelSize: 13
-                                        color: Theme.textSecondary
+                                        color: "#dcdce6"
                                         MouseArea {
                                             anchors.fill: parent
                                             cursorShape: Qt.PointingHandCursor
@@ -581,8 +588,8 @@ Scope {
                             }
 
                             Rectangle {
-                                Layout.fillWidth: true
-                                Layout.preferredHeight: 2
+                                width: parent.width
+                                height: 2
                                 radius: 1
                                 color: Qt.rgba(1, 1, 1, 0.14)
 
@@ -601,7 +608,8 @@ Scope {
 
                         // Single-line telemetry (no box)
                         Text {
-                            Layout.alignment: Qt.AlignHCenter
+                            width: parent.width
+                            horizontalAlignment: Text.AlignHCenter
                             font.family: Theme.fontMono
                             font.pixelSize: 11
                             color: "#dcdce6"
@@ -615,9 +623,9 @@ Scope {
                         }
 
                         // Bottom Power Controls (Suspend, Reboot, Shutdown)
-                        RowLayout {
-                            Layout.alignment: Qt.AlignHCenter
-                            spacing: 22
+                        Row {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            spacing: 24
 
                             Repeater {
                                 model: [
@@ -626,15 +634,15 @@ Scope {
                                     { id: "power",   label: "Apagar",    cmd: ["systemctl", "poweroff"] }
                                 ]
 
-                                delegate: ColumnLayout {
+                                delegate: Column {
                                     id: pwrItem
                                     required property var modelData
                                     spacing: 5
 
                                     Rectangle {
-                                        Layout.alignment: Qt.AlignHCenter
-                                        Layout.preferredWidth: 36
-                                        Layout.preferredHeight: 36
+                                        anchors.horizontalCenter: parent.horizontalCenter
+                                        width: 36
+                                        height: 36
                                         radius: 18
                                         color: pwrMouse.containsMouse ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.22) : Qt.rgba(0, 0, 0, 0.22)
                                         border.width: 1
@@ -688,7 +696,7 @@ Scope {
                                     }
 
                                     Text {
-                                        Layout.alignment: Qt.AlignHCenter
+                                        anchors.horizontalCenter: parent.horizontalCenter
                                         text: pwrItem.modelData.label
                                         font.family: Theme.fontDisplay
                                         font.pixelSize: 10
