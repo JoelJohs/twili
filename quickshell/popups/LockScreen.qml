@@ -20,7 +20,11 @@ Scope {
     readonly property string homeDir: Quickshell.env("HOME") || ""
     readonly property string cacheDir: Quickshell.env("XDG_CACHE_HOME") || (homeDir ? (homeDir + "/.cache") : "")
     readonly property string lockWallpaperPath: cacheDir ? ("file://" + cacheDir + "/twili/lock_wallpaper_blurred.png") : ""
-    readonly property string sharpWallpaperPath: Theme.wallpaperPath ? ("file://" + Theme.wallpaperPath) : root.lockWallpaperPath
+    readonly property string sharpWallpaperPath: {
+        const p = Theme.wallpaperPath || "";
+        if (p !== "" && !/\.(mp4|webm|mkv|gif)$/i.test(p)) return "file://" + p;
+        return cacheDir ? ("file://" + cacheDir + "/twili/lock_wallpaper.png") : root.lockWallpaperPath;
+    }
     readonly property string facePath: homeDir ? ("file://" + homeDir + "/.face") : ""
 
     property string passwordText: ""
@@ -154,7 +158,10 @@ Scope {
         stdout: StdioCollector {
             onStreamFinished: {
                 const raw = text.trim();
-                root.kbLayout = raw ? raw.slice(0, 12) : "";
+                if (/latin\s*american/i.test(raw)) root.kbLayout = "LATAM";
+                else if (/spanish/i.test(raw)) root.kbLayout = "ES";
+                else if (/english.*us/i.test(raw)) root.kbLayout = "US";
+                else root.kbLayout = raw ? raw.split(" ")[0].slice(0, 8) : "";
             }
         }
     }
@@ -219,11 +226,20 @@ Scope {
 
                 // 1. Sharp Base Wallpaper (~62% right side visible clean)
                 Image {
+                    id: sharpBg
+                    property int fallbackStep: 0
                     anchors.fill: parent
-                    source: root.sharpWallpaperPath
+                    source: {
+                        if (fallbackStep === 0) return root.sharpWallpaperPath;
+                        if (fallbackStep === 1 && root.cacheDir) return "file://" + root.cacheDir + "/twili/lock_wallpaper.png";
+                        return root.lockWallpaperPath;
+                    }
                     fillMode: Image.PreserveAspectCrop
                     asynchronous: true
                     cache: false
+                    onStatusChanged: {
+                        if (status === Image.Error && fallbackStep < 2) fallbackStep += 1;
+                    }
                 }
 
                 // 2. Left Frosted Split Panel (~38%) with pixel-aligned pre-blurred crop
@@ -509,7 +525,7 @@ Scope {
 
                                 // MPRIS block
                                 ColumnLayout {
-                                    visible: root.activePlayer !== null
+                                    visible: root.activePlayer !== null && ((root.activePlayer.trackTitle || "") !== "" || root.isPlaying)
                                     Layout.fillWidth: true
                                     spacing: 8
 
