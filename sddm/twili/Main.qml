@@ -3,12 +3,10 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Window
 import QtCore
-import "."
 
 // ============================================================
-// Twili SDDM Theme (Pure Qt6, Zero FBOs)
-// Supports LayoutPreset: "notch-frame" | "minimal-center" | "side-card"
-// Supports static pre-blurred PNG and live video wallpapers (QtMultimedia)
+// Twili Split-Screen SDDM Theme (Pure Qt6, Zero FBOs)
+// Sugar Candy-inspired split layout with pre-rendered blur
 // ============================================================
 
 Rectangle {
@@ -31,46 +29,40 @@ Rectangle {
         return fallback;
     }
 
-    readonly property string layoutPreset: cfg("LayoutPreset", "notch-frame")
-    readonly property color bgColor: safeColor(cfg("BackgroundColor", ""), "#131218")
+    function fileUrl(p) {
+        const s = String(p || "").trim();
+        if (!s) return "";
+        if (s.startsWith("file://") || s.startsWith("qrc:/")) return s;
+        if (s.startsWith("/")) return "file://" + s;
+        return s;
+    }
+
+    readonly property color bgColor: safeColor(cfg("BackgroundColor", ""), "#131318")
     readonly property color surfaceColor: safeColor(cfg("SurfaceColor", ""), "#211e24")
-    readonly property color surfaceHighColor: safeColor(cfg("SurfaceHighColor", ""), "#2c292f")
+    readonly property color textColor: safeColor(cfg("TextColor", ""), "#e4e1e9")
+    readonly property color subtextColor: safeColor(cfg("SubtextColor", ""), "#c7c5d0")
     readonly property color accentColor: safeColor(cfg("AccentColor", ""), "#bcc3ff")
-    readonly property color textColor: safeColor(cfg("TextColor", ""), "#f8fafc")
-    readonly property color subtextColor: safeColor(cfg("SubtextColor", ""), "#94a3b8")
-    readonly property color borderColor: safeColor(cfg("BorderColor", ""), "#45475a")
+    readonly property color onAccentColor: safeColor(cfg("OnAccentColor", ""), "#242b61")
+    readonly property color borderColor: safeColor(cfg("BorderColor", ""), "#46464f")
     readonly property color errorColor: safeColor(cfg("ErrorColor", ""), "#ffb4ab")
     readonly property string fontUI: cfg("FontFamily", "sans-serif")
     readonly property string fontMono: cfg("MonoFontFamily", "monospace")
-    readonly property string bgSource: cfg("Background", "background.png")
-    readonly property string bgFallback: cfg("BackgroundFallback", "background.png")
-    readonly property bool bgIsVideo: /\.(mp4|webm|mkv)$/i.test(bgSource)
-    readonly property string avatarSource: cfg("Avatar", "avatar.png")
+    readonly property string greetingText: cfg("GreetingText", "Bienvenido")
+    readonly property string hourFormat: cfg("HourFormat", "HH:mm")
+    readonly property string dateFormat: cfg("DateFormat", "dddd, d 'de' MMMM")
+
+    readonly property string bgSource: fileUrl(cfg("Background", "background.png"))
+    readonly property string bgFallback: fileUrl(cfg("BackgroundFallback", "background.png"))
+    readonly property string blurredSource: fileUrl(cfg("BlurredBackground", "background_blurred.png"))
 
     color: root.bgColor
 
     property int sessionIndex: (typeof sessionModel !== "undefined" && sessionModel && sessionModel.lastIndex >= 0) ? sessionModel.lastIndex : 0
     property int userIndex: (typeof userModel !== "undefined" && userModel && userModel.lastIndex >= 0) ? userModel.lastIndex : 0
     property string errorMessage: ""
-    property bool capsLockOn: false
+    property bool showPassword: false
 
-    function formatTime(d) {
-        const hh = String(d.getHours()).padStart(2, "0");
-        const mm = String(d.getMinutes()).padStart(2, "0");
-        return hh + " : " + mm;
-    }
-
-    function formatDateEs(d) {
-        const days = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
-        const months = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
-                        "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
-        return days[d.getDay()] + ", " + d.getDate() + " de " + months[d.getMonth()] + " " + d.getFullYear();
-    }
-
-    property string timeStr: formatTime(new Date())
-    property string dateStr: formatDateEs(new Date())
-
-    readonly property string currentUser: {
+    readonly property string defaultUserName: {
         if (typeof userModel !== "undefined" && userModel) {
             if (typeof userModel.data === "function" && typeof userModel.index === "function") {
                 const n = userModel.data(userModel.index(root.userIndex, 0), Qt.UserRole + 1);
@@ -89,14 +81,40 @@ Rectangle {
         return "Hyprland";
     }
 
+    readonly property bool canSuspend: (typeof sddm !== "undefined" && sddm && sddm.canSuspend !== undefined) ? sddm.canSuspend : true
+    readonly property bool canReboot: (typeof sddm !== "undefined" && sddm && sddm.canReboot !== undefined) ? sddm.canReboot : true
+    readonly property bool canPowerOff: (typeof sddm !== "undefined" && sddm && sddm.canPowerOff !== undefined) ? sddm.canPowerOff : true
+
+    property date nowDate: new Date()
+
+    function cycleUser() {
+        if (typeof userModel !== "undefined" && userModel && userModel.count > 1) {
+            root.userIndex = (root.userIndex + 1) % userModel.count;
+            userInput.text = root.defaultUserName;
+        }
+    }
+
+    function cycleSession() {
+        if (typeof sessionModel !== "undefined" && sessionModel && sessionModel.count > 1) {
+            root.sessionIndex = (root.sessionIndex + 1) % sessionModel.count;
+        }
+    }
+
     function submitLogin() {
+        const uname = userInput.text.trim();
+        if (uname.length === 0) {
+            root.errorMessage = "Enter username";
+            userInput.forceActiveFocus();
+            return;
+        }
         if (pwdInput.text.length === 0) {
-            root.errorMessage = "Introduce tu contraseña";
+            root.errorMessage = "Enter password";
+            pwdInput.forceActiveFocus();
             return;
         }
         root.errorMessage = "";
         if (typeof sddm !== "undefined" && sddm && typeof sddm.login === "function") {
-            sddm.login(root.currentUser, pwdInput.text, root.sessionIndex);
+            sddm.login(uname, pwdInput.text, root.sessionIndex);
         }
     }
 
@@ -104,455 +122,428 @@ Rectangle {
         interval: 1000
         running: true
         repeat: true
-        onTriggered: {
-            const now = new Date();
-            root.timeStr = root.formatTime(now);
-            root.dateStr = root.formatDateEs(now);
-        }
+        onTriggered: root.nowDate = new Date()
     }
 
     Connections {
         target: typeof sddm !== "undefined" ? sddm : null
         function onLoginFailed() {
-            root.errorMessage = "Contraseña incorrecta";
+            root.errorMessage = "Login failed!";
             pwdInput.text = "";
             pwdInput.forceActiveFocus();
         }
     }
 
-    // ── Pre-blurred Image Fallback + Optional Live Video Wallpaper ──
+    // 1. Sharp Base Wallpaper (100% screen; clean on the ~62% right side)
     Image {
-        id: bgImg
-        property int fallbackStep: 0
+        id: sharpBg
+        property int step: 0
         readonly property string cacheBase: StandardPaths.writableLocation(StandardPaths.GenericCacheLocation)
         anchors.fill: parent
         source: {
-            if (fallbackStep === 0) return root.bgIsVideo ? root.bgFallback : root.bgSource;
-            if (fallbackStep === 1) return cacheBase + "/twili/sddm_wallpaper_blurred.png";
-            return cacheBase + "/twili/lock_wallpaper_blurred.png";
+            if (step === 0) return root.bgSource;
+            if (step === 1) return root.bgFallback;
+            return fileUrl(cacheBase + "/twili/sddm_wallpaper_blurred.png");
         }
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
-        visible: status === Image.Ready
         onStatusChanged: {
-            if (status === Image.Error && fallbackStep < 2) {
-                fallbackStep += 1;
+            if (status === Image.Error && step < 2) step += 1;
+        }
+    }
+
+    // 2. Left Split Panel (pre-rendered blurred crop aligned pixel-for-pixel)
+    Item {
+        id: leftPanel
+        width: Math.max(380, parent.width * 0.38)
+        height: parent.height
+        clip: true
+
+        Image {
+            id: blurredBg
+            property int step: 0
+            readonly property string cacheBase: StandardPaths.writableLocation(StandardPaths.GenericCacheLocation)
+            x: 0
+            y: 0
+            width: root.width
+            height: root.height
+            source: {
+                if (step === 0) return root.blurredSource;
+                if (step === 1) return fileUrl(cacheBase + "/twili/sddm_wallpaper_blurred.png");
+                if (step === 2) return root.bgSource;
+                return root.bgFallback;
             }
-        }
-    }
-
-    Loader {
-        anchors.fill: parent
-        active: root.bgIsVideo
-        sourceComponent: Component {
-            Item {
-                anchors.fill: parent
-                // Loaded dynamically so QtMultimedia stays optional if not installed
-                Component.onCompleted: {
-                    const qmlStr = 'import QtQuick; import QtMultimedia; Item { anchors.fill: parent; MediaPlayer { id: mp; source: "'
-                        + root.bgSource + '"; loops: MediaPlayer.Infinite; videoOutput: vo; Component.onCompleted: play() } VideoOutput { id: vo; anchors.fill: parent; fillMode: VideoOutput.PreserveAspectCrop } }';
-                    try { Qt.createQmlObject(qmlStr, this, "SddmLiveVideo"); } catch (e) {}
-                }
-            }
-        }
-    }
-
-    // ── Notch-Frame Perimeter Canvas (Concave Notches, Zero FBOs) ─
-    NotchFrameCanvas {
-        id: notchFrameCanvas
-        visible: root.layoutPreset === "notch-frame"
-        anchors.fill: parent
-        fillColor: Qt.rgba(root.surfaceColor.r, root.surfaceColor.g, root.surfaceColor.b, 0.96)
-        strokeColor: root.borderColor
-        strokeWidth: 1.5
-        sideMargin: 92
-        topMargin: 72
-        bottomMargin: 72
-        topNotchWidth: Math.min(500, width * 0.36)
-        topNotchDepth: 103
-        bottomNotchWidth: Math.min(460, width * 0.36)
-        bottomNotchDepth: 84
-    }
-
-    // ── Alternative Containers (minimal-center / side-card) ───
-    Rectangle {
-        visible: root.layoutPreset === "minimal-center"
-        width: 400
-        height: 330
-        anchors.centerIn: parent
-        radius: 22
-        color: Qt.rgba(root.surfaceColor.r, root.surfaceColor.g, root.surfaceColor.b, 0.92)
-        border.color: root.borderColor
-        border.width: 1
-    }
-
-    Rectangle {
-        visible: root.layoutPreset === "side-card"
-        width: 400
-        anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
-        color: Qt.rgba(root.surfaceColor.r, root.surfaceColor.g, root.surfaceColor.b, 0.94)
-        border.color: root.borderColor
-        border.width: 1
-    }
-
-    // ── Top Clock & Date ──────────────────────────────────────
-    Column {
-        anchors.horizontalCenter: root.layoutPreset === "side-card" ? undefined : parent.horizontalCenter
-        anchors.left: root.layoutPreset === "side-card" ? parent.left : undefined
-        anchors.leftMargin: root.layoutPreset === "side-card" ? 48 : 0
-        anchors.top: root.layoutPreset === "minimal-center" ? undefined : parent.top
-        anchors.topMargin: root.layoutPreset === "side-card" ? 80 : 28
-        anchors.verticalCenter: root.layoutPreset === "minimal-center" ? parent.verticalCenter : undefined
-        anchors.verticalCenterOffset: root.layoutPreset === "minimal-center" ? -90 : 0
-        spacing: 4
-
-        Text {
-            anchors.horizontalCenter: root.layoutPreset === "side-card" ? undefined : parent.horizontalCenter
-            text: root.timeStr
-            font.family: root.fontUI
-            font.pixelSize: root.layoutPreset === "notch-frame" ? 78 : 44
-            font.bold: true
-            color: root.textColor
-        }
-
-        Text {
-            anchors.horizontalCenter: root.layoutPreset === "side-card" ? undefined : parent.horizontalCenter
-            text: root.dateStr
-            font.family: root.fontUI
-            font.pixelSize: 13
-            color: root.subtextColor
-        }
-    }
-
-    // ── Top-Right Lock & Keyboard Status (Pure QML, Zero Missing Glyphs) ──
-    Row {
-        visible: root.layoutPreset === "notch-frame"
-        anchors.top: parent.top
-        anchors.right: parent.right
-        anchors.topMargin: 24
-        anchors.rightMargin: 92
-        spacing: 10
-
-        Text {
-            anchors.verticalCenter: parent.verticalCenter
-            text: root.capsLockOn ? "ES · MAYÚS" : "ES"
-            font.family: root.fontMono
-            font.pixelSize: 11
-            color: root.capsLockOn ? root.errorColor : root.subtextColor
-        }
-
-        Item {
-            width: 14
-            height: 16
-            anchors.verticalCenter: parent.verticalCenter
-
-            Rectangle {
-                anchors.horizontalCenter: parent.horizontalCenter
-                y: 1
-                width: 8
-                height: 8
-                radius: 4
-                color: "transparent"
-                border.color: root.accentColor
-                border.width: 1.8
-            }
-            Rectangle {
-                anchors.horizontalCenter: parent.horizontalCenter
-                y: 6
-                width: 12
-                height: 9
-                radius: 2
-                color: root.accentColor
-            }
-        }
-    }
-
-    // ── Login Box (Avatar + Greeting + Password) ──────────────
-    ColumnLayout {
-        width: 360
-        anchors.horizontalCenter: root.layoutPreset === "side-card" ? undefined : parent.horizontalCenter
-        anchors.left: root.layoutPreset === "side-card" ? parent.left : undefined
-        anchors.leftMargin: root.layoutPreset === "side-card" ? 40 : 0
-        anchors.bottom: root.layoutPreset === "minimal-center" ? undefined : parent.bottom
-        anchors.bottomMargin: root.layoutPreset === "side-card" ? 180 : 26
-        anchors.verticalCenter: root.layoutPreset === "minimal-center" ? parent.verticalCenter : undefined
-        anchors.verticalCenterOffset: root.layoutPreset === "minimal-center" ? 55 : 0
-        spacing: 12
-
-        RowLayout {
-            Layout.alignment: root.layoutPreset === "side-card" ? Qt.AlignLeft : Qt.AlignHCenter
-            spacing: 14
-
-            Rectangle {
-                Layout.preferredWidth: 52
-                Layout.preferredHeight: 52
-                radius: 12
-                color: root.surfaceHighColor
-                border.color: root.accentColor
-                border.width: 1.5
-                clip: true
-
-                Image {
-                    anchors.fill: parent
-                    source: root.avatarSource
-                    fillMode: Image.PreserveAspectCrop
-                    visible: status === Image.Ready
-                }
-
-                Text {
-                    anchors.centerIn: parent
-                    visible: parent.children[0].status !== Image.Ready
-                    text: root.currentUser.charAt(0).toUpperCase()
-                    font.family: root.fontUI
-                    font.pixelSize: 18
-                    font.bold: true
-                    color: root.accentColor
-                }
-            }
-
-            ColumnLayout {
-                spacing: 2
-                Text {
-                    text: root.currentUser
-                    font.family: root.fontUI
-                    font.pixelSize: 20
-                    font.weight: Font.DemiBold
-                    color: root.textColor
-                }
-                Text {
-                    text: root.currentSessionName + " • Arch Linux"
-                    font.family: root.fontMono
-                    font.pixelSize: 11
-                    color: root.subtextColor
-                }
+            fillMode: Image.PreserveAspectCrop
+            asynchronous: true
+            onStatusChanged: {
+                if (status === Image.Error && step < 3) step += 1;
             }
         }
 
         Rectangle {
-            Layout.fillWidth: true
-            Layout.preferredHeight: 36
-            radius: 12
-            color: Qt.rgba(root.textColor.r, root.textColor.g, root.textColor.b, pwdInput.activeFocus ? 0.11 : 0.07)
-            border.color: root.errorMessage !== "" ? root.errorColor : "transparent"
-            border.width: root.errorMessage !== "" ? 1.5 : 0
+            anchors.fill: parent
+            color: root.surfaceColor
+            opacity: 0.42
+        }
 
-            Behavior on color { ColorAnimation { duration: 140 } }
+        Rectangle {
+            width: 1
+            height: parent.height
+            anchors.right: parent.right
+            color: Qt.rgba(1, 1, 1, 0.12)
+        }
 
-            RowLayout {
-                anchors.fill: parent
-                anchors.leftMargin: 14
-                anchors.rightMargin: 8
-                spacing: 8
+        // Vertically balanced content column
+        Item {
+            anchors.fill: parent
+            anchors.margins: 28
 
-                TextInput {
-                    id: pwdInput
+            ColumnLayout {
+                anchors.centerIn: parent
+                width: Math.min(320, parent.width * 0.78)
+                spacing: 14
+
+                // Header: Greeting, Digital Clock, Date
+                ColumnLayout {
                     Layout.fillWidth: true
-                    echoMode: TextInput.Password
-                    font.family: root.fontUI
-                    font.pixelSize: 13
-                    color: root.textColor
-                    clip: true
-                    focus: true
-                    onAccepted: root.submitLogin()
-                    Component.onCompleted: forceActiveFocus()
+                    spacing: 4
 
-                    Keys.onPressed: event => {
-                        if (event.key === Qt.Key_CapsLock) {
-                            root.capsLockOn = !root.capsLockOn;
+                    Text {
+                        Layout.alignment: Qt.AlignHCenter
+                        text: root.greetingText
+                        color: root.textColor
+                        font.family: root.fontUI
+                        font.pixelSize: 30
+                        font.weight: Font.Medium
+                    }
+
+                    Text {
+                        Layout.alignment: Qt.AlignHCenter
+                        text: Qt.formatDateTime(root.nowDate, root.hourFormat)
+                        color: root.textColor
+                        font.family: root.fontMono
+                        font.pixelSize: 52
+                        font.bold: true
+                    }
+
+                    Text {
+                        Layout.alignment: Qt.AlignHCenter
+                        text: Qt.formatDateTime(root.nowDate, root.dateFormat)
+                        color: root.subtextColor
+                        font.family: root.fontUI
+                        font.pixelSize: 14
+                    }
+                }
+
+                Item { Layout.preferredHeight: 10 }
+
+                // Username Pill
+                Rectangle {
+                    Layout.fillWidth: true
+                    height: 44
+                    radius: height / 2
+                    color: Qt.rgba(root.bgColor.r, root.bgColor.g, root.bgColor.b, 0.55)
+                    border.width: userInput.activeFocus ? 2 : 1
+                    border.color: userInput.activeFocus ? root.accentColor : Qt.rgba(root.subtextColor.r, root.subtextColor.g, root.subtextColor.b, 0.45)
+
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: 14
+                        anchors.rightMargin: 14
+                        spacing: 10
+
+                        Canvas {
+                            width: 16
+                            height: 16
+                            onPaint: {
+                                const ctx = getContext("2d");
+                                ctx.clearRect(0, 0, width, height);
+                                ctx.strokeStyle = root.subtextColor;
+                                ctx.lineWidth = 1.6;
+                                ctx.beginPath();
+                                ctx.arc(8, 5.2, 3, 0, Math.PI * 2);
+                                ctx.stroke();
+                                ctx.beginPath();
+                                ctx.arc(8, 14.5, 5.2, Math.PI * 1.15, Math.PI * 1.85);
+                                ctx.stroke();
+                            }
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: root.cycleUser()
+                            }
+                        }
+
+                        TextInput {
+                            id: userInput
+                            Layout.fillWidth: true
+                            text: root.defaultUserName
+                            color: root.textColor
+                            font.family: root.fontUI
+                            font.pixelSize: 14
+                            clip: true
+                            verticalAlignment: TextInput.AlignVCenter
+                            KeyNavigation.tab: pwdInput
+                            Keys.onReturnPressed: pwdInput.forceActiveFocus()
+                            Keys.onEnterPressed: pwdInput.forceActiveFocus()
+                        }
+                    }
+                }
+
+                // Password Pill
+                Rectangle {
+                    Layout.fillWidth: true
+                    height: 44
+                    radius: height / 2
+                    color: Qt.rgba(root.bgColor.r, root.bgColor.g, root.bgColor.b, 0.55)
+                    border.width: pwdInput.activeFocus ? 2 : 1
+                    border.color: pwdInput.activeFocus ? root.accentColor : Qt.rgba(root.subtextColor.r, root.subtextColor.g, root.subtextColor.b, 0.45)
+
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: 14
+                        anchors.rightMargin: 14
+                        spacing: 10
+
+                        Canvas {
+                            width: 16
+                            height: 16
+                            onPaint: {
+                                const ctx = getContext("2d");
+                                ctx.clearRect(0, 0, width, height);
+                                ctx.strokeStyle = root.subtextColor;
+                                ctx.lineWidth = 1.6;
+                                ctx.beginPath();
+                                ctx.arc(8, 5.5, 3, Math.PI, 0);
+                                ctx.stroke();
+                                ctx.strokeRect(3.5, 7, 9, 6.5);
+                            }
+                        }
+
+                        TextInput {
+                            id: pwdInput
+                            Layout.fillWidth: true
+                            focus: true
+                            echoMode: root.showPassword ? TextInput.Normal : TextInput.Password
+                            color: root.textColor
+                            font.family: root.fontUI
+                            font.pixelSize: 14
+                            clip: true
+                            verticalAlignment: TextInput.AlignVCenter
+                            KeyNavigation.tab: userInput
+                            Keys.onReturnPressed: root.submitLogin()
+                            Keys.onEnterPressed: root.submitLogin()
+
+                            Text {
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: "Password"
+                                color: root.subtextColor
+                                opacity: 0.65
+                                font: parent.font
+                                visible: pwdInput.text.length === 0
+                            }
+                        }
+                    }
+                }
+
+                // Show Password Toggle
+                RowLayout {
+                    Layout.fillWidth: true
+                    Layout.leftMargin: 6
+                    spacing: 8
+
+                    Rectangle {
+                        width: 16
+                        height: 16
+                        radius: 4
+                        color: root.showPassword ? root.accentColor : "transparent"
+                        border.width: 1.5
+                        border.color: root.showPassword ? root.accentColor : root.subtextColor
+
+                        Text {
+                            anchors.centerIn: parent
+                            visible: root.showPassword
+                            text: "✓"
+                            color: root.onAccentColor
+                            font.pixelSize: 11
+                            font.bold: true
                         }
                     }
 
                     Text {
-                        anchors.fill: parent
-                        verticalAlignment: Text.AlignVCenter
-                        horizontalAlignment: pwdInput.text.length === 0 ? Text.AlignHCenter : Text.AlignLeft
-                        visible: !pwdInput.text
-                        text: "Contraseña"
+                        text: "Show Password"
+                        color: root.subtextColor
                         font.family: root.fontUI
                         font.pixelSize: 12
-                        color: root.subtextColor
-                    }
-                }
-
-                Rectangle {
-                    visible: pwdInput.text.length > 0
-                    Layout.preferredWidth: 24
-                    Layout.preferredHeight: 24
-                    radius: 12
-                    color: root.accentColor
-
-                    Text {
-                        anchors.centerIn: parent
-                        text: "→"
-                        font.pixelSize: 12
-                        font.bold: true
-                        color: root.bgColor
                     }
 
                     MouseArea {
+                        Layout.fillWidth: true
+                        height: 18
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.showPassword = !root.showPassword
+                    }
+
+                    // Bind click to the whole row
+                    TapHandler {
+                        onTapped: root.showPassword = !root.showPassword
+                    }
+                }
+
+                // Error status
+                Text {
+                    Layout.alignment: Qt.AlignHCenter
+                    visible: root.errorMessage.length > 0
+                    text: root.errorMessage
+                    color: root.errorColor
+                    font.family: root.fontUI
+                    font.pixelSize: 12
+                    font.bold: true
+                }
+
+                // Login Pill Button
+                Rectangle {
+                    id: loginBtn
+                    Layout.fillWidth: true
+                    height: 44
+                    radius: height / 2
+                    color: root.accentColor
+                    opacity: loginMouse.pressed ? 0.8 : (loginMouse.containsMouse ? 0.92 : 1.0)
+                    scale: loginMouse.pressed ? 0.985 : 1.0
+
+                    Behavior on opacity { NumberAnimation { duration: 110 } }
+                    Behavior on scale { NumberAnimation { duration: 110 } }
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: "Login"
+                        color: root.onAccentColor
+                        font.family: root.fontUI
+                        font.pixelSize: 14
+                        font.bold: true
+                    }
+
+                    MouseArea {
+                        id: loginMouse
                         anchors.fill: parent
+                        hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         onClicked: root.submitLogin()
                     }
                 }
-            }
-        }
 
-        Text {
-            visible: root.errorMessage !== "" || root.capsLockOn
-            Layout.alignment: root.layoutPreset === "side-card" ? Qt.AlignLeft : Qt.AlignHCenter
-            text: root.errorMessage !== "" ? root.errorMessage : "BLOQ MAYÚS ACTIVADO"
-            font.family: root.fontMono
-            font.pixelSize: 10
-            color: root.errorColor
-        }
-    }
+                // Session Selector
+                Text {
+                    Layout.alignment: Qt.AlignHCenter
+                    text: "Session: " + root.currentSessionName
+                    color: sessionMouse.containsMouse ? root.accentColor : root.subtextColor
+                    font.family: root.fontUI
+                    font.pixelSize: 12
 
-    // ── Bottom-Left: Sysfetch Swatches + Flat Session Pill ────
-    Row {
-        anchors { left: parent.left; bottom: parent.bottom; leftMargin: 92; bottomMargin: 20 }
-        spacing: 12
-
-        Row {
-            anchors.verticalCenter: parent.verticalCenter
-            spacing: 5
-            Repeater {
-                model: [root.accentColor, root.surfaceHighColor, root.textColor, root.subtextColor, root.errorColor]
-                delegate: Rectangle {
-                    required property color modelData
-                    width: 9
-                    height: 9
-                    radius: 4.5
-                    color: modelData
-                }
-            }
-        }
-
-        Rectangle {
-            width: sessTxt.implicitWidth + 24
-            height: 32
-            radius: 16
-            color: sessMouse.containsMouse
-                ? Qt.rgba(root.textColor.r, root.textColor.g, root.textColor.b, 0.14)
-                : Qt.rgba(root.textColor.r, root.textColor.g, root.textColor.b, 0.06)
-
-            Behavior on color { ColorAnimation { duration: 140 } }
-
-            Text {
-                id: sessTxt
-                anchors.centerIn: parent
-                text: root.currentSessionName
-                font.family: root.fontMono
-                font.pixelSize: 11
-                color: root.textColor
-            }
-
-            MouseArea {
-                id: sessMouse
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: {
-                    if (typeof sessionModel !== "undefined" && sessionModel && sessionModel.rowCount() > 0) {
-                        root.sessionIndex = (root.sessionIndex + 1) % sessionModel.rowCount();
-                    }
-                }
-            }
-        }
-
-        Rectangle {
-            visible: typeof userModel !== "undefined" && userModel && userModel.rowCount() > 1
-            width: usrTxt.implicitWidth + 24
-            height: 32
-            radius: 16
-            color: usrMouse.containsMouse
-                ? Qt.rgba(root.textColor.r, root.textColor.g, root.textColor.b, 0.14)
-                : Qt.rgba(root.textColor.r, root.textColor.g, root.textColor.b, 0.06)
-
-            Behavior on color { ColorAnimation { duration: 140 } }
-
-            Text {
-                id: usrTxt
-                anchors.centerIn: parent
-                text: root.currentUser
-                font.family: root.fontMono
-                font.pixelSize: 11
-                color: root.subtextColor
-            }
-
-            MouseArea {
-                id: usrMouse
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: {
-                    if (typeof userModel !== "undefined" && userModel && userModel.rowCount() > 0) {
-                        root.userIndex = (root.userIndex + 1) % userModel.rowCount();
-                    }
-                }
-            }
-        }
-    }
-
-    // ── Bottom-Right: Flat Tonal Power Pills ──────────────────
-    Row {
-        anchors { right: parent.right; bottom: parent.bottom; rightMargin: 92; bottomMargin: 20 }
-        spacing: 8
-
-        Repeater {
-            model: [
-                { id: "suspend", icon: "⏾", label: "Suspender" },
-                { id: "reboot",  icon: "↻", label: "Reiniciar" },
-                { id: "power",   icon: "⏻", label: "Apagar"    }
-            ]
-
-            delegate: Rectangle {
-                id: pwrBtn
-                required property var modelData
-                width: pwrRow.implicitWidth + 24
-                height: 32
-                radius: 16
-                color: pwrMouse.pressed
-                    ? root.accentColor
-                    : (pwrMouse.containsMouse
-                        ? Qt.rgba(root.textColor.r, root.textColor.g, root.textColor.b, 0.14)
-                        : Qt.rgba(root.textColor.r, root.textColor.g, root.textColor.b, 0.06))
-
-                Behavior on color { ColorAnimation { duration: 140 } }
-
-                Row {
-                    id: pwrRow
-                    anchors.centerIn: parent
-                    spacing: 6
-                    Text {
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: pwrBtn.modelData.icon
-                        font.pixelSize: 12
-                        color: pwrMouse.pressed ? root.bgColor : root.accentColor
-                    }
-                    Text {
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: pwrBtn.modelData.label
-                        font.family: root.fontUI
-                        font.pixelSize: 11
-                        font.weight: Font.Medium
-                        color: pwrMouse.pressed ? root.bgColor : root.textColor
+                    MouseArea {
+                        id: sessionMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.cycleSession()
                     }
                 }
 
-                MouseArea {
-                    id: pwrMouse
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: {
-                        if (typeof sddm === "undefined" || !sddm) return;
-                        if (pwrBtn.modelData.id === "suspend" && sddm.suspend) sddm.suspend();
-                        else if (pwrBtn.modelData.id === "reboot" && sddm.reboot) sddm.reboot();
-                        else if (pwrBtn.modelData.id === "power" && sddm.powerOff) sddm.powerOff();
+                Item { Layout.preferredHeight: 14 }
+
+                // Bottom Power Controls (Suspend, Reboot, Shutdown)
+                RowLayout {
+                    Layout.alignment: Qt.AlignHCenter
+                    spacing: 26
+
+                    Repeater {
+                        model: [
+                            { id: "suspend", label: "Suspend", enabled: root.canSuspend },
+                            { id: "reboot", label: "Reboot", enabled: root.canReboot },
+                            { id: "power", label: "Shutdown", enabled: root.canPowerOff }
+                        ]
+
+                        ColumnLayout {
+                            id: pwrCol
+                            required property var modelData
+                            spacing: 6
+                            opacity: pwrCol.modelData.enabled ? 1.0 : 0.4
+
+                            Rectangle {
+                                Layout.alignment: Qt.AlignHCenter
+                                width: 38
+                                height: 38
+                                radius: 19
+                                color: pwrMouse.containsMouse ? Qt.rgba(root.accentColor.r, root.accentColor.g, root.accentColor.b, 0.16) : "transparent"
+                                border.width: 1
+                                border.color: pwrMouse.containsMouse ? root.accentColor : root.subtextColor
+
+                                Canvas {
+                                    anchors.centerIn: parent
+                                    width: 18
+                                    height: 18
+                                    property color strokeCol: pwrMouse.containsMouse ? root.accentColor : root.textColor
+                                    onStrokeColChanged: requestPaint()
+                                    onPaint: {
+                                        const ctx = getContext("2d");
+                                        ctx.clearRect(0, 0, width, height);
+                                        ctx.strokeStyle = strokeCol;
+                                        ctx.lineWidth = 1.7;
+                                        ctx.lineCap = "round";
+                                        const kind = pwrCol.modelData.id;
+                                        if (kind === "suspend") {
+                                            ctx.beginPath();
+                                            ctx.arc(9.5, 9, 5.5, 0.35 * Math.PI, 1.65 * Math.PI);
+                                            ctx.stroke();
+                                        } else if (kind === "reboot") {
+                                            ctx.beginPath();
+                                            ctx.arc(9, 9, 5.5, 0.25 * Math.PI, 1.85 * Math.PI);
+                                            ctx.stroke();
+                                            ctx.beginPath();
+                                            ctx.moveTo(13.5, 3.5);
+                                            ctx.lineTo(14.5, 6.5);
+                                            ctx.lineTo(11.5, 6.5);
+                                            ctx.stroke();
+                                        } else {
+                                            ctx.beginPath();
+                                            ctx.arc(9, 9.5, 5.5, -0.32 * Math.PI, 1.32 * Math.PI);
+                                            ctx.stroke();
+                                            ctx.beginPath();
+                                            ctx.moveTo(9, 3);
+                                            ctx.lineTo(9, 8.5);
+                                            ctx.stroke();
+                                        }
+                                    }
+                                }
+
+                                MouseArea {
+                                    id: pwrMouse
+                                    anchors.fill: parent
+                                    enabled: pwrCol.modelData.enabled
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        if (typeof sddm === "undefined" || !sddm) return;
+                                        if (pwrCol.modelData.id === "suspend" && sddm.suspend) sddm.suspend();
+                                        else if (pwrCol.modelData.id === "reboot" && sddm.reboot) sddm.reboot();
+                                        else if (pwrCol.modelData.id === "power" && sddm.powerOff) sddm.powerOff();
+                                    }
+                                }
+                            }
+
+                            Text {
+                                Layout.alignment: Qt.AlignHCenter
+                                text: pwrCol.modelData.label
+                                color: root.subtextColor
+                                font.family: root.fontUI
+                                font.pixelSize: 11
+                            }
+                        }
                     }
                 }
             }
         }
     }
+
+    Component.onCompleted: pwdInput.forceActiveFocus()
 }
