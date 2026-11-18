@@ -20,7 +20,7 @@ PanelWindow {
 
     readonly property int fw: Theme.cornerRadius
     readonly property int fh: Theme.cornerRadius
-    readonly property int popupWidth: 940
+    readonly property int popupWidth: 1080
     readonly property int popupHeight: 460
 
     WlrLayershell.namespace: "twili:wallpaper-drawer"
@@ -302,6 +302,7 @@ PanelWindow {
             }
 
             Item {
+                clip: true
                 anchors {
                     fill: parent
                     topMargin: 16
