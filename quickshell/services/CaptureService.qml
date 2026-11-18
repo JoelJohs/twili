@@ -78,6 +78,10 @@ QtObject {
         root.elapsedSeconds = 0;
     }
 
+    function syncRecord(): void {
+        stateFile.reload();
+    }
+
     // Check optional tools once at startup (zero polling)
     property var _toolProbe: Process {
         command: ["bash", "-c", "command -v wf-recorder >/dev/null 2>&1 && echo wf; command -v tesseract >/dev/null 2>&1 && echo tess"]

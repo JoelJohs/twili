@@ -140,6 +140,7 @@ PanelWindow {
     }
 
     property var activeTrayMenuHandle: null
+    property var trayMenuStack: []
     property real activeTrayMenuX: 0
     readonly property bool isSurfaceExpanded: (morphOverlay && morphOverlay.isOpen) || root.isControlCenterOpen || root.isNotificationsOpen || root.isSessionMenuOpen || root.isDashboardOpen || root.isMiniPlayerOpen || root.activeTrayMenuHandle !== null
     property bool focusHovered: false
@@ -185,6 +186,7 @@ PanelWindow {
 
     function closeAllSurfaces(): void {
         root.activeTrayMenuHandle = null;
+        root.trayMenuStack = [];
         root.isMiniPlayerOpen = false;
         root.closeControlCenter();
         root.closeNotifications();
@@ -281,6 +283,38 @@ PanelWindow {
             anchors.margins: 6
             spacing: 2
 
+            Rectangle {
+                visible: root.trayMenuStack.length > 0
+                width: trayMenuCol.width
+                height: 28
+                radius: 7
+                color: backMouse.containsMouse ? Theme.itemHover : "transparent"
+
+                Text {
+                    anchors.fill: parent
+                    anchors.leftMargin: 10
+                    verticalAlignment: Text.AlignVCenter
+                    text: "← Atrás"
+                    font.family: Theme.fontDisplay
+                    font.pixelSize: 12
+                    font.bold: true
+                    color: Theme.accent
+                }
+
+                MouseArea {
+                    id: backMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        var st = root.trayMenuStack.slice();
+                        var prev = st.pop();
+                        root.trayMenuStack = st;
+                        root.activeTrayMenuHandle = prev || null;
+                    }
+                }
+            }
+
             Repeater {
                 model: trayMenuOpener.children
 
@@ -307,13 +341,23 @@ PanelWindow {
                         Text {
                             anchors.fill: parent
                             anchors.leftMargin: 10
-                            anchors.rightMargin: 10
+                            anchors.rightMargin: 24
                             verticalAlignment: Text.AlignVCenter
                             text: menuEntryItem.modelData.text || ""
                             font.family: Theme.fontDisplay
                             font.pixelSize: 12
                             color: menuEntryItem.modelData.enabled ? Theme.textPrimary : Theme.textMuted
                             elide: Text.ElideRight
+                        }
+
+                        Text {
+                            visible: menuEntryItem.modelData.hasChildren
+                            anchors.right: parent.right
+                            anchors.rightMargin: 10
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: "›"
+                            font.pixelSize: 14
+                            color: Theme.textSecondary
                         }
 
                         MouseArea {
@@ -323,8 +367,16 @@ PanelWindow {
                             enabled: menuEntryItem.modelData.enabled
                             cursorShape: Qt.PointingHandCursor
                             onClicked: {
-                                menuEntryItem.modelData.triggered();
-                                root.activeTrayMenuHandle = null;
+                                if (menuEntryItem.modelData.hasChildren) {
+                                    var st = root.trayMenuStack.slice();
+                                    st.push(root.activeTrayMenuHandle);
+                                    root.trayMenuStack = st;
+                                    root.activeTrayMenuHandle = menuEntryItem.modelData;
+                                } else {
+                                    menuEntryItem.modelData.triggered();
+                                    root.activeTrayMenuHandle = null;
+                                    root.trayMenuStack = [];
+                                }
                             }
                         }
                     }
@@ -2286,6 +2338,7 @@ PanelWindow {
                                                         if (modelData.hasMenu && modelData.menu) {
                                                             var pt = trayItemDelegate.mapToItem(null, trayItemDelegate.width / 2, 0);
                                                             root.activeTrayMenuX = pt.x;
+                                                            root.trayMenuStack = [];
                                                             root.activeTrayMenuHandle = (root.activeTrayMenuHandle === modelData.menu) ? null : modelData.menu;
                                                         } else {
                                                             modelData.secondaryActivate();

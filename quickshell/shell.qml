@@ -65,6 +65,10 @@ ShellRoot {
         function stopRecording(): void {
             CaptureService.stopRecording();
         }
+
+        function syncRecord(): void {
+            CaptureService.syncRecord();
+        }
     }
 
     Variants {

@@ -739,7 +739,7 @@ PanelWindow {
                                     TapHandler {
                                         onTapped: {
                                             root.typeFilter = filterBtn.modelData.id;
-                                            carouselList.contentX = 0;
+                                            carouselList.contentX = carouselList.originX;
                                         }
                                     }
                                 }
