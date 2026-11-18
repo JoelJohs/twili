@@ -31,12 +31,7 @@ QtObject {
         return mStr + ":" + sStr;
     }
 
-    readonly property string _scriptPath: {
-        var cfg = Quickshell.env("XDG_CONFIG_HOME") || ((Quickshell.env("HOME") || "") + "/.config");
-        return cfg + "/hypr/binds/screenshot.sh";
-    }
-
-    readonly property string _statePath: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/twili_recording.json"
+    readonly property string _statePath: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/twili-record.pid"
 
     function _updateElapsed(): void {
         if (!root.isRecording || root.recordingStartedAt <= 0) {
@@ -48,18 +43,21 @@ QtObject {
     }
 
     function _parseState(raw: string): void {
-        if (!raw || raw.trim() === "") {
+        var trimmed = raw ? raw.trim() : "";
+        if (trimmed === "") {
             root.isRecording = false;
             root.recordingStartedAt = 0;
             root.elapsedSeconds = 0;
             return;
         }
-        try {
-            var data = JSON.parse(raw);
-            root.isRecording = !!data.recording;
-            root.recordingStartedAt = Number(data.startedAt || 0);
+        var pid = parseInt(trimmed.split("\n")[0], 10);
+        if (!isNaN(pid) && pid > 0) {
+            if (!root.isRecording || root.recordingStartedAt <= 0) {
+                root.recordingStartedAt = Math.floor(Date.now() / 1000);
+            }
+            root.isRecording = true;
             root._updateElapsed();
-        } catch (e) {
+        } else {
             root.isRecording = false;
             root.recordingStartedAt = 0;
             root.elapsedSeconds = 0;
@@ -74,7 +72,7 @@ QtObject {
     }
 
     function stopRecording(): void {
-        Quickshell.execDetached([root._scriptPath, "stop"]);
+        Quickshell.execDetached(["twili", "record"]);
         root.isRecording = false;
         root.recordingStartedAt = 0;
         root.elapsedSeconds = 0;
@@ -102,13 +100,21 @@ QtObject {
         repeat: false
         onTriggered: {
             if (!root._pendingMode) return;
-            var args = [root._scriptPath, root._pendingMode];
-            if ((root._pendingMode === "record-region" || root._pendingMode === "record-screen") && root._pendingAudio) {
-                args.push("--audio");
-            }
-            Quickshell.execDetached(args);
-            if (root._pendingMode === "record-region" || root._pendingMode === "record-screen") {
+            var m = root._pendingMode;
+            var args = ["twili"];
+            if (m === "record-region" || m === "record-screen") {
+                args.push("record");
+                if (m === "record-region") args.push("-r");
+                if (root._pendingAudio) args.push("-s");
+                Quickshell.execDetached(args);
                 stateSyncTimer.restart();
+            } else {
+                args.push("screenshot");
+                if (m === "region") { args.push("-r"); args.push("-f"); }
+                else if (m === "area-review") { args.push("-r"); args.push("-f"); args.push("--swappy"); }
+                else if (m === "window") { args.push("-w"); }
+                else if (m === "ocr") { args.push("--ocr"); args.push("-f"); }
+                Quickshell.execDetached(args);
             }
             root._pendingMode = "";
         }

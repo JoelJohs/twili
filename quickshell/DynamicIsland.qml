@@ -3827,10 +3827,7 @@ PanelWindow {
                                                 z: 10
                                                 onClicked: {
                                                     root.collapseToIdle();
-                                                    Quickshell.execDetached([
-                                                        "bash", "-c",
-                                                        "sleep 0.2; if [ -x ~/.config/hypr/binds/screenshot.sh ]; then ~/.config/hypr/binds/screenshot.sh region; elif [ -x ~/Twili/src/hyprland/files/binds/screenshot.sh ]; then ~/Twili/src/hyprland/files/binds/screenshot.sh region; fi"
-                                                    ]);
+                                                    CaptureService.triggerCapture("region", false);
                                                 }
                                             }
                                         }
@@ -3871,10 +3868,7 @@ PanelWindow {
                                                 z: 10
                                                 onClicked: {
                                                     root.collapseToIdle();
-                                                    Quickshell.execDetached([
-                                                        "bash", "-c",
-                                                        "sleep 0.2; if [ -x ~/.config/hypr/binds/screenshot.sh ]; then ~/.config/hypr/binds/screenshot.sh window; elif [ -x ~/Twili/src/hyprland/files/binds/screenshot.sh ]; then ~/Twili/src/hyprland/files/binds/screenshot.sh window; fi"
-                                                    ]);
+                                                    CaptureService.triggerCapture("window", false);
                                                 }
                                             }
                                         }
@@ -3915,10 +3909,7 @@ PanelWindow {
                                                 z: 10
                                                 onClicked: {
                                                     root.collapseToIdle();
-                                                    Quickshell.execDetached([
-                                                        "bash", "-c",
-                                                        "sleep 0.2; if [ -x ~/.config/hypr/binds/screenshot.sh ]; then ~/.config/hypr/binds/screenshot.sh full; elif [ -x ~/Twili/src/hyprland/files/binds/screenshot.sh ]; then ~/Twili/src/hyprland/files/binds/screenshot.sh full; fi"
-                                                    ]);
+                                                    CaptureService.triggerCapture("full", false);
                                                 }
                                             }
                                         }

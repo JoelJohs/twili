@@ -87,6 +87,8 @@ QtObject {
     readonly property color text: root.textPrimary
     readonly property color subtext: root.textSecondary
     readonly property color border: root.islandSurfaceBorder
+    readonly property color buttonActiveText: root.textOnPrimary
+    readonly property color cardBorderHover: root.accent
     readonly property int animDuration: 220
     readonly property int networkPopupWidth: 420
     readonly property int notificationsWidth: 400
@@ -180,11 +182,7 @@ QtObject {
             root.parseTheme(themeFile.text());
             root.applyTerminalLiquid();
         }
-        onFileChanged: {
-            reload();
-            root.parseTheme(themeFile.text());
-            root.applyTerminalLiquid();
-        }
+        onFileChanged: reload()
     }
 
     function parseTheme(raw) {

@@ -416,7 +416,7 @@ PanelWindow {
                             }
 
                             Text {
-                                text: Theme.wallpaperPath || "Gestor skwd-wall activo"
+                                text: Theme.wallpaperPath || "Gestor twili wallpaper activo"
                                 color: Theme.textSecondary
                                 font.pixelSize: 11
                                 elide: Text.ElideMiddle

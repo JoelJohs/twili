@@ -44,6 +44,7 @@ QtObject {
     }
 
     readonly property bool isAudioActive: root.hasMprisPlaying || root.hasAudioOutputStreams
+    readonly property bool gamerModeActive: typeof ConfigService !== "undefined" ? ConfigService.gamerModeActive : false
 
     onIsAudioActiveChanged: {
         if (!root.isAudioActive) {
@@ -67,7 +68,7 @@ QtObject {
             "EOF\n" +
             "exec cava -p \"$CONFIG\" 2>/dev/null"
         ]
-        running: root.isAudioActive
+        running: root.isAudioActive && !root.gamerModeActive
 
         stdout: SplitParser {
             splitMarker: "\n"

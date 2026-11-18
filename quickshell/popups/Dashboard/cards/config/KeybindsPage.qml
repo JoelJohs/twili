@@ -339,7 +339,7 @@ Item {
             name: "Captura de Región Interactiva",
             desc: "Selecciona un área para editar, copiar o guardar",
             keys: ["PRINT"],
-            cmd: ["bash", "-c", "~/.config/hypr/binds/screenshot.sh area-review"]
+            cmd: ["twili", "screenshot", "-r", "-f"]
         },
         {
             id: "sys_capture_modal",
@@ -355,7 +355,7 @@ Item {
             name: "Captura de Pantalla Completa",
             desc: "Captura instantánea de toda la pantalla",
             keys: ["SHIFT", "PRINT"],
-            cmd: ["bash", "-c", "~/.config/hypr/binds/screenshot.sh full"]
+            cmd: ["twili", "screenshot"]
         },
         {
             id: "sys_color_picker",

@@ -59,7 +59,6 @@ if [ -d "$TWILI_DOTS_DIR" ]; then
     mkdir -p "$XDG_CONFIG_HOME/hypr" "$XDG_CONFIG_HOME/kitty"
     cp -a "$TWILI_DOTS_DIR/hyprland/." "$XDG_CONFIG_HOME/hypr/"
     cp -a "$TWILI_DOTS_DIR/kitty/." "$XDG_CONFIG_HOME/kitty/"
-    [ -f "$TWILI_DOTS_DIR/bin/skwd-wall" ] && install -Dm755 "$TWILI_DOTS_DIR/bin/skwd-wall" "$LOCAL_BIN/skwd-wall"
 fi
 
 # 4. Desplegar Quickshell, SDDM y Wallpapers
