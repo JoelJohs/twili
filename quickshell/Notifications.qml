@@ -160,7 +160,7 @@ PanelWindow {
                 "id": uniqueId,
                 "time": Date.now(),
                 "appName": notif.appName || "Sistema",
-                "appIcon": notif.appIcon || notif.icon || "",
+                "appIcon": notif.appIcon || "",
                 "image": notif.image || "",
                 "summary": notif.summary || "",
                 "body": notif.body || "",

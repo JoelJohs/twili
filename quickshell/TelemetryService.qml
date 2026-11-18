@@ -73,7 +73,7 @@ QtObject {
                 var clean = data.trim();
                 if (!clean) return;
                 try {
-                    var parsed = JSON.parse(clean);
+                    const parsed = JSON.parse(clean);
                     root._parseStats(parsed);
                 } catch (e) {}
             }
@@ -85,10 +85,10 @@ QtObject {
 
         // CPU delta
         if (root.prevCpuTotal > 0 && data.cpu_total > root.prevCpuTotal) {
-            var diffTotal = data.cpu_total - root.prevCpuTotal;
-            var diffIdle = data.cpu_idle - root.prevCpuIdle;
+            const diffTotal = data.cpu_total - root.prevCpuTotal;
+            const diffIdle = data.cpu_idle - root.prevCpuIdle;
             if (diffTotal > 0) {
-                var pct = Math.max(0.0, Math.min(100.0, Math.round(((diffTotal - diffIdle) / diffTotal) * 100.0)));
+                const pct = Math.max(0.0, Math.min(100.0, Math.round(((diffTotal - diffIdle) / diffTotal) * 100.0)));
                 root.cpuUsage = pct;
                 root.cpuUsageStr = pct + "%";
             }
@@ -99,7 +99,7 @@ QtObject {
 
         // RAM
         if (data.mem_total > 0) {
-            var usedKb = data.mem_used !== undefined ? data.mem_used : (data.mem_total - data.mem_avail);
+            const usedKb = data.mem_used !== undefined ? data.mem_used : (data.mem_total - data.mem_avail);
             root.ramUsage = data.mem_pct !== undefined ? data.mem_pct : Math.round((usedKb / data.mem_total) * 100.0);
             root.ramUsedStr = (usedKb / 1048576.0).toFixed(1) + "G";
             root.ramTotalStr = (data.mem_total / 1048576.0).toFixed(1) + "G";
@@ -120,7 +120,7 @@ QtObject {
         // Network delta
         var now = Date.now();
         if (root.prevNetTime > 0 && now > root.prevNetTime) {
-            var dtSec = (now - root.prevNetTime) / 1000.0;
+            const dtSec = (now - root.prevNetTime) / 1000.0;
             if (data.rx >= root.prevRxBytes) {
                 root.rxSpeedKbs = Math.max(0.0, Math.round(((data.rx - root.prevRxBytes) / 1024.0) / dtSec));
             }
