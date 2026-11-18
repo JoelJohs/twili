@@ -290,7 +290,7 @@ Scope {
                     Rectangle {
                         anchors.fill: parent
                         color: Theme.surface
-                        opacity: 0.52
+                        opacity: 0.25
                     }
 
                     Rectangle {
@@ -303,104 +303,78 @@ Scope {
                         Behavior on color { ColorAnimation { duration: 150 } }
                     }
 
-                    // 3. Bento HUD Card Column
+                    // 3. Pure Floating Split-Glass Column (no opaque card boxes)
                     ColumnLayout {
                         anchors.centerIn: parent
-                        width: Math.min(360, parent.width * 0.84)
-                        spacing: 14
+                        width: Math.min(340, parent.width * 0.82)
+                        spacing: 22
 
-                        // Card A: Hero Clock + Date + Weather
-                        Rectangle {
+                        // Hero Clock + Date + Weather (floating)
+                        ColumnLayout {
                             Layout.fillWidth: true
-                            implicitHeight: cardACol.implicitHeight + 32
-                            radius: 20
-                            color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.72)
-                            border.width: 1
-                            border.color: Qt.rgba(1, 1, 1, 0.10)
+                            spacing: 6
 
-                            ColumnLayout {
-                                id: cardACol
-                                anchors.fill: parent
-                                anchors.margins: 16
-                                spacing: 6
-
-                                RowLayout {
-                                    Layout.alignment: Qt.AlignHCenter
-                                    spacing: 4
-
-                                    Text {
-                                        text: root.hoursStr
-                                        font.family: Theme.fontMono
-                                        font.pixelSize: 54
-                                        font.bold: true
-                                        color: Theme.textPrimary
-                                    }
-                                    Text {
-                                        text: ":"
-                                        font.family: Theme.fontMono
-                                        font.pixelSize: 48
-                                        font.weight: Font.Light
-                                        color: Theme.textSecondary
-                                    }
-                                    Text {
-                                        text: root.minsStr
-                                        font.family: Theme.fontMono
-                                        font.pixelSize: 54
-                                        font.weight: Font.Light
-                                        color: Theme.accent
-                                    }
-                                }
+                            RowLayout {
+                                Layout.alignment: Qt.AlignHCenter
+                                spacing: 4
 
                                 Text {
-                                    Layout.alignment: Qt.AlignHCenter
-                                    text: root.dateStr
-                                    font.family: Theme.fontDisplay
-                                    font.pixelSize: 13
+                                    text: root.hoursStr
+                                    font.family: Theme.fontMono
+                                    font.pixelSize: 80
+                                    font.bold: true
+                                    color: Theme.textPrimary
+                                }
+                                Text {
+                                    text: ":"
+                                    font.family: Theme.fontMono
+                                    font.pixelSize: 72
+                                    font.weight: Font.Light
                                     color: Theme.textSecondary
                                 }
-
-                                Rectangle {
-                                    visible: root.weatherTemp !== ""
-                                    Layout.alignment: Qt.AlignHCenter
-                                    implicitWidth: weatherRow.implicitWidth + 16
-                                    implicitHeight: 24
-                                    radius: 12
-                                    color: Qt.rgba(Theme.textPrimary.r, Theme.textPrimary.g, Theme.textPrimary.b, 0.08)
-
-                                    RowLayout {
-                                        id: weatherRow
-                                        anchors.centerIn: parent
-                                        spacing: 6
-                                        Text {
-                                            text: root.weatherTemp + (root.weatherCond ? (" · " + root.weatherCond) : "")
-                                            font.family: Theme.fontDisplay
-                                            font.pixelSize: 11
-                                            color: Theme.textPrimary
-                                        }
-                                    }
+                                Text {
+                                    text: root.minsStr
+                                    font.family: Theme.fontMono
+                                    font.pixelSize: 80
+                                    font.weight: Font.Light
+                                    color: Theme.accent
                                 }
+                            }
+
+                            Text {
+                                Layout.alignment: Qt.AlignHCenter
+                                text: root.dateStr
+                                font.family: Theme.fontDisplay
+                                font.pixelSize: 13
+                                color: Theme.textSecondary
+                            }
+
+                            Text {
+                                visible: root.weatherTemp !== ""
+                                Layout.alignment: Qt.AlignHCenter
+                                text: root.weatherTemp + (root.weatherCond ? (" · " + root.weatherCond) : "")
+                                font.family: Theme.fontDisplay
+                                font.pixelSize: 12
+                                color: Theme.textPrimary
+                                opacity: 0.85
                             }
                         }
 
-                        // Card B: Identity + Minimalist PAM Input
-                        Rectangle {
-                            id: authCard
+                        // Identity + Minimalist PAM Input (floating)
+                        ColumnLayout {
+                            id: authBlock
                             Layout.fillWidth: true
-                            implicitHeight: cardBCol.implicitHeight + 32
-                            radius: 20
-                            color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.72)
-                            border.width: 1
-                            border.color: Qt.rgba(1, 1, 1, 0.10)
+                            spacing: 12
 
                             property real shakeOffset: 0
-                            transform: Translate { x: authCard.shakeOffset }
+                            transform: Translate { x: authBlock.shakeOffset }
 
                             SequentialAnimation {
                                 id: shakeAnim
-                                NumberAnimation { target: authCard; property: "shakeOffset"; to: -8; duration: 30 }
-                                NumberAnimation { target: authCard; property: "shakeOffset"; to: 8; duration: 30 }
-                                NumberAnimation { target: authCard; property: "shakeOffset"; to: -5; duration: 30 }
-                                NumberAnimation { target: authCard; property: "shakeOffset"; to: 0; duration: 30 }
+                                NumberAnimation { target: authBlock; property: "shakeOffset"; to: -8; duration: 30 }
+                                NumberAnimation { target: authBlock; property: "shakeOffset"; to: 8; duration: 30 }
+                                NumberAnimation { target: authBlock; property: "shakeOffset"; to: -5; duration: 30 }
+                                NumberAnimation { target: authBlock; property: "shakeOffset"; to: 0; duration: 30 }
                             }
 
                             Connections {
@@ -408,301 +382,236 @@ Scope {
                                 function onShakeRequested(): void { shakeAnim.restart(); }
                             }
 
-                            ColumnLayout {
-                                id: cardBCol
-                                anchors.fill: parent
-                                anchors.margins: 16
-                                spacing: 12
+                            // 64x64 circular avatar (zero FBOs: Canvas clip)
+                            Item {
+                                Layout.alignment: Qt.AlignHCenter
+                                Layout.preferredWidth: 64
+                                Layout.preferredHeight: 64
 
-                                RowLayout {
-                                    Layout.alignment: Qt.AlignHCenter
-                                    spacing: 12
-
-                                    // 56x56 circular avatar (zero FBOs: Canvas clip)
-                                    Item {
-                                        Layout.preferredWidth: 56
-                                        Layout.preferredHeight: 56
-
-                                        Image {
-                                            id: avatarSrc
-                                            visible: false
-                                            source: root.facePath
-                                            sourceSize.width: 112
-                                            sourceSize.height: 112
-                                            onStatusChanged: avatarCanvas.requestPaint()
-                                        }
-
-                                        Canvas {
-                                            id: avatarCanvas
-                                            anchors.fill: parent
-                                            onPaint: {
-                                                const ctx = getContext("2d");
-                                                ctx.clearRect(0, 0, width, height);
-                                                ctx.save();
-                                                ctx.beginPath();
-                                                ctx.arc(width / 2, height / 2, width / 2 - 1.5, 0, Math.PI * 2);
-                                                ctx.clip();
-                                                if (avatarSrc.status === Image.Ready) {
-                                                    ctx.drawImage(avatarSrc, 0, 0, width, height);
-                                                } else {
-                                                    ctx.fillStyle = Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.22);
-                                                    ctx.fillRect(0, 0, width, height);
-                                                }
-                                                ctx.restore();
-                                                ctx.strokeStyle = Theme.accent;
-                                                ctx.lineWidth = 1.5;
-                                                ctx.beginPath();
-                                                ctx.arc(width / 2, height / 2, width / 2 - 1, 0, Math.PI * 2);
-                                                ctx.stroke();
-                                            }
-                                        }
-
-                                        Text {
-                                            anchors.centerIn: parent
-                                            visible: avatarSrc.status !== Image.Ready
-                                            text: root.userName.slice(0, 1).toUpperCase()
-                                            font.family: Theme.fontDisplay
-                                            font.pixelSize: 20
-                                            font.bold: true
-                                            color: Theme.accent
-                                        }
-                                    }
-
-                                    Text {
-                                        text: root.userName
-                                        font.family: Theme.fontDisplay
-                                        font.pixelSize: 16
-                                        font.weight: Font.DemiBold
-                                        color: Theme.textPrimary
-                                    }
+                                Image {
+                                    id: avatarSrc
+                                    visible: false
+                                    source: root.facePath
+                                    sourceSize.width: 128
+                                    sourceSize.height: 128
+                                    onStatusChanged: avatarCanvas.requestPaint()
                                 }
 
-                                // Minimalist password pill (centered dots, no placeholder noise)
-                                Rectangle {
-                                    Layout.fillWidth: true
-                                    Layout.preferredHeight: 40
-                                    radius: 20
-                                    color: Qt.rgba(Theme.textPrimary.r, Theme.textPrimary.g, Theme.textPrimary.b, 0.08)
-                                    border.width: (root.errorMessage !== "" || pwdField.text.length > 0 || pwdField.activeFocus) ? 1.5 : 1
-                                    border.color: root.errorMessage !== ""
-                                        ? Theme.error
-                                        : (pwdField.text.length > 0 ? Theme.accent : Qt.rgba(1, 1, 1, 0.14))
-
-                                    TextInput {
-                                        id: pwdField
-                                        anchors.fill: parent
-                                        anchors.leftMargin: 16
-                                        anchors.rightMargin: 16
-                                        horizontalAlignment: TextInput.AlignHCenter
-                                        verticalAlignment: TextInput.AlignVCenter
-                                        echoMode: TextInput.Password
-                                        text: root.passwordText
-                                        font.family: Theme.fontDisplay
-                                        font.pixelSize: 14
-                                        color: Theme.textPrimary
-                                        clip: true
-                                        focus: true
-                                        enabled: !root.authenticating
-                                        onTextEdited: root.passwordText = text
-                                        onAccepted: root.submitPassword()
-                                        Keys.onPressed: event => {
-                                            if (event.key === Qt.Key_CapsLock) {
-                                                root.capsLockOn = !root.capsLockOn;
-                                            }
+                                Canvas {
+                                    id: avatarCanvas
+                                    anchors.fill: parent
+                                    onPaint: {
+                                        const ctx = getContext("2d");
+                                        ctx.clearRect(0, 0, width, height);
+                                        ctx.save();
+                                        ctx.beginPath();
+                                        ctx.arc(width / 2, height / 2, width / 2 - 1.5, 0, Math.PI * 2);
+                                        ctx.clip();
+                                        if (avatarSrc.status === Image.Ready) {
+                                            ctx.drawImage(avatarSrc, 0, 0, width, height);
+                                        } else {
+                                            ctx.fillStyle = Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.22);
+                                            ctx.fillRect(0, 0, width, height);
                                         }
-
-                                        Connections {
-                                            target: root
-                                            function onPasswordTextChanged(): void {
-                                                if (pwdField.text !== root.passwordText) {
-                                                    pwdField.text = root.passwordText;
-                                                }
-                                            }
-                                        }
-
-                                        Component.onCompleted: Qt.callLater(() => pwdField.forceActiveFocus())
+                                        ctx.restore();
+                                        ctx.strokeStyle = Theme.accent;
+                                        ctx.lineWidth = 1.5;
+                                        ctx.beginPath();
+                                        ctx.arc(width / 2, height / 2, width / 2 - 1, 0, Math.PI * 2);
+                                        ctx.stroke();
                                     }
                                 }
 
                                 Text {
-                                    visible: root.capsLockOn || root.errorMessage !== ""
-                                    Layout.alignment: Qt.AlignHCenter
-                                    text: root.errorMessage !== "" ? root.errorMessage : "Caps Lock activo"
+                                    anchors.centerIn: parent
+                                    visible: avatarSrc.status !== Image.Ready
+                                    text: root.userName.slice(0, 1).toUpperCase()
                                     font.family: Theme.fontDisplay
-                                    font.pixelSize: 11
-                                    color: root.errorMessage !== "" ? Theme.error : Theme.accent
+                                    font.pixelSize: 22
+                                    font.bold: true
+                                    color: Theme.accent
+                                }
+                            }
+
+                            Text {
+                                Layout.alignment: Qt.AlignHCenter
+                                text: root.userName
+                                font.family: Theme.fontDisplay
+                                font.pixelSize: 16
+                                font.weight: Font.DemiBold
+                                color: Theme.textPrimary
+                            }
+
+                            // Translucent password pill (centered dots, no placeholder noise)
+                            Rectangle {
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: 40
+                                radius: 20
+                                color: Qt.rgba(1, 1, 1, 0.10)
+                                border.width: 1
+                                border.color: root.errorMessage !== ""
+                                    ? Theme.error
+                                    : (pwdField.text.length > 0 ? Theme.accent : Qt.rgba(1, 1, 1, 0.18))
+
+                                TextInput {
+                                    id: pwdField
+                                    anchors.fill: parent
+                                    anchors.leftMargin: 16
+                                    anchors.rightMargin: 16
+                                    horizontalAlignment: TextInput.AlignHCenter
+                                    verticalAlignment: TextInput.AlignVCenter
+                                    echoMode: TextInput.Password
+                                    text: root.passwordText
+                                    font.family: Theme.fontDisplay
+                                    font.pixelSize: 14
+                                    color: Theme.textPrimary
+                                    clip: true
+                                    focus: true
+                                    enabled: !root.authenticating
+                                    onTextEdited: root.passwordText = text
+                                    onAccepted: root.submitPassword()
+                                    Keys.onPressed: event => {
+                                        if (event.key === Qt.Key_CapsLock) {
+                                            root.capsLockOn = !root.capsLockOn;
+                                        }
+                                    }
+
+                                    Connections {
+                                        target: root
+                                        function onPasswordTextChanged(): void {
+                                            if (pwdField.text !== root.passwordText) {
+                                                pwdField.text = root.passwordText;
+                                            }
+                                        }
+                                    }
+
+                                    Component.onCompleted: Qt.callLater(() => pwdField.forceActiveFocus())
+                                }
+                            }
+
+                            Text {
+                                visible: root.capsLockOn || root.errorMessage !== ""
+                                Layout.alignment: Qt.AlignHCenter
+                                text: root.errorMessage !== "" ? root.errorMessage : "Caps Lock activo"
+                                font.family: Theme.fontDisplay
+                                font.pixelSize: 11
+                                color: root.errorMessage !== "" ? Theme.error : Theme.accent
+                            }
+                        }
+
+                        // Compact Floating MPRIS Media (no box)
+                        ColumnLayout {
+                            visible: root.activePlayer !== null && ((root.activePlayer.trackTitle || "") !== "" || root.isPlaying)
+                            Layout.fillWidth: true
+                            spacing: 8
+
+                            RowLayout {
+                                Layout.fillWidth: true
+                                spacing: 10
+
+                                Rectangle {
+                                    Layout.preferredWidth: 40
+                                    Layout.preferredHeight: 40
+                                    radius: 8
+                                    color: Qt.rgba(1, 1, 1, 0.08)
+                                    clip: true
+
+                                    Image {
+                                        anchors.fill: parent
+                                        source: (root.activePlayer && root.activePlayer.trackArtUrl) ? root.activePlayer.trackArtUrl : ""
+                                        fillMode: Image.PreserveAspectCrop
+                                        asynchronous: true
+                                    }
+                                }
+
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 1
+                                    Text {
+                                        Layout.fillWidth: true
+                                        text: (root.activePlayer && root.activePlayer.trackTitle) ? root.activePlayer.trackTitle : ""
+                                        font.family: Theme.fontDisplay
+                                        font.pixelSize: 12
+                                        font.bold: true
+                                        color: Theme.textPrimary
+                                        elide: Text.ElideRight
+                                    }
+                                    Text {
+                                        Layout.fillWidth: true
+                                        text: (root.activePlayer && root.activePlayer.trackArtist) ? root.activePlayer.trackArtist : ""
+                                        font.family: Theme.fontDisplay
+                                        font.pixelSize: 11
+                                        color: Theme.textSecondary
+                                        elide: Text.ElideRight
+                                    }
+                                }
+
+                                RowLayout {
+                                    spacing: 8
+                                    Text {
+                                        text: "⏮"
+                                        font.pixelSize: 13
+                                        color: Theme.textSecondary
+                                        MouseArea {
+                                            anchors.fill: parent
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: if (root.activePlayer && root.activePlayer.canGoPrevious) root.activePlayer.previous()
+                                        }
+                                    }
+                                    Text {
+                                        text: root.isPlaying ? "⏸" : "▶"
+                                        font.pixelSize: 14
+                                        color: Theme.accent
+                                        MouseArea {
+                                            anchors.fill: parent
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: if (root.activePlayer && root.activePlayer.canTogglePlaying) root.activePlayer.togglePlaying()
+                                        }
+                                    }
+                                    Text {
+                                        text: "⏭"
+                                        font.pixelSize: 13
+                                        color: Theme.textSecondary
+                                        MouseArea {
+                                            anchors.fill: parent
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: if (root.activePlayer && root.activePlayer.canGoNext) root.activePlayer.next()
+                                        }
+                                    }
+                                }
+                            }
+
+                            Rectangle {
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: 2
+                                radius: 1
+                                color: Qt.rgba(1, 1, 1, 0.14)
+
+                                Rectangle {
+                                    height: parent.height
+                                    radius: 1
+                                    color: Theme.accent
+                                    width: {
+                                        if (!root.activePlayer || !root.activePlayer.length || root.activePlayer.length <= 0) return 0;
+                                        const ratio = Math.max(0, Math.min(1, (root.activePlayer.position || 0) / root.activePlayer.length));
+                                        return parent.width * ratio;
+                                    }
                                 }
                             }
                         }
 
-                        // Card C: MPRIS Media (if active) + Private Telemetry Pills
-                        Rectangle {
-                            Layout.fillWidth: true
-                            implicitHeight: cardCCol.implicitHeight + 28
-                            radius: 20
-                            color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.72)
-                            border.width: 1
-                            border.color: Qt.rgba(1, 1, 1, 0.10)
-
-                            ColumnLayout {
-                                id: cardCCol
-                                anchors.fill: parent
-                                anchors.margins: 14
-                                spacing: 10
-
-                                // MPRIS block
-                                ColumnLayout {
-                                    visible: root.activePlayer !== null && ((root.activePlayer.trackTitle || "") !== "" || root.isPlaying)
-                                    Layout.fillWidth: true
-                                    spacing: 8
-
-                                    RowLayout {
-                                        Layout.fillWidth: true
-                                        spacing: 10
-
-                                        Rectangle {
-                                            Layout.preferredWidth: 42
-                                            Layout.preferredHeight: 42
-                                            radius: 10
-                                            color: Theme.surfaceHigh
-                                            clip: true
-
-                                            Image {
-                                                anchors.fill: parent
-                                                source: (root.activePlayer && root.activePlayer.trackArtUrl) ? root.activePlayer.trackArtUrl : ""
-                                                fillMode: Image.PreserveAspectCrop
-                                                asynchronous: true
-                                            }
-                                        }
-
-                                        ColumnLayout {
-                                            Layout.fillWidth: true
-                                            spacing: 1
-                                            Text {
-                                                Layout.fillWidth: true
-                                                text: (root.activePlayer && root.activePlayer.trackTitle) ? root.activePlayer.trackTitle : "Reproduciendo"
-                                                font.family: Theme.fontDisplay
-                                                font.pixelSize: 12
-                                                font.bold: true
-                                                color: Theme.textPrimary
-                                                elide: Text.ElideRight
-                                            }
-                                            Text {
-                                                Layout.fillWidth: true
-                                                text: (root.activePlayer && root.activePlayer.trackArtist) ? root.activePlayer.trackArtist : ""
-                                                font.family: Theme.fontDisplay
-                                                font.pixelSize: 11
-                                                color: Theme.textSecondary
-                                                elide: Text.ElideRight
-                                            }
-                                        }
-
-                                        RowLayout {
-                                            spacing: 6
-                                            Text {
-                                                text: "⏮"
-                                                font.pixelSize: 13
-                                                color: Theme.textSecondary
-                                                MouseArea {
-                                                    anchors.fill: parent
-                                                    cursorShape: Qt.PointingHandCursor
-                                                    onClicked: if (root.activePlayer && root.activePlayer.canGoPrevious) root.activePlayer.previous()
-                                                }
-                                            }
-                                            Text {
-                                                text: root.isPlaying ? "⏸" : "▶"
-                                                font.pixelSize: 14
-                                                color: Theme.accent
-                                                MouseArea {
-                                                    anchors.fill: parent
-                                                    cursorShape: Qt.PointingHandCursor
-                                                    onClicked: if (root.activePlayer && root.activePlayer.canTogglePlaying) root.activePlayer.togglePlaying()
-                                                }
-                                            }
-                                            Text {
-                                                text: "⏭"
-                                                font.pixelSize: 13
-                                                color: Theme.textSecondary
-                                                MouseArea {
-                                                    anchors.fill: parent
-                                                    cursorShape: Qt.PointingHandCursor
-                                                    onClicked: if (root.activePlayer && root.activePlayer.canGoNext) root.activePlayer.next()
-                                                }
-                                            }
-                                        }
-                                    }
-
-                                    Rectangle {
-                                        Layout.fillWidth: true
-                                        Layout.preferredHeight: 3
-                                        radius: 2
-                                        color: Qt.rgba(Theme.textPrimary.r, Theme.textPrimary.g, Theme.textPrimary.b, 0.12)
-
-                                        Rectangle {
-                                            height: parent.height
-                                            radius: 2
-                                            color: Theme.accent
-                                            width: {
-                                                if (!root.activePlayer || !root.activePlayer.length || root.activePlayer.length <= 0) return 0;
-                                                const ratio = Math.max(0, Math.min(1, (root.activePlayer.position || 0) / root.activePlayer.length));
-                                                return parent.width * ratio;
-                                            }
-                                        }
-                                    }
-                                }
-
-                                // Private Telemetry Pills (Battery + Notification count + Keyboard layout)
-                                RowLayout {
-                                    Layout.alignment: Qt.AlignHCenter
-                                    spacing: 8
-
-                                    Rectangle {
-                                        visible: BatteryService.hasBattery
-                                        implicitWidth: batTxt.implicitWidth + 16
-                                        implicitHeight: 24
-                                        radius: 12
-                                        color: Qt.rgba(Theme.textPrimary.r, Theme.textPrimary.g, Theme.textPrimary.b, 0.08)
-                                        Text {
-                                            id: batTxt
-                                            anchors.centerIn: parent
-                                            text: (BatteryService.isCharging ? "⚡ " : "🔋 ") + BatteryService.batteryPercent + "%"
-                                            font.family: Theme.fontMono
-                                            font.pixelSize: 11
-                                            color: Theme.textPrimary
-                                        }
-                                    }
-
-                                    Rectangle {
-                                        implicitWidth: notifTxt.implicitWidth + 16
-                                        implicitHeight: 24
-                                        radius: 12
-                                        color: Qt.rgba(Theme.textPrimary.r, Theme.textPrimary.g, Theme.textPrimary.b, 0.08)
-                                        Text {
-                                            id: notifTxt
-                                            anchors.centerIn: parent
-                                            text: "🔔 " + NotificationService.count
-                                            font.family: Theme.fontMono
-                                            font.pixelSize: 11
-                                            color: NotificationService.count > 0 ? Theme.accent : Theme.textSecondary
-                                        }
-                                    }
-
-                                    Rectangle {
-                                        visible: root.kbLayout !== ""
-                                        implicitWidth: kbTxt.implicitWidth + 16
-                                        implicitHeight: 24
-                                        radius: 12
-                                        color: Qt.rgba(Theme.textPrimary.r, Theme.textPrimary.g, Theme.textPrimary.b, 0.08)
-                                        Text {
-                                            id: kbTxt
-                                            anchors.centerIn: parent
-                                            text: "⌨ " + root.kbLayout
-                                            font.family: Theme.fontMono
-                                            font.pixelSize: 11
-                                            color: Theme.textSecondary
-                                        }
-                                    }
-                                }
+                        // Single-line telemetry (no box)
+                        Text {
+                            Layout.alignment: Qt.AlignHCenter
+                            font.family: Theme.fontMono
+                            font.pixelSize: 11
+                            color: Theme.textSecondary
+                            text: {
+                                const parts = [];
+                                if (BatteryService.hasBattery) parts.push((BatteryService.isCharging ? "⚡" : "") + BatteryService.batteryPercent + "%");
+                                parts.push(NotificationService.count + (NotificationService.count === 1 ? " notif" : " notifs"));
+                                if (root.kbLayout !== "") parts.push(root.kbLayout);
+                                return parts.join(" · ");
                             }
                         }
 
