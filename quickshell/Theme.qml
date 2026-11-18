@@ -172,6 +172,7 @@ QtObject {
     // ── Global Shell Settings (DND, Visualizer, etc.) ────────
     property bool dndEnabled: false
     property bool visualizerEnabled: true
+    property bool screenLocked: false
 
     // ── File watcher (inotify event-driven) ───────────────────
     property var _themeFile: FileView {

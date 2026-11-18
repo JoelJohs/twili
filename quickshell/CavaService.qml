@@ -68,7 +68,7 @@ QtObject {
             "EOF\n" +
             "exec cava -p \"$CONFIG\" 2>/dev/null"
         ]
-        running: root.isAudioActive && !root.gamerModeActive
+        running: root.isAudioActive && !root.gamerModeActive && !Theme.screenLocked
 
         stdout: SplitParser {
             splitMarker: "\n"
