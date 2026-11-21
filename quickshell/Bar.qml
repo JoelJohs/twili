@@ -936,20 +936,31 @@ PanelWindow {
 
                         readonly property var mon: Hyprland.monitorFor(root.screen)
                         readonly property int activeWsId: mon?.activeWorkspace?.id ?? 1
-                        readonly property string activeSpecialName: {
-                            if (Hyprland.focusedWorkspace && Hyprland.focusedWorkspace.name && Hyprland.focusedWorkspace.name.indexOf("special") === 0) {
-                                return Hyprland.focusedWorkspace.name;
-                            }
-                            if (Hyprland.activeToplevel && Hyprland.activeToplevel.workspace && Hyprland.activeToplevel.workspace.name && Hyprland.activeToplevel.workspace.name.indexOf("special") === 0) {
-                                return Hyprland.activeToplevel.workspace.name;
-                            }
-                            return "";
-                        }
+                        property string activeSpecialName: mon?.lastIpcObject?.specialWorkspace?.name ?? ""
                         readonly property bool inSpecialWorkspace: activeSpecialName !== ""
                         readonly property string specialLabel: {
                             if (!inSpecialWorkspace) return "";
                             var raw = activeSpecialName.replace(/^special:?/, "");
                             return raw === "" ? "Special" : raw;
+                        }
+
+                        Connections {
+                            target: Hyprland
+                            function onRawEvent(event) {
+                                if (event.name === "activespecial") {
+                                    var parts = event.data.split(",");
+                                    var monName = parts.length > 1 ? parts[1] : "";
+                                    if (!wsPill.mon || !monName || monName === wsPill.mon.name) {
+                                        wsPill.activeSpecialName = parts[0] || "";
+                                    }
+                                } else if (event.name === "activespecialv2") {
+                                    var v2 = event.data.split(",");
+                                    var v2Mon = v2.length > 2 ? v2[2] : "";
+                                    if (!wsPill.mon || !v2Mon || v2Mon === wsPill.mon.name) {
+                                        wsPill.activeSpecialName = v2.length > 1 ? (v2[1] || "") : "";
+                                    }
+                                }
+                            }
                         }
                         readonly property string activeAppName: {
                             var hyprTop = Hyprland.activeToplevel;
