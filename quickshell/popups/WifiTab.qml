@@ -233,7 +233,7 @@ Item {
 
     function _scan(rescan) {
         if (_scanning || !root._wifiEnabled) return
-        _scanning = true; _networks = []
+        _scanning = true; _networks = rescan && _current ? [_current] : []
         scanProc.command = ["bash", "-c",
             "nmcli -t -f IN-USE,SSID,SIGNAL,SECURITY dev wifi list " +
             (rescan ? "--rescan yes" : "--rescan no") + " 2>/dev/null"]
@@ -265,8 +265,7 @@ Item {
         _connectingTo = ssid; _expandSsid = ""
         connectProc._ssid = ssid
         connectProc.command = ["bash", "-c",
-            "nmcli con up id \"" + ssid + "\" 2>&1 ||" +
-            " nmcli dev wifi connect \"" + ssid + "\" 2>&1"]
+            "nmcli con up id \"$1\" || nmcli dev wifi connect \"$1\"", "--", ssid]
         connectProc.running = false; connectProc.running = true
     }
 
@@ -689,7 +688,7 @@ Item {
                                 MouseArea {
                                     anchors.fill: parent
                                     onClicked: {
-                                        if (modelData.secured) {
+                                        if (modelData.secured && root._needsPassword[modelData.ssid]) {
                                             root._expandSsid = modelData.ssid;
                                         } else {
                                             root._connectFirst(modelData.ssid);
