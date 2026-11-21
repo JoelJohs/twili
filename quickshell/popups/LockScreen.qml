@@ -237,7 +237,7 @@ Scope {
                         return root.lockWallpaperPath;
                     }
                     fillMode: Image.PreserveAspectCrop
-                    asynchronous: true
+                    asynchronous: false
                     cache: false
                     onStatusChanged: {
                         if (status === Image.Error && fallbackStep < 2) fallbackStep += 1;
@@ -283,7 +283,7 @@ Scope {
                         height: surfaceRoot.height
                         source: root.lockWallpaperPath
                         fillMode: Image.PreserveAspectCrop
-                        asynchronous: true
+                        asynchronous: false
                         cache: false
                     }
 
