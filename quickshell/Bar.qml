@@ -922,16 +922,35 @@ PanelWindow {
                         // implicitHeight: 32
                         // radius: 16
                         implicitHeight: 26
-                        implicitWidth: wsDotsRow.implicitWidth + 14
+                        implicitWidth: (wsPill.inSpecialWorkspace ? specialWsRow.implicitWidth : wsDotsRow.implicitWidth) + 14
                         radius: 13
-                        color: wsMouseArea.containsMouse ? Theme.itemHover : "transparent"
+                        color: wsPill.inSpecialWorkspace ? Theme.accent : (wsMouseArea.containsMouse ? Theme.itemHover : "transparent")
                         border.width: 0
+
+                        Behavior on implicitWidth {
+                            NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+                        }
 
                         opacity: (morphOverlay && morphOverlay.isOpen && morphOverlay.activeDomain === "workspace") ? 0.0 : 1.0
                         Behavior on opacity { NumberAnimation { duration: Theme.animFast } }
 
                         readonly property var mon: Hyprland.monitorFor(root.screen)
                         readonly property int activeWsId: mon?.activeWorkspace?.id ?? 1
+                        readonly property string activeSpecialName: {
+                            if (Hyprland.focusedWorkspace && Hyprland.focusedWorkspace.name && Hyprland.focusedWorkspace.name.indexOf("special") === 0) {
+                                return Hyprland.focusedWorkspace.name;
+                            }
+                            if (Hyprland.activeToplevel && Hyprland.activeToplevel.workspace && Hyprland.activeToplevel.workspace.name && Hyprland.activeToplevel.workspace.name.indexOf("special") === 0) {
+                                return Hyprland.activeToplevel.workspace.name;
+                            }
+                            return "";
+                        }
+                        readonly property bool inSpecialWorkspace: activeSpecialName !== ""
+                        readonly property string specialLabel: {
+                            if (!inSpecialWorkspace) return "";
+                            var raw = activeSpecialName.replace(/^special:?/, "");
+                            return raw === "" ? "Special" : raw;
+                        }
                         readonly property string activeAppName: {
                             var hyprTop = Hyprland.activeToplevel;
                             if (hyprTop) {
@@ -952,12 +971,35 @@ PanelWindow {
                         property string testTag: "Workspace " + activeWsId
 
                         Row {
+                            id: specialWsRow
+                            visible: wsPill.inSpecialWorkspace
+                            anchors.centerIn: parent
+                            spacing: 5
+
+                            Text {
+                                font.family: root.iconFont
+                                font.pixelSize: 13
+                                text: "󰖯"
+                                color: Theme.buttonActiveText
+                            }
+
+                            Text {
+                                text: wsPill.specialLabel
+                                font.family: Theme.fontDisplay
+                                font.pixelSize: 11
+                                font.bold: true
+                                color: Theme.buttonActiveText
+                            }
+                        }
+
+                        Row {
                             id: wsDotsRow
+                            visible: !wsPill.inSpecialWorkspace
                             anchors.centerIn: parent
                             spacing: 5
 
                             Repeater {
-                                model: 10
+                                model: 9
                                 delegate: Rectangle {
                                     id: dot
                                     property int wsIndex: index + 1
@@ -1032,9 +1074,9 @@ PanelWindow {
                     // Module: Conditional Scratchpad Indicator
                     Rectangle {
                         id: scratchpadPill
-                        visible: root.hasScratchpadWindows
+                        visible: root.hasScratchpadWindows && !wsPill.inSpecialWorkspace
                         implicitHeight: 24
-                        implicitWidth: root.hasScratchpadWindows ? (scratchpadRow.implicitWidth + (root.isScratchpadActive ? 14 : 10)) : 0
+                        implicitWidth: visible ? (scratchpadRow.implicitWidth + (root.isScratchpadActive ? 14 : 10)) : 0
                         radius: 12
                         color: root.isScratchpadActive ? Theme.accent : (scratchpadMouse.containsMouse ? Theme.itemHover : "transparent")
                         border.width: 0
