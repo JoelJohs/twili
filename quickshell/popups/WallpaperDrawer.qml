@@ -170,7 +170,8 @@ PanelWindow {
             root.whDownloadingId = "";
             if (code === 0) {
                 WallpaperService.refreshCatalog();
-                root.typeFilter = "image";
+                root.typeFilter = "wallhaven";
+                root.whTab = "downloaded";
             }
         }
     }
@@ -194,7 +195,8 @@ PanelWindow {
         if (!root.isOpen) {
             root.selectedItem = null;
             root.selectedPath = "";
-            root.typeFilter = "all";
+            root.typeFilter = "live";
+            root.whTab = "search";
         }
     }
 
