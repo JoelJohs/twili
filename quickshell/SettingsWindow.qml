@@ -457,7 +457,7 @@ PanelWindow {
                                 anchors.fill: parent
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: Quickshell.execDetached(["skwd", "wall", "toggle"])
+                                onClicked: Quickshell.execDetached(["quickshell", "ipc", "call", "wallpapers", "toggle"])
                             }
                         }
                     }

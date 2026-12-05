@@ -75,7 +75,7 @@ Item {
         id: servicesProc
         command: [
             "bash", "-c",
-            "for s in twili-shell.service twili-wallpaper-guard.service skwd-daemon.service; do st=$(systemctl --user is-active \"$s\" 2>/dev/null || echo inactive); echo \"$s|$st\"; done"
+            "for s in twili-shell.service twili-wallpaper-guard.service; do st=$(systemctl --user is-active \"$s\" 2>/dev/null || echo inactive); echo \"$s|$st\"; done"
         ]
         running: false
         stdout: SplitParser {

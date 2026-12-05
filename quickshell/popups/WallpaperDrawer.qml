@@ -57,7 +57,8 @@ PanelWindow {
     }
 
     // ── Active Selection & Filter State ──────────────────────
-    property string typeFilter: "all" // "all" | "image" | "video" | "gif" | "wallhaven"
+    property string typeFilter: "live" // "live" | "static" | "wallhaven"
+    property string whTab: "search"    // "search" | "downloaded"
     property string whQuery: ""
     property var whResults: []
     property bool whSearching: false
@@ -68,15 +69,25 @@ PanelWindow {
     property string selectedScheme: "scheme-tonal-spot"
 
     readonly property var allWallpapers: WallpaperService.wallpapers
+    readonly property var wallhavenDownloaded: {
+        var list = root.allWallpapers || [];
+        return list.filter(function(item) {
+            if (!item) return false;
+            var name = (item.name || "").toLowerCase();
+            return name.startsWith("wallhaven_");
+        });
+    }
     readonly property var filteredWallpapers: {
         var list = root.allWallpapers || [];
-        if (root.typeFilter === "all") return list;
+        if (root.typeFilter === "wallhaven" && root.whTab === "downloaded") {
+            return root.wallhavenDownloaded;
+        }
         return list.filter(function(item) {
             if (!item) return false;
             var p = (item.path || "").toLowerCase();
-            if (root.typeFilter === "gif") return p.endsWith(".gif");
-            if (root.typeFilter === "video") return item.type === "video" || p.endsWith(".mp4") || p.endsWith(".webm") || p.endsWith(".mkv");
-            if (root.typeFilter === "image") return (item.type === "image" || p.endsWith(".png") || p.endsWith(".jpg") || p.endsWith(".jpeg") || p.endsWith(".webp")) && !p.endsWith(".gif");
+            var isLive = item.type === "video" || p.endsWith(".mp4") || p.endsWith(".webm") || p.endsWith(".mkv") || p.endsWith(".gif");
+            if (root.typeFilter === "live") return isLive;
+            if (root.typeFilter === "static") return !isLive;
             return true;
         });
     }
@@ -216,6 +227,16 @@ PanelWindow {
         }
     }
 
+    property bool transitionActive: false
+    property string transitionImage: ""
+
+    function triggerTransition(prevImg: string): void {
+        transitionAnim.stop();
+        root.transitionImage = prevImg ? ("file://" + prevImg) : "";
+        root.transitionActive = true;
+        transitionAnim.restart();
+    }
+
     // ── IPC Handler (Target: wallpapers) ─────────────────────
     IpcHandler {
         target: "wallpapers"
@@ -235,6 +256,11 @@ PanelWindow {
             return true;
         }
 
+        function transition(prevImg: string): bool {
+            root.triggerTransition(prevImg);
+            return true;
+        }
+
         function select(targetName: string): bool {
             var list = root.allWallpapers || [];
             for (var i = 0; i < list.length; i++) {
@@ -247,6 +273,80 @@ PanelWindow {
                 }
             }
             return false;
+        }
+    }
+
+    // ── Wallpaper Change Crossfade Overlay (WlrLayer.Bottom) ──
+    property real _transitionOpacity: 1.0
+    property real _transitionScale: 1.0
+
+    SequentialAnimation {
+        id: transitionAnim
+        PropertyAction { target: root; property: "_transitionOpacity"; value: 1.0 }
+        PropertyAction { target: root; property: "_transitionScale"; value: 1.0 }
+        PauseAnimation { duration: 80 }
+        ParallelAnimation {
+            NumberAnimation {
+                target: root
+                property: "_transitionOpacity"
+                from: 1.0
+                to: 0.0
+                duration: 450
+                easing.type: Easing.OutCubic
+            }
+            NumberAnimation {
+                target: root
+                property: "_transitionScale"
+                from: 1.0
+                to: 1.035
+                duration: 450
+                easing.type: Easing.OutCubic
+            }
+        }
+        ScriptAction {
+            script: {
+                root.transitionActive = false;
+                root.transitionImage = "";
+            }
+        }
+    }
+
+    Variants {
+        model: Quickshell.screens
+
+        PanelWindow {
+            required property var modelData
+            screen: modelData
+            visible: root.transitionActive
+            color: "transparent"
+            exclusionMode: ExclusionMode.Ignore
+            WlrLayershell.namespace: "twili:wallpaper-transition"
+            WlrLayershell.layer: WlrLayer.Bottom
+            WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+            mask: Region {}
+            anchors {
+                top: true
+                bottom: true
+                left: true
+                right: true
+            }
+
+            Rectangle {
+                anchors.fill: parent
+                color: Theme.background
+                opacity: root._transitionOpacity
+                scale: root._transitionScale
+                transformOrigin: Item.Center
+
+                Image {
+                    anchors.fill: parent
+                    source: root.transitionImage
+                    fillMode: Image.PreserveAspectCrop
+                    asynchronous: false
+                    cache: false
+                    visible: root.transitionImage !== ""
+                }
+            }
         }
     }
 
@@ -388,22 +488,55 @@ PanelWindow {
                     // ── Oblique 13° Carousel Area OR Wallhaven Search ──
                     Item {
                         id: carouselViewport
-                        readonly property var activeList: root.typeFilter === "wallhaven" ? whList : carouselList
+                        readonly property var activeList: (root.typeFilter === "wallhaven" && root.whTab === "search") ? whList : carouselList
                         Layout.fillWidth: true
                         Layout.preferredHeight: 290
                         clip: true
 
-                        // Wallhaven Mode (On-demand API Search & 1-Click Download)
+                        // Wallhaven Mode (Search + Downloaded toggle)
                         ColumnLayout {
                             visible: root.typeFilter === "wallhaven"
                             anchors.fill: parent
-                            spacing: 10
+                            spacing: 8
 
                             RowLayout {
                                 Layout.fillWidth: true
                                 spacing: 8
 
+                                Repeater {
+                                    model: [
+                                        { id: "search",     label: "Buscar" },
+                                        { id: "downloaded", label: "Descargados (" + root.wallhavenDownloaded.length + ")" }
+                                    ]
+                                    delegate: Rectangle {
+                                        id: whSubBtn
+                                        required property var modelData
+                                        readonly property bool sel: root.whTab === modelData.id
+                                        Layout.preferredHeight: 34
+                                        Layout.preferredWidth: whSubLbl.implicitWidth + 20
+                                        radius: 8
+                                        color: sel ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.22) : Theme.cardBackground
+                                        border.width: 1
+                                        border.color: sel ? Theme.primary : Theme.islandSurfaceBorder
+                                        Text {
+                                            id: whSubLbl
+                                            anchors.centerIn: parent
+                                            text: whSubBtn.modelData.label
+                                            font.family: Theme.fontDisplay
+                                            font.pixelSize: 12
+                                            font.bold: whSubBtn.sel
+                                            color: whSubBtn.sel ? Theme.primary : Theme.textSecondary
+                                        }
+                                        MouseArea {
+                                            anchors.fill: parent
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: root.whTab = whSubBtn.modelData.id
+                                        }
+                                    }
+                                }
+
                                 Rectangle {
+                                    visible: root.whTab === "search"
                                     Layout.fillWidth: true
                                     Layout.preferredHeight: 34
                                     radius: 8
@@ -436,6 +569,7 @@ PanelWindow {
                                 }
 
                                 Rectangle {
+                                    visible: root.whTab === "search"
                                     Layout.preferredWidth: 96
                                     Layout.preferredHeight: 34
                                     radius: 8
@@ -456,10 +590,56 @@ PanelWindow {
                                         onClicked: root.searchWallhaven(whInput.text)
                                     }
                                 }
+
+                                Item {
+                                    visible: root.whTab !== "search"
+                                    Layout.fillWidth: true
+                                }
+                            }
+
+                            RowLayout {
+                                visible: root.whTab === "search"
+                                Layout.fillWidth: true
+                                spacing: 6
+
+                                Repeater {
+                                    model: ["anime", "cyberpunk", "minimal", "landscape", "dark", "frieren"]
+                                    delegate: Rectangle {
+                                        id: tagChip
+                                        required property string modelData
+                                        Layout.preferredHeight: 24
+                                        Layout.preferredWidth: tagTxt.implicitWidth + 16
+                                        radius: 6
+                                        color: tagArea.containsMouse ? Theme.itemHover : Theme.surfaceLow
+                                        border.width: 1
+                                        border.color: Theme.islandSurfaceBorder
+                                        Text {
+                                            id: tagTxt
+                                            anchors.centerIn: parent
+                                            text: "#" + tagChip.modelData
+                                            font.family: Theme.fontDisplay
+                                            font.pixelSize: 11
+                                            color: Theme.textSecondary
+                                        }
+                                        MouseArea {
+                                            id: tagArea
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: {
+                                                whInput.text = tagChip.modelData;
+                                                root.searchWallhaven(tagChip.modelData);
+                                            }
+                                        }
+                                    }
+                                }
+
+                                Item { Layout.fillWidth: true }
                             }
 
                             ListView {
                                 id: whList
+                                visible: root.whTab === "search"
                                 Layout.fillWidth: true
                                 Layout.fillHeight: true
                                 orientation: ListView.Horizontal
@@ -553,8 +733,9 @@ PanelWindow {
 
                         ListView {
                             id: carouselList
-                            visible: root.typeFilter !== "wallhaven"
+                            visible: root.typeFilter !== "wallhaven" || root.whTab === "downloaded"
                             anchors.fill: parent
+                            anchors.topMargin: (root.typeFilter === "wallhaven" && root.whTab === "downloaded") ? 44 : 0
                             orientation: ListView.Horizontal
                             spacing: 14
                             leftMargin: 68
@@ -681,17 +862,15 @@ PanelWindow {
                         Layout.fillWidth: true
                         spacing: 12
 
-                        // 1. Type Filter Pills (Todos, Fotos, Videos, GIFs)
+                        // 1. Type Filter Pills (Live Wallpapers, Static Wallpapers, Wallhaven)
                         RowLayout {
                             spacing: 6
 
                             Repeater {
                                 model: [
-                                    { id: "all",       icon: "󰄲", label: "Todos"     },
-                                    { id: "image",     icon: "󰋩", label: "Fotos"     },
-                                    { id: "video",     icon: "󰕧", label: "Videos"    },
-                                    { id: "gif",       icon: "󰵸", label: "GIFs"      },
-                                    { id: "wallhaven", icon: "󰖟", label: "Wallhaven" }
+                                    { id: "live",      icon: "󰕧", label: "Live Wallpapers"   },
+                                    { id: "static",    icon: "󰋩", label: "Static Wallpapers" },
+                                    { id: "wallhaven", icon: "󰖟", label: "Wallhaven"         }
                                 ]
 
                                 delegate: Rectangle {
@@ -809,7 +988,7 @@ PanelWindow {
 
                         // 3. Use in SDDM Button
                         Rectangle {
-                            visible: root.typeFilter !== "wallhaven"
+                            visible: root.typeFilter !== "wallhaven" || root.whTab === "downloaded"
                             Layout.preferredHeight: 36
                             Layout.preferredWidth: sddmBtnTxt.implicitWidth + 20
                             radius: 8

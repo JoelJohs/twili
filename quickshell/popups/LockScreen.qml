@@ -215,18 +215,10 @@ Scope {
         }
     }
 
-    Process {
-        id: resumeWallProc
-        // Reset skwd-paper's monotonic video clock after lockscreen frame-callback starvation.
-        command: ["sh", "-c", "[ \"$(hyprctl activeworkspace -j 2>/dev/null | jq -r '.windows // 0')\" = \"0\" ] && skwd wall restore >/dev/null 2>&1 || true"]
-    }
-
     WlSessionLock {
         id: sessionLock
         onLockedChanged: {
-            if (!locked && root.isVideoWallpaper) {
-                resumeWallProc.running = true;
-            }
+            Quickshell.execDetached(["twili", "wallpaper", locked ? "pause" : "resume"]);
         }
 
         WlSessionLockSurface {

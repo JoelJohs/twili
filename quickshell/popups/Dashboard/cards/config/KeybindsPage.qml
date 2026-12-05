@@ -147,9 +147,9 @@ Item {
             id: "shell_wallpaper",
             category: "shell",
             name: "Alternar Fondo de Pantalla",
-            desc: "Conmuta o cicla los wallpapers activos (skwd)",
+            desc: "Abre el selector de wallpapers de Twili",
             keys: ["SUPER", "W"],
-            cmd: ["skwd", "wall", "toggle"]
+            cmd: ["quickshell", "ipc", "call", "wallpapers", "toggle"]
         },
         {
             id: "shell_gamer",
