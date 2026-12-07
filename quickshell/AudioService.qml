@@ -94,7 +94,7 @@ QtObject {
     function getAppIcon(name) {
         if (!name) return "󰓃";
         var n = name.toLowerCase();
-        if (n.indexOf("firefox") !== -1) return "󰈹";
+        if (n.indexOf("firefox") !== -1 || n.indexOf("zen") !== -1) return "󰈹";
         if (n.indexOf("chromium") !== -1 || n.indexOf("chrome") !== -1) return "󰊯";
         if (n.indexOf("spotify") !== -1) return "󰓇";
         if (n.indexOf("discord") !== -1 || n.indexOf("vesktop") !== -1) return "󰙯";

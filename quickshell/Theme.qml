@@ -395,6 +395,9 @@ QtObject {
         // 4. Mapeos conocidos para presentación limpia
         var map = {
             "kitty": "kitty",
+            "zen": "Zen Browser",
+            "zen-alpha": "Zen Browser",
+            "zen-beta": "Zen Browser",
             "firefox": "Firefox",
             "code": "VS Code",
             "codium": "VSCodium",

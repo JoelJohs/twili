@@ -64,10 +64,10 @@ Item {
         {
             id: "app_browser",
             category: "apps",
-            name: "Navegador Web (Firefox)",
+            name: "Navegador Web (Zen Browser)",
             desc: "Abre el navegador web predeterminado",
             keys: ["SUPER", "B"],
-            cmd: ["uwsm", "app", "--", "firefox"]
+            cmd: ["uwsm", "app", "--", "zen-browser"]
         },
         {
             id: "app_dolphin",

@@ -365,7 +365,7 @@ PanelWindow {
     readonly property var allBinds: [
         // Apps
         { cat: "apps", desc: "Terminal (Kitty)", keys: ["SUPER", "RETURN"] },
-        { cat: "apps", desc: "Navegador Web (Firefox)", keys: ["SUPER", "B"] },
+        { cat: "apps", desc: "Navegador Web (Zen Browser)", keys: ["SUPER", "B"] },
         { cat: "apps", desc: "Gestor de Archivos (Dolphin)", keys: ["SUPER", "E"] },
         { cat: "apps", desc: "Gestor de Archivos Secundario (Thunar)", keys: ["SUPER", "SHIFT", "E"] },
         { cat: "apps", desc: "Lanzador de Aplicaciones", keys: ["SUPER", "SPACE"] },

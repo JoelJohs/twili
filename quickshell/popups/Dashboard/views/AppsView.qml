@@ -27,7 +27,7 @@ Item {
     signal appLaunched(var app)
 
     // ── Persistent state ──────────────────────────────────────────────────────
-    property var    favorites: ["kitty.desktop", "firefox.desktop", "visual-studio-code.desktop"]
+    property var    favorites: ["kitty.desktop", "zen.desktop", "visual-studio-code.desktop"]
     property string viewMode:  "grid2" // "list" | "grid2" | "grid3"
     property string _filePath: ""
     property string searchQuery: ""

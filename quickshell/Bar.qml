@@ -659,6 +659,7 @@ PanelWindow {
         var lower = cls.toLowerCase();
         if (lower === "kitty") return "Kitty";
         if (lower === "alacritty") return "Alacritty";
+        if (lower === "zen" || lower.startsWith("zen-")) return "Zen Browser";
         if (lower.includes("firefox")) return "Firefox";
         if (lower.includes("google-chrome") || lower.includes("chrome")) return "Chrome";
         if (lower.includes("chromium")) return "Chromium";
@@ -681,7 +682,7 @@ PanelWindow {
         if (!cls) return "󰣇";
         cls = cls.toLowerCase();
         if (cls.includes("kitty") || cls.includes("term") || cls.includes("alacritty")) return "󰞷";
-        if (cls.includes("firefox")) return "󰈹";
+        if (cls === "zen" || cls.startsWith("zen-") || cls.includes("firefox")) return "󰈹";
         if (cls.includes("chrome") || cls.includes("chromium") || cls.includes("brave")) return "󰊯";
         if (cls.includes("code") || cls.includes("vscodium")) return "󰨞";
         if (cls.includes("thunar") || cls.includes("dolphin") || cls.includes("nautilus")) return "󰉋";
