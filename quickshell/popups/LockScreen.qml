@@ -16,7 +16,7 @@ Scope {
     id: root
     signal shakeRequested()
 
-    readonly property string userName: Quickshell.env("USER") || "jojo"
+    readonly property string userName: Quickshell.env("USER") || ""
     readonly property string homeDir: Quickshell.env("HOME") || ""
     readonly property string cacheDir: Quickshell.env("XDG_CACHE_HOME") || (homeDir ? (homeDir + "/.cache") : "")
     readonly property string lockWallpaperPath: cacheDir ? ("file://" + cacheDir + "/twili/lock_wallpaper_blurred.png") : ""

@@ -274,8 +274,7 @@ Item {
         var np = Object.assign({}, root._needsPassword)
         delete np[ssid]
         root._needsPassword = np
-        passProc.command = ["bash", "-c",
-            "nmcli dev wifi connect \"" + ssid + "\" password \"" + password + "\" 2>/dev/null"]
+        passProc.command = ["nmcli", "dev", "wifi", "connect", ssid, "password", password]
         passProc.running = false; passProc.running = true
     }
 

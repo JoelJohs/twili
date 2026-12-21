@@ -80,16 +80,24 @@ EOF
 
 # 6. Aplicar tema inicial (genera sddm_theme.conf y sddm_wallpaper_blurred.png)
 echo "→ Inicializando tema Twili..."
-"$LOCAL_BIN/twili" theme apply || true
+DEFAULT_WP="$WALLPAPER_DEST/twili-default.png"
+[ -f "$DEFAULT_WP" ] || DEFAULT_WP="$REPO_DIR/wallpapers/twili-default.png"
+"$LOCAL_BIN/twili" theme apply --wallpaper "$DEFAULT_WP" --no-wallpaper
 
 # 7. Desplegar tema SDDM completo y activarlo
 if [ -d "$REPO_DIR/sddm/twili" ]; then
+    SDDM_CONF="$XDG_STATE_HOME/twili/sddm_theme.conf"
+    SDDM_BLUR="${XDG_CACHE_HOME:-$HOME/.cache}/twili/sddm_wallpaper_blurred.png"
+    if [ ! -f "$SDDM_CONF" ] || [ ! -f "$SDDM_BLUR" ]; then
+        echo "Error: twili theme apply no generó $SDDM_CONF o $SDDM_BLUR" >&2
+        exit 1
+    fi
     echo "→ Desplegando tema SDDM en /usr/share/sddm/themes/twili..."
     sudo mkdir -p /usr/share/sddm/themes/twili /etc/sddm.conf.d
     sudo install -m 0644 "$REPO_DIR/sddm/twili/Main.qml" /usr/share/sddm/themes/twili/Main.qml
     sudo install -m 0644 "$REPO_DIR/sddm/twili/metadata.desktop" /usr/share/sddm/themes/twili/metadata.desktop
-    [ -f "$XDG_STATE_HOME/twili/sddm_theme.conf" ] && sudo install -m 0644 "$XDG_STATE_HOME/twili/sddm_theme.conf" /usr/share/sddm/themes/twili/theme.conf
-    [ -f "${XDG_CACHE_HOME:-$HOME/.cache}/twili/sddm_wallpaper_blurred.png" ] && sudo install -m 0644 "${XDG_CACHE_HOME:-$HOME/.cache}/twili/sddm_wallpaper_blurred.png" /usr/share/sddm/themes/twili/background_blurred.png
+    sudo install -m 0644 "$SDDM_CONF" /usr/share/sddm/themes/twili/theme.conf
+    sudo install -m 0644 "$SDDM_BLUR" /usr/share/sddm/themes/twili/background_blurred.png
     [ -f "$REPO_DIR/wallpapers/twili-default.png" ] && sudo install -m 0644 "$REPO_DIR/wallpapers/twili-default.png" /usr/share/sddm/themes/twili/background.png
     printf '[Theme]\nCurrent=twili\n' | sudo tee /etc/sddm.conf.d/10-twili.conf >/dev/null
 fi

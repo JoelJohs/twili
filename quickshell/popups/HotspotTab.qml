@@ -133,7 +133,8 @@ Item {
                 "dev=$(nmcli -t -f DEVICE,TYPE dev 2>/dev/null | grep ':wifi$' | head -n1 | cut -d: -f1); " +
                 "if [ -z \"$dev\" ]; then exit 1; fi; " +
                 "nmcli dev disconnect \"$dev\" 2>/dev/null || true; " +
-                "nmcli dev wifi hotspot ifname \"$dev\" ssid \"" + root._ssid + "\" password \"" + root._password + "\" 2>&1"
+                "nmcli dev wifi hotspot ifname \"$dev\" ssid \"$1\" password \"$2\" 2>&1",
+                "--", root._ssid, root._password
             ];
             actionProc.running = false;
             actionProc.running = true;
@@ -141,7 +142,8 @@ Item {
         } else {
             actionProc.command = [
                 "bash", "-c",
-                "nmcli con down \"Hotspot\" 2>/dev/null || nmcli con down \"Twili-Hotspot\" 2>/dev/null || nmcli con down \"" + root._ssid + "\" 2>/dev/null || true"
+                "nmcli con down \"Hotspot\" 2>/dev/null || nmcli con down \"Twili-Hotspot\" 2>/dev/null || nmcli con down \"$1\" 2>/dev/null || true",
+                "--", root._ssid
             ];
             actionProc.running = false;
             actionProc.running = true;

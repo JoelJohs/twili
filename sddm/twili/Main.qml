@@ -71,7 +71,7 @@ Rectangle {
             }
             if (userModel.lastUser) return userModel.lastUser;
         }
-        return "jojo";
+        return "";
     }
 
     readonly property string currentSessionName: {
