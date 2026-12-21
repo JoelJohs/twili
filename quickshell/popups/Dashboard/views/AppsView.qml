@@ -121,10 +121,6 @@ Item {
             if (q === "") {
                 if (root.matchesCategory(app, catId)) out.push(app)
             } else {
-                // If searching, search within category unless active category has no match
-                var inCat = root.matchesCategory(app, catId)
-                if (!inCat && catId !== "all") continue
-
                 var n = (app.name || "").toLowerCase()
                 var c = (app.comment || "").toLowerCase()
                 var id = (app.id || "").toLowerCase()
@@ -157,6 +153,10 @@ Item {
             }
             root.updateValidApps()
             searchTimer.restart()
+        } else {
+            searchTimer.stop()
+            searchInput.text = ""
+            root.searchQuery = ""
         }
     }
 
