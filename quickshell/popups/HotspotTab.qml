@@ -73,16 +73,7 @@ Item {
     // ── Hotspot Status Watcher ────────────────────────────────
     Process {
         id: statusProc
-        command: [
-            "bash", "-c",
-            "if nmcli -t -f NAME con show --active 2>/dev/null | grep -E -q '^(Hotspot|Twili-Hotspot)$'; then " +
-            "  echo 'active'; " +
-            "  dev=$(nmcli -t -f DEVICE,TYPE dev 2>/dev/null | grep ':wifi$' | head -n1 | cut -d: -f1); " +
-            "  if [ -n \"$dev\" ]; then ip neigh show dev \"$dev\" 2>/dev/null | grep -E 'REACHABLE|DELAY|STALE'; fi; " +
-            "else " +
-            "  echo 'inactive'; " +
-            "fi"
-        ]
+        command: ["bash", Quickshell.shellPath("scripts/hotspot.sh"), "status"]
         running: false
         stdout: SplitParser {
             onRead: function(line) {
@@ -129,22 +120,14 @@ Item {
         if (enable) {
             _saveConfig();
             actionProc.command = [
-                "bash", "-c",
-                "dev=$(nmcli -t -f DEVICE,TYPE dev 2>/dev/null | grep ':wifi$' | head -n1 | cut -d: -f1); " +
-                "if [ -z \"$dev\" ]; then exit 1; fi; " +
-                "nmcli dev disconnect \"$dev\" 2>/dev/null || true; " +
-                "nmcli dev wifi hotspot ifname \"$dev\" ssid \"$1\" password \"$2\" 2>&1",
-                "--", root._ssid, root._password
+                "bash", Quickshell.shellPath("scripts/hotspot.sh"),
+                "start", root._ssid, root._password, root._band
             ];
             actionProc.running = false;
             actionProc.running = true;
             root._hotspotActive = true;
         } else {
-            actionProc.command = [
-                "bash", "-c",
-                "nmcli con down \"Hotspot\" 2>/dev/null || nmcli con down \"Twili-Hotspot\" 2>/dev/null || nmcli con down \"$1\" 2>/dev/null || true",
-                "--", root._ssid
-            ];
+            actionProc.command = ["bash", Quickshell.shellPath("scripts/hotspot.sh"), "stop"];
             actionProc.running = false;
             actionProc.running = true;
             root._hotspotActive = false;

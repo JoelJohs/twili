@@ -203,10 +203,7 @@ PanelWindow {
 
     Process {
         id: hotspotStatusProc
-        command: [
-            "sh", "-c",
-            "if nmcli -t -f NAME con show --active 2>/dev/null | grep -E -q '^(Hotspot|Twili-Hotspot)$'; then cname=$(nmcli -t -f NAME con show --active 2>/dev/null | grep -E '^(Hotspot|Twili-Hotspot)$' | head -n1); psk=$(nmcli -s -g 802-11-wireless-security.psk connection show \"$cname\" 2>/dev/null || true); echo \"active:$psk\"; else echo \"inactive\"; fi"
-        ]
+        command: ["bash", Quickshell.shellPath("scripts/hotspot.sh"), "status-psk"]
         running: true
         stdout: SplitParser {
             onRead: data => {
@@ -263,22 +260,13 @@ PanelWindow {
     function toggleHotspot(): void {
         if (root.hotspotActive) {
             hotspotActionProc.actionType = "stop";
-            hotspotActionProc.command = [
-                "sh", "-c",
-                "nmcli con down \"Hotspot\" 2>/dev/null || nmcli con down \"Twili-Hotspot\" 2>/dev/null || true"
-            ];
+            hotspotActionProc.command = ["bash", Quickshell.shellPath("scripts/hotspot.sh"), "stop"];
             hotspotActionProc.running = false;
             hotspotActionProc.running = true;
             root.hotspotActive = false;
         } else {
             hotspotActionProc.actionType = "start";
-            hotspotActionProc.command = [
-                "sh", "-c",
-                "dev=$(nmcli -t -f DEVICE,TYPE dev 2>/dev/null | grep ':wifi$' | head -n1 | cut -d: -f1); " +
-                "if [ -z \"$dev\" ]; then echo 'No se detectó interfaz Wi-Fi' >&2; exit 1; fi; " +
-                "nmcli dev disconnect \"$dev\" 2>/dev/null || true; " +
-                "nmcli dev wifi hotspot ifname \"$dev\" ssid \"Twili-Hotspot\" password \"twili1234\""
-            ];
+            hotspotActionProc.command = ["bash", Quickshell.shellPath("scripts/hotspot.sh"), "start"];
             hotspotActionProc.running = false;
             hotspotActionProc.running = true;
             root.hotspotActive = true;

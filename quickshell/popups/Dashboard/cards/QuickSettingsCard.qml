@@ -51,7 +51,7 @@ Rectangle {
         stdout: SplitParser {
             onRead: function(l) {
                 root.wifiOn = l.trim() === "enabled"
-                ShellState.wifiOn = root.wifiOn && !root.hotspotOn
+                ShellState.wifiOn = root.wifiOn
             }
         }
     }
@@ -221,14 +221,13 @@ Rectangle {
 
     Process {
         id: hsActiveCheckProc
-        command: ["bash", "-c", "nmcli -t -f NAME,STATE,DEVICE con show --active 2>/dev/null | awk -F: '$1~/[Hh]otspot/{found=1} END{print found+0}'"]
+        command: ["bash", Quickshell.shellPath("scripts/hotspot.sh"), "status"]
         running: false
         stdout: StdioCollector {
             onStreamFinished: {
-                root.hotspotOn = parseInt(text.trim()) > 0
+                root.hotspotOn = text.trim().startsWith("active")
                 ShellState.hotspot = root.hotspotOn
                 root.hotspotLabel = root.hotspotOn ? "Active" : ""
-                if (root.hotspotOn) ShellState.wifiOn = false
             }
         }
     }
@@ -237,14 +236,13 @@ Rectangle {
         if (root.hotspotBusy) return
         root.hotspotBusy = true
         if (root.hotspotOn) {
-            Quickshell.execDetached(["bash", "-c", "nmcli con down Hotspot 2>/dev/null || nmcli con down BrainShellHotspot 2>/dev/null"])
+            Quickshell.execDetached(["bash", Quickshell.shellPath("scripts/hotspot.sh"), "stop"])
             root.hotspotOn = false
             root.hotspotBusy = false
             root.hotspotLabel = ""
             ShellState.hotspot = false
-            _wifiPoll()
         } else {
-            Quickshell.execDetached(["bash", "-c", "nmcli device wifi hotspot 2>/dev/null"])
+            Quickshell.execDetached(["bash", Quickshell.shellPath("scripts/hotspot.sh"), "start"])
             root.hotspotOn = true
             root.hotspotBusy = false
             root.hotspotLabel = "Active"
@@ -603,10 +601,10 @@ Rectangle {
                     TglBtn {
                         width: tileGrid.btnW
                         height: tileGrid.btnH
-                        on: root.wifiOn && !root.hotspotOn
-                        icon: (root.wifiOn && !root.hotspotOn) ? "󰤨" : "󰤭"
+                        on: root.wifiOn
+                        icon: root.wifiOn ? "󰤨" : "󰤭"
                         label: "Wi-Fi"
-                        sublabel: (root.wifiOn && !root.hotspotOn) && root.wifiSSID !== "" ? root.wifiSSID : (root.hotspotOn ? "Hotspot" : "")
+                        sublabel: root.wifiOn && root.wifiSSID !== "" ? root.wifiSSID : ""
                         onToggled: root._wifiToggle()
                     }
 
