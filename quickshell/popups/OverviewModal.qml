@@ -73,9 +73,12 @@ PanelWindow {
 
     function resolveIconName(appClass: string): string {
         if (!appClass) return "";
-        var entry = DesktopEntries.byId(appClass);
-        if (!entry) entry = DesktopEntries.byId(appClass.toLowerCase());
-        return (entry && entry.icon) ? entry.icon : "";
+        var entry = DesktopEntries.heuristicLookup(appClass) || DesktopEntries.byId(appClass) || DesktopEntries.byId(appClass.toLowerCase());
+        if (entry && entry.icon) {
+            var p = Quickshell.iconPath(entry.icon, true);
+            if (p) return p;
+        }
+        return Quickshell.iconPath(appClass.toLowerCase(), true);
     }
 
     readonly property var exposeData: {
@@ -500,7 +503,7 @@ PanelWindow {
                                                 IconImage {
                                                     anchors.fill: parent
                                                     visible: winCard.modelData.iconName !== ""
-                                                    source: winCard.modelData.iconName ? ("image://icon/" + winCard.modelData.iconName) : ""
+                                                    source: winCard.modelData.iconName
                                                 }
 
                                                 Text {

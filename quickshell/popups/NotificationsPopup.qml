@@ -394,18 +394,18 @@ PanelWindow {
                                             var ic = notifCard.modelData?.appIcon ?? "";
                                             if (ic === "") return "";
                                             if (ic.startsWith("/")) return "file://" + ic;
-                                            return "image://icon/" + ic;
+                                            return Quickshell.iconPath(ic, true);
                                         }
                                         fillMode: Image.PreserveAspectFit
                                         smooth: true
-                                        visible: status === Image.Ready
+                                        visible: source !== "" && status === Image.Ready
                                     }
 
                                     Rectangle {
                                         anchors.fill: parent
                                         radius: width / 2
                                         color: Qt.rgba(1, 1, 1, 0.10)
-                                        visible: notifIcon.status !== Image.Ready
+                                        visible: !notifIcon.visible
 
                                         Text {
                                             anchors.centerIn: parent

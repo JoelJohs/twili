@@ -678,6 +678,16 @@ PanelWindow {
         return name.charAt(0).toUpperCase() + name.slice(1);
     }
 
+    function resolveWindowIconPath(cls) {
+        if (!cls) return "";
+        var entry = DesktopEntries.heuristicLookup(cls) || DesktopEntries.byId(cls) || DesktopEntries.byId(cls.toLowerCase());
+        if (entry && entry.icon) {
+            var p = Quickshell.iconPath(entry.icon, true);
+            if (p) return p;
+        }
+        return Quickshell.iconPath(cls.toLowerCase(), true);
+    }
+
     function getWindowIconGlyph(cls) {
         if (!cls) return "󰣇";
         cls = cls.toLowerCase();
@@ -1686,9 +1696,9 @@ PanelWindow {
                                     anchors.verticalCenter: parent.verticalCenter
                                     width: 15
                                     height: 15
-                                    source: root.activeWindowClass ? ("image://icon/" + root.activeWindowClass.toLowerCase()) : ""
+                                    source: root.resolveWindowIconPath(root.activeWindowClass)
                                     fillMode: Image.PreserveAspectFit
-                                    visible: status === Image.Ready
+                                    visible: source !== "" && status === Image.Ready
                                 }
 
                                 Text {
@@ -2048,17 +2058,17 @@ PanelWindow {
                                     var ic = root.currentNotif?.appIcon ?? "";
                                     if (!ic || ic === "") return "";
                                     if (ic.startsWith("/")) return "file://" + ic;
-                                    return "image://icon/" + ic;
+                                    return Quickshell.iconPath(ic, true);
                                 }
                                 fillMode: Image.PreserveAspectFit
-                                visible: status === Image.Ready
+                                visible: source !== "" && status === Image.Ready
                             }
 
                             Rectangle {
                                 anchors.fill: parent
                                 radius: width / 2
                                 color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.2)
-                                visible: bIcon.status !== Image.Ready
+                                visible: !bIcon.visible
                                 Text {
                                     anchors.centerIn: parent
                                     text: root.cleanNotificationAppName(root.currentNotif?.appName).charAt(0).toUpperCase()
@@ -2979,18 +2989,18 @@ PanelWindow {
                                                 var ic = nCard.modelData?.appIcon ?? "";
                                                 if (ic === "") return "";
                                                 if (ic.startsWith("/")) return "file://" + ic;
-                                                return "image://icon/" + ic;
+                                                return Quickshell.iconPath(ic, true);
                                             }
                                             fillMode: Image.PreserveAspectFit
                                             smooth: true
-                                            visible: status === Image.Ready
+                                            visible: source !== "" && status === Image.Ready
                                         }
 
                                         Rectangle {
                                             anchors.fill: parent
                                             radius: width / 2
                                             color: Qt.rgba(1, 1, 1, 0.10)
-                                            visible: nIcon.status !== Image.Ready
+                                            visible: !nIcon.visible
 
                                             Text {
                                                 anchors.centerIn: parent
