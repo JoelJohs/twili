@@ -56,10 +56,12 @@ init_state_repo "twili" "$REPO_DIR" "${TWILI_REPO:-git@github.com:JoelJohs/twili
 # 3. Desplegar twili-dots (si existe el repo hermano)
 if [ -d "$TWILI_DOTS_DIR" ]; then
     echo "→ Aplicando dotfiles desde $TWILI_DOTS_DIR..."
-    mkdir -p "$XDG_CONFIG_HOME/hypr" "$XDG_CONFIG_HOME/kitty" "$XDG_CONFIG_HOME/qt6ct"
+    mkdir -p "$XDG_CONFIG_HOME/hypr" "$XDG_CONFIG_HOME/kitty" "$XDG_CONFIG_HOME/qt6ct" "$XDG_CONFIG_HOME/fish/conf.d"
     cp -a "$TWILI_DOTS_DIR/hyprland/." "$XDG_CONFIG_HOME/hypr/"
     cp -a "$TWILI_DOTS_DIR/kitty/." "$XDG_CONFIG_HOME/kitty/"
     [ -d "$TWILI_DOTS_DIR/qt6ct" ] && cp -a "$TWILI_DOTS_DIR/qt6ct/." "$XDG_CONFIG_HOME/qt6ct/"
+    [ -f "$TWILI_DOTS_DIR/starship/starship.toml" ] && cp -a "$TWILI_DOTS_DIR/starship/starship.toml" "$XDG_CONFIG_HOME/starship.toml"
+    [ -d "$TWILI_DOTS_DIR/fish/conf.d" ] && cp -a "$TWILI_DOTS_DIR/fish/conf.d/." "$XDG_CONFIG_HOME/fish/conf.d/"
 fi
 
 # 4. Desplegar Quickshell, SDDM y Wallpapers
