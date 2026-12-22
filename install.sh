@@ -56,9 +56,10 @@ init_state_repo "twili" "$REPO_DIR" "${TWILI_REPO:-git@github.com:JoelJohs/twili
 # 3. Desplegar twili-dots (si existe el repo hermano)
 if [ -d "$TWILI_DOTS_DIR" ]; then
     echo "→ Aplicando dotfiles desde $TWILI_DOTS_DIR..."
-    mkdir -p "$XDG_CONFIG_HOME/hypr" "$XDG_CONFIG_HOME/kitty"
+    mkdir -p "$XDG_CONFIG_HOME/hypr" "$XDG_CONFIG_HOME/kitty" "$XDG_CONFIG_HOME/qt6ct"
     cp -a "$TWILI_DOTS_DIR/hyprland/." "$XDG_CONFIG_HOME/hypr/"
     cp -a "$TWILI_DOTS_DIR/kitty/." "$XDG_CONFIG_HOME/kitty/"
+    [ -d "$TWILI_DOTS_DIR/qt6ct" ] && cp -a "$TWILI_DOTS_DIR/qt6ct/." "$XDG_CONFIG_HOME/qt6ct/"
 fi
 
 # 4. Desplegar Quickshell, SDDM y Wallpapers
@@ -99,6 +100,6 @@ if [ -d "$REPO_DIR/sddm/twili" ]; then
     sudo install -m 0644 "$SDDM_CONF" /usr/share/sddm/themes/twili/theme.conf
     sudo install -m 0644 "$SDDM_BLUR" /usr/share/sddm/themes/twili/background_blurred.png
     [ -f "$REPO_DIR/wallpapers/twili-default.png" ] && sudo install -m 0644 "$REPO_DIR/wallpapers/twili-default.png" /usr/share/sddm/themes/twili/background.png
-    printf '[Theme]\nCurrent=twili\n' | sudo tee /etc/sddm.conf.d/10-twili.conf >/dev/null
+    sudo install -m 0644 "$REPO_DIR/sddm/10-twili.conf" /etc/sddm.conf.d/10-twili.conf
 fi
 echo "✓ Instalación de Twili completada."

@@ -12,6 +12,12 @@ target = "$XDG_CONFIG_HOME/quickshell/scripts/weather.sh"
 mode = "0755"
 component = "shell"
 
+[dotfiles.quickshell_hotspot_script]
+source = "quickshell/scripts/hotspot.sh"
+target = "$XDG_CONFIG_HOME/quickshell/scripts/hotspot.sh"
+mode = "0755"
+component = "shell"
+
 [dotfiles.wallpapers]
 source = "wallpapers"
 target = "$XDG_DATA_HOME/twili/wallpapers"
@@ -26,6 +32,13 @@ optional = true
 [dotfiles.sddm_twili]
 source = "sddm/twili"
 target = "/usr/share/sddm/themes/twili"
+privileged = true
+component = "sddm"
+optional = true
+
+[dotfiles.sddm_config]
+source = "sddm/10-twili.conf"
+target = "/etc/sddm.conf.d/10-twili.conf"
 privileged = true
 component = "sddm"
 optional = true
