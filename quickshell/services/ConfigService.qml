@@ -723,6 +723,8 @@ Singleton {
     }
 
     // ── Gamer Mode State Watcher ──────────────────────────────────────────
+    property var _preGamerLiquid: null
+
     FileView {
         id: gamerModeFileView
         path: Quickshell.env("XDG_RUNTIME_DIR")
@@ -743,7 +745,13 @@ Singleton {
             if (root.gamerModeActive !== isGamer) {
                 root.gamerModeActive = isGamer;
                 if (typeof Theme !== "undefined" && Theme.setShellLiquidEnabled) {
-                    Theme.setShellLiquidEnabled(!isGamer);
+                    if (isGamer) {
+                        root._preGamerLiquid = Theme.shellLiquidEnabled;
+                        Theme.setShellLiquidEnabled(false);
+                    } else if (root._preGamerLiquid !== null) {
+                        Theme.setShellLiquidEnabled(root._preGamerLiquid);
+                        root._preGamerLiquid = null;
+                    }
                 }
             }
         } catch (e) {
