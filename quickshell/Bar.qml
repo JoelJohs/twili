@@ -759,7 +759,9 @@ PanelWindow {
     property int rHeight: root.isControlCenterOpen
         ? (root.controlCenterTab === "audio" && audioLoader.item
             ? Math.max(200, Math.min(460, audioLoader.item.implicitHeight + 66))
-            : 460)
+            : (root.controlCenterTab === "quick" && quickLoader.item
+                ? Math.max(200, Math.min(460, quickLoader.item.implicitHeight + 66))
+                : 460))
         : (root.isNotificationsOpen
             ? ((root.notifPanelTab === "notifications" && NotificationService.count === 0)
                || (root.notifPanelTab === "clipboard" && ClipboardService.items.length === 0)
