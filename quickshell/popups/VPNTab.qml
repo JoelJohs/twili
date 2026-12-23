@@ -8,10 +8,6 @@ import "../components"
 // Rules:
 //  • Only one connection active at a time. Requesting a new one disconnects
 //    the current first (in the same bash command so there is no gap).
-//  • No autoconnect: all WireGuard profiles have connection.autoconnect disabled
-//    on first load to prevent boot reconnect.
-//  • Kill switch: adds an nftables rule that drops all non-WireGuard traffic
-//    while a VPN is active. Removed cleanly on disconnect.
 //  • Notifications: notify-send on connect, disconnect, and failure.
 //  • ShellState.vpnActive / vpnConnecting / vpnName reflect current status
 //    so the bar icon can react.
@@ -23,22 +19,8 @@ Item {
     property var    _connections:  []     // [{name, active, busy}]
     property var    _buf:          []
     property bool   _loading:      false
-    property bool   _killSwitch:   false  // persisted in-memory; toggle in UI
     property string _pendingName:  ""     // name being connected (for notif)
     property string _activeName:   ""     // currently active connection name
-
-    // ── Disable autoconnect for all WireGuard profiles on first load ──────────
-    // Runs once at startup. Safe to re-run (idempotent nmcli modify).
-    Process {
-        id: disableAutoconnectProc
-        command: ["bash", "-c",
-            "nmcli -t -f NAME,TYPE con show" +
-            " | awk -F: '$2==\"wireguard\"{print $1}'" +
-            " | while IFS= read -r name; do" +
-            "     nmcli con modify \"$name\" connection.autoconnect no 2>/dev/null;" +
-            "   done"]
-        running: false
-    }
 
     // ── List WireGuard connections ─────────────────────────────────────────────
     Process {
@@ -178,19 +160,6 @@ Item {
         }
     }
 
-    // ── Kill switch — nmcli only, no pkexec/nftables ──────────────────────────
-    // When enabled: downs all active WireGuard connections via nmcli.
-    // No root required. Toggle reflects immediately in UI.
-    Process {
-        id: killSwitchProc
-        running: false
-        command: []
-        onExited: function(code, status) {
-            // After kill switch fires, refresh to reflect new state
-            root._refresh()
-        }
-    }
-
     // ── notify-send process ────────────────────────────────────────────────────
     Process {
         id: notifyProc
@@ -242,27 +211,6 @@ Item {
         ]
         notifyProc.running = false
         notifyProc.running = true
-    }
-
-    function _applyKillSwitch() {
-        // Down all active WireGuard connections via nmcli — no root needed
-        killSwitchProc.command = ["bash", "-c",
-            "nmcli -g NAME,TYPE connection show --active" +
-            " | awk -F: '$2==\"wireguard\" {print $1}'" +
-            " | xargs -r -I {} nmcli connection down \"{}\""]
-        killSwitchProc.running = false
-        killSwitchProc.running = true
-
-        // Update ShellState immediately
-        ShellState.vpnActive     = false
-        ShellState.vpnConnecting = false
-        ShellState.vpnName       = ""
-    }
-
-    function _removeKillSwitch() {
-        // Nothing to undo — nmcli disconnect is the action itself.
-        // Just update state; user reconnects manually if desired.
-        root._killSwitch = false
     }
 
     function _connect(name) {
@@ -317,18 +265,6 @@ Item {
         disconnectProc.running = true
     }
 
-    function _toggleKillSwitch() {
-        if (root._killSwitch) {
-            // Turning off — just clear the flag, no action needed
-            root._killSwitch = false
-        } else {
-            // Turning on — immediately down all active WireGuard connections
-            root._killSwitch = true
-            if (ShellState.vpnActive || ShellState.vpnConnecting)
-                root._applyKillSwitch()
-        }
-    }
-
     // Reset on popup open
     Connections {
         target: Popups
@@ -339,8 +275,6 @@ Item {
     }
 
     Component.onCompleted: {
-        // Disable autoconnect for all WireGuard profiles silently
-        disableAutoconnectProc.running = true
         root._refresh()
     }
 
@@ -360,41 +294,6 @@ Item {
             Row {
                 anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                 spacing: 8
-
-                // Kill switch toggle
-                Rectangle {
-                    height: 28; radius: 14
-                    width: ksRow.implicitWidth + 18
-                    color: root._killSwitch
-                        ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.18)
-                        : ksH.hovered ? Qt.rgba(1,1,1,0.08) : Qt.rgba(1,1,1,0.04)
-                    border.color: root._killSwitch
-                        ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.40)
-                        : Qt.rgba(1,1,1,0.10)
-                    border.width: 1
-                    Behavior on color        { ColorAnimation { duration: 130 } }
-                    Behavior on border.color { ColorAnimation { duration: 130 } }
-
-                    Row {
-                        id: ksRow; anchors.centerIn: parent; spacing: 6
-
-                        Text {
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: "󰒃"; font.family: Theme.iconFont; font.pixelSize: 13
-                            color: root._killSwitch ? Theme.active : Qt.rgba(1,1,1,0.40)
-                            Behavior on color { ColorAnimation { duration: 130 } }
-                        }
-                        Text {
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: "Kill Switch"; font.pixelSize: 11; font.weight: Font.Medium
-                            color: root._killSwitch ? Theme.active : Qt.rgba(1,1,1,0.45)
-                            Behavior on color { ColorAnimation { duration: 130 } }
-                        }
-                    }
-
-                    HoverHandler { id: ksH; cursorShape: Qt.PointingHandCursor }
-                    MouseArea { anchors.fill: parent; onClicked: root._toggleKillSwitch() }
-                }
 
                 // Refresh
                 Rectangle {
