@@ -60,7 +60,6 @@ if [ -d "$TWILI_DOTS_DIR" ]; then
     cp -a "$TWILI_DOTS_DIR/hyprland/." "$XDG_CONFIG_HOME/hypr/"
     cp -a "$TWILI_DOTS_DIR/kitty/." "$XDG_CONFIG_HOME/kitty/"
     [ -d "$TWILI_DOTS_DIR/qt6ct" ] && cp -a "$TWILI_DOTS_DIR/qt6ct/." "$XDG_CONFIG_HOME/qt6ct/"
-    [ -f "$TWILI_DOTS_DIR/starship/starship.toml" ] && cp -a "$TWILI_DOTS_DIR/starship/starship.toml" "$XDG_CONFIG_HOME/starship.toml"
     [ -d "$TWILI_DOTS_DIR/fish/conf.d" ] && cp -a "$TWILI_DOTS_DIR/fish/conf.d/." "$XDG_CONFIG_HOME/fish/conf.d/"
 fi
 
