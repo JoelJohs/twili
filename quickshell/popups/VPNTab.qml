@@ -372,9 +372,9 @@ Item {
                     visible: !root._loading && root._connections.length === 0
                     Column {
                         anchors.centerIn: parent; spacing: 12
-                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: "󰦝"; font.family: Theme.iconFont; font.pixelSize: 36; color: Qt.rgba(1,1,1,0.12) }
-                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: "No WireGuard connections"; font.pixelSize: 13; color: Qt.rgba(1,1,1,0.2) }
-                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: "Import a config to get started:"; font.pixelSize: 10; color: Qt.rgba(1,1,1,0.14); horizontalAlignment: Text.AlignHCenter }
+                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: "󰦝"; font.family: Theme.iconFont; font.pixelSize: 36; color: Theme.textSecondary; opacity: 0.6 }
+                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: I18n.t("vpn_empty_title"); font.pixelSize: 13; color: Theme.textSecondary }
+                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: I18n.t("vpn_empty_hint"); font.pixelSize: 11; color: Theme.textSecondary; horizontalAlignment: Text.AlignHCenter }
                         Rectangle {
                             anchors.horizontalCenter: parent.horizontalCenter
                             width: codeText.implicitWidth + 24; height: 26; radius: 6
@@ -382,8 +382,8 @@ Item {
                             Text {
                                 id: codeText; anchors.centerIn: parent
                                 text: "nmcli con import type wireguard file <conf>"
-                                font.pixelSize: 9; font.family: "JetBrains Mono"
-                                color: Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.5)
+                                font.pixelSize: 11; font.family: Theme.fontMono
+                                color: Theme.textSecondary
                             }
                         }
                     }
@@ -405,7 +405,7 @@ Item {
                                 NumberAnimation { to: 1.0;  duration: 550 }
                             }
                         }
-                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: "Loading…"; font.pixelSize: 11; color: Qt.rgba(1,1,1,0.25) }
+                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: I18n.t("vpn_loading"); font.pixelSize: 11; color: Theme.textSecondary }
                     }
                 }
 
