@@ -43,14 +43,14 @@ PanelWindow {
     }
 
     color: "transparent"
-    visible: (root.currentState === "osd" || root.currentState === "toast")
+    visible: root.currentState === "toast"
 
     mask: Region {
         item: (root.currentState === "toast") ? islandCard : null
     }
 
     // ── Island State Machine ──────────────────────────────────
-    // "idle" | "osd" | "toast" | "expanded"
+    // "idle" | "toast" | "expanded"
     property string currentState: "idle"
 
     Connections {
@@ -79,7 +79,7 @@ PanelWindow {
         repeat: false
         running: false
         onTriggered: {
-            if (root.currentState === "osd" || root.currentState === "toast") {
+            if (root.currentState === "toast") {
                 root.currentState = "idle";
             }
         }
@@ -178,35 +178,6 @@ PanelWindow {
         var m = Math.floor(total / 60);
         var s = total % 60;
         return m + ":" + (s < 10 ? "0" + s : s);
-    }
-
-    // ── OSD State & Logic ─────────────────────────────────────
-    property string osdType: "volume" // "volume" | "brightness"
-    property int osdValue: 50
-    property bool osdMuted: false
-
-    function triggerOsd(type, val, muted) {
-        if (root.currentState === "expanded") return;
-        root.osdType = type;
-        var maxLimit = (type === "volume") ? 150 : 100;
-        root.osdValue = Math.max(0, Math.min(maxLimit, val));
-        root.osdMuted = muted;
-        root.currentState = "osd";
-        dismissTimer.interval = 2400;
-        dismissTimer.restart();
-    }
-
-    // Reactive PipeWire volume tracker
-    PwObjectTracker {
-        objects: [Pipewire.defaultAudioSink]
-    }
-    property var defaultSink: Pipewire.defaultAudioSink
-    property real currentVolume: (defaultSink && defaultSink.audio) ? defaultSink.audio.volume : 0.0
-    property bool isAudioMuted: (defaultSink && defaultSink.audio) ? defaultSink.audio.muted : false
-    property bool pwReady: false
-
-    Component.onCompleted: {
-        Qt.callLater(() => { root.pwReady = true; });
     }
 
     // OSD de volumen y brillo integrado en centerNotch de Bar.qml (DynamicIsland conserva solo triggerToast)
@@ -831,14 +802,12 @@ PanelWindow {
         width: {
             if (root.currentState === "expanded") return 760;
             if (root.currentState === "toast") return Math.max(380, toastLayout.implicitWidth + 30);
-            if (root.currentState === "osd") return 300;
             return Math.max(idleContent.implicitWidth + 28, root.isMediaPlaying ? 260 : 130);
         }
 
         height: {
             if (root.currentState === "expanded") return 490;
             if (root.currentState === "toast") return Math.max(74, toastLayout.implicitHeight + 20);
-            if (root.currentState === "osd") return 40;
             return 32;
         }
 
@@ -1007,87 +976,6 @@ PanelWindow {
             hoverEnabled: false
             onClicked: {
                 root.showDashboard();
-            }
-        }
-
-        // ══════════════════════════════════════════════════════════
-        // VIEW 2: TRANSIENT OSD (Volume / Brightness)
-        // ══════════════════════════════════════════════════════════
-        RowLayout {
-            id: osdContent
-            visible: root.currentState === "osd"
-            anchors.fill: parent
-            anchors.leftMargin: 14
-            anchors.rightMargin: 14
-            spacing: 10
-
-            Text {
-                font.family: root.iconFont
-                font.pixelSize: 17
-                color: root.osdMuted ? Theme.error : ((root.osdType === "volume" && root.osdValue > 100) ? Theme.error : Theme.accent)
-                text: {
-                    if (root.osdType === "brightness") return "󰃠";
-                    if (root.osdMuted || root.osdValue === 0) return "󰝟";
-                    if (root.osdValue < 33) return "󰕿";
-                    if (root.osdValue < 66) return "󰖀";
-                    return "󰕾";
-                }
-            }
-
-            // Dual color progress bar
-            Rectangle {
-                id: osdTrack
-                Layout.fillWidth: true
-                implicitHeight: 8
-                radius: 4
-                color: Theme.surfaceContainer
-                clip: true
-
-                // Base fill (0 - 100%)
-                Rectangle {
-                    anchors.top: parent.top
-                    anchors.bottom: parent.bottom
-                    anchors.left: parent.left
-                    radius: 4
-                    color: root.osdMuted ? Theme.error : Theme.accent
-                    width: {
-                        if (root.osdType === "volume") {
-                            var b = Math.min(100, root.osdValue);
-                            return parent.width * (b / 150.0);
-                        }
-                        return parent.width * (Math.min(100, root.osdValue) / 100.0);
-                    }
-                }
-
-                // Over-amplification fill (100 - 150%)
-                Rectangle {
-                    visible: root.osdType === "volume" && root.osdValue > 100
-                    anchors.top: parent.top
-                    anchors.bottom: parent.bottom
-                    x: parent.width * (100.0 / 150.0)
-                    width: Math.max(0, parent.width * ((root.osdValue - 100) / 150.0))
-                    radius: 4
-                    color: Theme.error
-                }
-
-                // 100% divider line
-                Rectangle {
-                    visible: root.osdType === "volume"
-                    anchors.top: parent.top
-                    anchors.bottom: parent.bottom
-                    x: Math.round(parent.width * (100.0 / 150.0)) - 1
-                    width: 2
-                    color: Theme.islandSurfaceBorder
-                }
-            }
-
-            Text {
-                text: root.osdMuted ? "Mute" : root.osdValue + "%"
-                color: (root.osdType === "volume" && root.osdValue > 100) ? Theme.error : Theme.textPrimary
-                font.pixelSize: 12
-                font.bold: true
-                Layout.preferredWidth: 38
-                horizontalAlignment: Text.AlignRight
             }
         }
 
