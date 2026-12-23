@@ -18,6 +18,36 @@ Item {
     id: root
 
     property bool active: false
+    property bool centerRevealed: false
+    property bool sideRevealed: false
+
+    Timer {
+        id: centerRevealTimer
+        interval: 40
+        repeat: false
+        onTriggered: root.centerRevealed = true
+    }
+
+    Timer {
+        id: sideRevealTimer
+        interval: 80
+        repeat: false
+        onTriggered: root.sideRevealed = true
+    }
+
+    onActiveChanged: {
+        if (root.active) {
+            root.centerRevealed = false;
+            root.sideRevealed = false;
+            centerRevealTimer.restart();
+            sideRevealTimer.restart();
+        } else {
+            centerRevealTimer.stop();
+            sideRevealTimer.stop();
+            root.centerRevealed = false;
+            root.sideRevealed = false;
+        }
+    }
 
     RowLayout {
         anchors.fill: parent
@@ -31,6 +61,12 @@ Item {
             Layout.fillWidth: false
             Layout.fillHeight: true
             spacing: 10
+            opacity: root.sideRevealed ? 1.0 : 0.0
+            transform: Translate {
+                y: root.sideRevealed ? 0 : 8
+                Behavior on y { NumberAnimation { duration: root.active ? 220 : 120; easing.type: Easing.OutCubic } }
+            }
+            Behavior on opacity { NumberAnimation { duration: root.active ? 220 : 120; easing.type: Easing.OutCubic } }
 
             ProfileCard {
                 Layout.fillWidth: true
@@ -49,6 +85,12 @@ Item {
             Layout.preferredWidth: 430
             Layout.fillWidth: true
             Layout.fillHeight: true
+            opacity: root.centerRevealed ? 1.0 : 0.0
+            transform: Translate {
+                y: root.centerRevealed ? 0 : 8
+                Behavior on y { NumberAnimation { duration: root.active ? 220 : 120; easing.type: Easing.OutCubic } }
+            }
+            Behavior on opacity { NumberAnimation { duration: root.active ? 220 : 120; easing.type: Easing.OutCubic } }
         }
 
         // ── COLUMNA 3 (Derecha): Controles Rápidos Bento (Brain_Shell QuickSettings) ──
@@ -59,6 +101,12 @@ Item {
             Layout.maximumWidth: 225
             Layout.fillWidth: false
             Layout.fillHeight: true
+            opacity: root.sideRevealed ? 1.0 : 0.0
+            transform: Translate {
+                y: root.sideRevealed ? 0 : 8
+                Behavior on y { NumberAnimation { duration: root.active ? 220 : 120; easing.type: Easing.OutCubic } }
+            }
+            Behavior on opacity { NumberAnimation { duration: root.active ? 220 : 120; easing.type: Easing.OutCubic } }
         }
     }
 }
