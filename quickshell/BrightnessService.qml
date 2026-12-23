@@ -15,6 +15,7 @@ QtObject {
 
     property real brightness: 0.80
     readonly property int brightnessPercent: Math.max(1, Math.min(100, Math.round(brightness * 100)))
+    property double lastShellChangeMs: 0
 
     readonly property string icon: {
         if (brightnessPercent > 70) return "󰃠";
@@ -65,6 +66,7 @@ QtObject {
     }
 
     function setBrightness(pct) {
+        root.lastShellChangeMs = Date.now();
         var num = typeof pct === "number" ? pct : parseFloat(pct);
         if (isNaN(num)) return;
         if (num <= 1.0 && num > 0) num = num * 100;

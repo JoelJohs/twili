@@ -46,7 +46,7 @@ PanelWindow {
     visible: (root.currentState === "osd" || root.currentState === "toast")
 
     mask: Region {
-        item: (root.currentState === "osd" || root.currentState === "toast") ? islandCard : null
+        item: (root.currentState === "toast") ? islandCard : null
     }
 
     // ── Island State Machine ──────────────────────────────────
@@ -209,7 +209,52 @@ PanelWindow {
         Qt.callLater(() => { root.pwReady = true; });
     }
 
-    // OSD de volumen y brillo unificado exclusivamente en el cajón lateral derecho (QuickControl)
+    property bool osdArmed: false
+    property int _lastOsdVol: -1
+    property bool _lastOsdMuted: false
+    property int _lastOsdBright: -1
+
+    Timer {
+        id: osdArmTimer
+        interval: 1200
+        repeat: false
+        running: true
+        onTriggered: {
+            root._lastOsdVol = Math.round(AudioService.volume * 100);
+            root._lastOsdMuted = AudioService.muted;
+            root._lastOsdBright = BrightnessService.brightnessPercent;
+            root.osdArmed = true;
+        }
+    }
+
+    Connections {
+        target: AudioService
+        function onVolumeChanged() {
+            var pct = Math.round(AudioService.volume * 100);
+            if (!root.osdArmed || pct === root._lastOsdVol) return;
+            root._lastOsdVol = pct;
+            if (Date.now() - AudioService.lastShellChangeMs < 400) return;
+            root.triggerOsd("volume", pct, AudioService.muted);
+        }
+        function onMutedChanged() {
+            var m = AudioService.muted;
+            if (!root.osdArmed || m === root._lastOsdMuted) return;
+            root._lastOsdMuted = m;
+            if (Date.now() - AudioService.lastShellChangeMs < 400) return;
+            root.triggerOsd("volume", Math.round(AudioService.volume * 100), m);
+        }
+    }
+
+    Connections {
+        target: BrightnessService
+        function onBrightnessChanged() {
+            var pct = BrightnessService.brightnessPercent;
+            if (!root.osdArmed || pct === root._lastOsdBright) return;
+            root._lastOsdBright = pct;
+            if (Date.now() - BrightnessService.lastShellChangeMs < 400) return;
+            root.triggerOsd("brightness", pct, false);
+        }
+    }
 
     // ── Timer State (Elevated to root for Active Ambient Island) ─
     property int timerSecondsLeft: 0

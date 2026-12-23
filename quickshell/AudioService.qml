@@ -21,8 +21,10 @@ QtObject {
     readonly property var defaultSink: Pipewire.defaultAudioSink
     readonly property real volume: defaultSink?.audio?.volume ?? 0.0
     readonly property bool muted: defaultSink?.audio?.muted ?? false
+    property double lastShellChangeMs: 0
 
     function setVolume(val: real): void {
+        root.lastShellChangeMs = Date.now();
         var clamped = Math.max(0.0, Math.min(1.5, val));
         if (defaultSink?.ready && defaultSink?.audio) {
             defaultSink.audio.muted = false;
@@ -33,6 +35,7 @@ QtObject {
     }
 
     function toggleMute(): void {
+        root.lastShellChangeMs = Date.now();
         if (defaultSink?.ready && defaultSink?.audio) {
             defaultSink.audio.muted = !defaultSink.audio.muted;
         } else {

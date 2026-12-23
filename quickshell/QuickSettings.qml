@@ -623,6 +623,7 @@ PanelWindow {
     }
 
     function setVolume(val: real): void {
+        AudioService.lastShellChangeMs = Date.now();
         var clamped = Math.max(0.0, Math.min(1.5, val));
         if (Pipewire.defaultAudioSink?.ready && Pipewire.defaultAudioSink?.audio) {
             Pipewire.defaultAudioSink.audio.muted = false;
