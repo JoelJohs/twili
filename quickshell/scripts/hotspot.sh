@@ -71,7 +71,7 @@ case "${1:-status}" in
         band="${4:-$(read_cfg band bg)}"
         freq="2.4"
         [ "$band" = "a" ] && freq="5"
-        dev="$(nmcli -t -f DEVICE,TYPE dev 2>/dev/null | awk -F: '$2=="wifi" && $1 !~ /^ap[0-9]+$/ {print $1; exit}')"
+        dev="$(LC_ALL=C nmcli -t -f DEVICE,TYPE dev 2>/dev/null | awk -F: '$2=="wifi" && $1 !~ /^ap[0-9]+$/ {print $1; exit}')"
         [ -n "$dev" ] || { echo "No se detectó interfaz Wi-Fi" >&2; exit 1; }
         inet="$(ip route show default 2>/dev/null | awk '{print $5; exit}')"
         [ -n "$inet" ] || inet="$dev"

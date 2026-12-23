@@ -73,7 +73,7 @@ Item {
         id: detailsProc
         command: [
             "bash", "-c",
-            "dev=$(nmcli -t -f DEVICE,TYPE dev 2>/dev/null | grep ':wifi$' | head -n1 | cut -d: -f1); " +
+            "dev=$(LC_ALL=C nmcli -t -f DEVICE,TYPE dev 2>/dev/null | grep ':wifi$' | head -n1 | cut -d: -f1); " +
             "if [ -n \"$dev\" ]; then " +
             "  ip=$(nmcli -t -f IP4.ADDRESS dev show \"$dev\" 2>/dev/null | head -n1 | cut -d: -f2); " +
             "  gw=$(nmcli -t -f IP4.GATEWAY dev show \"$dev\" 2>/dev/null | head -n1 | cut -d: -f2); " +
@@ -209,7 +209,7 @@ Item {
 
     Process {
         id: radioCheckProc
-        command: ["bash", "-c", "nmcli radio wifi"]
+        command: ["bash", "-c", "LC_ALL=C nmcli radio wifi"]
         running: false
         stdout: SplitParser {
             onRead: function(line) {
@@ -239,7 +239,7 @@ Item {
 
     function _disconnect() {
         actionProc.command = ["bash", "-c",
-            "nmcli con down \"$(nmcli -t -f NAME,TYPE con show --active" +
+            "nmcli con down \"$(LC_ALL=C nmcli -t -f NAME,TYPE con show --active" +
             " | grep ':802-11-wireless' | head -1 | cut -d: -f1)\" 2>/dev/null"]
         actionProc.running = false; actionProc.running = true
     }
@@ -249,7 +249,7 @@ Item {
         _forgetSsid = "";
         actionProc.command = [
             "bash", "-c",
-            "for uuid in $(nmcli -g UUID,TYPE connection show | awk -F: '$2==\"802-11-wireless\"{print $1}'); do " +
+            "for uuid in $(LC_ALL=C nmcli -g UUID,TYPE connection show | awk -F: '$2==\"802-11-wireless\"{print $1}'); do " +
             "if [ \"$(nmcli -g 802-11-wireless.ssid connection show \"$uuid\" 2>/dev/null)\" = \"$1\" ]; then " +
             "nmcli connection delete \"$uuid\"; " +
             "fi; done",

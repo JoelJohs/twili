@@ -36,7 +36,7 @@ Rectangle {
 
     Process {
         id: wifiRadioRead
-        command: ["bash", "-c", "nmcli radio wifi 2>/dev/null"]
+        command: ["bash", "-c", "LC_ALL=C nmcli radio wifi 2>/dev/null"]
         running: false
         stdout: SplitParser {
             onRead: function(l) {
@@ -48,7 +48,7 @@ Rectangle {
 
     Process {
         id: wifiSSIDRead
-        command: ["bash", "-c", "nmcli -t -f ACTIVE,SSID dev wifi 2>/dev/null | grep '^yes:' | head -1 | cut -d: -f2"]
+        command: ["bash", "-c", "LC_ALL=C nmcli -t -f ACTIVE,SSID dev wifi 2>/dev/null | grep '^yes:' | head -1 | cut -d: -f2-"]
         running: false
         stdout: SplitParser {
             onRead: function(l) { root.wifiSSID = l.trim() }

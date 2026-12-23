@@ -27,7 +27,7 @@ Item {
         id: wgProc
         running: false
         command: ["sh", "-c",
-            "nmcli -t -f NAME,TYPE,ACTIVE con show" +
+            "LC_ALL=C nmcli -t -f NAME,TYPE,ACTIVE con show" +
             " | awk -F: '$2==\"wireguard\"{print $1 \"|\" ($3==\"yes\" ? \"active\" : \"inactive\")}'"]
         stdout: SplitParser {
             onRead: function(data) {
@@ -234,7 +234,7 @@ Item {
 
         // Down any active WireGuard first (using the reliable nmcli pattern),
         // then bring up the requested connection
-        var downCmd = "nmcli -g NAME,TYPE connection show --active" +
+        var downCmd = "LC_ALL=C nmcli -g NAME,TYPE connection show --active" +
             " | awk -F: '$2==\"wireguard\" {print $1}'" +
             " | xargs -r -I {} nmcli connection down \"{}\""
 
