@@ -1832,10 +1832,20 @@ PanelWindow {
                         }
                     }
 
+                    TextMetrics {
+                        id: osdPctMetrics
+                        font.family: Theme.fontMono
+                        font.pixelSize: 12
+                        font.bold: true
+                        text: "100%"
+                    }
+
                     Text {
                         font.family: Theme.fontMono
                         font.pixelSize: 12
                         font.bold: true
+                        Layout.minimumWidth: osdPctMetrics.advanceWidth
+                        horizontalAlignment: Text.AlignRight
                         color: root.osdMuted
                             ? Theme.textSecondary
                             : ((root.osdType === "volume" && root.osdValue > 100) ? Theme.error : Theme.textPrimary)
