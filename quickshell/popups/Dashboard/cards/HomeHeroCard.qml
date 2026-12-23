@@ -297,10 +297,10 @@ ClippingRectangle {
 
                 Repeater {
                     model: [
-                        { id: "clock",     icon: "󰥔", label: "Clock" },
-                        { id: "timer",     icon: "󰔚", label: "Timer" },
-                        { id: "alarm",     icon: "󰂞", label: "Alarm" },
-                        { id: "stopwatch", icon: "󱎫", label: "Stopwatch" }
+                        { id: "clock",     icon: "󰥔", label: I18n.t("mode_clock") },
+                        { id: "timer",     icon: "󰔚", label: I18n.t("mode_timer") },
+                        { id: "alarm",     icon: "󰂞", label: I18n.t("mode_alarm") },
+                        { id: "stopwatch", icon: "󱎫", label: I18n.t("mode_stopwatch") }
                     ]
 
                     delegate: Rectangle {
@@ -452,7 +452,7 @@ ClippingRectangle {
                     color: Theme.accent
                     Text {
                         anchors.centerIn: parent
-                        text: TimerService.isTimerRunning ? "Pause" : "Start"
+                        text: TimerService.isTimerRunning ? I18n.t("action_pause") : I18n.t("action_start")
                         font.family: Theme.fontDisplay
                         font.pixelSize: 12
                         font.bold: true
@@ -475,7 +475,7 @@ ClippingRectangle {
                     color: Qt.rgba(Theme.textSecondary.r, Theme.textSecondary.g, Theme.textSecondary.b, 0.22)
                     Text {
                         anchors.centerIn: parent
-                        text: "Reset"
+                        text: I18n.t("action_reset")
                         font.family: Theme.fontDisplay
                         font.pixelSize: 12
                         font.bold: true
@@ -499,7 +499,7 @@ ClippingRectangle {
             RowLayout {
                 Layout.fillWidth: true
                 Text {
-                    text: "Alarms (" + TimerService.alarms.length + ")"
+                    text: I18n.t("alarms_title") + " (" + TimerService.alarms.length + ")"
                     font.family: Theme.fontDisplay
                     font.pixelSize: 13
                     font.bold: true
@@ -525,7 +525,7 @@ ClippingRectangle {
                             var now = new Date();
                             var hh = (now.getHours() + 1) % 24;
                             var timeStr = (hh < 10 ? "0" + hh : hh) + ":00";
-                            TimerService.addAlarm(timeStr, "Alarm " + (TimerService.alarms.length + 1));
+                            TimerService.addAlarm(timeStr, I18n.t("mode_alarm") + " " + (TimerService.alarms.length + 1));
                         }
                     }
                 }
@@ -631,7 +631,7 @@ ClippingRectangle {
                     color: Theme.accent
                     Text {
                         anchors.centerIn: parent
-                        text: TimerService.isStopwatchRunning ? "Pause" : "Start"
+                        text: TimerService.isStopwatchRunning ? I18n.t("action_pause") : I18n.t("action_start")
                         font.family: Theme.fontDisplay
                         font.pixelSize: 12
                         font.bold: true
@@ -654,7 +654,7 @@ ClippingRectangle {
                     color: Qt.rgba(Theme.textSecondary.r, Theme.textSecondary.g, Theme.textSecondary.b, 0.22)
                     Text {
                         anchors.centerIn: parent
-                        text: "Reset"
+                        text: I18n.t("action_reset")
                         font.family: Theme.fontDisplay
                         font.pixelSize: 12
                         font.bold: true
