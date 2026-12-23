@@ -2686,13 +2686,21 @@ PanelWindow {
                     Loader {
                         id: quickLoader
                         anchors.fill: parent
-                        active: root.isControlCenterOpen && root.controlCenterTab === "quick"
-                        visible: active
-                        source: "popups/Dashboard/cards/QuickSettingsCard.qml"
+                        readonly property bool isQuickActive: root.isControlCenterOpen && root.controlCenterTab === "quick"
+                        visible: isQuickActive
+                        onIsQuickActiveChanged: {
+                            if (isQuickActive) {
+                                setSource("popups/Dashboard/cards/QuickSettingsCard.qml", {
+                                    embeddedInNotch: true,
+                                    active: true
+                                });
+                            } else {
+                                source = "";
+                            }
+                        }
                         onLoaded: {
                             if (item) {
-                                item.embeddedInNotch = true;
-                                item.active = Qt.binding(function() { return quickLoader.active; });
+                                item.active = Qt.binding(function() { return quickLoader.isQuickActive; });
                             }
                         }
                     }
