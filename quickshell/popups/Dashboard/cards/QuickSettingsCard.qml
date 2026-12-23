@@ -930,19 +930,17 @@ Rectangle {
             }
         }
 
-        // ── 4. Session Footer Bar (in Right Notch "Rápido" tab) ─
+        // ── 4. Session Footer Bar (3 buttons with icon + text, WifiTab Disconnect style) ─
         RowLayout {
             visible: root.embeddedInNotch
             Layout.fillWidth: true
-            spacing: 6
+            spacing: 8
 
             Repeater {
                 model: [
-                    { icon: "󰌾", tip: I18n.lang === "es" ? "Bloquear" : "Lock",     act: "lock"     },
-                    { icon: "󰤄", tip: I18n.lang === "es" ? "Suspender" : "Suspend", act: "suspend"  },
-                    { icon: "󰜉", tip: I18n.lang === "es" ? "Reiniciar" : "Reboot",  act: "session"  },
-                    { icon: "󰐥", tip: I18n.lang === "es" ? "Apagar" : "Shutdown",   act: "session"  },
-                    { icon: "󰒓", tip: I18n.lang === "es" ? "Ajustes" : "Settings",  act: "settings" }
+                    { icon: "󰌾", label: I18n.lang === "es" ? "Bloquear" : "Lock",     act: "lock"    },
+                    { icon: "󰤄", label: I18n.lang === "es" ? "Suspender" : "Suspend", act: "suspend" },
+                    { icon: "󰐥", label: I18n.lang === "es" ? "Sesión" : "Session",    act: "session" }
                 ]
 
                 delegate: Rectangle {
@@ -951,16 +949,28 @@ Rectangle {
                     Layout.fillWidth: true
                     implicitHeight: 30
                     radius: 8
-                    color: sH.hovered ? Qt.rgba(1, 1, 1, 0.10) : Qt.rgba(1, 1, 1, 0.04)
-                    border.color: Qt.rgba(1, 1, 1, 0.08)
+                    color: sH.hovered ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(1, 1, 1, 0.05)
+                    border.color: Qt.rgba(1, 1, 1, 0.15)
                     border.width: 1
+                    Behavior on color { ColorAnimation { duration: 120 } }
 
-                    Text {
+                    Row {
                         anchors.centerIn: parent
-                        text: sessBtn.modelData.icon
-                        font.family: "Symbols Nerd Font"
-                        font.pixelSize: 14
-                        color: Theme.textSecondary
+                        spacing: 6
+                        Text {
+                            text: sessBtn.modelData.icon
+                            font.family: Theme.iconFont
+                            font.pixelSize: 12
+                            color: Theme.text
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
+                        Text {
+                            text: sessBtn.modelData.label
+                            font.pixelSize: 11
+                            font.weight: Font.Medium
+                            color: Theme.text
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
                     }
 
                     HoverHandler { id: sH; cursorShape: Qt.PointingHandCursor }
@@ -977,8 +987,6 @@ Rectangle {
                                 Quickshell.execDetached(["systemctl", "suspend"]);
                             } else if (a === "session") {
                                 Popups.open("session");
-                            } else if (a === "settings") {
-                                Popups.toggle("settings");
                             }
                         }
                     }
