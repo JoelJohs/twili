@@ -45,18 +45,15 @@ Item {
         return r
     }
 
-    Connections {
-        target: Popups
-        function onNetworkOpenChanged() {
-            if (Popups.networkOpen) {
-                root._forgetSsid    = ""
-                root._expandSsid    = ""
-                root._connectingTo  = ""
-                root._needsPassword = ({})
-                root._checkRadio()
-                root._scan(false)
-                root._refreshDetails()
-            }
+    onVisibleChanged: {
+        if (root.visible) {
+            root._forgetSsid    = ""
+            root._expandSsid    = ""
+            root._connectingTo  = ""
+            root._needsPassword = ({})
+            root._checkRadio()
+            root._scan(false)
+            root._refreshDetails()
         }
     }
 

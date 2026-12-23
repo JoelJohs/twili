@@ -142,13 +142,10 @@ Item {
         }
     }
 
-    Connections {
-        target: Popups
-        function onNetworkOpenChanged() {
-            if (Popups.networkOpen && root.visible) {
-                loadProc.running = true;
-                statusProc.running = true;
-            }
+    onVisibleChanged: {
+        if (root.visible) {
+            loadProc.running = true;
+            statusProc.running = true;
         }
     }
 

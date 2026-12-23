@@ -75,16 +75,13 @@ Item {
         }
     }
 
-    Connections {
-        target: Popups
-        function onNetworkOpenChanged() {
-            if (Popups.networkOpen && root.visible) {
-                root._pairingMac  = ""
-                root._removeMac   = ""
-                root._removingMac = ""
-                root._actionMac   = ""
-                root._loadDevices()
-            }
+    onVisibleChanged: {
+        if (root.visible) {
+            root._pairingMac  = ""
+            root._removeMac   = ""
+            root._removingMac = ""
+            root._actionMac   = ""
+            root._loadDevices()
         }
     }
 
