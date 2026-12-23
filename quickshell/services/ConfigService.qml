@@ -674,6 +674,9 @@ Singleton {
             if (typeof I18n !== "undefined" && root.adapter.language) {
                 I18n.lang = root.adapter.language;
             }
+            if (typeof ShellState !== "undefined" && ShellState.dnd !== root.adapter.dndEnabled) {
+                ShellState.dnd = root.adapter.dndEnabled;
+            }
         }
         onLoadFailed: function(error) {
             writeAdapter();
@@ -720,6 +723,7 @@ Singleton {
             property string monoFontFamily: "monospace"
             property string lockscreenPreset: "notch-frame"
             property string sddmWallpaperPath: ""
+            property bool dndEnabled: false
         }
     }
 
@@ -760,12 +764,26 @@ Singleton {
         }
     }
 
-    // ── Language synchronization ─────────────────────────────────────────
+    // ── Language & DND synchronization ───────────────────────────────────
     Connections {
         target: root.adapter
         function onLanguageChanged() {
             if (typeof I18n !== "undefined" && I18n.lang !== root.adapter.language) {
                 I18n.lang = root.adapter.language;
+            }
+        }
+        function onDndEnabledChanged() {
+            if (typeof ShellState !== "undefined" && ShellState.dnd !== root.adapter.dndEnabled) {
+                ShellState.dnd = root.adapter.dndEnabled;
+            }
+        }
+    }
+
+    Connections {
+        target: ShellState
+        function onDndChanged() {
+            if (root.ready && root.adapter.dndEnabled !== ShellState.dnd) {
+                root.adapter.dndEnabled = ShellState.dnd;
             }
         }
     }
