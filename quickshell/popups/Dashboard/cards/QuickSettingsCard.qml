@@ -822,7 +822,7 @@ Rectangle {
                         width: tileGrid.btnW; height: tileGrid.btnH
                         on: ShellState.dnd
                         icon: ShellState.dnd ? "󰂛" : "󰂚"
-                        label: I18n.lang === "es" ? "No molest." : "DND"
+                        label: I18n.lang === "es" ? "No molestar" : "DND"
                         onToggled: root._dndToggle()
                     }
 
@@ -831,7 +831,7 @@ Rectangle {
                         width: tileGrid.btnW; height: tileGrid.btnH
                         on: ConfigService.nightLightEnabled
                         icon: "󰖐"
-                        label: I18n.lang === "es" ? "Luz noct." : "Night Light"
+                        label: I18n.lang === "es" ? "Luz nocturna" : "Night Light"
                         onToggled: root._nightLightToggle()
                     }
 

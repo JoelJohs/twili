@@ -25,7 +25,7 @@ QtObject {
             "quick_controls": "Controles Rápidos",
             "brightness": "Brillo",
             "osd_muted": "Silencio",
-            "quick_tab": "Rápido",
+            "quick_tab": "Quick",
             "screen_shader": "FILTRO DE PANTALLA",
             "off": "Desactivado",
             "intensity": "Intensidad",
