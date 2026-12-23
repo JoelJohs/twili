@@ -38,33 +38,29 @@ PanelWindow {
     }
 
     readonly property bool isControlCenterOpen: Popups.active === "control" && root._isTargetScreen
-    property string controlCenterTab: "wifi" // "audio" | "wifi" | "bluetooth" | "vpn" | "hotspot" | "power"
+    readonly property string controlCenterTab: Popups.controlCenterTab
     readonly property bool isNotificationsOpen: Popups.active === "notifications" && root._isTargetScreen
-    property string notifPanelTab: "notifications" // "notifications" | "clipboard"
+    readonly property string notifPanelTab: Popups.notifPanelTab
     readonly property bool isSessionMenuOpen: false
+
+    onIsControlCenterOpenChanged: {
+        if (root.isControlCenterOpen) root.dismissBanner();
+    }
+
+    onIsNotificationsOpenChanged: {
+        if (root.isNotificationsOpen) root.dismissBanner();
+    }
 
     function _focusedScreenName(): string {
         return Hyprland.focusedMonitor ? Hyprland.focusedMonitor.name : root._screenName;
     }
 
     function toggleControlCenter(tab: string): void {
-        if (root.isControlCenterOpen) {
-            if (root.controlCenterTab === tab) {
-                Popups.close("control");
-            } else {
-                root.controlCenterTab = tab;
-            }
-        } else {
-            root.controlCenterTab = tab;
-            Popups.open("control", root._screenName || root._focusedScreenName());
-            root.dismissBanner();
-        }
+        Popups.toggleControlCenter(tab, root._screenName || root._focusedScreenName());
     }
 
     function openControlCenter(tab: string): void {
-        root.controlCenterTab = tab;
-        Popups.open("control", root._screenName || root._focusedScreenName());
-        root.dismissBanner();
+        Popups.openControlCenter(tab, root._screenName || root._focusedScreenName());
     }
 
     function closeControlCenter(): void {
@@ -72,17 +68,11 @@ PanelWindow {
     }
 
     function toggleNotifications(): void {
-        if (root.isNotificationsOpen) {
-            Popups.close("notifications");
-        } else {
-            Popups.open("notifications", root._screenName || root._focusedScreenName());
-            root.dismissBanner();
-        }
+        Popups.toggle("notifications", root._screenName || root._focusedScreenName());
     }
 
     function openNotifications(): void {
         Popups.open("notifications", root._screenName || root._focusedScreenName());
-        root.dismissBanner();
     }
 
     function closeNotifications(): void {
@@ -365,113 +355,6 @@ PanelWindow {
         enabled: isSurfaceExpanded
         sequence: "Escape"
         onActivated: root.closeAllSurfaces()
-    }
-
-    // ── Bar IPC Actions ──────────────────────────────────────
-    IpcHandler {
-        target: "bar"
-
-        function toggleAudio(): void {
-            if (!root._isTargetScreen) return;
-            root.toggleControlCenter("audio");
-        }
-
-        function toggleConnectivity(): void {
-            if (!root._isTargetScreen) return;
-            root.toggleControlCenter("wifi");
-        }
-
-        function toggleBattery(): void {
-            if (!root._isTargetScreen) return;
-            root.toggleControlCenter("power");
-        }
-
-        function toggleSession(): void {
-            if (!root._isTargetScreen) return;
-            root.toggleSessionMenu();
-        }
-
-        function toggleWorkspace(): void {
-            if (!root._isTargetScreen) return;
-            if (morphOverlay) {
-                morphOverlay.open("workspace", wsPill, 380, 400);
-            }
-        }
-
-        function closePopups(): void {
-            root.closeAllSurfaces();
-        }
-    }
-
-    IpcHandler {
-        target: "connectivity"
-
-        function toggle(): void {
-            if (!root._isTargetScreen) return;
-            root.toggleControlCenter("wifi");
-        }
-
-        function show(): void {
-            if (!root._isTargetScreen) return;
-            root.openControlCenter("wifi");
-        }
-
-        function hide(): void {
-            root.closeControlCenter();
-        }
-
-        function openPage(pageName: string): void {
-            if (!root._isTargetScreen) return;
-            root.openControlCenter(pageName || "wifi");
-        }
-    }
-
-    IpcHandler {
-        target: "notifications"
-
-        function toggle(): void {
-            if (!root._isTargetScreen) return;
-            root.toggleNotifications();
-        }
-
-        function show(): void {
-            if (!root._isTargetScreen) return;
-            root.openNotifications();
-        }
-
-        function hide(): void {
-            root.closeNotifications();
-        }
-
-        function clearAll(): void {
-            NotificationService.dismissAll();
-        }
-    }
-
-    IpcHandler {
-        target: "clipboard"
-
-        function toggle(): void {
-            if (!root._isTargetScreen) return;
-            if (root.isNotificationsOpen && root.notifPanelTab === "clipboard") {
-                root.closeNotifications();
-            } else {
-                root.notifPanelTab = "clipboard";
-                ClipboardService.refresh();
-                root.openNotifications();
-            }
-        }
-
-        function open(): void {
-            if (!root._isTargetScreen) return;
-            root.notifPanelTab = "clipboard";
-            ClipboardService.refresh();
-            root.openNotifications();
-        }
-
-        function close(): void {
-            root.closeNotifications();
-        }
     }
 
     // ── Wi-Fi Real-time Tracking ──────────────────────────────
@@ -2767,7 +2650,7 @@ PanelWindow {
                         { key: "power",     icon: "󰂄", label: "Energía"   }
                     ]
                     onPageChanged: function(key) {
-                        root.controlCenterTab = key;
+                        Popups.controlCenterTab = key;
                     }
                 }
 
@@ -2899,7 +2782,7 @@ PanelWindow {
                             MouseArea {
                                 anchors.fill: parent
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: root.notifPanelTab = "notifications"
+                                onClicked: Popups.notifPanelTab = "notifications"
                             }
                         }
 
@@ -2948,7 +2831,7 @@ PanelWindow {
                                 anchors.fill: parent
                                 cursorShape: Qt.PointingHandCursor
                                 onClicked: {
-                                    root.notifPanelTab = "clipboard";
+                                    Popups.notifPanelTab = "clipboard";
                                     ClipboardService.refresh();
                                 }
                             }

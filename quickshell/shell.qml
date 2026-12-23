@@ -2,6 +2,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Hyprland
 import "popups"
 import "services"
 
@@ -18,6 +19,103 @@ import "services"
 
 ShellRoot {
     id: root
+
+    function focusedScreenName(): string {
+        return Hyprland.focusedMonitor ? Hyprland.focusedMonitor.name : "";
+    }
+
+    IpcHandler {
+        target: "bar"
+
+        function toggleAudio(): void {
+            Popups.toggleControlCenter("audio", root.focusedScreenName());
+        }
+
+        function toggleConnectivity(): void {
+            Popups.toggleControlCenter("wifi", root.focusedScreenName());
+        }
+
+        function toggleBattery(): void {
+            Popups.toggleControlCenter("power", root.focusedScreenName());
+        }
+
+        function toggleSession(): void {
+            Popups.toggle("session");
+        }
+
+        function toggleWorkspace(): void {
+            Popups.toggle("overview");
+        }
+
+        function closePopups(): void {
+            Popups.closeAll();
+        }
+    }
+
+    IpcHandler {
+        target: "connectivity"
+
+        function toggle(): void {
+            Popups.toggleControlCenter("wifi", root.focusedScreenName());
+        }
+
+        function show(): void {
+            Popups.openControlCenter("wifi", root.focusedScreenName());
+        }
+
+        function hide(): void {
+            Popups.close("control");
+        }
+
+        function openPage(pageName: string): void {
+            Popups.openControlCenter(pageName || "wifi", root.focusedScreenName());
+        }
+    }
+
+    IpcHandler {
+        target: "notifications"
+
+        function toggle(): void {
+            Popups.toggle("notifications", root.focusedScreenName());
+        }
+
+        function show(): void {
+            Popups.open("notifications", root.focusedScreenName());
+        }
+
+        function hide(): void {
+            Popups.close("notifications");
+        }
+
+        function clearAll(): void {
+            NotificationService.dismissAll();
+        }
+    }
+
+    IpcHandler {
+        target: "clipboard"
+
+        function toggle(): void {
+            var mon = root.focusedScreenName();
+            if (Popups.active === "notifications" && Popups.notifPanelTab === "clipboard" && (!mon || Popups.activeScreen === mon)) {
+                Popups.close("notifications");
+            } else {
+                Popups.notifPanelTab = "clipboard";
+                ClipboardService.refresh();
+                Popups.open("notifications", mon);
+            }
+        }
+
+        function open(): void {
+            Popups.notifPanelTab = "clipboard";
+            ClipboardService.refresh();
+            Popups.open("notifications", root.focusedScreenName());
+        }
+
+        function close(): void {
+            Popups.close("notifications");
+        }
+    }
 
     IpcHandler {
         target: "focus"

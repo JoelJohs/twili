@@ -39,6 +39,8 @@ QtObject {
     readonly property bool glyphOpen: active === "glyph"
 
     // Per-popup active page keys
+    property string controlCenterTab: "wifi" // "audio" | "wifi" | "bluetooth" | "vpn" | "hotspot" | "power"
+    property string notifPanelTab: "notifications" // "notifications" | "clipboard"
     property string audioPage: "output"
     property string networkPage: "wifi"
     property string dashboardPage: "home"
@@ -69,6 +71,25 @@ QtObject {
     function close(name): void {
         if (!name || active === name) {
             closeAll();
+        }
+    }
+
+    function openControlCenter(tab: string, screenName): void {
+        controlCenterTab = tab || "wifi";
+        open("control", screenName);
+    }
+
+    function toggleControlCenter(tab: string, screenName): void {
+        var targetTab = tab || "wifi";
+        var targetScreen = screenName ? String(screenName) : "";
+        if (active === "control" && (!targetScreen || activeScreen === targetScreen)) {
+            if (controlCenterTab === targetTab) {
+                close("control");
+            } else {
+                controlCenterTab = targetTab;
+            }
+        } else {
+            openControlCenter(targetTab, targetScreen);
         }
     }
 
