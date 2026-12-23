@@ -2654,7 +2654,7 @@ PanelWindow {
                     width: parent.width
                     currentPage: root.controlCenterTab
                     model: [
-                        { key: "quick",     icon: "󰒓", label: "Rápido"    },
+                        { key: "quick",     icon: "󰘮", label: "Rápido"    },
                         { key: "wifi",      icon: "󰤨", label: "Wi-Fi"     },
                         { key: "bluetooth", icon: "󰂯", label: "Bluetooth" },
                         { key: "vpn",       icon: "󰦝", label: "VPN"       },
