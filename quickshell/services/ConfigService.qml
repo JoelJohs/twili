@@ -497,10 +497,7 @@ Singleton {
     }
 
     function restartShell() {
-        Quickshell.execDetached([
-            "bash", "-c",
-            "(pkill -9 quickshell || true); sleep 0.2; setsid -f quickshell >/dev/null 2>&1 &"
-        ]);
+        Quickshell.execDetached(["systemctl", "--user", "restart", "twili-shell.service"]);
     }
 
     function copySystemSpecs() {
