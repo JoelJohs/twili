@@ -269,7 +269,7 @@ Item {
             id: "win_group",
             category: "windows",
             name: "Agrupar Ventanas (Tabbing)",
-            desc: "Agrupa ventanas en pestañas compartidas",
+            desc: "Convierte la ventana en un grupo con pestañas. Repite el atajo para deshacerlo.",
             keys: ["SUPER", "T"],
             cmd: ["hyprctl", "dispatch", "hl.dsp.group.toggle()"]
         },
