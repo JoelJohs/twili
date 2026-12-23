@@ -473,7 +473,7 @@ Rectangle {
                             anchors.left: parent.left
                             anchors.top: parent.top
                             anchors.bottom: parent.bottom
-                            width: Math.max(parent.radius * 2, parent.width * Math.min(1.0, AudioService.volume / 1.5))
+                            width: Math.max(parent.radius * 2, parent.width * Math.min(1.0, AudioService.volume))
                             radius: parent.radius
                             color: AudioService.muted ? Theme.textSecondary : (AudioService.volume > 1.0 ? Theme.error : Theme.accent)
                         }
@@ -484,7 +484,7 @@ Rectangle {
                             radius: 7
                             color: "#ffffff"
                             anchors.verticalCenter: parent.verticalCenter
-                            x: Math.max(0, Math.min(vtrack.width - width, Math.min(1.0, AudioService.volume / 1.5) * (vtrack.width - width)))
+                            x: Math.max(0, Math.min(vtrack.width - width, Math.min(1.0, AudioService.volume) * (vtrack.width - width)))
                         }
 
                         MouseArea {
@@ -492,7 +492,7 @@ Rectangle {
                             anchors.margins: -6
                             cursorShape: Qt.PointingHandCursor
                             function updateVol(mx) {
-                                var ratio = Math.max(0.0, Math.min(1.5, (mx / vtrack.width) * 1.5));
+                                var ratio = Math.max(0.0, Math.min(1.0, mx / vtrack.width));
                                 AudioService.setVolume(ratio);
                             }
                             onPressed: mouse => updateVol(mouse.x)
