@@ -115,12 +115,6 @@ Singleton {
         var luaCode = "hl.config({ general = { gaps_in = " + gapsIn + ", gaps_out = " + gapsOut + ", border_size = " + borderSize + " }, decoration = { rounding = " + rounding + ", shadow = { enabled = " + (shadowEnabled ? "true" : "false") + ", range = " + shadowRange + ", render_power = " + shadowPower + " }, blur = { vibrancy = " + blurVibrancy.toFixed(2) + ", passes = " + blurPasses + ", size = " + blurSize + ", xray = " + blurXray + ", new_optimizations = true } } })";
         Quickshell.execDetached(["hyprctl", "eval", luaCode]);
 
-        Quickshell.execDetached(["hyprctl", "keyword", "decoration:blur:passes", blurPasses.toString()]);
-        Quickshell.execDetached(["hyprctl", "keyword", "decoration:blur:size", blurSize.toString()]);
-        Quickshell.execDetached(["hyprctl", "keyword", "decoration:blur:xray", blurXray]);
-        Quickshell.execDetached(["hyprctl", "keyword", "decoration:blur:new_optimizations", "true"]);
-        Quickshell.execDetached(["hyprctl", "keyword", "decoration:shadow:render_power", shadowPower.toString()]);
-
         var overridesPath = root.stateDir + "/twili/hypr_overrides.conf";
         var confContent = "# Twili Hyprland Visual Overrides (Auto-generated)\n"
             + "general:gaps_in = " + gapsIn + "\n"
@@ -187,15 +181,42 @@ Singleton {
             return false;
         }
 
+        var luaRules = [];
         for (var r = 0; r < rules.length; r++) {
-            if (Hyprland.usingLua) {
-                Hyprland.dispatch('hl.dsp.exec_raw("keyword monitor ' + rules[r] + '")');
+            var parts = rules[r].split(",");
+            var out = JSON.stringify(parts[0] || "");
+            if (parts[1] === "disable") {
+                luaRules.push("hl.monitor({ output = " + out + ", disabled = true })");
             } else {
-                Hyprland.dispatch("keyword monitor " + rules[r]);
+                var mode = JSON.stringify(parts[1] || "preferred");
+                var pos = JSON.stringify(parts[2] || "auto");
+                var scale = parseFloat(parts[3]) || 1;
+                var mirrorPart = (parts[4] === "mirror" && parts[5]) ? (", mirror = " + JSON.stringify(parts[5])) : "";
+                luaRules.push("hl.monitor({ output = " + out + ", mode = " + mode + ", position = " + pos + ", scale = " + scale + mirrorPart + " })");
             }
+        }
+        if (luaRules.length > 0) {
+            Quickshell.execDetached(["hyprctl", "eval", luaRules.join("; ")]);
         }
         root.setDisplayTopology(modeId, rules);
         return true;
+    }
+
+    FileView {
+        id: overridesFileView
+        path: root.stateDir + "/twili/hypr_overrides.conf"
+        onLoaded: {
+            if (root.monitorOverrideLines && root.monitorOverrideLines.length > 0) return;
+            var raw = overridesFileView.text();
+            if (!raw) return;
+            var lines = raw.split("\n");
+            var loaded = [];
+            for (var i = 0; i < lines.length; i++) {
+                var m = lines[i].match(/^\s*monitor\s*=\s*(.+)$/);
+                if (m && m[1].trim().length > 0) loaded.push(m[1].trim());
+            }
+            if (loaded.length > 0) root.monitorOverrideLines = loaded;
+        }
     }
 
     Process {
