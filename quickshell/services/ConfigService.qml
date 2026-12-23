@@ -182,23 +182,30 @@ Singleton {
         }
 
         var luaRules = [];
+        var persistedRules = [];
         for (var r = 0; r < rules.length; r++) {
             var parts = rules[r].split(",");
-            var out = JSON.stringify(parts[0] || "");
+            var outName = parts[0] || "";
+            var out = JSON.stringify(outName);
             if (parts[1] === "disable") {
-                luaRules.push("hl.monitor({ output = " + out + ", disabled = true })");
+                luaRules.push("hl.monitor({ output = " + out + ", disabled = true, mirror = \"\" })");
+                // Nunca persistir el apagado de la pantalla interna para evitar arrancar a oscuras
+                if (outName.indexOf("eDP") !== 0) {
+                    persistedRules.push(rules[r]);
+                }
             } else {
                 var mode = JSON.stringify(parts[1] || "preferred");
                 var pos = JSON.stringify(parts[2] || "auto");
                 var scale = parseFloat(parts[3]) || 1;
-                var mirrorPart = (parts[4] === "mirror" && parts[5]) ? (", mirror = " + JSON.stringify(parts[5])) : "";
-                luaRules.push("hl.monitor({ output = " + out + ", mode = " + mode + ", position = " + pos + ", scale = " + scale + mirrorPart + " })");
+                var mirrorVal = (parts[4] === "mirror" && parts[5]) ? parts[5] : "";
+                luaRules.push("hl.monitor({ output = " + out + ", disabled = false, mode = " + mode + ", position = " + pos + ", scale = " + scale + ", mirror = " + JSON.stringify(mirrorVal) + " })");
+                persistedRules.push(rules[r]);
             }
         }
         if (luaRules.length > 0) {
             Quickshell.execDetached(["hyprctl", "eval", luaRules.join("; ")]);
         }
-        root.setDisplayTopology(modeId, rules);
+        root.setDisplayTopology(modeId, persistedRules);
         return true;
     }
 
@@ -213,7 +220,10 @@ Singleton {
             var loaded = [];
             for (var i = 0; i < lines.length; i++) {
                 var m = lines[i].match(/^\s*monitor\s*=\s*(.+)$/);
-                if (m && m[1].trim().length > 0) loaded.push(m[1].trim());
+                if (m) {
+                    var rule = m[1].trim();
+                    if (rule.length > 0 && !/^eDP[^,]*,\s*disable$/i.test(rule)) loaded.push(rule);
+                }
             }
             if (loaded.length > 0) root.monitorOverrideLines = loaded;
         }
