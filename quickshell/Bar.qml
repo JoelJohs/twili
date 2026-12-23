@@ -2240,7 +2240,7 @@ PanelWindow {
                                     id: audioIcon
                                     font.family: root.iconFont
                                     font.pixelSize: 13
-                                    color: AudioService.muted ? Theme.error : Theme.accent
+                                    color: AudioService.muted ? Theme.textSecondary : Theme.accent
                                     text: {
                                         if (AudioService.muted || AudioService.volume === 0) return "󰝟";
                                         if (AudioService.volume < 0.33) return "󰕿";
@@ -2250,11 +2250,11 @@ PanelWindow {
                                 }
 
                                 Text {
-                                    text: AudioService.muted ? "Mute" : (Math.round(AudioService.volume * 100) + "%")
+                                    text: AudioService.muted ? I18n.t("osd_muted") : (Math.round(AudioService.volume * 100) + "%")
                                     font.family: Theme.fontMono
                                     font.pixelSize: 11
                                     font.bold: true
-                                    color: AudioService.muted ? Theme.error : Theme.textPrimary
+                                    color: AudioService.muted ? Theme.textSecondary : Theme.textPrimary
                                 }
                             }
 
@@ -2654,13 +2654,13 @@ PanelWindow {
                     width: parent.width
                     currentPage: root.controlCenterTab
                     model: [
-                        { key: "quick",     icon: "󰘮", label: "Rápido"    },
+                        { key: "quick",     icon: "󰘮", label: I18n.t("quick_tab") },
                         { key: "wifi",      icon: "󰤨", label: "Wi-Fi"     },
                         { key: "bluetooth", icon: "󰂯", label: "Bluetooth" },
                         { key: "vpn",       icon: "󰦝", label: "VPN"       },
                         { key: "hotspot",   icon: "󰀃", label: "Hotspot"   },
                         { key: "audio",     icon: "󰕾", label: "Audio"     },
-                        { key: "power",     icon: "󰂄", label: "Energía"   }
+                        { key: "power",     icon: "󰂄", label: I18n.t("energy") }
                     ]
                     onPageChanged: function(key) {
                         Popups.controlCenterTab = key;

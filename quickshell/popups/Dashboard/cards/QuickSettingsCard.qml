@@ -165,7 +165,7 @@ Rectangle {
             onStreamFinished: {
                 root.hotspotOn = text.trim().startsWith("active")
                 ShellState.hotspot = root.hotspotOn
-                root.hotspotLabel = root.hotspotOn ? "Active" : ""
+                root.hotspotLabel = root.hotspotOn ? I18n.t("active") : ""
             }
         }
     }
@@ -183,7 +183,7 @@ Rectangle {
             Quickshell.execDetached(["bash", Quickshell.shellPath("scripts/hotspot.sh"), "start"])
             root.hotspotOn = true
             root.hotspotBusy = false
-            root.hotspotLabel = "Active"
+            root.hotspotLabel = I18n.t("active")
             ShellState.hotspot = true
         }
     }
@@ -374,7 +374,7 @@ Rectangle {
                 spacing: 2
 
                 Text {
-                    text: I18n.lang === "es" ? "Rápido" : "Quick"
+                    text: I18n.t("quick_tab")
                     font.pixelSize: 16
                     font.weight: Font.Bold
                     color: Theme.text
@@ -1045,7 +1045,7 @@ Rectangle {
                 RowLayout {
                     width: parent.width
                     Text {
-                        text: "SCREEN SHADER"
+                        text: I18n.t("screen_shader")
                         font.family: Theme.fontDisplay
                         font.pixelSize: 8
                         font.bold: true
@@ -1093,7 +1093,7 @@ Rectangle {
                         }
 
                         Text {
-                            text: "Off"
+                            text: I18n.t("off")
                             font.family: Theme.fontDisplay
                             font.pixelSize: 11
                             font.bold: parent.parent.isActive
@@ -1166,7 +1166,7 @@ Rectangle {
                     RowLayout {
                         Layout.fillWidth: true
                         Text {
-                            text: "Intensidad"
+                            text: I18n.t("intensity")
                             font.family: Theme.fontDisplay
                             font.pixelSize: 10
                             color: Theme.textSecondary
