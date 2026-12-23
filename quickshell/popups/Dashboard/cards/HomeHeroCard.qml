@@ -350,24 +350,26 @@ ClippingRectangle {
         visible: opacity > 0.01
         Behavior on opacity { NumberAnimation { duration: 200 } }
 
-        Text {
-            text: Qt.formatDateTime(root.currentTime, "HH")
-            font.family: Theme.fontDisplay
-            font.pixelSize: 124
-            font.bold: true
-            font.letterSpacing: -4
-            lineHeight: 0.84
-            color: Theme.textPrimary
-        }
+        Column {
+            spacing: -64
 
-        Text {
-            text: Qt.formatDateTime(root.currentTime, "mm")
-            font.family: Theme.fontDisplay
-            font.pixelSize: 124
-            font.bold: true
-            font.letterSpacing: -4
-            lineHeight: 0.84
-            color: Theme.accent
+            Text {
+                text: Qt.formatDateTime(root.currentTime, "HH")
+                font.family: Theme.fontDisplay
+                font.pixelSize: 124
+                font.bold: true
+                font.letterSpacing: -4
+                color: Theme.textPrimary
+            }
+
+            Text {
+                text: Qt.formatDateTime(root.currentTime, "mm")
+                font.family: Theme.fontDisplay
+                font.pixelSize: 124
+                font.bold: true
+                font.letterSpacing: -4
+                color: Theme.accent
+            }
         }
 
         Item { width: 1; height: 10 }
