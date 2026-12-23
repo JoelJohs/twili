@@ -133,7 +133,8 @@ PanelWindow {
     property bool focusHovered: false
     property bool focusGraceActive: false
     readonly property bool anyPopupOpen: root.isSurfaceExpanded || Popups.active !== ""
-    readonly property bool barRevealed: !ConfigService.focusModeActive || root.focusHovered || root.focusGraceActive || root.anyPopupOpen
+    readonly property bool barRevealed: !ConfigService.focusModeActive || root.focusHovered || root.focusGraceActive || root.anyPopupOpen || root.isOsdActive
+    readonly property bool _barInteractive: root.barRevealed && !(ConfigService.focusModeActive && root.isOsdActive && !root.focusHovered && !root.anyPopupOpen)
 
     Timer {
         id: focusGraceTimer
@@ -180,12 +181,12 @@ PanelWindow {
     mask: Region {
         item: isSurfaceExpanded
             ? ((root.isControlCenterOpen || root.isNotificationsOpen || root.isSessionMenuOpen || root.isDashboardOpen || root.isMiniPlayerOpen || root.activeTrayMenuHandle !== null) ? ccBackdrop : morphOverlay.backdropAreaItem)
-            : (root.barRevealed ? leftNotch : (ConfigService.focusModeHoverExpand ? topEdgeTrigger : null))
+            : (root._barInteractive ? leftNotch : (ConfigService.focusModeHoverExpand ? topEdgeTrigger : null))
         Region {
-            item: isSurfaceExpanded ? (root.isMiniPlayerOpen ? centerNotch : null) : (root.barRevealed ? centerNotch : null)
+            item: isSurfaceExpanded ? (root.isMiniPlayerOpen ? centerNotch : null) : (root._barInteractive ? centerNotch : null)
         }
         Region {
-            item: isSurfaceExpanded ? ((root.isControlCenterOpen || root.isNotificationsOpen) ? rightNotch : (root.isSessionMenuOpen ? leftNotch : null)) : (root.barRevealed ? rightNotch : null)
+            item: isSurfaceExpanded ? ((root.isControlCenterOpen || root.isNotificationsOpen) ? rightNotch : (root.isSessionMenuOpen ? leftNotch : null)) : (root._barInteractive ? rightNotch : null)
         }
     }
 
@@ -609,15 +610,101 @@ PanelWindow {
 
     readonly property bool isDashboardOpen: Popups.active === "dashboard" && root._isTargetScreen
     readonly property bool isMiniPlayerOpen: Popups.active === "miniplayer" && root._isTargetScreen
+    readonly property bool _isFocusedMonitor: !screen || !Hyprland.focusedMonitor || Hyprland.focusedMonitor.name === screen.name
+
+    // ── In-Notch OSD State (Volume / Brightness) ─────────────
+    property bool isOsdActive: false
+    property string osdType: "volume" // "volume" | "brightness"
+    property int osdValue: 0
+    property bool osdMuted: false
+    property bool _osdArmed: false
+    property int _lastOsdVol: -1
+    property bool _lastOsdMuted: false
+    property int _lastOsdBright: -1
+
+    Timer {
+        id: osdArmTimer
+        interval: 1200
+        repeat: false
+        running: true
+        onTriggered: {
+            root._lastOsdVol = Math.round(AudioService.volume * 100);
+            root._lastOsdMuted = AudioService.muted;
+            root._lastOsdBright = BrightnessService.brightnessPercent;
+            root._osdArmed = true;
+        }
+    }
+
+    Timer {
+        id: osdDismissTimer
+        interval: 1500
+        repeat: false
+        onTriggered: root.isOsdActive = false
+    }
+
+    function triggerCenterOsd(type: string, val: int, muted: bool): void {
+        if (!root._isFocusedMonitor || root.isDashboardOpen || root.isMiniPlayerOpen) return;
+        root.osdType = type;
+        var maxLimit = (type === "volume") ? 150 : 100;
+        root.osdValue = Math.max(0, Math.min(maxLimit, val));
+        root.osdMuted = muted;
+        root.isOsdActive = true;
+        osdDismissTimer.restart();
+    }
+
+    onIsDashboardOpenChanged: {
+        if (root.isDashboardOpen) {
+            osdDismissTimer.stop();
+            root.isOsdActive = false;
+        }
+    }
+
+    onIsMiniPlayerOpenChanged: {
+        if (root.isMiniPlayerOpen) {
+            osdDismissTimer.stop();
+            root.isOsdActive = false;
+        }
+    }
+
+    Connections {
+        target: AudioService
+        function onVolumeChanged() {
+            var pct = Math.round(AudioService.volume * 100);
+            if (!root._osdArmed || pct === root._lastOsdVol) return;
+            root._lastOsdVol = pct;
+            if (Date.now() - AudioService.lastShellChangeMs < 400) return;
+            root.triggerCenterOsd("volume", pct, AudioService.muted);
+        }
+        function onMutedChanged() {
+            var m = AudioService.muted;
+            if (!root._osdArmed || m === root._lastOsdMuted) return;
+            root._lastOsdMuted = m;
+            if (Date.now() - AudioService.lastShellChangeMs < 400) return;
+            root.triggerCenterOsd("volume", Math.round(AudioService.volume * 100), m);
+        }
+    }
+
+    Connections {
+        target: BrightnessService
+        function onBrightnessChanged() {
+            var pct = BrightnessService.brightnessPercent;
+            if (!root._osdArmed || pct === root._lastOsdBright) return;
+            root._lastOsdBright = pct;
+            if (Date.now() - BrightnessService.lastShellChangeMs < 400) return;
+            root.triggerCenterOsd("brightness", pct, false);
+        }
+    }
 
     property int cWidth: root.isDashboardOpen
         ? Theme.dashboardWidth
         : (root.isMiniPlayerOpen
             ? 380
-            : Math.max(
-                200,
-                Math.min(480, centerRow.implicitWidth + Theme.notchPadding * 2)
-            ))
+            : (root.isOsdActive
+                ? 320
+                : Math.max(
+                    200,
+                    Math.min(480, centerRow.implicitWidth + Theme.notchPadding * 2)
+                )))
 
     property int cHeight: root.isDashboardOpen
         ? Theme.dashboardHeight
@@ -1537,7 +1624,9 @@ PanelWindow {
                     anchors.horizontalCenter: parent.horizontalCenter
                     height: Theme.notchHeight
                     spacing: 6
-                    opacity: root.isDashboardOpen ? 0.0 : 1.0
+                    opacity: (root.isDashboardOpen || root.isOsdActive) ? 0.0 : 1.0
+                    visible: opacity > 0.01
+                    Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
 
                     // Modo 1: Audio / Música en reproducción
                     Item {
@@ -1804,6 +1893,70 @@ PanelWindow {
                             cursorShape: Qt.PointingHandCursor
                             onClicked: Popups.toggle("dashboard", root._screenName)
                         }
+                    }
+                }
+
+                // ── 1b. IN-NOTCH OSD ROW (Volume / Brightness) ──
+                RowLayout {
+                    id: centerOsdRow
+                    anchors.top: parent.top
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.leftMargin: 16
+                    anchors.rightMargin: 16
+                    height: Theme.notchHeight
+                    spacing: 10
+                    opacity: root.isOsdActive ? 1.0 : 0.0
+                    visible: opacity > 0.01
+                    Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+
+                    Text {
+                        font.family: root.iconFont
+                        font.pixelSize: 15
+                        color: root.osdMuted
+                            ? Theme.textSecondary
+                            : ((root.osdType === "volume" && root.osdValue > 100) ? Theme.error : Theme.accent)
+                        text: {
+                            if (root.osdType === "brightness") {
+                                if (root.osdValue > 70) return "󰃠";
+                                if (root.osdValue > 30) return "󰃟";
+                                return "󰃞";
+                            }
+                            if (root.osdMuted || root.osdValue === 0) return "󰝟";
+                            if (root.osdValue < 33) return "󰕿";
+                            if (root.osdValue < 66) return "󰖀";
+                            return "󰕾";
+                        }
+                    }
+
+                    Rectangle {
+                        Layout.fillWidth: true
+                        height: 6
+                        radius: 3
+                        color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14)
+                        clip: true
+
+                        Rectangle {
+                            anchors.left: parent.left
+                            anchors.top: parent.top
+                            anchors.bottom: parent.bottom
+                            radius: 3
+                            width: parent.width * (Math.min(100, root.osdValue) / 100.0)
+                            color: root.osdMuted
+                                ? Theme.textSecondary
+                                : ((root.osdType === "volume" && root.osdValue > 100) ? Theme.error : Theme.accent)
+                            Behavior on width { NumberAnimation { duration: 80; easing.type: Easing.OutCubic } }
+                        }
+                    }
+
+                    Text {
+                        font.family: Theme.fontMono
+                        font.pixelSize: 12
+                        font.bold: true
+                        color: root.osdMuted
+                            ? Theme.textSecondary
+                            : ((root.osdType === "volume" && root.osdValue > 100) ? Theme.error : Theme.textPrimary)
+                        text: root.osdMuted ? I18n.t("osd_muted") : (root.osdValue + "%")
                     }
                 }
 
