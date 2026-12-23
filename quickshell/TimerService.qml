@@ -215,16 +215,20 @@ QtObject {
             var hh = now.getHours();
             var mm = now.getMinutes();
             var timeStr = (hh < 10 ? "0" + hh : hh) + ":" + (mm < 10 ? "0" + mm : mm);
+            var stamp = now.toDateString() + " " + timeStr;
 
-            if (root._lastTriggeredMinute === timeStr) return;
+            if (root._lastTriggeredMinute === stamp) return;
 
+            var matched = [];
             for (var i = 0; i < root.alarms.length; i++) {
                 var alm = root.alarms[i];
                 if (alm && alm.enabled && alm.time === timeStr) {
-                    root._lastTriggeredMinute = timeStr;
-                    root.fireAlarmAlert(alm.label || "Alarm");
-                    break;
+                    matched.push(alm.label || "Alarm");
                 }
+            }
+            if (matched.length > 0) {
+                root._lastTriggeredMinute = stamp;
+                root.fireAlarmAlert(matched.join(", "));
             }
         }
     }
