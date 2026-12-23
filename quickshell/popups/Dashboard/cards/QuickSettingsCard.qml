@@ -123,7 +123,7 @@ Rectangle {
 
     Process {
         id: caffeineCheck
-        command: ["bash", "-c", "pgrep -f 'systemd-inhibit.*Caffeine' || true"]
+        command: ["pgrep", "-f", "systemd-inhibit.*Caffeine"]
         running: false
         stdout: StdioCollector {
             onStreamFinished: root.caffeineOn = text.trim() !== ""
@@ -132,7 +132,7 @@ Rectangle {
 
     Process {
         id: caffeineKill
-        command: ["bash", "-c", "pkill -f 'systemd-inhibit.*Caffeine' || true"]
+        command: ["pkill", "-f", "systemd-inhibit.*Caffeine"]
         running: false
         onRunningChanged: if (!running) root.caffeineOn = false
     }
