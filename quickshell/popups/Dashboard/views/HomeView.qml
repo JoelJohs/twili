@@ -43,22 +43,12 @@ Item {
             }
         }
 
-        // ── COLUMNA 2 (Centro): Reloj Multimodo + Player MPRIS con CAVA ──
-        ColumnLayout {
+        // ── COLUMNA 2 (Centro): Protagonista Único (Reloj Multimodo + Player MPRIS con CAVA) ──
+        HomeHeroCard {
+            active: root.active
             Layout.preferredWidth: 430
             Layout.fillWidth: true
             Layout.fillHeight: true
-            spacing: 10
-
-            DigitalClockCard {
-                Layout.fillWidth: true
-                Layout.preferredHeight: 210
-            }
-
-            PlayerCard {
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-            }
         }
 
         // ── COLUMNA 3 (Derecha): Controles Rápidos Bento (Brain_Shell QuickSettings) ──
