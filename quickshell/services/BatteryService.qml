@@ -1,1 +1,0 @@
-../BatteryService.qml
