@@ -17,7 +17,7 @@ Item {
     id: root
 
     property string _ssid:      "Twili-Hotspot"
-    property string _password:  "twili1234"
+    property string _password:  ""
     property string _band:      "bg"        // "bg" (2.4GHz) or "a" (5GHz)
     property bool   _showPass:  false
     property bool   _dirty:     false
@@ -33,11 +33,19 @@ Item {
         id: loadProc
         command: [
             "bash", "-c",
-            "[ -f '" + root._cfgPath + "' ] || " +
-            "(mkdir -p \"$(dirname '" + root._cfgPath + "')\" && " +
-            "printf '%s' '{\"ssid\":\"Twili-Hotspot\",\"password\":\"twili1234\",\"band\":\"bg\"}' " +
-            "> '" + root._cfgPath + "'); " +
-            "cat '" + root._cfgPath + "'"
+            "CFG=\"$1\"; mkdir -p \"$(dirname \"$CFG\")\"; " +
+            "PASS=\"\"; [ -f \"$CFG\" ] && PASS=$(jq -r '.password // empty' \"$CFG\" 2>/dev/null || true); " +
+            "if [ ! -f \"$CFG\" ] || [ -z \"$PASS\" ] || [ \"$PASS\" = \"twili1234\" ]; then " +
+            "  NEWPASS=$(head -c 9 /dev/urandom | base64 | tr '+/' 'xy'); " +
+            "  SSID=\"Twili-Hotspot\"; BAND=\"bg\"; " +
+            "  if [ -f \"$CFG\" ] && command -v jq >/dev/null 2>&1; then " +
+            "    SSID=$(jq -r '.ssid // \"Twili-Hotspot\"' \"$CFG\" 2>/dev/null || echo Twili-Hotspot); " +
+            "    BAND=$(jq -r '.band // \"bg\"' \"$CFG\" 2>/dev/null || echo bg); " +
+            "  fi; " +
+            "  (umask 077; jq -n --arg s \"$SSID\" --arg p \"$NEWPASS\" --arg b \"$BAND\" '{ssid:$s,password:$p,band:$b}' > \"$CFG\"); " +
+            "  chmod 600 \"$CFG\"; " +
+            "fi; cat \"$CFG\"",
+            "--", root._cfgPath
         ]
         running: false
         stdout: StdioCollector {

@@ -17,6 +17,31 @@ read_cfg() {
     printf '%s' "$def"
 }
 
+gen_pass() {
+    head -c 9 /dev/urandom | base64 | tr '+/' 'xy'
+}
+
+ensure_cfg() {
+    local dir ssid pass band
+    dir="$(dirname "$CFG")"
+    mkdir -p "$dir"
+    ssid="$(read_cfg ssid Twili-Hotspot)"
+    pass="$(read_cfg password "")"
+    band="$(read_cfg band bg)"
+    if [ ! -f "$CFG" ] || [ -z "$pass" ] || [ "$pass" = "twili1234" ]; then
+        pass="$(gen_pass)"
+        (
+            umask 077
+            if command -v jq >/dev/null 2>&1; then
+                jq -n --arg s "$ssid" --arg p "$pass" --arg b "$band" '{ssid:$s,password:$p,band:$b}' > "$CFG"
+            else
+                printf '{"ssid":"%s","password":"%s","band":"%s"}\n' "$ssid" "$pass" "$band" > "$CFG"
+            fi
+        )
+        chmod 600 "$CFG"
+    fi
+}
+
 case "${1:-status}" in
     status)
         if is_running; then
@@ -31,7 +56,8 @@ case "${1:-status}" in
         ;;
     status-psk)
         if is_running; then
-            printf 'active:%s\n' "$(read_cfg password twili1234)"
+            ensure_cfg
+            printf 'active:%s\n' "$(read_cfg password "")"
         else
             echo "inactive"
         fi
@@ -39,8 +65,9 @@ case "${1:-status}" in
     start)
         command -v create_ap >/dev/null 2>&1 || { echo "create_ap no está instalado (instala linux-wifi-hotspot)" >&2; exit 1; }
         is_running && exit 0
+        ensure_cfg
         ssid="${2:-$(read_cfg ssid Twili-Hotspot)}"
-        pass="${3:-$(read_cfg password twili1234)}"
+        pass="${3:-$(read_cfg password "")}"
         band="${4:-$(read_cfg band bg)}"
         freq="2.4"
         [ "$band" = "a" ] && freq="5"
