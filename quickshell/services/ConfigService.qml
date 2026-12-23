@@ -718,7 +718,9 @@ Singleton {
     // ── Gamer Mode State Watcher ──────────────────────────────────────────
     FileView {
         id: gamerModeFileView
-        path: root.stateDir + "/twili/gamer_mode.json"
+        path: Quickshell.env("XDG_RUNTIME_DIR")
+            ? (Quickshell.env("XDG_RUNTIME_DIR") + "/twili-gamer.state")
+            : (root.stateDir + "/twili/gamer_mode.json")
         watchChanges: true
         onFileChanged: root._parseGamerMode()
         onLoaded: root._parseGamerMode()
@@ -734,11 +736,7 @@ Singleton {
             if (root.gamerModeActive !== isGamer) {
                 root.gamerModeActive = isGamer;
                 if (typeof Theme !== "undefined" && Theme.setShellLiquidEnabled) {
-                    if (isGamer) {
-                        Theme.setShellLiquidEnabled(false);
-                    } else if (data.previous_liquid !== false) {
-                        Theme.setShellLiquidEnabled(true);
-                    }
+                    Theme.setShellLiquidEnabled(!isGamer);
                 }
             }
         } catch (e) {
