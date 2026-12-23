@@ -109,78 +109,44 @@ Rectangle {
     }
 
     // ─────────────────────────────────────────────────────────
-    //  Night Light (hyprsunset)
+    //  Night Light (delegated to ConfigService)
     // ─────────────────────────────────────────────────────────
-    property bool nightLightOn: false
-
-    Process {
-        id: nlCheck
-        command: ["bash", "-c", "pgrep -x hyprsunset"]
-        running: false
-        stdout: SplitParser {
-            onRead: function(l) { if (l.trim() !== "") root.nightLightOn = true }
-        }
-    }
-
-    Process {
-        id: nlProc
-        command: ["hyprsunset", "-t", "5600"]
-        running: false
-    }
-
-    Process {
-        id: nlKill
-        command: ["bash", "-c", "pkill hyprsunset"]
-        running: false
-    }
-
     function _nightLightToggle() {
-        if (root.nightLightOn) {
-            nlProc.running = false
-            nlKill.running = false
-            nlKill.running = true
-            root.nightLightOn = false
-        } else {
-            nlProc.running = true
-            root.nightLightOn = true
-        }
+        ConfigService.nightLightEnabled = !ConfigService.nightLightEnabled;
+        ConfigService.applyNightLight();
     }
 
     // ─────────────────────────────────────────────────────────
-    //  Caffeine (systemd-inhibit)
+    //  Caffeine (systemd-inhibit, detached so it survives Loader unload)
     // ─────────────────────────────────────────────────────────
     property bool caffeineOn: false
 
     Process {
         id: caffeineCheck
-        command: ["bash", "-c", "pgrep -f 'systemd-inhibit.*Caffeine'"]
+        command: ["bash", "-c", "pgrep -f 'systemd-inhibit.*Caffeine' || true"]
         running: false
-        stdout: SplitParser {
-            onRead: function(l) { if (l.trim() !== "") root.caffeineOn = true }
+        stdout: StdioCollector {
+            onStreamFinished: root.caffeineOn = text.trim() !== ""
         }
     }
 
     Process {
-        id: caffeineProc
-        command: ["systemd-inhibit", "--what=idle:sleep", "--who=Twili", "--why=Caffeine mode", "sleep", "infinity"]
-        running: false
-    }
-
-    Process {
         id: caffeineKill
-        command: ["bash", "-c", "pkill -f 'systemd-inhibit.*Caffeine'"]
+        command: ["bash", "-c", "pkill -f 'systemd-inhibit.*Caffeine' || true"]
         running: false
         onRunningChanged: if (!running) root.caffeineOn = false
     }
 
     function _caffeineToggle() {
         if (root.caffeineOn) {
-            caffeineProc.running = false
-            caffeineKill.running = false
-            caffeineKill.running = true
+            caffeineKill.running = false;
+            caffeineKill.running = true;
         } else {
-            caffeineProc.running = true
-            root.caffeineOn = true
+            Quickshell.execDetached([
+                "systemd-inhibit", "--what=idle:sleep",
+                "--who=Twili", "--why=Caffeine mode", "sleep", "infinity"
+            ]);
+            root.caffeineOn = true;
         }
     }
 
@@ -367,10 +333,9 @@ Rectangle {
     }
 
     // One-shot refresh on panel open for states without a native system event
-    // (hyprsunset, systemd-inhibit caffeine, rfkill, hotspot, screen_shader)
+    // (systemd-inhibit caffeine, rfkill, hotspot, screen_shader)
     function _refreshOnOpen() {
         root._wifiPoll();
-        nlCheck.running = false; nlCheck.running = true;
         caffeineCheck.running = false; caffeineCheck.running = true;
         airplaneCheck.running = false; airplaneCheck.running = true;
         hsActiveCheckProc.running = false; hsActiveCheckProc.running = true;
@@ -755,7 +720,7 @@ Rectangle {
 
                         TglBtn {
                             width: sectionsCol.colW; height: sectionsCol.tileH
-                            on: root.nightLightOn
+                            on: ConfigService.nightLightEnabled
                             icon: "󰖐"
                             label: I18n.lang === "es" ? "Luz nocturna" : "Night Light"
                             onToggled: root._nightLightToggle()
