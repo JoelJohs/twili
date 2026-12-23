@@ -125,10 +125,6 @@ PanelWindow {
         ShellState.dnd = !ShellState.dnd;
     }
 
-    function toggleVisualizer(): void {
-        Theme.visualizerEnabled = !Theme.visualizerEnabled;
-    }
-
     // ── Wi-Fi Management (On-Demand & Accordion) ──────────────
     property bool wifiEnabled: true
     property bool wifiConnected: true
@@ -1202,66 +1198,6 @@ PanelWindow {
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor
                         onClicked: root.toggleDnd()
-                    }
-                }
-
-                // 2b. Visualizador de Audio (CAVA en Wallpaper)
-                Rectangle {
-                    Layout.fillWidth: true
-                    implicitHeight: 34
-                    radius: 8
-                    color: Theme.visualizerEnabled ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.12) : "transparent"
-                    border.color: Theme.visualizerEnabled ? Theme.accent : Theme.islandSurfaceBorder
-                    border.width: 1
-
-                    RowLayout {
-                        anchors.fill: parent
-                        anchors.leftMargin: 10
-                        anchors.rightMargin: 10
-                        spacing: 8
-
-                        Text {
-                            font.family: root.iconFont
-                            font.pixelSize: 14
-                            color: Theme.visualizerEnabled ? Theme.accent : Theme.textSecondary
-                            text: "󰎈"
-                        }
-
-                        Text {
-                            text: "Visualizador de Audio"
-                            Layout.fillWidth: true
-                            color: Theme.visualizerEnabled ? Theme.accent : Theme.textSecondary
-                            font.pixelSize: 11
-                            font.bold: Theme.visualizerEnabled
-                        }
-
-                        Rectangle {
-                            implicitWidth: 34
-                            implicitHeight: 18
-                            radius: 9
-                            color: Theme.visualizerEnabled ? Theme.accent : Theme.surfaceContainer
-                            border.color: Theme.islandSurfaceBorder
-                            border.width: 1
-
-                            Rectangle {
-                                width: 12
-                                height: 12
-                                radius: 6
-                                anchors.verticalCenter: parent.verticalCenter
-                                x: Theme.visualizerEnabled ? 18 : 3
-                                color: Theme.visualizerEnabled ? Theme.textOnPrimary : Theme.textSecondary
-
-                                Behavior on x {
-                                    NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
-                                }
-                            }
-                        }
-                    }
-
-                    MouseArea {
-                        anchors.fill: parent
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: root.toggleVisualizer()
                     }
                 }
 

@@ -170,7 +170,6 @@ QtObject {
     property string wallpaperPath: ""
 
     // ── Global Shell Settings ────────────────────────────────
-    property bool visualizerEnabled: true
     property bool screenLocked: false
 
     // ── File watcher (inotify event-driven) ───────────────────
