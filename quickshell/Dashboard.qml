@@ -24,7 +24,6 @@ PanelWindow {
     readonly property int fh: Theme.notchRadius
 
     property date currentTime: new Date()
-    property var keybindCheatSheetRef: null
 
     Timer {
         interval: 1000
@@ -37,9 +36,56 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Overlay
     exclusionMode: ExclusionMode.Ignore
 
-    property bool isOpen: false
+    readonly property bool isOpen: Popups.active === "dashboard"
     property bool wantsFocus: false
     WlrLayershell.keyboardFocus: root.isOpen ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+
+    onIsOpenChanged: {
+        if (root.isOpen) {
+            closeTimer.stop();
+            root.windowVisible = true;
+            root.currentTime = new Date();
+            focusGrabTimer.restart();
+            BrightnessService.refresh();
+        } else {
+            root.wantsFocus = false;
+            focusGrabTimer.stop();
+            closeTimer.restart();
+        }
+    }
+
+    Connections {
+        target: Popups
+        function onDashboardRequested(tab: string, toggleMode: bool) {
+            if (tab === "keybinds") {
+                if (toggleMode && root.isOpen && root.activeTab === "config" && configView.activeCategoryIndex === 2) {
+                    root.close();
+                } else {
+                    root.activeTab = "config";
+                    configView.activeCategoryIndex = 2;
+                    root.open();
+                }
+            } else if (tab === "apps") {
+                if (toggleMode && root.isOpen && root.activeTab === "apps") {
+                    root.close();
+                } else {
+                    root.activeTab = "apps";
+                    root.open();
+                }
+            } else if (tab && tab.length > 0) {
+                if (toggleMode && root.isOpen && root.activeTab === tab) {
+                    root.close();
+                } else {
+                    root.activeTab = tab;
+                    root.open();
+                }
+            } else if (toggleMode) {
+                root.toggle();
+            } else {
+                root.open();
+            }
+        }
+    }
 
     Shortcut {
         enabled: root.isOpen
@@ -71,24 +117,15 @@ PanelWindow {
     }
 
     function open() {
-        closeTimer.stop();
-        root.windowVisible = true;
-        root.currentTime = new Date();
-        root.isOpen = true;
-        focusGrabTimer.restart();
-        BrightnessService.refresh();
+        Popups.open("dashboard");
     }
 
     function close() {
-        root.wantsFocus = false;
-        focusGrabTimer.stop();
-        root.isOpen = false;
-        closeTimer.restart();
+        Popups.close("dashboard");
     }
 
     function toggle() {
-        if (root.isOpen) root.close();
-        else root.open();
+        Popups.toggle("dashboard");
     }
 
     function openKeybinds() {

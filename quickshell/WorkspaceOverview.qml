@@ -42,40 +42,25 @@ PanelWindow {
     }
 
     // ── Panel State & Mutual Exclusion ────────────────────────
-    property bool isExpanded: false
+    readonly property bool isExpanded: Popups.active === "workspace"
     readonly property bool overviewVisible: isExpanded
-    property var dynamicIslandRef: null
-    property var quickSettingsRef: null
-    property var launcherRef: null
-    property var settingsRef: null
+
+    onIsExpandedChanged: {
+        if (root.isExpanded) {
+            panelCard.forceActiveFocus();
+        }
+    }
 
     function open(): void {
-        if (root.dynamicIslandRef && root.dynamicIslandRef.currentState === "expanded") {
-            root.dynamicIslandRef.collapseToIdle();
-        }
-        if (root.quickSettingsRef && root.quickSettingsRef.quickSettingsVisible) {
-            root.quickSettingsRef.close();
-        }
-        if (root.launcherRef && root.launcherRef.launcherVisible) {
-            root.launcherRef.close();
-        }
-        if (root.settingsRef && root.settingsRef.settingsVisible) {
-            root.settingsRef.close();
-        }
-        root.isExpanded = true;
-        panelCard.forceActiveFocus();
+        Popups.open("workspace");
     }
 
     function close(): void {
-        root.isExpanded = false;
+        Popups.close("workspace");
     }
 
     function toggle(): void {
-        if (root.isExpanded) {
-            root.close();
-        } else {
-            root.open();
-        }
+        Popups.toggle("workspace");
     }
 
     // ── Dispatch & Focus Helpers (Lua & Conf Hyprland Support) ─
@@ -112,7 +97,7 @@ PanelWindow {
         }
 
         // 3. Contracción suave del panel
-        root.isExpanded = false;
+        root.close();
     }
 
     function changeWorkspace(wsId): void {

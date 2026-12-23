@@ -29,89 +29,76 @@ PanelWindow {
 
     // Note: PanelWindow natively provides 'screen: ShellScreen'.
     // Do not redeclare 'property ShellScreen screen' here to avoid shadowing the C++ property.
-    property var workspaceOverviewRef: null
-    property var quickSettingsRef: null
-    property var sessionMenuRef: null
-    property var dashboardRef: null
     readonly property string iconFont: "Symbols Nerd Font"
+    readonly property string _screenName: screen ? screen.name : ""
+    readonly property bool _isTargetScreen: {
+        if (!screen) return true;
+        if (Popups.activeScreen !== "") return Popups.activeScreen === screen.name;
+        return !Hyprland.focusedMonitor || Hyprland.focusedMonitor.name === screen.name;
+    }
 
-    property bool isControlCenterOpen: false
-    property string controlCenterTab: "wifi" // "wifi" | "bluetooth" | "vpn" | "hotspot" | "power"
-    property bool isNotificationsOpen: false
+    readonly property bool isControlCenterOpen: Popups.active === "control" && root._isTargetScreen
+    property string controlCenterTab: "wifi" // "audio" | "wifi" | "bluetooth" | "vpn" | "hotspot" | "power"
+    readonly property bool isNotificationsOpen: Popups.active === "notifications" && root._isTargetScreen
     property string notifPanelTab: "notifications" // "notifications" | "clipboard"
-    property bool isSessionMenuOpen: false
+    readonly property bool isSessionMenuOpen: false
+
+    function _focusedScreenName(): string {
+        return Hyprland.focusedMonitor ? Hyprland.focusedMonitor.name : root._screenName;
+    }
 
     function toggleControlCenter(tab: string): void {
-        if (root.isNotificationsOpen) root.isNotificationsOpen = false;
-        if (root.isSessionMenuOpen) root.isSessionMenuOpen = false;
         if (root.isControlCenterOpen) {
             if (root.controlCenterTab === tab) {
-                root.isControlCenterOpen = false;
+                Popups.close("control");
             } else {
                 root.controlCenterTab = tab;
             }
         } else {
             root.controlCenterTab = tab;
-            root.isControlCenterOpen = true;
+            Popups.open("control", root._screenName || root._focusedScreenName());
             root.dismissBanner();
         }
     }
 
     function openControlCenter(tab: string): void {
-        if (root.isNotificationsOpen) root.isNotificationsOpen = false;
-        if (root.isSessionMenuOpen) root.isSessionMenuOpen = false;
         root.controlCenterTab = tab;
-        root.isControlCenterOpen = true;
+        Popups.open("control", root._screenName || root._focusedScreenName());
         root.dismissBanner();
     }
 
     function closeControlCenter(): void {
-        root.isControlCenterOpen = false;
+        Popups.close("control");
     }
 
     function toggleNotifications(): void {
-        if (root.isControlCenterOpen) root.isControlCenterOpen = false;
-        if (root.isSessionMenuOpen) root.isSessionMenuOpen = false;
-        root.isNotificationsOpen = !root.isNotificationsOpen;
-        if (root.isNotificationsOpen) root.dismissBanner();
+        if (root.isNotificationsOpen) {
+            Popups.close("notifications");
+        } else {
+            Popups.open("notifications", root._screenName || root._focusedScreenName());
+            root.dismissBanner();
+        }
     }
 
     function openNotifications(): void {
-        if (root.isControlCenterOpen) root.isControlCenterOpen = false;
-        if (root.isSessionMenuOpen) root.isSessionMenuOpen = false;
-        root.isNotificationsOpen = true;
+        Popups.open("notifications", root._screenName || root._focusedScreenName());
         root.dismissBanner();
     }
 
     function closeNotifications(): void {
-        root.isNotificationsOpen = false;
+        Popups.close("notifications");
     }
 
     function toggleSessionMenu(): void {
-        if (root.sessionMenuRef) {
-            root.sessionMenuRef.toggle();
-            return;
-        }
-        if (root.isControlCenterOpen) root.isControlCenterOpen = false;
-        if (root.isNotificationsOpen) root.isNotificationsOpen = false;
-        root.isSessionMenuOpen = !root.isSessionMenuOpen;
+        Popups.toggle("session");
     }
 
     function openSessionMenu(): void {
-        if (root.sessionMenuRef) {
-            root.sessionMenuRef.open();
-            return;
-        }
-        if (root.isControlCenterOpen) root.isControlCenterOpen = false;
-        if (root.isNotificationsOpen) root.isNotificationsOpen = false;
-        root.isSessionMenuOpen = true;
+        Popups.open("session");
     }
 
     function closeSessionMenu(): void {
-        if (root.sessionMenuRef) {
-            root.sessionMenuRef.close();
-        }
-        root.isSessionMenuOpen = false;
+        Popups.close("session");
     }
 
     function executeSessionAction(act: string): void {
@@ -145,15 +132,7 @@ PanelWindow {
     readonly property bool isSurfaceExpanded: (morphOverlay && morphOverlay.isOpen) || root.isControlCenterOpen || root.isNotificationsOpen || root.isSessionMenuOpen || root.isDashboardOpen || root.isMiniPlayerOpen || root.activeTrayMenuHandle !== null
     property bool focusHovered: false
     property bool focusGraceActive: false
-    readonly property bool anyPopupOpen: root.isSurfaceExpanded
-        || Popups.quickOpen
-        || Popups.clipboardOpen
-        || Popups.wallpaperOpen
-        || Popups.dashboardOpen
-        || Popups.overviewOpen
-        || Popups.displayOpen
-        || WallpaperService.isOpen
-        || (root.sessionMenuRef ? root.sessionMenuRef.isOpen : false)
+    readonly property bool anyPopupOpen: root.isSurfaceExpanded || Popups.active !== ""
     readonly property bool barRevealed: !ConfigService.focusModeActive || root.focusHovered || root.focusGraceActive || root.anyPopupOpen
 
     Timer {
@@ -187,11 +166,6 @@ PanelWindow {
     function closeAllSurfaces(): void {
         root.activeTrayMenuHandle = null;
         root.trayMenuStack = [];
-        root.isMiniPlayerOpen = false;
-        root.closeControlCenter();
-        root.closeNotifications();
-        root.closeSessionMenu();
-        if (root.dashboardRef) root.dashboardRef.close();
         if (morphOverlay) morphOverlay.close();
         Popups.closeAll();
     }
@@ -397,22 +371,27 @@ PanelWindow {
         target: "bar"
 
         function toggleAudio(): void {
-            Quickshell.execDetached(["quickshell", "ipc", "call", "quickcontrol", "toggle"]);
+            if (!root._isTargetScreen) return;
+            root.toggleControlCenter("audio");
         }
 
         function toggleConnectivity(): void {
+            if (!root._isTargetScreen) return;
             root.toggleControlCenter("wifi");
         }
 
         function toggleBattery(): void {
+            if (!root._isTargetScreen) return;
             root.toggleControlCenter("power");
         }
 
         function toggleSession(): void {
+            if (!root._isTargetScreen) return;
             root.toggleSessionMenu();
         }
 
         function toggleWorkspace(): void {
+            if (!root._isTargetScreen) return;
             if (morphOverlay) {
                 morphOverlay.open("workspace", wsPill, 380, 400);
             }
@@ -427,10 +406,12 @@ PanelWindow {
         target: "connectivity"
 
         function toggle(): void {
+            if (!root._isTargetScreen) return;
             root.toggleControlCenter("wifi");
         }
 
         function show(): void {
+            if (!root._isTargetScreen) return;
             root.openControlCenter("wifi");
         }
 
@@ -439,6 +420,7 @@ PanelWindow {
         }
 
         function openPage(pageName: string): void {
+            if (!root._isTargetScreen) return;
             root.openControlCenter(pageName || "wifi");
         }
     }
@@ -447,10 +429,12 @@ PanelWindow {
         target: "notifications"
 
         function toggle(): void {
+            if (!root._isTargetScreen) return;
             root.toggleNotifications();
         }
 
         function show(): void {
+            if (!root._isTargetScreen) return;
             root.openNotifications();
         }
 
@@ -467,6 +451,7 @@ PanelWindow {
         target: "clipboard"
 
         function toggle(): void {
+            if (!root._isTargetScreen) return;
             if (root.isNotificationsOpen && root.notifPanelTab === "clipboard") {
                 root.closeNotifications();
             } else {
@@ -477,6 +462,7 @@ PanelWindow {
         }
 
         function open(): void {
+            if (!root._isTargetScreen) return;
             root.notifPanelTab = "clipboard";
             ClipboardService.refresh();
             root.openNotifications();
@@ -621,8 +607,8 @@ PanelWindow {
         NumberAnimation { duration: 320; easing.type: Easing.OutCubic }
     }
 
-    readonly property bool isDashboardOpen: dashboardRef ? dashboardRef.isOpen : false
-    property bool isMiniPlayerOpen: false
+    readonly property bool isDashboardOpen: Popups.active === "dashboard" && root._isTargetScreen
+    readonly property bool isMiniPlayerOpen: Popups.active === "miniplayer" && root._isTargetScreen
 
     property int cWidth: root.isDashboardOpen
         ? Theme.dashboardWidth
@@ -1164,7 +1150,7 @@ PanelWindow {
                                 anchors.fill: parent
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: Quickshell.execDetached(["quickshell", "ipc", "call", "overview", "toggle"])
+                                onClicked: Popups.toggle("overview")
                             }
                         }
                     } // leftIsland
@@ -1643,13 +1629,9 @@ PanelWindow {
                             cursorShape: Qt.PointingHandCursor
                             onClicked: mouse => {
                                 if (mouse.button === Qt.RightButton) {
-                                    if (root.dashboardRef && root.dashboardRef.isOpen) root.dashboardRef.close();
-                                    root.isMiniPlayerOpen = !root.isMiniPlayerOpen;
+                                    Popups.toggle("miniplayer", root._screenName);
                                 } else {
-                                    root.isMiniPlayerOpen = false;
-                                    if (root.isSessionMenuOpen) root.closeSessionMenu();
-                                    if (root.isControlCenterOpen) root.closeControlCenter();
-                                    if (root.dashboardRef) root.dashboardRef.toggle();
+                                    Popups.toggle("dashboard", root._screenName);
                                 }
                             }
                         }
@@ -1811,11 +1793,7 @@ PanelWindow {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                if (root.isSessionMenuOpen) root.closeSessionMenu();
-                                if (root.isControlCenterOpen) root.closeControlCenter();
-                                if (root.dashboardRef) root.dashboardRef.toggle();
-                            }
+                            onClicked: Popups.toggle("dashboard", root._screenName)
                         }
                     }
                 }
@@ -2342,9 +2320,7 @@ PanelWindow {
                                 anchors.fill: parent
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    if (root.dashboardRef) root.dashboardRef.toggle();
-                                }
+                                onClicked: Popups.toggle("dashboard", root._screenName)
                             }
                         }
 

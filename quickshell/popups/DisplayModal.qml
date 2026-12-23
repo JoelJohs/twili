@@ -35,7 +35,21 @@ PanelWindow {
         item: root.isOpen ? backdropArea : null
     }
 
-    property bool isOpen: false
+    readonly property bool isOpen: Popups.active === "display"
+
+    onIsOpenChanged: {
+        if (root.isOpen) {
+            var current = ConfigService.displayTopology || "internal";
+            root.selectedIndex = 0;
+            for (var i = 0; i < root.modeOptions.length; i++) {
+                if (root.modeOptions[i].id === current) {
+                    root.selectedIndex = i;
+                    break;
+                }
+            }
+            modalCard.forceActiveFocus();
+        }
+    }
     property int selectedIndex: 0
 
     readonly property var monitorInfo: {
@@ -118,39 +132,16 @@ PanelWindow {
         }
     }
 
-    Connections {
-        target: Popups
-        function onDisplayOpenChanged() {
-            if (Popups.displayOpen && !root.isOpen) {
-                root.open();
-            } else if (!Popups.displayOpen && root.isOpen) {
-                root.close();
-            }
-        }
-    }
-
     function open(): void {
-        var current = ConfigService.displayTopology || "internal";
-        root.selectedIndex = 0;
-        for (var i = 0; i < root.modeOptions.length; i++) {
-            if (root.modeOptions[i].id === current) {
-                root.selectedIndex = i;
-                break;
-            }
-        }
-        root.isOpen = true;
-        Popups.displayOpen = true;
-        modalCard.forceActiveFocus();
+        Popups.open("display");
     }
 
     function close(): void {
-        root.isOpen = false;
-        Popups.displayOpen = false;
+        Popups.close("display");
     }
 
     function toggle(): void {
-        if (root.isOpen) root.close();
-        else root.open();
+        Popups.toggle("display");
     }
 
     function moveSelection(delta: int): void {

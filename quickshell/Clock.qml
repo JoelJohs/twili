@@ -68,6 +68,6 @@ Rectangle {
     MouseArea {
         anchors.fill: parent
         cursorShape: Qt.PointingHandCursor
-        onClicked: Quickshell.execDetached(["quickshell", "ipc", "call", "quicksettings", "toggle"])
+        onClicked: Popups.toggle("quicksettings")
     }
 }

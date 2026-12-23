@@ -24,12 +24,6 @@ import Quickshell.Services.UPower
 PanelWindow {
     id: root
 
-    property var notificationsRef: null
-    property var dynamicIslandRef: null
-    property var launcherRef: null
-    property var workspaceOverviewRef: null
-    property var settingsRef: null
-    property var sessionMenuRef: null
     readonly property string iconFont: "Symbols Nerd Font"
 
     WlrLayershell.namespace: "twili:quicksettings"
@@ -52,8 +46,20 @@ PanelWindow {
     }
 
     // ── Panel State & Accordions ──────────────────────────────
-    property bool isExpanded: false
+    readonly property bool isExpanded: Popups.active === "quicksettings"
     readonly property bool quickSettingsVisible: isExpanded
+
+    onIsExpandedChanged: {
+        if (root.isExpanded) {
+            root.activeAccordion = "none";
+            root.refreshWifi();
+            panelCard.forceActiveFocus();
+        } else {
+            root.activeAccordion = "none";
+            root.wifiPasswordTargetSsid = "";
+            root.wifiPasswordText = "";
+        }
+    }
     // ── System Toggles & State ────────────────────────────────
     readonly property bool dnd: Theme.dndEnabled
 
@@ -76,7 +82,7 @@ PanelWindow {
         interval: 220
         repeat: false
         onTriggered: {
-            root.quickSettingsVisible = false;
+            Popups.close("quicksettings");
             root.activeAccordion = "none";
             root.wifiPasswordTargetSsid = "";
             root.wifiPasswordText = "";
@@ -100,32 +106,11 @@ PanelWindow {
     }
 
     function open(): void {
-        if (root.workspaceOverviewRef && root.workspaceOverviewRef.overviewVisible) {
-            root.workspaceOverviewRef.close();
-        }
-        if (root.dynamicIslandRef && root.dynamicIslandRef.currentState === "expanded") {
-            root.dynamicIslandRef.collapseToIdle();
-        }
-        if (root.launcherRef && root.launcherRef.launcherVisible) {
-            root.launcherRef.close();
-        }
-        if (root.settingsRef && root.settingsRef.settingsVisible) {
-            root.settingsRef.close();
-        }
-        if (root.sessionMenuRef && root.sessionMenuRef.sessionVisible) {
-            root.sessionMenuRef.close();
-        }
-        root.isExpanded = true;
-        root.activeAccordion = "none";
-        root.refreshWifi();
-        panelCard.forceActiveFocus();
+        Popups.open("quicksettings");
     }
 
     function close(): void {
-        root.isExpanded = false;
-        root.activeAccordion = "none";
-        root.wifiPasswordTargetSsid = "";
-        root.wifiPasswordText = "";
+        Popups.close("quicksettings");
     }
 
     function toggle(): void {
@@ -914,7 +899,7 @@ PanelWindow {
                                     root.settingsRef.open();
                                     root.close();
                                 } else {
-                                    Quickshell.execDetached(["quickshell", "ipc", "call", "settings", "toggle"]);
+                                    Popups.toggle("settings");
                                     root.close();
                                 }
                             }

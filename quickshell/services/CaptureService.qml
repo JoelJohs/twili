@@ -65,7 +65,7 @@ QtObject {
     }
 
     function triggerCapture(mode: string, withAudio: bool): void {
-        Popups.captureOpen = false;
+        Popups.close("capture");
         root._pendingMode = mode;
         root._pendingAudio = withAudio;
         delayTimer.restart();

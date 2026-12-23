@@ -51,25 +51,28 @@ PanelWindow {
         item: root.isOpen ? backdropArea : null
     }
 
-    property bool isOpen: false
+    readonly property bool isOpen: Popups.active === "audio"
     property bool windowVisible: false
-    property var quickControlRef: null
+
+    onIsOpenChanged: {
+        if (root.isOpen) {
+            closeTimer.stop();
+            root.windowVisible = true;
+        } else {
+            closeTimer.restart();
+        }
+    }
 
     function toggle() {
-        if (root.isOpen) root.close();
-        else root.open();
+        Popups.toggle("audio");
     }
 
     function open() {
-        if (root.quickControlRef) root.quickControlRef.isOpen = false;
-        closeTimer.stop();
-        root.windowVisible = true;
-        root.isOpen = true;
+        Popups.open("audio");
     }
 
     function close() {
-        root.isOpen = false;
-        closeTimer.restart();
+        Popups.close("audio");
     }
 
     Timer {

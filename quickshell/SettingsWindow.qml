@@ -18,12 +18,13 @@ PanelWindow {
     id: root
 
     readonly property string iconFont: "Symbols Nerd Font"
-    property bool settingsVisible: false
+    readonly property bool settingsVisible: Popups.active === "settings"
 
-    property var dynamicIslandRef: null
-    property var quickSettingsRef: null
-    property var launcherRef: null
-    property var workspaceOverviewRef: null
+    onSettingsVisibleChanged: {
+        if (root.settingsVisible) {
+            mainCard.forceActiveFocus();
+        }
+    }
 
     WlrLayershell.namespace: "twili:settings"
     WlrLayershell.layer: WlrLayer.Overlay
@@ -46,32 +47,15 @@ PanelWindow {
 
     // ── Open / Close & Mutual Exclusion ──────────────────────
     function open(): void {
-        if (root.workspaceOverviewRef && root.workspaceOverviewRef.overviewVisible) {
-            root.workspaceOverviewRef.close();
-        }
-        if (root.dynamicIslandRef && root.dynamicIslandRef.currentState === "expanded") {
-            root.dynamicIslandRef.collapseToIdle();
-        }
-        if (root.launcherRef && root.launcherRef.launcherVisible) {
-            root.launcherRef.close();
-        }
-        if (root.quickSettingsRef && root.quickSettingsRef.quickSettingsVisible) {
-            root.quickSettingsRef.close();
-        }
-        root.settingsVisible = true;
-        mainCard.forceActiveFocus();
+        Popups.open("settings");
     }
 
     function close(): void {
-        root.settingsVisible = false;
+        Popups.close("settings");
     }
 
     function toggle(): void {
-        if (root.settingsVisible) {
-            root.close();
-        } else {
-            root.open();
-        }
+        Popups.toggle("settings");
     }
 
     // ── IPC Handler ──────────────────────────────────────────
@@ -457,7 +441,7 @@ PanelWindow {
                                 anchors.fill: parent
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: Quickshell.execDetached(["quickshell", "ipc", "call", "wallpapers", "toggle"])
+                                onClicked: Popups.toggle("wallpaper")
                             }
                         }
                     }

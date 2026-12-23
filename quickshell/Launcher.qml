@@ -133,11 +133,7 @@ PanelWindow {
     property int selectedCategoryIndex: 0
 
     // ── Launcher State ────────────────────────────────────────
-    property bool launcherVisible: false
-    property var dynamicIslandRef: null
-    property var quickSettingsRef: null
-    property var settingsRef: null
-    property var workspaceOverviewRef: null
+    readonly property bool launcherVisible: Popups.active === "launcher"
     property string searchQuery: ""
     property int selectedIndex: 0
     property var filteredApps: []
@@ -160,28 +156,16 @@ PanelWindow {
     }
 
     function open() {
-        if (root.workspaceOverviewRef && root.workspaceOverviewRef.overviewVisible) {
-            root.workspaceOverviewRef.close();
-        }
-        if (root.dynamicIslandRef && root.dynamicIslandRef.currentState === "expanded") {
-            root.dynamicIslandRef.collapseToIdle();
-        }
-        if (root.quickSettingsRef && root.quickSettingsRef.quickSettingsVisible) {
-            root.quickSettingsRef.close();
-        }
-        if (root.settingsRef && root.settingsRef.settingsVisible) {
-            root.settingsRef.close();
-        }
         root.searchQuery = "";
         root.selectedIndex = 0;
         root.selectedCategoryIndex = 0;
         root.updateResults();
-        root.launcherVisible = true;
+        Popups.open("launcher");
         searchField.forceActiveFocus();
     }
 
     function close() {
-        root.launcherVisible = false;
+        Popups.close("launcher");
         root.searchQuery = "";
         searchField.text = "";
     }
@@ -337,15 +321,15 @@ PanelWindow {
         target: "launcher"
 
         function toggle(): void {
-            Quickshell.execDetached(["quickshell", "ipc", "call", "dashboard", "openAppsLauncher"]);
+            Popups.openDashboard("apps", true);
         }
 
         function show() {
-            Quickshell.execDetached(["quickshell", "ipc", "call", "dashboard", "openAppsLauncher"]);
+            Popups.openDashboard("apps", false);
         }
 
         function hide() {
-            Quickshell.execDetached(["quickshell", "ipc", "call", "dashboard", "hide"]);
+            Popups.close("dashboard");
         }
     }
 

@@ -77,10 +77,6 @@ ShellRoot {
         delegate: Bar {
             required property ShellScreen modelData
             screen: modelData
-            workspaceOverviewRef: workspaceOverviewOverlay
-            quickSettingsRef: quickSettingsOverlay
-            sessionMenuRef: sessionMenuOverlay
-            dashboardRef: dashboardOverlay
         }
     }
 
@@ -95,7 +91,6 @@ ShellRoot {
 
     Dashboard {
         id: dashboardOverlay
-        keybindCheatSheetRef: keybindCheatSheetOverlay
     }
 
     KeybindCheatSheet {
@@ -124,59 +119,30 @@ ShellRoot {
 
     WorkspaceOverview {
         id: workspaceOverviewOverlay
-        dynamicIslandRef: dynamicIslandOverlay
-        quickSettingsRef: quickSettingsOverlay
-        launcherRef: launcherOverlay
-        settingsRef: settingsOverlay
     }
 
     DynamicIsland {
         id: dynamicIslandOverlay
-        quickSettingsRef: quickSettingsOverlay
-        launcherRef: launcherOverlay
-        workspaceOverviewRef: workspaceOverviewOverlay
-        settingsRef: settingsOverlay
     }
 
     Launcher {
         id: launcherOverlay
-        dynamicIslandRef: dynamicIslandOverlay
-        quickSettingsRef: quickSettingsOverlay
-        workspaceOverviewRef: workspaceOverviewOverlay
-        settingsRef: settingsOverlay
     }
 
     QuickSettings {
         id: quickSettingsOverlay
-        dynamicIslandRef: dynamicIslandOverlay
-        launcherRef: launcherOverlay
-        notificationsRef: dynamicIslandOverlay
-        workspaceOverviewRef: workspaceOverviewOverlay
-        settingsRef: settingsOverlay
     }
 
     SettingsWindow {
         id: settingsOverlay
-        dynamicIslandRef: dynamicIslandOverlay
-        quickSettingsRef: quickSettingsOverlay
-        launcherRef: launcherOverlay
-        workspaceOverviewRef: workspaceOverviewOverlay
     }
 
     SessionModal {
         id: sessionMenuOverlay
-        dynamicIslandRef: dynamicIslandOverlay
-        quickSettingsRef: quickSettingsOverlay
-        launcherRef: launcherOverlay
-        workspaceOverviewRef: workspaceOverviewOverlay
-        settingsRef: settingsOverlay
     }
 
     GlyphPicker {
         id: glyphPickerOverlay
-        dynamicIslandRef: dynamicIslandOverlay
-        quickSettingsRef: quickSettingsOverlay
-        launcherRef: launcherOverlay
     }
 
     LockScreen {

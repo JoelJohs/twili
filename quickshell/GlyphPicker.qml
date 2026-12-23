@@ -40,14 +40,22 @@ PanelWindow {
         item: root.pickerVisible ? backdropArea : null
     }
 
-    property bool pickerVisible: false
+    readonly property bool pickerVisible: Popups.active === "glyph"
     property string activeCategory: "arrows"
     property string searchQuery: ""
     property int selectedIndex: 0
 
-    property var dynamicIslandRef: null
-    property var quickSettingsRef: null
-    property var launcherRef: null
+    onPickerVisibleChanged: {
+        if (root.pickerVisible) {
+            catalogView.reload();
+            root.searchQuery = "";
+            root.selectedIndex = 0;
+            glyphSearchInput.text = "";
+            glyphSearchInput.forceActiveFocus();
+        } else {
+            root.searchQuery = "";
+        }
+    }
 
     readonly property var fallbackCategories: [
         {
@@ -88,41 +96,24 @@ PanelWindow {
     }
 
     function open(): void {
-        if (root.dynamicIslandRef && root.dynamicIslandRef.currentState === "expanded") {
-            root.dynamicIslandRef.collapseToIdle();
-        }
-        if (root.quickSettingsRef && root.quickSettingsRef.quickSettingsVisible) {
-            root.quickSettingsRef.close();
-        }
-        if (root.launcherRef && root.launcherRef.launcherVisible) {
-            root.launcherRef.close();
-        }
-        catalogView.reload();
-        root.pickerVisible = true;
-        root.searchQuery = "";
-        root.selectedIndex = 0;
-        glyphSearchInput.text = "";
-        glyphSearchInput.forceActiveFocus();
+        Popups.open("glyph");
     }
 
     function close(): void {
-        root.pickerVisible = false;
-        root.searchQuery = "";
+        Popups.close("glyph");
     }
 
     function toggle(): void {
-        if (root.pickerVisible) root.close();
-        else root.open();
+        Popups.toggle("glyph");
     }
 
     function copyGlyph(glyphChar: string, name: string): void {
         Quickshell.execDetached([
             "bash", "-c",
-            "printf '%s' " + JSON.stringify(glyphChar) + " | wl-copy 2>/dev/null || printf '%s' " + JSON.stringify(glyphChar) + " | wl-copy -n"
+            "printf '%s' \"$1\" | wl-copy 2>/dev/null || printf '%s' \"$1\" | wl-copy -n",
+            "--", glyphChar
         ]);
-        if (root.dynamicIslandRef && root.dynamicIslandRef.triggerToast) {
-            root.dynamicIslandRef.triggerToast(glyphChar, "Glifo Copiado", name || glyphChar);
-        }
+        Popups.toastRequested(glyphChar, "Glifo Copiado", name || glyphChar);
         root.close();
     }
 

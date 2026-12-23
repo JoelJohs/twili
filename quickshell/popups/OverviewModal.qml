@@ -36,7 +36,21 @@ PanelWindow {
         item: root.isOpen ? backdropArea : null
     }
 
-    property bool isOpen: false
+    readonly property bool isOpen: Popups.active === "overview"
+
+    onIsOpenChanged: {
+        if (root.isOpen) {
+            root.selectedIndex = 0;
+            var flat = root.exposeData.flatWindows;
+            for (var i = 0; i < flat.length; i++) {
+                if (flat[i].isActive) {
+                    root.selectedIndex = i;
+                    break;
+                }
+            }
+            modalCard.forceActiveFocus();
+        }
+    }
     property int selectedIndex: 0
 
     readonly property int cellWidth: 272
@@ -184,27 +198,15 @@ PanelWindow {
     }
 
     function open(): void {
-        root.selectedIndex = 0;
-        var flat = root.exposeData.flatWindows;
-        for (var i = 0; i < flat.length; i++) {
-            if (flat[i].isActive) {
-                root.selectedIndex = i;
-                break;
-            }
-        }
-        root.isOpen = true;
-        Popups.overviewOpen = true;
-        modalCard.forceActiveFocus();
+        Popups.open("overview");
     }
 
     function close(): void {
-        root.isOpen = false;
-        Popups.overviewOpen = false;
+        Popups.close("overview");
     }
 
     function toggle(): void {
-        if (root.isOpen) root.close();
-        else root.open();
+        Popups.toggle("overview");
     }
 
     function focusWorkspace(wsId: int): void {

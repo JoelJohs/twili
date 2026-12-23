@@ -19,17 +19,26 @@ import ".."
 PanelWindow {
     id: root
 
-    property var quickSettingsRef: null
-    property var dynamicIslandRef: null
-    property var launcherRef: null
-    property var workspaceOverviewRef: null
-    property var settingsRef: null
-
-    property bool sessionVisible: false
+    readonly property bool sessionVisible: Popups.active === "session"
     property bool windowVisible: false
     property string pendingConfirmId: ""
     property int focusedIndex: 0
     property string uptimeString: "--"
+
+    onSessionVisibleChanged: {
+        if (root.sessionVisible) {
+            closeTimer.stop();
+            root.pendingConfirmId = "";
+            root.focusedIndex = 0;
+            root.reloadUptime();
+            root.windowVisible = true;
+            cardBody.forceActiveFocus();
+        } else {
+            confirmTimer.stop();
+            root.pendingConfirmId = "";
+            closeTimer.restart();
+        }
+    }
 
     WlrLayershell.namespace: "twili:session"
     WlrLayershell.layer: WlrLayer.Overlay
@@ -106,40 +115,15 @@ PanelWindow {
     }
 
     function open() {
-        if (root.quickSettingsRef && root.quickSettingsRef.quickSettingsVisible) {
-            root.quickSettingsRef.close();
-        }
-        if (root.dynamicIslandRef && root.dynamicIslandRef.currentState !== "idle") {
-            root.dynamicIslandRef.currentState = "idle";
-        }
-        if (root.launcherRef && root.launcherRef.launcherVisible) {
-            root.launcherRef.close();
-        }
-        if (root.settingsRef && root.settingsRef.settingsVisible) {
-            root.settingsRef.close();
-        }
-        closeTimer.stop();
-        root.pendingConfirmId = "";
-        root.focusedIndex = 0;
-        root.reloadUptime();
-        root.windowVisible = true;
-        root.sessionVisible = true;
-        cardBody.forceActiveFocus();
+        Popups.open("session");
     }
 
     function close() {
-        confirmTimer.stop();
-        root.pendingConfirmId = "";
-        root.sessionVisible = false;
-        closeTimer.restart();
+        Popups.close("session");
     }
 
     function toggle() {
-        if (root.sessionVisible) {
-            root.close();
-        } else {
-            root.open();
-        }
+        Popups.toggle("session");
     }
 
     function triggerAction(item) {

@@ -357,13 +357,11 @@ Rectangle {
     }
 
     function _openCheatSheet() {
-        Quickshell.execDetached(["quickshell", "ipc", "call", "dashboard", "openKeybinds"]);
+        Popups.openDashboard("keybinds", true);
     }
 
     function _screenshot() {
-        Popups.dashboardOpen = false;
-        Quickshell.execDetached(["quickshell", "ipc", "call", "dashboard", "close"]);
-        Popups.captureOpen = true;
+        Popups.open("capture");
     }
 
     function _pollAll() {
@@ -763,11 +761,7 @@ Rectangle {
                             if (m === "external") return I18n.lang === "es" ? "Externa" : "External";
                             return I18n.lang === "es" ? "Solo PC" : "PC only";
                         }
-                        onToggled: {
-                            Popups.dashboardOpen = false;
-                            Quickshell.execDetached(["quickshell", "ipc", "call", "dashboard", "close"]);
-                            Popups.displayOpen = true;
-                        }
+                        onToggled: Popups.open("display")
                     }
 
 

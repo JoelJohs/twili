@@ -94,20 +94,15 @@ PanelWindow {
     ]
 
     function open(): void {
-        Popups.closeAll();
-        Popups.captureOpen = true;
+        Popups.open("capture");
     }
 
     function close(): void {
-        Popups.captureOpen = false;
+        Popups.close("capture");
     }
 
     function toggle(): void {
-        if (Popups.captureOpen) {
-            close();
-        } else {
-            open();
-        }
+        Popups.toggle("capture");
     }
 
     function _triggerOption(opt): void {

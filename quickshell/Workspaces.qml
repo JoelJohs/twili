@@ -98,7 +98,7 @@ Rectangle {
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
         onClicked: {
-            Quickshell.execDetached(["quickshell", "ipc", "call", "workspaceoverview", "toggle"]);
+            Popups.toggle("workspace");
         }
         onWheel: event => {
             if (event.angleDelta.y < 0) {

@@ -1562,11 +1562,7 @@ Item {
                                     MouseArea {
                                         anchors.fill: parent
                                         cursorShape: Qt.PointingHandCursor
-                                        onClicked: {
-                                            Popups.dashboardOpen = false;
-                                            Quickshell.execDetached(["quickshell", "ipc", "call", "dashboard", "close"]);
-                                            Popups.displayOpen = true;
-                                        }
+                                        onClicked: Popups.open("display")
                                     }
                                 }
                             }

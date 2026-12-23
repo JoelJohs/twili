@@ -13,18 +13,18 @@ QtObject {
     id: root
 
     property var wallpapers: []
-    property bool isOpen: false
+    readonly property bool isOpen: Popups.active === "wallpaper"
 
     function toggle(): void {
-        isOpen = !isOpen;
+        Popups.toggle("wallpaper");
     }
 
     function open(): void {
-        isOpen = true;
+        Popups.open("wallpaper");
     }
 
     function close(): void {
-        isOpen = false;
+        Popups.close("wallpaper");
     }
 
     // ── Apply Wallpaper via Twili CLI ────────────────────────

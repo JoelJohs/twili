@@ -91,15 +91,15 @@ PanelWindow {
         target: "cheatsheet"
 
         function toggle(): void {
-            Quickshell.execDetached(["quickshell", "ipc", "call", "dashboard", "openKeybinds"]);
+            Popups.openDashboard("keybinds", true);
         }
 
         function show(): void {
-            Quickshell.execDetached(["quickshell", "ipc", "call", "dashboard", "openKeybinds"]);
+            Popups.openDashboard("keybinds", false);
         }
 
         function hide(): void {
-            Quickshell.execDetached(["quickshell", "ipc", "call", "dashboard", "hide"]);
+            Popups.close("dashboard");
         }
     }
 

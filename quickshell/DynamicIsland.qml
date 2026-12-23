@@ -53,15 +53,15 @@ PanelWindow {
     // "idle" | "osd" | "toast" | "expanded"
     property string currentState: "idle"
 
-    // References for mutual exclusion
-    property var quickSettingsRef: null
-    property var launcherRef: null
-    property var workspaceOverviewRef: null
-    property var settingsRef: null
-    readonly property bool dnd: Theme.dndEnabled
+    Connections {
+        target: Popups
+        function onToastRequested(icon: string, title: string, message: string) {
+            root.triggerToast(icon, title, message);
+        }
+    }
 
     function showDashboard(): void {
-        Quickshell.execDetached(["quickshell", "ipc", "call", "dashboard", "show"]);
+        Popups.open("dashboard");
     }
 
     function collapseToIdle(): void {
@@ -70,7 +70,7 @@ PanelWindow {
     }
 
     function toggleDashboard(): void {
-        Quickshell.execDetached(["quickshell", "ipc", "call", "dashboard", "toggle"]);
+        Popups.toggle("dashboard");
     }
 
     // ── Single-shot Transient Auto-Dismiss Timer ──────────────
