@@ -642,10 +642,8 @@ Rectangle {
         // ── 3. Vertical Tiles Grid (4 cols in notch, 2 cols in Dashboard) ──
         Item {
             Layout.fillWidth: true
-            Layout.fillHeight: !root.embeddedInNotch || root.showMore
-            Layout.preferredHeight: root.embeddedInNotch
-                ? (root.showMore ? 196 : 150)
-                : -1
+            Layout.fillHeight: true
+            Layout.preferredHeight: root.embeddedInNotch ? (tileGrid.implicitHeight + 4) : -1
 
             Flickable {
                 id: flick

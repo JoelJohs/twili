@@ -756,11 +756,16 @@ PanelWindow {
                     Math.min(Theme.rNotchMaxWidth, rightIsland.implicitWidth + Theme.notchPadding * 2)
                 )))
 
+    readonly property int _ccChromeHeight: connectivityView.anchors.topMargin
+        + connectivityView.anchors.bottomMargin
+        + ccTabBar.height
+        + ccTabContent.anchors.topMargin
+
     property int rHeight: root.isControlCenterOpen
         ? (root.controlCenterTab === "audio" && audioLoader.item
-            ? Math.max(200, Math.min(460, audioLoader.item.implicitHeight + 66))
+            ? Math.max(200, Math.min(460, audioLoader.item.implicitHeight + root._ccChromeHeight))
             : (root.controlCenterTab === "quick" && quickLoader.item
-                ? Math.max(200, Math.min(460, quickLoader.item.implicitHeight + 66))
+                ? Math.max(200, Math.min(Math.floor((screen ? screen.height : 1080) * 0.8), quickLoader.item.implicitHeight + root._ccChromeHeight))
                 : 460))
         : (root.isNotificationsOpen
             ? ((root.notifPanelTab === "notifications" && NotificationService.count === 0)
