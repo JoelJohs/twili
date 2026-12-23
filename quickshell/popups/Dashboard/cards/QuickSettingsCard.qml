@@ -386,7 +386,7 @@ Rectangle {
                             ? root.wifiSSID
                             : (I18n.lang === "es" ? "Sin conexión" : "Disconnected");
                         return BatteryService.hasBattery
-                            ? (net + " · " + BatteryService.percentage + " %")
+                            ? (net + " · " + BatteryService.batteryPercent + " %")
                             : net;
                     }
                     font.pixelSize: 11
