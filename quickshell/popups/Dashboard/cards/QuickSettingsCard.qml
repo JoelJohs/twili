@@ -589,7 +589,7 @@ Rectangle {
         // ── 2. Controls Header + Borderless "Más" Toggle ──────
         Item {
             Layout.fillWidth: true
-            Layout.preferredHeight: 20
+            Layout.preferredHeight: 28
 
             Text {
                 anchors.left: parent.left
@@ -601,32 +601,38 @@ Rectangle {
                 color: Qt.rgba(1, 1, 1, 0.40)
             }
 
-            Row {
+            Item {
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
-                spacing: 4
+                width: moreRow.implicitWidth + 8
+                height: Math.max(28, moreRow.implicitHeight)
 
-                Text {
-                    text: root.showMore
-                        ? (I18n.lang === "es" ? "Menos" : "Less")
-                        : (I18n.lang === "es" ? "Más" : "More")
-                    font.pixelSize: 11
-                    font.weight: Font.Medium
-                    color: moreHover.hovered ? Theme.active : Theme.textSecondary
-                    anchors.verticalCenter: parent.verticalCenter
-                }
+                Row {
+                    id: moreRow
+                    anchors.centerIn: parent
+                    spacing: 4
 
-                Text {
-                    text: root.showMore ? "▴" : "▾"
-                    font.pixelSize: 11
-                    color: moreHover.hovered ? Theme.active : Theme.textSecondary
-                    anchors.verticalCenter: parent.verticalCenter
+                    Text {
+                        text: root.showMore
+                            ? (I18n.lang === "es" ? "Menos" : "Less")
+                            : (I18n.lang === "es" ? "Más" : "More")
+                        font.pixelSize: 11
+                        font.weight: Font.Medium
+                        color: moreHover.hovered ? Theme.active : Theme.textSecondary
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+
+                    Text {
+                        text: root.showMore ? "▴" : "▾"
+                        font.pixelSize: 11
+                        color: moreHover.hovered ? Theme.active : Theme.textSecondary
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
                 }
 
                 HoverHandler { id: moreHover; cursorShape: Qt.PointingHandCursor }
                 MouseArea {
                     anchors.fill: parent
-                    anchors.margins: -4
                     cursorShape: Qt.PointingHandCursor
                     onClicked: root.showMore = !root.showMore
                 }
