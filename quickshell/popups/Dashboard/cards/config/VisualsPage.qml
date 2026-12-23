@@ -929,12 +929,13 @@ Item {
                                             font.bold: true
                                             color: Theme.accent
                                             selectByMouse: true
-                                            validator: IntValidator { bottom: 0; top: 30 }
+                                            validator: IntValidator { bottom: Theme.borderWidth + 2; top: 30 }
                                             text: !activeFocus ? ConfigService.hyprGapsOut : text
                                             onEditingFinished: {
+                                                var minG = Theme.borderWidth + 2;
                                                 var val = parseInt(text, 10);
                                                 if (!isNaN(val)) {
-                                                    val = Math.max(0, Math.min(30, val));
+                                                    val = Math.max(minG, Math.min(30, val));
                                                     text = val;
                                                     ConfigService.hyprGapsOut = val;
                                                     ConfigService.applyHyprGeometry();
@@ -961,7 +962,8 @@ Item {
                                 color: Qt.rgba(1, 1, 1, 0.08)
 
                                 Rectangle {
-                                    width: parent.width * Math.max(0, Math.min(1, ConfigService.hyprGapsOut / 30.0))
+                                    readonly property int minG: Theme.borderWidth + 2
+                                    width: parent.width * Math.max(0, Math.min(1, (ConfigService.hyprGapsOut - minG) / (30.0 - minG)))
                                     height: parent.height
                                     radius: 3
                                     color: Theme.accent
@@ -974,7 +976,8 @@ Item {
                                     preventStealing: true
 
                                     function updateGapsOut(mouse) {
-                                        var val = Math.max(0, Math.min(30, Math.round((mouse.x / parent.width) * 30)));
+                                        var minG = Theme.borderWidth + 2;
+                                        var val = Math.max(minG, Math.min(30, Math.round(minG + (mouse.x / parent.width) * (30 - minG))));
                                         ConfigService.hyprGapsOut = val;
                                         ConfigService.applyHyprGeometry();
                                     }
