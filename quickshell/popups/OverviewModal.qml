@@ -227,7 +227,7 @@ PanelWindow {
     function closeWindow(addr: string): void {
         if (!addr) return;
         if (Hyprland.usingLua) {
-            Hyprland.dispatch('hl.dsp.exec_raw("closewindow address:' + addr + '")');
+            Hyprland.dispatch('hl.dsp.window.close({ window = "address:' + addr + '" })');
         } else {
             Hyprland.dispatch("closewindow address:" + addr);
         }

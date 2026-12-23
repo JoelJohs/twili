@@ -167,7 +167,7 @@ Item {
             name: "Cerrar Ventana Activa",
             desc: "Envía señal de cierre seguro a la ventana",
             keys: ["SUPER", "Q"],
-            cmd: ["hyprctl", "dispatch", "closewindow", "activewindow"]
+            cmd: ["hyprctl", "dispatch", "hl.dsp.window.close()"]
         },
         {
             id: "win_kill",
@@ -175,7 +175,7 @@ Item {
             name: "Forzar Cierre de Ventana",
             desc: "Termina forzosamente el proceso de la ventana",
             keys: ["SUPER", "SHIFT", "Q"],
-            cmd: ["hyprctl", "dispatch", "killactive"]
+            cmd: ["hyprctl", "dispatch", "hl.dsp.window.kill()"]
         },
         {
             id: "win_floating",
@@ -183,7 +183,7 @@ Item {
             name: "Alternar Ventana Flotante",
             desc: "Conmuta estado entre mosaico y flotante libre",
             keys: ["SUPER", "SHIFT", "V"],
-            cmd: ["hyprctl", "dispatch", "togglefloating"]
+            cmd: ["hyprctl", "dispatch", 'hl.dsp.window.float({ action = "toggle" })']
         },
         {
             id: "win_fullscreen",
@@ -191,7 +191,7 @@ Item {
             name: "Pantalla Completa (Fullscreen)",
             desc: "Maximiza la ventana activa a pantalla completa",
             keys: ["SUPER", "F"],
-            cmd: ["hyprctl", "dispatch", "fullscreen"]
+            cmd: ["hyprctl", "dispatch", 'hl.dsp.window.fullscreen({ mode = "fullscreen", action = "toggle" })']
         },
         {
             id: "win_pseudo",
@@ -199,7 +199,7 @@ Item {
             name: "Alternar Pseudotile",
             desc: "Mantiene el tamaño flotante dentro del mosaico",
             keys: ["SUPER", "P"],
-            cmd: ["hyprctl", "dispatch", "pseudo"]
+            cmd: ["hyprctl", "dispatch", "hl.dsp.window.pseudo()"]
         },
         {
             id: "win_group",
@@ -207,7 +207,7 @@ Item {
             name: "Agrupar Ventanas (Tabbing)",
             desc: "Agrupa ventanas en pestañas compartidas",
             keys: ["SUPER", "G"],
-            cmd: ["hyprctl", "dispatch", "togglegroup"]
+            cmd: ["hyprctl", "dispatch", "hl.dsp.group.toggle()"]
         },
         {
             id: "win_pin",
@@ -215,7 +215,7 @@ Item {
             name: "Fijar Ventana (Pin)",
             desc: "Mantiene la ventana visible en todos los espacios",
             keys: ["SUPER", "SHIFT", "P"],
-            cmd: ["hyprctl", "dispatch", "pin"]
+            cmd: ["hyprctl", "dispatch", "hl.dsp.window.pin()"]
         },
         {
             id: "win_cycle",
@@ -223,7 +223,7 @@ Item {
             name: "Cambiar a Siguiente Ventana",
             desc: "Cicla el foco entre ventanas del espacio",
             keys: ["ALT", "TAB"],
-            cmd: ["hyprctl", "dispatch", "cyclenext"]
+            cmd: ["hyprctl", "dispatch", "hl.dsp.window.cycle_next()"]
         },
 
         // ── 4. Espacios de Trabajo y Navegación ──
@@ -233,7 +233,7 @@ Item {
             name: "Cambiar Espacio de Trabajo",
             desc: "Salta al espacio de trabajo especificado (1 al 9)",
             keys: ["SUPER", "1 .. 9"],
-            cmd: ["hyprctl", "dispatch", "workspace", "1"]
+            cmd: ["hyprctl", "dispatch", 'hl.dsp.focus({ workspace = "1" })']
         },
         {
             id: "ws_move",
@@ -241,7 +241,7 @@ Item {
             name: "Mover Ventana a Espacio",
             desc: "Traslada la ventana activa al espacio especificado",
             keys: ["SUPER", "SHIFT", "1 .. 9"],
-            cmd: ["hyprctl", "dispatch", "movetoworkspace", "1"]
+            cmd: ["hyprctl", "dispatch", 'hl.dsp.window.move({ workspace = "1" })']
         },
         {
             id: "ws_special",
@@ -249,7 +249,7 @@ Item {
             name: "Alternar Scratchpad Especial",
             desc: "Muestra u oculta el espacio de notas oculto",
             keys: ["SUPER", "S"],
-            cmd: ["hyprctl", "dispatch", "togglespecialworkspace"]
+            cmd: ["hyprctl", "dispatch", "hl.dsp.workspace.toggle_special()"]
         },
         {
             id: "ws_move_special",
@@ -257,7 +257,7 @@ Item {
             name: "Enviar Ventana a Scratchpad",
             desc: "Envía la ventana activa al espacio oculto",
             keys: ["SUPER", "SHIFT", "S"],
-            cmd: ["hyprctl", "dispatch", "movetoworkspacesilent", "special"]
+            cmd: ["hyprctl", "dispatch", 'hl.dsp.window.move({ workspace = "special", follow = false })']
         },
         {
             id: "ws_terminal_scratch",
@@ -273,7 +273,7 @@ Item {
             name: "Mover Foco Direccional",
             desc: "Cambia el foco hacia la ventana adyacente",
             keys: ["SUPER", "← / ↓ / ↑ / →"],
-            cmd: ["hyprctl", "dispatch", "movefocus", "l"]
+            cmd: ["hyprctl", "dispatch", 'hl.dsp.focus({ direction = "l" })']
         },
 
         // ── 5. Sistema, Medios y Hardware ──
