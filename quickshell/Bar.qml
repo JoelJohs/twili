@@ -16,7 +16,7 @@ import "services"
 
 // ============================================================
 // Twili Shell Bar Window (Tríptico de Píldoras Flotantes)
-// - 100% transparent top layer (height 44px, exclusiveZone 44px).
+// - 100% transparent top layer (height 44px, exclusiveZone 34px).
 // - Input mask restricted strictly to visible interactive islands.
 // - Isla Izquierda: App Launcher (󰀻) + Workspaces (estilo end4-pC).
 // - Isla Central: Espacio libre para la Dynamic Island Overlay.
@@ -199,7 +199,8 @@ PanelWindow {
     // Standard base bar dimension: implicitHeight: 44
     // Fixed surface height (screen.height) prevents Wayland buffer re-negotiation & surface jumping
     implicitHeight: screen ? screen.height : 1080
-    exclusiveZone: ConfigService.focusModeActive ? 0 : 44
+    // Se descuenta el marco para que gaps_out dé el mismo margen visible en los cuatro lados
+    exclusiveZone: ConfigService.focusModeActive ? 0 : Theme.notchHeight - Theme.borderWidth
     color: "transparent"
 
     mask: Region {

@@ -693,8 +693,8 @@ Singleton {
             property bool focusModeBoot: false          // Start shell with notches hidden
             property bool focusModeHoverExpand: true    // Expand notches when hovering top edge
             property string shellLiquidPreset: "balanced" // "subtle", "balanced", "crystal"
-            property int hyprGapsIn: 2
-            property int hyprGapsOut: 5
+            property int hyprGapsIn: 4
+            property int hyprGapsOut: 14
             property int hyprRounding: 17
             property int hyprBorderSize: 1
             property bool hyprShadowEnabled: true
