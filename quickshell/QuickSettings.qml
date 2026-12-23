@@ -61,7 +61,7 @@ PanelWindow {
         }
     }
     // ── System Toggles & State ────────────────────────────────
-    readonly property bool dnd: Theme.dndEnabled
+    readonly property bool dnd: ShellState.dnd
 
     // ── Battery & Power Tracking (UPower) ─────────────────────
     readonly property bool isCharging: !UPower.onBattery
@@ -122,7 +122,7 @@ PanelWindow {
     }
 
     function toggleDnd(): void {
-        Theme.dndEnabled = !Theme.dndEnabled;
+        ShellState.dnd = !ShellState.dnd;
     }
 
     function toggleVisualizer(): void {
@@ -747,7 +747,7 @@ PanelWindow {
 
                 // 0. Micro-indicador No Molestar (DND)
                 Text {
-                    visible: Theme.dndEnabled
+                    visible: ShellState.dnd
                     font.family: root.iconFont
                     font.pixelSize: 13
                     color: Theme.accent

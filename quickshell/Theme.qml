@@ -169,8 +169,7 @@ QtObject {
     property string activePreset: "auto"
     property string wallpaperPath: ""
 
-    // ── Global Shell Settings (DND, Visualizer, etc.) ────────
-    property bool dndEnabled: false
+    // ── Global Shell Settings ────────────────────────────────
     property bool visualizerEnabled: true
     property bool screenLocked: false
 

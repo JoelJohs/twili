@@ -57,7 +57,7 @@ Rectangle {
 
         // Micro-indicador sutil de No Molestar (DND)
         Text {
-            visible: Theme.dndEnabled
+            visible: ShellState.dnd
             font.family: "Symbols Nerd Font"
             font.pixelSize: 11
             color: Theme.accent

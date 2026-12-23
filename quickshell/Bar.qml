@@ -694,10 +694,18 @@ PanelWindow {
     property string ramUsage: TelemetryService.ramUsedStr
     property string cpuTemp: TelemetryService.cpuTempStr
 
+    function _isCriticalNotif(n): bool {
+        if (!n) return false;
+        return n.urgency === NotificationUrgency.Critical
+            || n.urgency === 2
+            || String(n.urgency).toLowerCase() === "critical";
+    }
+
     Connections {
         target: NotificationService
         function onNotificationAdded(n) {
             if (!n || !n.tracked) return;
+            if (ShellState.dnd && !root._isCriticalNotif(n)) return;
 
             // Si un menú de la muesca derecha está abierto, ignorar para evitar superponer el alert.
             // Si están abiertos audio, clipboard, shell central o menú de sesión (izquierda), sí se muestra.
@@ -714,6 +722,7 @@ PanelWindow {
     }
 
     function showBanner(n) {
+        if (ShellState.dnd && !root._isCriticalNotif(n)) return;
         if (root.isControlCenterOpen || root.isNotificationsOpen) return;
         root.currentNotif = n;
         bannerDismissTimer.stop();
@@ -2465,8 +2474,8 @@ PanelWindow {
                                 Text {
                                     font.family: root.iconFont
                                     font.pixelSize: 13
-                                    color: NotificationService.count > 0 ? Theme.accent : Theme.textMuted
-                                    text: NotificationService.count > 0 ? "󰂚" : "󰂞"
+                                    color: ShellState.dnd ? Theme.textMuted : (NotificationService.count > 0 ? Theme.accent : Theme.textMuted)
+                                    text: ShellState.dnd ? "󰂛" : (NotificationService.count > 0 ? "󰂚" : "󰂞")
                                 }
 
                                 Text {
