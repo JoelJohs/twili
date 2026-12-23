@@ -12,9 +12,8 @@ Rectangle {
     id: root
 
     radius: Theme.cornerRadius
-    color: Theme.cardBackground
-    border.color: Theme.cardBorder
-    border.width: 1
+    color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.03)
+    border.width: 0
     clip: true
 
     property int viewMonth: new Date().getMonth()

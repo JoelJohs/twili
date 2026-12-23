@@ -14,9 +14,8 @@ Rectangle {
     id: root
 
     radius: Theme.cornerRadius
-    color: Theme.cardBackground
-    border.color: Theme.cardBorder
-    border.width: 1
+    color: "transparent"
+    border.width: 0
     clip: true
     onVisibleChanged: if (visible) uptimeProc.running = true
 

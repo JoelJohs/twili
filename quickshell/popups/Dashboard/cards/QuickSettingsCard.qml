@@ -22,10 +22,9 @@ Rectangle {
     property bool embeddedInNotch: false
     property bool showMore: false
 
-    radius: embeddedInNotch ? 0 : Theme.cornerRadius
-    color: embeddedInNotch ? "transparent" : Theme.cardBackground
-    border.color: embeddedInNotch ? "transparent" : Theme.cardBorder
-    border.width: embeddedInNotch ? 0 : 1
+    radius: 0
+    color: "transparent"
+    border.width: 0
     clip: true
 
     // ─────────────────────────────────────────────────────────
@@ -351,13 +350,13 @@ Rectangle {
     // ─────────────────────────────────────────────────────────
     //  UI Layout
     // ─────────────────────────────────────────────────────────
-    implicitHeight: mainCol.implicitHeight + (root.embeddedInNotch ? 4 : 20)
+    implicitHeight: mainCol.implicitHeight + 4
 
     ColumnLayout {
         id: mainCol
         anchors.fill: parent
-        anchors.margins: root.embeddedInNotch ? 2 : 10
-        spacing: root.embeddedInNotch ? 10 : 6
+        anchors.margins: 2
+        spacing: root.embeddedInNotch ? 10 : 8
 
         // ── 0. Header (matches WifiTab.qml when embedded in notch) ──
         Item {
@@ -423,35 +422,33 @@ Rectangle {
             }
         }
 
-        // ── 1. Sliders Card (Volume + Brightness in notch, Brightness in Dashboard) ──
+        // ── 1. Sliders (Volume + Brightness in both notch and Dashboard) ──
         Rectangle {
             Layout.fillWidth: true
-            Layout.preferredHeight: root.embeddedInNotch ? 76 : 44
+            Layout.preferredHeight: root.embeddedInNotch ? 76 : 56
             radius: Theme.cornerRadius
-            color: root.embeddedInNotch ? Qt.rgba(1, 1, 1, 0.04) : "transparent"
-            border.color: root.embeddedInNotch ? Qt.rgba(1, 1, 1, 0.08) : "transparent"
-            border.width: root.embeddedInNotch ? 1 : 0
+            color: root.embeddedInNotch ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.04) : "transparent"
+            border.width: 0
 
             ColumnLayout {
                 anchors.fill: parent
-                anchors.leftMargin: root.embeddedInNotch ? 14 : 0
-                anchors.rightMargin: root.embeddedInNotch ? 14 : 0
-                anchors.topMargin: root.embeddedInNotch ? 10 : 0
-                anchors.bottomMargin: root.embeddedInNotch ? 10 : 0
+                anchors.leftMargin: root.embeddedInNotch ? 14 : 2
+                anchors.rightMargin: root.embeddedInNotch ? 14 : 2
+                anchors.topMargin: root.embeddedInNotch ? 10 : 2
+                anchors.bottomMargin: root.embeddedInNotch ? 10 : 2
                 spacing: 8
 
-                // Volume row (notch only)
+                // Volume row
                 RowLayout {
-                    visible: root.embeddedInNotch
                     Layout.fillWidth: true
-                    spacing: 10
+                    spacing: root.embeddedInNotch ? 10 : 8
                     Accessible.role: Accessible.Slider
                     Accessible.name: I18n.t("master_volume")
 
                     Text {
                         text: AudioService.muted || AudioService.volume === 0 ? "󰝟" : (AudioService.volume < 0.5 ? "󰖀" : "󰕾")
                         font.family: "Symbols Nerd Font"
-                        font.pixelSize: 15
+                        font.pixelSize: root.embeddedInNotch ? 15 : 13
                         color: AudioService.muted ? Theme.textSecondary : (AudioService.volume > 1.0 ? Theme.error : Theme.accent)
 
                         MouseArea {
@@ -467,7 +464,7 @@ Rectangle {
                         Layout.fillWidth: true
                         implicitHeight: 6
                         radius: 3
-                        color: Qt.rgba(1, 1, 1, 0.12)
+                        color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14)
 
                         Rectangle {
                             anchors.left: parent.left
@@ -479,6 +476,7 @@ Rectangle {
                         }
 
                         Rectangle {
+                            visible: root.embeddedInNotch
                             width: 14
                             height: 14
                             radius: 7
@@ -501,6 +499,7 @@ Rectangle {
                     }
 
                     Text {
+                        visible: root.embeddedInNotch
                         readonly property int volPct: Math.round(AudioService.volume * 100)
                         text: AudioService.muted ? I18n.t("osd_muted") : (volPct + " %")
                         font.family: Theme.fontMono
@@ -520,18 +519,18 @@ Rectangle {
                     Accessible.name: I18n.t("brightness")
 
                     Text {
-                        text: root.embeddedInNotch ? "󰃠" : "󰃞"
+                        text: "󰃠"
                         font.family: "Symbols Nerd Font"
                         font.pixelSize: root.embeddedInNotch ? 15 : 13
-                        color: root.embeddedInNotch ? Theme.accent : Theme.textMuted
+                        color: Theme.accent
                     }
 
                     Rectangle {
                         id: btrack
                         Layout.fillWidth: true
-                        implicitHeight: root.embeddedInNotch ? 6 : 5
-                        radius: implicitHeight / 2
-                        color: Qt.rgba(1, 1, 1, 0.12)
+                        implicitHeight: 6
+                        radius: 3
+                        color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14)
 
                         Rectangle {
                             anchors.left: parent.left
@@ -543,6 +542,7 @@ Rectangle {
                         }
 
                         Rectangle {
+                            visible: root.embeddedInNotch
                             width: 14
                             height: 14
                             radius: 7
@@ -562,14 +562,6 @@ Rectangle {
                             onPressed: mouse => updateBright(mouse.x)
                             onPositionChanged: mouse => { if (pressed) updateBright(mouse.x) }
                         }
-                    }
-
-                    Text {
-                        visible: !root.embeddedInNotch
-                        text: "󰃠"
-                        font.family: "Symbols Nerd Font"
-                        font.pixelSize: 13
-                        color: Theme.accent
                     }
 
                     Text {
@@ -667,15 +659,12 @@ Rectangle {
 
                     radius: 10
                     clip: true
-                    color: (!isAction && on)
-                        ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16)
-                        : Qt.rgba(1, 1, 1, 0.04)
-                    border.color: (!isAction && on)
-                        ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.35)
-                        : Qt.rgba(1, 1, 1, 0.10)
-                    border.width: 1
+                    readonly property bool isLit: !isAction && on
+                    color: isLit
+                        ? Theme.accent
+                        : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.06)
+                    border.width: 0
                     Behavior on color { ColorAnimation { duration: 120 } }
-                    Behavior on border.color { ColorAnimation { duration: 120 } }
 
                     // Upper hover highlight (full tile when not splitMode, upper zone when splitMode)
                     Rectangle {
@@ -683,7 +672,9 @@ Rectangle {
                         anchors.left: parent.left
                         anchors.right: parent.right
                         anchors.bottom: btn.splitMode ? detailZone.top : parent.bottom
-                        color: topHover.hovered ? Qt.rgba(1, 1, 1, 0.08) : "transparent"
+                        color: topHover.hovered
+                            ? (btn.isLit ? Qt.rgba(0, 0, 0, 0.10) : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.08))
+                            : "transparent"
                         Behavior on color { ColorAnimation { duration: 100 } }
 
                         HoverHandler { id: topHover; cursorShape: Qt.PointingHandCursor }
@@ -694,29 +685,16 @@ Rectangle {
                         }
                     }
 
-                    // Indicator dot at top-right (hidden for pure actions)
-                    Rectangle {
-                        visible: !btn.isAction
-                        anchors.top: parent.top
-                        anchors.right: parent.right
-                        anchors.margins: 7
-                        width: 6
-                        height: 6
-                        radius: 3
-                        color: btn.on ? Theme.accent : Qt.rgba(1, 1, 1, 0.18)
-                        Behavior on color { ColorAnimation { duration: 120 } }
-                    }
-
                     // Icon above the bottom strip
                     Text {
                         anchors.left: parent.left
-                        anchors.leftMargin: 8
-                        anchors.bottom: detailZone.top
-                        anchors.bottomMargin: 2
+                        anchors.leftMargin: 10
+                        anchors.top: parent.top
+                        anchors.topMargin: 10
                         text: btn.icon
                         font.family: "Symbols Nerd Font"
                         font.pixelSize: 16
-                        color: (!btn.isAction && btn.on) ? Theme.accent : Theme.textMuted
+                        color: btn.isLit ? Theme.textOnPrimary : Theme.textPrimary
                         Behavior on color { ColorAnimation { duration: 120 } }
                     }
 
@@ -727,7 +705,9 @@ Rectangle {
                         anchors.right: parent.right
                         anchors.bottom: parent.bottom
                         height: btn.splitMode ? Math.max(28, labelCol.implicitHeight + 10) : (labelCol.implicitHeight + 10)
-                        color: (btn.splitMode && bottomHover.hovered) ? Qt.rgba(1, 1, 1, 0.10) : "transparent"
+                        color: (btn.splitMode && bottomHover.hovered)
+                            ? (btn.isLit ? Qt.rgba(0, 0, 0, 0.12) : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.10))
+                            : "transparent"
                         Behavior on color { ColorAnimation { duration: 100 } }
 
                         Column {
@@ -735,7 +715,7 @@ Rectangle {
                             anchors.left: parent.left
                             anchors.right: parent.right
                             anchors.verticalCenter: parent.verticalCenter
-                            anchors.leftMargin: 8
+                            anchors.leftMargin: 10
                             anchors.rightMargin: 8
                             spacing: 1
 
@@ -744,7 +724,7 @@ Rectangle {
                                 font.family: Theme.fontDisplay
                                 font.pixelSize: 11
                                 font.bold: true
-                                color: (!btn.isAction && btn.on) ? Theme.textPrimary : Theme.textSecondary
+                                color: btn.isLit ? Theme.textOnPrimary : Theme.textSecondary
                                 width: parent.width
                                 elide: Text.ElideRight
                                 Behavior on color { ColorAnimation { duration: 120 } }
@@ -755,7 +735,8 @@ Rectangle {
                                 text: btn.sublabel
                                 font.pixelSize: 8
                                 font.family: Theme.fontMono
-                                color: (!btn.isAction && btn.on) ? Theme.accent : Theme.textMuted
+                                color: btn.isLit ? Theme.textOnPrimary : Theme.textMuted
+                                opacity: btn.isLit ? 0.85 : 1.0
                                 width: parent.width
                                 elide: Text.ElideRight
                             }

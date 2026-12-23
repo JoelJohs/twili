@@ -34,7 +34,7 @@ Item {
 
             ProfileCard {
                 Layout.fillWidth: true
-                Layout.preferredHeight: 155
+                Layout.preferredHeight: 92
             }
 
             CalendarCard {
