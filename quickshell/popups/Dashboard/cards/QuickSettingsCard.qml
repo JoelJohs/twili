@@ -641,7 +641,7 @@ Rectangle {
                 id: flick
                 anchors.fill: parent
                 contentWidth: width
-                contentHeight: tileGrid.implicitHeight + 4
+                contentHeight: root.embeddedInNotch ? (tileGrid.implicitHeight + 4) : tileGrid.implicitHeight
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
                 interactive: contentHeight > height
@@ -763,7 +763,9 @@ Rectangle {
                     spacing: 6
 
                     readonly property real btnW: (width - spacing * (columns - 1)) / columns
-                    readonly property real btnH: root.embeddedInNotch ? 72 : (btnW * 0.80)
+                    readonly property real btnH: root.embeddedInNotch
+                        ? 72
+                        : Math.max(48, Math.floor((flick.height - spacing * 3) / 4))
 
                     // Row 1: Wi-Fi, Bluetooth, Hotspot, No molestar
                     TglBtn {
