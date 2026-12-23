@@ -70,6 +70,14 @@ Item {
             cmd: ["uwsm", "app", "--", "zen-browser"]
         },
         {
+            id: "app_editor",
+            category: "apps",
+            name: "Editor de Código (VS Code)",
+            desc: "Abre el editor de código configurado",
+            keys: ["SUPER", "C"],
+            cmd: ["uwsm", "app", "--", "code"]
+        },
+        {
             id: "app_dolphin",
             category: "apps",
             name: "Gestor de Archivos (Dolphin)",
@@ -138,18 +146,66 @@ Item {
         {
             id: "shell_config",
             category: "shell",
-            name: "Configuración Bento (General)",
-            desc: "Centro de configuración global de Twili",
+            name: "Ventana de Configuración",
+            desc: "Abre la ventana de ajustes de Twili",
             keys: ["SUPER", "I"],
-            cmd: ["quickshell", "ipc", "call", "dashboard", "openTab", "config"]
+            cmd: ["quickshell", "ipc", "call", "settings", "toggle"]
+        },
+        {
+            id: "shell_session",
+            category: "shell",
+            name: "Menú de Sesión y Apagado",
+            desc: "Bloquear, suspender, cerrar sesión, reiniciar o apagar",
+            keys: ["SUPER", "X"],
+            cmd: ["quickshell", "ipc", "call", "session", "toggle"]
+        },
+        {
+            id: "shell_overview",
+            category: "shell",
+            name: "Vista de Ventanas (Overview)",
+            desc: "Muestra todas las ventanas abiertas por espacio",
+            keys: ["SUPER", "TAB"],
+            cmd: ["quickshell", "ipc", "call", "overview", "toggle"]
+        },
+        {
+            id: "shell_display",
+            category: "shell",
+            name: "Selector de Monitores",
+            desc: "Cambia entre solo interna, duplicar, extender o externa",
+            keys: ["SUPER", "P"],
+            cmd: ["quickshell", "ipc", "call", "display", "toggle"]
+        },
+        {
+            id: "shell_focus",
+            category: "shell",
+            name: "Modo Enfoque (Ocultar Barra)",
+            desc: "Oculta automáticamente la barra superior",
+            keys: ["SUPER", "SHIFT", "F"],
+            cmd: ["quickshell", "ipc", "call", "focus", "toggle"]
         },
         {
             id: "shell_wallpaper",
             category: "shell",
-            name: "Alternar Fondo de Pantalla",
-            desc: "Abre el selector de wallpapers de Twili",
+            name: "Selector de Fondos de Pantalla",
+            desc: "Abre el cajón de wallpapers de Twili",
             keys: ["SUPER", "W"],
             cmd: ["quickshell", "ipc", "call", "wallpapers", "toggle"]
+        },
+        {
+            id: "shell_wallpaper_random",
+            category: "shell",
+            name: "Fondo de Pantalla Aleatorio",
+            desc: "Aplica un fondo aleatorio acorde a la resolución",
+            keys: ["SUPER", "SHIFT", "W"],
+            cmd: ["twili", "wallpaper", "set", "-r"]
+        },
+        {
+            id: "shell_scheme_random",
+            category: "shell",
+            name: "Esquema de Color Aleatorio",
+            desc: "Cambia la paleta a un esquema aleatorio",
+            keys: ["SUPER", "ALT", "T"],
+            cmd: ["twili", "scheme", "set", "-r"]
         },
         {
             id: "shell_gamer",
@@ -162,20 +218,28 @@ Item {
 
         // ── 3. Gestión de Ventanas (Hyprland) ──
         {
+            id: "win_swap_master",
+            category: "windows",
+            name: "Intercambiar con Ventana Maestra",
+            desc: "Pasa la ventana activa al espacio principal del mosaico",
+            keys: ["SUPER", "BACKSPACE"],
+            cmd: ["hyprctl", "dispatch", 'hl.dsp.layout("swapwithmaster master")']
+        },
+        {
             id: "win_close",
             category: "windows",
             name: "Cerrar Ventana Activa",
-            desc: "Envía señal de cierre seguro a la ventana",
+            desc: "Envía señal de cierre seguro a la ventana (solo por teclado)",
             keys: ["SUPER", "Q"],
-            cmd: ["hyprctl", "dispatch", "hl.dsp.window.close()"]
+            cmd: []
         },
         {
             id: "win_kill",
             category: "windows",
             name: "Forzar Cierre de Ventana",
-            desc: "Termina forzosamente el proceso de la ventana",
+            desc: "Termina forzosamente el proceso de la ventana (solo por teclado)",
             keys: ["SUPER", "SHIFT", "Q"],
-            cmd: ["hyprctl", "dispatch", "hl.dsp.window.kill()"]
+            cmd: []
         },
         {
             id: "win_floating",
@@ -198,7 +262,7 @@ Item {
             category: "windows",
             name: "Alternar Pseudotile",
             desc: "Mantiene el tamaño flotante dentro del mosaico",
-            keys: ["SUPER", "P"],
+            keys: ["SUPER", "ALT", "P"],
             cmd: ["hyprctl", "dispatch", "hl.dsp.window.pseudo()"]
         },
         {
@@ -206,8 +270,16 @@ Item {
             category: "windows",
             name: "Agrupar Ventanas (Tabbing)",
             desc: "Agrupa ventanas en pestañas compartidas",
-            keys: ["SUPER", "G"],
+            keys: ["SUPER", "T"],
             cmd: ["hyprctl", "dispatch", "hl.dsp.group.toggle()"]
+        },
+        {
+            id: "win_group_lock",
+            category: "windows",
+            name: "Bloquear Grupo de Pestañas",
+            desc: "Evita que nuevas ventanas entren al grupo activo",
+            keys: ["SUPER", "SHIFT", ","],
+            cmd: ["hyprctl", "dispatch", "hl.dsp.group.lock()"]
         },
         {
             id: "win_pin",
@@ -218,12 +290,44 @@ Item {
             cmd: ["hyprctl", "dispatch", "hl.dsp.window.pin()"]
         },
         {
+            id: "win_pip",
+            category: "windows",
+            name: "Picture-in-Picture (Flotante + Pin)",
+            desc: "Hace flotante y fija la ventana activa",
+            keys: ["SUPER", "ALT", "V"],
+            cmd: []
+        },
+        {
             id: "win_cycle",
             category: "windows",
             name: "Cambiar a Siguiente Ventana",
-            desc: "Cicla el foco entre ventanas del espacio",
+            desc: "Cicla el foco hacia la siguiente ventana o pestaña",
             keys: ["ALT", "TAB"],
             cmd: ["hyprctl", "dispatch", "hl.dsp.window.cycle_next()"]
+        },
+        {
+            id: "win_cycle_prev",
+            category: "windows",
+            name: "Cambiar a Ventana Anterior",
+            desc: "Cicla el foco hacia la ventana o pestaña anterior",
+            keys: ["SHIFT", "ALT", "TAB"],
+            cmd: ["hyprctl", "dispatch", "hl.dsp.window.cycle_next({ next = false })"]
+        },
+        {
+            id: "win_resize",
+            category: "windows",
+            name: "Redimensionar Ventana Activa",
+            desc: "Ajusta el tamaño en pasos de 50 px",
+            keys: ["SUPER", "CTRL", "← / ↓ / ↑ / →"],
+            cmd: []
+        },
+        {
+            id: "win_move_dir",
+            category: "windows",
+            name: "Mover Ventana en Mosaico",
+            desc: "Desplaza la ventana activa en la dirección elegida",
+            keys: ["SUPER", "SHIFT", "← / ↓ / ↑ / →"],
+            cmd: []
         },
 
         // ── 4. Espacios de Trabajo y Navegación ──
@@ -266,6 +370,30 @@ Item {
             desc: "Abre terminal dedicada con clase especial",
             keys: ["SUPER", "SHIFT", "ENTER"],
             cmd: ["kitty", "--class", "kitty-scratchpad"]
+        },
+        {
+            id: "ws_special_comm",
+            category: "workspaces",
+            name: "Espacio Especial: Comunicación",
+            desc: "Alterna el espacio especial de mensajería",
+            keys: ["SUPER", "ALT", "C"],
+            cmd: ["twili", "toggle", "communication"]
+        },
+        {
+            id: "ws_special_music",
+            category: "workspaces",
+            name: "Espacio Especial: Música",
+            desc: "Alterna el espacio especial de reproductor",
+            keys: ["SUPER", "ALT", "M"],
+            cmd: ["twili", "toggle", "music"]
+        },
+        {
+            id: "ws_special_sysmon",
+            category: "workspaces",
+            name: "Espacio Especial: Monitor de Sistema",
+            desc: "Alterna el espacio especial de monitorización",
+            keys: ["SUPER", "ALT", "S"],
+            cmd: ["twili", "toggle", "sysmon"]
         },
         {
             id: "nav_focus_arrows",
@@ -336,10 +464,18 @@ Item {
         {
             id: "sys_shot_region",
             category: "system",
-            name: "Captura de Región Interactiva",
-            desc: "Selecciona un área para editar, copiar o guardar",
+            name: "Captura de Región Congelada",
+            desc: "Selecciona un área y la guarda/copia",
             keys: ["PRINT"],
             cmd: ["twili", "screenshot", "-r", "-f"]
+        },
+        {
+            id: "sys_shot_swappy",
+            category: "system",
+            name: "Captura de Región + Editor Swappy",
+            desc: "Captura un área y la abre para anotar",
+            keys: ["ALT", "PRINT"],
+            cmd: ["twili", "screenshot", "-r", "-f", "--swappy"]
         },
         {
             id: "sys_capture_modal",
@@ -348,6 +484,14 @@ Item {
             desc: "Abre el selector de captura, OCR y wf-recorder",
             keys: ["SUPER", "PRINT"],
             cmd: ["quickshell", "ipc", "call", "capture", "toggle"]
+        },
+        {
+            id: "sys_record_region",
+            category: "system",
+            name: "Grabar Región con Audio",
+            desc: "Inicia o detiene grabación de área con sonido",
+            keys: ["SUPER", "ALT", "R"],
+            cmd: ["twili", "record", "-r", "-s"]
         },
         {
             id: "sys_shot_full",
@@ -368,10 +512,26 @@ Item {
         {
             id: "sys_lock",
             category: "system",
-            name: "Bloquear Pantalla (Hyprlock)",
+            name: "Bloquear Pantalla",
             desc: "Bloquea la sesión de usuario inmediatamente",
             keys: ["SUPER", "L"],
+            cmd: ["sh", "-c", "quickshell ipc call lock lock || pidof hyprlock || hyprlock"]
+        },
+        {
+            id: "sys_lock_hyprlock",
+            category: "system",
+            name: "Bloquear Pantalla (Hyprlock directo)",
+            desc: "Respaldo explícito con hyprlock",
+            keys: ["SUPER", "SHIFT", "L"],
             cmd: ["hyprlock"]
+        },
+        {
+            id: "sys_lock_session",
+            category: "system",
+            name: "Bloquear Sesión (loginctl)",
+            desc: "Envía bloqueo de sesión a systemd-logind",
+            keys: ["CTRL", "ALT", "DEL"],
+            cmd: ["loginctl", "lock-session"]
         },
         {
             id: "sys_reload",
@@ -817,11 +977,12 @@ Item {
 
                                     MouseArea {
                                         id: rowMouse
+                                        readonly property bool canRun: bindRow.modelData.cmd && bindRow.modelData.cmd.length > 0
                                         anchors.fill: parent
                                         hoverEnabled: true
-                                        cursorShape: Qt.PointingHandCursor
+                                        cursorShape: canRun ? Qt.PointingHandCursor : Qt.ArrowCursor
                                         onClicked: {
-                                            root.executeBind(bindRow.modelData.cmd);
+                                            if (canRun) root.executeBind(bindRow.modelData.cmd);
                                         }
                                     }
 
@@ -848,7 +1009,7 @@ Item {
                                                 }
 
                                                 Text {
-                                                    visible: rowMouse.containsMouse
+                                                    visible: rowMouse.containsMouse && rowMouse.canRun
                                                     text: "󰐊"
                                                     font.family: Theme.iconFont
                                                     font.pixelSize: 9
