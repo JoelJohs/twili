@@ -88,12 +88,13 @@ Rectangle {
         // Days of week header
         RowLayout {
             Layout.fillWidth: true
-            spacing: 0
+            spacing: 2
 
             Repeater {
                 model: (I18n.lang === "es") ? ["D", "L", "M", "M", "J", "V", "S"] : ["S", "M", "T", "W", "T", "F", "S"]
                 delegate: Text {
                     Layout.fillWidth: true
+                    Layout.preferredWidth: 1
                     horizontalAlignment: Text.AlignHCenter
                     text: modelData
                     font.family: Theme.fontDisplay
