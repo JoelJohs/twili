@@ -3,40 +3,30 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls
 import Quickshell.Io
+import Quickshell.Bluetooth
 import "../../../"
 import "../../../services"
 
 // ============================================================
-// Twili Shell - Bento QuickSettingsCard (Right Column)
-// 1:1 replica of Brain_Shell QuickSettings bento grid:
-// - Brightness slider (0-100%) with Nerd Font icons
-// - 2-column reactive tile grid:
-//   1. Airplane Mode
-//   2. Hotspot
-//   3. Night Light
-//   4. Caffeine
-//   5. Focus Mode
-//   6. Do Not Disturb
-//   7. Recording (wf-recorder toggle)
-//   8. Filter (GLSL screen shaders picker popup)
-//   9. Picker HEX (hyprpicker -a)
-//   10. Cheat Sheet (keybinds modal launcher)
-//   11. Screen Capture (grim screenshot)
-//   12. Battery Care (80% Asus Vivobook limit)
-//   13. Wi-Fi
-//   14. Bluetooth
+// Twili Shell - Bento QuickSettingsCard (Reused in HomeView & Bar Notch)
+// Event-driven quick controls: zero polling timers.
+// - Volume (in notch) & Brightness sliders (suppress OSD on drag)
+// - Grouped tiles: Conexión, Pantalla, Concentración + "Más" drawer
+// - Split zones on Wi-Fi, Bluetooth, Hotspot (icon toggles, body opens tab)
 // ============================================================
 
 Rectangle {
     id: root
 
-    radius: Theme.cornerRadius
-    color: Theme.cardBackground
-    border.color: Theme.cardBorder
-    border.width: 1
-    clip: true
-
     property bool active: false
+    property bool embeddedInNotch: false
+    property bool showMore: false
+
+    radius: embeddedInNotch ? 0 : Theme.cornerRadius
+    color: embeddedInNotch ? "transparent" : Theme.cardBackground
+    border.color: embeddedInNotch ? "transparent" : Theme.cardBorder
+    border.width: embeddedInNotch ? 0 : 1
+    clip: true
 
     // ─────────────────────────────────────────────────────────
     //  Wi-Fi
@@ -87,53 +77,35 @@ Rectangle {
     }
 
     // ─────────────────────────────────────────────────────────
-    //  Bluetooth
+    //  Bluetooth (Reactive via Quickshell.Bluetooth, zero forks)
     // ─────────────────────────────────────────────────────────
-    property bool   btOn:     false
-    property string btDevice: ""
-
-    Process {
-        id: btPowerRead
-        command: ["bash", "-c", "bluetoothctl show 2>/dev/null | grep '^\\s*Powered:' | awk '{print $2}'"]
-        running: false
-        stdout: SplitParser {
-            onRead: function(l) { root.btOn = l.trim() === "yes" }
+    readonly property var _btAdapter: Bluetooth.defaultAdapter
+    readonly property bool btOn: _btAdapter ? _btAdapter.enabled : false
+    readonly property string btDevice: {
+        if (!btOn || !Bluetooth.devices) return "";
+        var vals = Bluetooth.devices.values;
+        for (var i = 0; i < vals.length; i++) {
+            var d = vals[i];
+            if (d && d.connected) return d.name || d.deviceName || "";
         }
+        return "";
     }
 
-    Process {
-        id: btDeviceRead
-        command: ["bash", "-c", "bluetoothctl devices Connected 2>/dev/null | head -1 | cut -d' ' -f3-"]
-        running: false
-        stdout: SplitParser {
-            onRead: function(l) { root.btDevice = l.trim() }
-        }
+    onBtOnChanged: {
+        ShellState.btPowered = root.btOn;
+        if (!root.btOn) ShellState.btConnected = false;
     }
 
-    Process {
-        id: btToggleProc
-        command: []
-        running: false
-        onRunningChanged: if (!running) {
-            root._btPoll()
-            ShellState.btPowered = root.btOn
-            if (!root.btOn) ShellState.btConnected = false
-        }
-    }
-
-    function _btPoll() {
-        btPowerRead.running  = false; btPowerRead.running  = true
-        btDeviceRead.running = false; btDeviceRead.running = true
+    onBtDeviceChanged: {
+        ShellState.btConnected = root.btDevice !== "";
     }
 
     function _btToggle() {
-        var turningOn = !root.btOn
-        root.btOn = turningOn
-        ShellState.btPowered = turningOn
-        if (!turningOn) ShellState.btConnected = false
-        btToggleProc.command = ["bash", "-c", "bluetoothctl power " + (turningOn ? "on" : "off")]
-        btToggleProc.running = false
-        btToggleProc.running = true
+        if (!root._btAdapter) return;
+        var next = !root._btAdapter.enabled;
+        root._btAdapter.enabled = next;
+        ShellState.btPowered = next;
+        if (!next) ShellState.btConnected = false;
     }
 
     // ─────────────────────────────────────────────────────────
@@ -342,10 +314,15 @@ Rectangle {
         }
     }
 
-    IpcHandler {
-        target: "home_filters"
-        function toggleFilter(): void {
-            root._filterOpen();
+    Loader {
+        active: !root.embeddedInNotch
+        sourceComponent: Component {
+            IpcHandler {
+                target: "home_filters"
+                function toggleFilter(): void {
+                    root._filterOpen();
+                }
+            }
         }
     }
 
@@ -364,9 +341,35 @@ Rectangle {
         Popups.open("capture");
     }
 
-    function _pollAll() {
+    function _openDetailTab(tabName) {
+        Popups.openControlCenter(tabName, Popups.activeScreen);
+    }
+
+    // Event-driven NetworkManager watcher (zero polling)
+    Process {
+        id: nmMonitorProc
+        running: root.active
+        command: ["nmcli", "monitor"]
+        stdout: SplitParser {
+            onRead: function() { nmDebounce.restart(); }
+        }
+    }
+
+    Timer {
+        id: nmDebounce
+        interval: 400
+        repeat: false
+        onTriggered: {
+            root._wifiPoll();
+            hsActiveCheckProc.running = false;
+            hsActiveCheckProc.running = true;
+        }
+    }
+
+    // One-shot refresh on panel open for states without a native system event
+    // (hyprsunset, systemd-inhibit caffeine, rfkill, hotspot, screen_shader)
+    function _refreshOnOpen() {
         root._wifiPoll();
-        root._btPoll();
         nlCheck.running = false; nlCheck.running = true;
         caffeineCheck.running = false; caffeineCheck.running = true;
         airplaneCheck.running = false; airplaneCheck.running = true;
@@ -376,16 +379,8 @@ Rectangle {
 
     onActiveChanged: {
         if (root.active) {
-            root._pollAll();
+            root._refreshOnOpen();
         }
-    }
-
-    // Periodic state polling (hibernates when Dashboard/Home is inactive)
-    Timer {
-        interval: 3000
-        running: root.active
-        repeat: true
-        onTriggered: root._pollAll()
     }
 
     // ─────────────────────────────────────────────────────────
@@ -393,8 +388,90 @@ Rectangle {
     // ─────────────────────────────────────────────────────────
     ColumnLayout {
         anchors.fill: parent
-        anchors.margins: 10
+        anchors.margins: root.embeddedInNotch ? 2 : 10
         spacing: 6
+
+        // ── 0. Volume Slider (in Right Notch "Rápido" tab) ────
+        Item {
+            visible: root.embeddedInNotch
+            Layout.fillWidth: true
+            Layout.preferredHeight: 42
+
+            RowLayout {
+                anchors.top: parent.top
+                anchors.left: parent.left
+                anchors.right: parent.right
+
+                Text {
+                    text: I18n.lang === "es" ? "VOLUMEN" : "VOLUME"
+                    font.family: Theme.fontDisplay
+                    font.pixelSize: 10
+                    font.bold: true
+                    color: Theme.textMuted
+                }
+
+                Item { Layout.fillWidth: true }
+
+                Text {
+                    readonly property int volPct: Math.round(AudioService.volume * 100)
+                    text: AudioService.muted ? I18n.t("osd_muted") : (volPct + "%")
+                    font.family: Theme.fontMono
+                    font.pixelSize: 10
+                    font.bold: true
+                    color: AudioService.muted ? Theme.textSecondary : (volPct > 100 ? Theme.error : Theme.accent)
+                }
+            }
+
+            RowLayout {
+                anchors.bottom: parent.bottom
+                anchors.left: parent.left
+                anchors.right: parent.right
+                spacing: 8
+
+                Text {
+                    text: AudioService.muted || AudioService.volume === 0 ? "󰝟" : (AudioService.volume < 0.5 ? "󰖀" : "󰕾")
+                    font.family: "Symbols Nerd Font"
+                    font.pixelSize: 14
+                    color: AudioService.muted ? Theme.textSecondary : Theme.accent
+
+                    MouseArea {
+                        anchors.fill: parent
+                        anchors.margins: -4
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: AudioService.toggleMute()
+                    }
+                }
+
+                Rectangle {
+                    id: vtrack
+                    Layout.fillWidth: true
+                    implicitHeight: 6
+                    radius: 3
+                    color: Qt.rgba(1, 1, 1, 0.12)
+
+                    Rectangle {
+                        anchors.left: parent.left
+                        anchors.top: parent.top
+                        anchors.bottom: parent.bottom
+                        width: Math.max(parent.radius * 2, parent.width * Math.min(1.0, AudioService.volume / 1.5))
+                        radius: parent.radius
+                        color: AudioService.muted ? Theme.textSecondary : (AudioService.volume > 1.0 ? Theme.error : Theme.accent)
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        anchors.margins: -6
+                        cursorShape: Qt.PointingHandCursor
+                        function updateVol(mx) {
+                            var ratio = Math.max(0.0, Math.min(1.5, (mx / vtrack.width) * 1.5));
+                            AudioService.setVolume(ratio);
+                        }
+                        onPressed: mouse => updateVol(mouse.x)
+                        onPositionChanged: mouse => { if (pressed) updateVol(mouse.x) }
+                    }
+                }
+            }
+        }
 
         // ── 1. Brightness Slider ──────────────────────────────
         Item {
@@ -491,16 +568,7 @@ Rectangle {
             color: Qt.rgba(Theme.cardBorder.r, Theme.cardBorder.g, Theme.cardBorder.b, 0.35)
         }
 
-        // ── 3. Quick Settings Header ──────────────────────────
-        Text {
-            text: "QUICK SETTINGS"
-            font.family: Theme.fontDisplay
-            font.pixelSize: 9
-            font.bold: true
-            color: Theme.textMuted
-        }
-
-        // ── 4. 2-Column Bento Grid of Quick Tiles ─────────────
+        // ── 3. Grouped Quick Tiles + "Más" Drawer ─────────────
         Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
@@ -509,9 +577,17 @@ Rectangle {
                 id: flick
                 anchors.fill: parent
                 contentWidth: width
-                contentHeight: tileGrid.implicitHeight + 8
+                contentHeight: sectionsCol.implicitHeight + 8
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
+
+                component SectionLabel: Text {
+                    font.family: Theme.fontDisplay
+                    font.pixelSize: 10
+                    font.bold: true
+                    color: Theme.textSecondary
+                    topPadding: 2
+                }
 
                 component TglBtn: Rectangle {
                     id: btn
@@ -519,21 +595,25 @@ Rectangle {
                     required property string icon
                     required property string label
                     property string sublabel: ""
+                    property bool isAction: false
+                    property bool splitMode: false
                     signal toggled()
+                    signal detailRequested()
 
                     radius: 10
-                    color: on
+                    color: (!isAction && on)
                         ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16)
                         : (bH.hovered ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(1, 1, 1, 0.04))
-                    border.color: on
+                    border.color: (!isAction && on)
                         ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.35)
                         : Qt.rgba(1, 1, 1, 0.10)
                     border.width: 1
                     Behavior on color { ColorAnimation { duration: 120 } }
                     Behavior on border.color { ColorAnimation { duration: 120 } }
 
-                    // Indicator dot at top-right
+                    // Indicator dot only for toggles, never for one-shot actions
                     Rectangle {
+                        visible: !btn.isAction
                         anchors.top: parent.top
                         anchors.right: parent.right
                         anchors.margins: 7
@@ -544,37 +624,62 @@ Rectangle {
                         Behavior on color { ColorAnimation { duration: 120 } }
                     }
 
-                    Column {
-                        anchors.left: parent.left
-                        anchors.bottom: parent.bottom
+                    RowLayout {
+                        anchors.fill: parent
                         anchors.margins: 8
-                        spacing: 2
+                        spacing: 8
+
+                        // Left icon zone: in splitMode, clicking toggles power
+                        Item {
+                            id: iconZone
+                            Layout.preferredWidth: 26
+                            Layout.fillHeight: true
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: btn.icon
+                                font.family: "Symbols Nerd Font"
+                                font.pixelSize: 16
+                                color: (!btn.isAction && btn.on) ? Theme.accent : Theme.textSecondary
+                                Behavior on color { ColorAnimation { duration: 120 } }
+                            }
+                        }
+
+                        // Right label zone: in splitMode, clicking opens detail tab
+                        Column {
+                            Layout.fillWidth: true
+                            Layout.alignment: Qt.AlignVCenter
+                            spacing: 1
+
+                            Text {
+                                text: btn.label
+                                font.family: Theme.fontDisplay
+                                font.pixelSize: 11
+                                font.bold: true
+                                color: (!btn.isAction && btn.on) ? Theme.textPrimary : Theme.textSecondary
+                                elide: Text.ElideRight
+                                width: parent.width
+                                Behavior on color { ColorAnimation { duration: 120 } }
+                            }
+
+                            Text {
+                                visible: btn.sublabel !== ""
+                                text: btn.sublabel
+                                font.pixelSize: 9
+                                font.family: Theme.fontMono
+                                color: (!btn.isAction && btn.on) ? Theme.accent : Theme.textMuted
+                                width: parent.width
+                                elide: Text.ElideRight
+                            }
+                        }
 
                         Text {
-                            text: btn.icon
+                            visible: btn.splitMode
+                            text: "󰅂"
                             font.family: "Symbols Nerd Font"
-                            font.pixelSize: 16
-                            color: btn.on ? Theme.accent : Theme.textMuted
-                            Behavior on color { ColorAnimation { duration: 120 } }
-                        }
-
-                        Text {
-                            text: btn.label
-                            font.family: Theme.fontDisplay
-                            font.pixelSize: 9
-                            font.bold: true
-                            color: btn.on ? Theme.textPrimary : Theme.textSecondary
-                            Behavior on color { ColorAnimation { duration: 120 } }
-                        }
-
-                        Text {
-                            visible: btn.sublabel !== ""
-                            text: btn.sublabel
-                            font.pixelSize: 8
-                            font.family: Theme.fontMono
-                            color: Theme.accent
-                            width: btn.width - 16
-                            elide: Text.ElideRight
+                            font.pixelSize: 12
+                            color: Theme.textSecondary
+                            Layout.alignment: Qt.AlignVCenter
                         }
                     }
 
@@ -582,189 +687,297 @@ Rectangle {
                     MouseArea {
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: btn.toggled()
+                        onClicked: mouse => {
+                            if (btn.splitMode && mouse.x > 38) {
+                                btn.detailRequested();
+                            } else {
+                                btn.toggled();
+                            }
+                        }
                     }
                 }
 
-                Grid {
-                    id: tileGrid
+                Column {
+                    id: sectionsCol
                     width: flick.width
-                    columns: 2
-                    spacing: 6
+                    spacing: 8
 
-                    readonly property real btnW: (width - spacing) / 2
-                    readonly property real btnH: btnW * 0.80
+                    readonly property real colW: (width - 6) / 2
+                    readonly property real tileH: 48
 
-                    // 1. Wi-Fi
-                    TglBtn {
-                        width: tileGrid.btnW
-                        height: tileGrid.btnH
-                        on: root.wifiOn
-                        icon: root.wifiOn ? "󰤨" : "󰤭"
-                        label: "Wi-Fi"
-                        sublabel: root.wifiOn && root.wifiSSID !== "" ? root.wifiSSID : ""
-                        onToggled: root._wifiToggle()
-                    }
+                    // ── Grupo 1: Conexión ──
+                    SectionLabel { text: I18n.lang === "es" ? "Conexión" : "Connectivity" }
+                    Grid {
+                        width: sectionsCol.width
+                        columns: 2
+                        spacing: 6
 
-                    // 2. Bluetooth
-                    TglBtn {
-                        width: tileGrid.btnW
-                        height: tileGrid.btnH
-                        on: root.btOn
-                        icon: root.btOn ? "󰂱" : "󰂲"
-                        label: "Bluetooth"
-                        sublabel: root.btOn && root.btDevice !== "" ? root.btDevice : ""
-                        onToggled: root._btToggle()
-                    }
+                        TglBtn {
+                            width: sectionsCol.colW; height: sectionsCol.tileH
+                            splitMode: true
+                            on: root.wifiOn
+                            icon: root.wifiOn ? "󰤨" : "󰤭"
+                            label: "Wi-Fi"
+                            sublabel: root.wifiOn && root.wifiSSID !== "" ? root.wifiSSID : ""
+                            onToggled: root._wifiToggle()
+                            onDetailRequested: root._openDetailTab("wifi")
+                        }
 
-                    // 3. Airplane Mode
-                    TglBtn {
-                        width: tileGrid.btnW
-                        height: tileGrid.btnH
-                        on: root.airplaneOn
-                        icon: "󰀝"
-                        label: "Airplane Mode"
-                        onToggled: root._airplaneToggle()
-                    }
+                        TglBtn {
+                            width: sectionsCol.colW; height: sectionsCol.tileH
+                            splitMode: true
+                            on: root.btOn
+                            icon: root.btOn ? "󰂱" : "󰂲"
+                            label: "Bluetooth"
+                            sublabel: root.btOn && root.btDevice !== "" ? root.btDevice : ""
+                            onToggled: root._btToggle()
+                            onDetailRequested: root._openDetailTab("bluetooth")
+                        }
 
-                    // 4. Hotspot
-                    TglBtn {
-                        width: tileGrid.btnW
-                        height: tileGrid.btnH
-                        on: root.hotspotOn || root.hotspotBusy
-                        icon: "󰀃"
-                        label: "Hotspot"
-                        sublabel: root.hotspotLabel
-                        onToggled: root._hotspotToggle()
-                    }
-
-                    // 3. Night Light
-                    TglBtn {
-                        width: tileGrid.btnW
-                        height: tileGrid.btnH
-                        on: root.nightLightOn
-                        icon: "󰖐"
-                        label: "Night Light"
-                        onToggled: root._nightLightToggle()
-                    }
-
-                    // 4. Caffeine
-                    TglBtn {
-                        width: tileGrid.btnW
-                        height: tileGrid.btnH
-                        on: root.caffeineOn
-                        icon: "󰅶"
-                        label: "Caffeine"
-                        onToggled: root._caffeineToggle()
-                    }
-
-                    // 5. Focus Mode
-                    TglBtn {
-                        width: tileGrid.btnW
-                        height: tileGrid.btnH
-                        on: ConfigService.focusModeActive
-                        icon: ConfigService.focusModeActive ? "󱃕" : "󰍻"
-                        label: "Focus Mode"
-                        onToggled: root._focusToggle()
-                    }
-
-                    // 6. Do Not Disturb
-                    TglBtn {
-                        width: tileGrid.btnW
-                        height: tileGrid.btnH
-                        on: ShellState.dnd
-                        icon: ShellState.dnd ? "󰂛" : "󰂚"
-                        label: "Do Not Disturb"
-                        onToggled: root._dndToggle()
-                    }
-
-                    // 7. Screen Recording (wf-recorder)
-                    TglBtn {
-                        width: tileGrid.btnW
-                        height: tileGrid.btnH
-                        on: root.isRecording
-                        icon: root.isRecording ? "󰙧" : "󰻂"
-                        label: root.isRecording ? "Recording" : "Screen Rec"
-                        sublabel: root.isRecording ? "Active" : ""
-                        onToggled: root._toggleRecording()
-                    }
-
-                    // 8. GLSL Screen Filter
-                    TglBtn {
-                        width: tileGrid.btnW
-                        height: tileGrid.btnH
-                        on: root.currentFilter !== ""
-                        icon: "󱡓"
-                        label: "Filter"
-                        sublabel: root.currentFilter !== "" ? root.currentFilter : ""
-                        onToggled: root._filterOpen()
-                    }
-
-                    // 9. Color Picker HEX (hyprpicker)
-                    TglBtn {
-                        width: tileGrid.btnW
-                        height: tileGrid.btnH
-                        on: false
-                        icon: "󰈊"
-                        label: "Picker HEX"
-                        sublabel: "hyprpicker"
-                        onToggled: root._colorPick()
-                    }
-
-                    // 10. Theme Mode (Dark / Light toggle)
-                    TglBtn {
-                        width: tileGrid.btnW
-                        height: tileGrid.btnH
-                        on: Theme.isDark
-                        icon: Theme.isDark ? "󰔎" : "󰖨"
-                        label: "Theme Mode"
-                        sublabel: Theme.isDark ? "Dark Scheme" : "Light Scheme"
-                        onToggled: {
-                            var nextMode = Theme.isDark ? "light" : "dark";
-                            ConfigService.setColorScheme(nextMode);
+                        TglBtn {
+                            width: sectionsCol.colW; height: sectionsCol.tileH
+                            splitMode: true
+                            on: root.hotspotOn || root.hotspotBusy
+                            icon: "󰀃"
+                            label: "Hotspot"
+                            sublabel: root.hotspotLabel
+                            onToggled: root._hotspotToggle()
+                            onDetailRequested: root._openDetailTab("hotspot")
                         }
                     }
 
-                    // 11. Keybinds Cheat Sheet launcher
-                    TglBtn {
-                        width: tileGrid.btnW
-                        height: tileGrid.btnH
-                        on: false
-                        icon: "󰌌"
-                        label: "Cheat Sheet"
-                        sublabel: "Keybinds"
-                        onToggled: root._openCheatSheet()
-                    }
+                    // ── Grupo 2: Pantalla ──
+                    SectionLabel { text: I18n.lang === "es" ? "Pantalla" : "Display" }
+                    Grid {
+                        width: sectionsCol.width
+                        columns: 2
+                        spacing: 6
 
-                    // 12. Screen Capture (CaptureModal)
-                    TglBtn {
-                        width: tileGrid.btnW
-                        height: tileGrid.btnH
-                        on: Popups.captureOpen
-                        icon: "󰹑"
-                        label: I18n.lang === "es" ? "Captura" : "Capture"
-                        sublabel: "OCR · Rec"
-                        onToggled: root._screenshot()
-                    }
-
-                    // 13. Multi-Monitor Projection (DisplayModal)
-                    TglBtn {
-                        width: tileGrid.btnW
-                        height: tileGrid.btnH
-                        on: ConfigService.displayTopology !== "internal"
-                        icon: "󰍹"
-                        label: I18n.lang === "es" ? "Pantallas" : "Display"
-                        sublabel: {
-                            var m = ConfigService.displayTopology;
-                            if (m === "mirror") return I18n.lang === "es" ? "Espejo" : "Mirror";
-                            if (m === "extend") return I18n.lang === "es" ? "Extender" : "Extend";
-                            if (m === "external") return I18n.lang === "es" ? "Externa" : "External";
-                            return I18n.lang === "es" ? "Solo PC" : "PC only";
+                        TglBtn {
+                            width: sectionsCol.colW; height: sectionsCol.tileH
+                            on: root.nightLightOn
+                            icon: "󰖐"
+                            label: I18n.lang === "es" ? "Luz nocturna" : "Night Light"
+                            onToggled: root._nightLightToggle()
                         }
-                        onToggled: Popups.open("display")
+
+                        TglBtn {
+                            width: sectionsCol.colW; height: sectionsCol.tileH
+                            on: Theme.isDark
+                            icon: Theme.isDark ? "󰔎" : "󰖨"
+                            label: Theme.isDark
+                                ? (I18n.lang === "es" ? "Oscuro" : "Dark")
+                                : (I18n.lang === "es" ? "Claro" : "Light")
+                            onToggled: ConfigService.setColorScheme(Theme.isDark ? "light" : "dark")
+                        }
+
+                        TglBtn {
+                            width: sectionsCol.colW; height: sectionsCol.tileH
+                            on: ConfigService.displayTopology !== "internal"
+                            icon: "󰍹"
+                            label: I18n.lang === "es" ? "Pantallas" : "Display"
+                            sublabel: {
+                                var m = ConfigService.displayTopology;
+                                if (m === "mirror") return I18n.lang === "es" ? "Espejo" : "Mirror";
+                                if (m === "extend") return I18n.lang === "es" ? "Extender" : "Extend";
+                                if (m === "external") return I18n.lang === "es" ? "Externa" : "External";
+                                return I18n.lang === "es" ? "Solo PC" : "PC only";
+                            }
+                            onToggled: Popups.open("display")
+                        }
                     }
 
+                    // ── Grupo 3: Concentración ──
+                    SectionLabel { text: I18n.lang === "es" ? "Concentración" : "Focus" }
+                    Grid {
+                        width: sectionsCol.width
+                        columns: 2
+                        spacing: 6
 
+                        TglBtn {
+                            width: sectionsCol.colW; height: sectionsCol.tileH
+                            on: ShellState.dnd
+                            icon: ShellState.dnd ? "󰂛" : "󰂚"
+                            label: I18n.lang === "es" ? "No molestar" : "Do Not Disturb"
+                            onToggled: root._dndToggle()
+                        }
+
+                        TglBtn {
+                            width: sectionsCol.colW; height: sectionsCol.tileH
+                            on: ConfigService.focusModeActive
+                            icon: ConfigService.focusModeActive ? "󱃕" : "󰍻"
+                            label: I18n.lang === "es" ? "Modo enfoque" : "Focus Mode"
+                            onToggled: root._focusToggle()
+                        }
+                    }
+
+                    // ── Desplegable "Más" ──
+                    Rectangle {
+                        width: sectionsCol.width
+                        height: 30
+                        radius: 8
+                        color: moreHover.hovered ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(1, 1, 1, 0.03)
+                        border.color: Qt.rgba(1, 1, 1, 0.08)
+                        border.width: 1
+
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.leftMargin: 10
+                            anchors.rightMargin: 10
+
+                            Text {
+                                text: root.showMore
+                                    ? (I18n.lang === "es" ? "Menos" : "Less")
+                                    : (I18n.lang === "es" ? "Más" : "More")
+                                font.family: Theme.fontDisplay
+                                font.pixelSize: 11
+                                font.bold: true
+                                color: Theme.textSecondary
+                                Layout.fillWidth: true
+                            }
+
+                            Text {
+                                text: root.showMore ? "󰅃" : "󰅀"
+                                font.family: "Symbols Nerd Font"
+                                font.pixelSize: 13
+                                color: Theme.textSecondary
+                            }
+                        }
+
+                        HoverHandler { id: moreHover; cursorShape: Qt.PointingHandCursor }
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.showMore = !root.showMore
+                        }
+                    }
+
+                    Grid {
+                        visible: root.showMore
+                        width: sectionsCol.width
+                        columns: 2
+                        spacing: 6
+
+                        TglBtn {
+                            width: sectionsCol.colW; height: sectionsCol.tileH
+                            on: root.airplaneOn
+                            icon: "󰀝"
+                            label: I18n.lang === "es" ? "Modo avión" : "Airplane"
+                            onToggled: root._airplaneToggle()
+                        }
+
+                        TglBtn {
+                            width: sectionsCol.colW; height: sectionsCol.tileH
+                            on: root.caffeineOn
+                            icon: "󰅶"
+                            label: I18n.lang === "es" ? "Cafeína" : "Caffeine"
+                            onToggled: root._caffeineToggle()
+                        }
+
+                        TglBtn {
+                            width: sectionsCol.colW; height: sectionsCol.tileH
+                            on: root.isRecording
+                            icon: root.isRecording ? "󰙧" : "󰻂"
+                            label: root.isRecording
+                                ? (I18n.lang === "es" ? "Grabando" : "Recording")
+                                : (I18n.lang === "es" ? "Grabar" : "Record")
+                            onToggled: root._toggleRecording()
+                        }
+
+                        TglBtn {
+                            width: sectionsCol.colW; height: sectionsCol.tileH
+                            on: root.currentFilter !== ""
+                            icon: "󱡓"
+                            label: I18n.lang === "es" ? "Filtro" : "Filter"
+                            sublabel: root.currentFilter
+                            onToggled: root._filterOpen()
+                        }
+
+                        // Acciones puras (sin punto de encendido)
+                        TglBtn {
+                            width: sectionsCol.colW; height: sectionsCol.tileH
+                            isAction: true
+                            on: false
+                            icon: "󰹑"
+                            label: I18n.lang === "es" ? "Captura" : "Capture"
+                            sublabel: "OCR · Rec"
+                            onToggled: root._screenshot()
+                        }
+
+                        TglBtn {
+                            width: sectionsCol.colW; height: sectionsCol.tileH
+                            isAction: true
+                            on: false
+                            icon: "󰈊"
+                            label: I18n.lang === "es" ? "Selector de color" : "Color Picker"
+                            onToggled: root._colorPick()
+                        }
+
+                        TglBtn {
+                            width: sectionsCol.colW; height: sectionsCol.tileH
+                            isAction: true
+                            on: false
+                            icon: "󰌌"
+                            label: I18n.lang === "es" ? "Atajos" : "Shortcuts"
+                            onToggled: root._openCheatSheet()
+                        }
+                    }
+                }
+            }
+        }
+
+        // ── 4. Session Footer Bar (in Right Notch "Rápido" tab) ─
+        RowLayout {
+            visible: root.embeddedInNotch
+            Layout.fillWidth: true
+            spacing: 6
+
+            Repeater {
+                model: [
+                    { icon: "󰌾", tip: I18n.lang === "es" ? "Bloquear" : "Lock",     act: "lock"     },
+                    { icon: "󰤄", tip: I18n.lang === "es" ? "Suspender" : "Suspend", act: "suspend"  },
+                    { icon: "󰜉", tip: I18n.lang === "es" ? "Reiniciar" : "Reboot",  act: "session"  },
+                    { icon: "󰐥", tip: I18n.lang === "es" ? "Apagar" : "Shutdown",   act: "session"  },
+                    { icon: "󰒓", tip: I18n.lang === "es" ? "Ajustes" : "Settings",  act: "settings" }
+                ]
+
+                delegate: Rectangle {
+                    id: sessBtn
+                    required property var modelData
+                    Layout.fillWidth: true
+                    implicitHeight: 30
+                    radius: 8
+                    color: sH.hovered ? Qt.rgba(1, 1, 1, 0.10) : Qt.rgba(1, 1, 1, 0.04)
+                    border.color: Qt.rgba(1, 1, 1, 0.08)
+                    border.width: 1
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: sessBtn.modelData.icon
+                        font.family: "Symbols Nerd Font"
+                        font.pixelSize: 14
+                        color: Theme.textSecondary
+                    }
+
+                    HoverHandler { id: sH; cursorShape: Qt.PointingHandCursor }
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            var a = sessBtn.modelData.act;
+                            if (a === "lock") {
+                                Popups.closeAll();
+                                Quickshell.execDetached(["sh", "-c", "quickshell ipc call lock lock || hyprlock"]);
+                            } else if (a === "suspend") {
+                                Popups.closeAll();
+                                Quickshell.execDetached(["systemctl", "suspend"]);
+                            } else if (a === "session") {
+                                Popups.open("session");
+                            } else if (a === "settings") {
+                                Popups.toggle("settings");
+                            }
+                        }
+                    }
                 }
             }
         }

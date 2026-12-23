@@ -2652,6 +2652,7 @@ PanelWindow {
                     width: parent.width
                     currentPage: root.controlCenterTab
                     model: [
+                        { key: "quick",     icon: "󰒓", label: "Rápido"    },
                         { key: "wifi",      icon: "󰤨", label: "Wi-Fi"     },
                         { key: "bluetooth", icon: "󰂯", label: "Bluetooth" },
                         { key: "vpn",       icon: "󰦝", label: "VPN"       },
@@ -2673,6 +2674,20 @@ PanelWindow {
                         left: parent.left
                         right: parent.right
                         bottom: parent.bottom
+                    }
+
+                    Loader {
+                        id: quickLoader
+                        anchors.fill: parent
+                        active: root.isControlCenterOpen && root.controlCenterTab === "quick"
+                        visible: active
+                        source: "popups/Dashboard/cards/QuickSettingsCard.qml"
+                        onLoaded: {
+                            if (item) {
+                                item.embeddedInNotch = true;
+                                item.active = Qt.binding(function() { return quickLoader.active; });
+                            }
+                        }
                     }
 
                     Loader {

@@ -13,7 +13,6 @@ import "services"
 // - Píldoras Modulares y MorphOverlay (Bar.qml per screen: WlrLayer.Top, exclusionMode: ExclusionMode.Normal, exclusiveZone: 34, mask: Region, implicitHeight: isSurfaceExpanded ? 540 : 44)
 // - Dynamic Island Central (DynamicIsland.qml)
 // - Application Launcher (Launcher.qml)
-// - Quick Settings / Control Center (QuickSettings.qml)
 // - Background AC / Battery Brightness Watcher
 // ============================================================
 
@@ -114,6 +113,26 @@ ShellRoot {
 
         function close(): void {
             Popups.close("notifications");
+        }
+    }
+
+    IpcHandler {
+        target: "quicksettings"
+
+        function toggle(): void {
+            Popups.toggleControlCenter("quick", root.focusedScreenName());
+        }
+
+        function show(): void {
+            Popups.openControlCenter("quick", root.focusedScreenName());
+        }
+
+        function hide(): void {
+            Popups.close("control");
+        }
+
+        function toggleDnd(): void {
+            ShellState.dnd = !ShellState.dnd;
         }
     }
 
@@ -225,10 +244,6 @@ ShellRoot {
 
     Launcher {
         id: launcherOverlay
-    }
-
-    QuickSettings {
-        id: quickSettingsOverlay
     }
 
     SettingsWindow {

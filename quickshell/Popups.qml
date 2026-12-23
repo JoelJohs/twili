@@ -12,7 +12,7 @@ QtObject {
 
     // Única fuente de verdad del panel/modal activo:
     // "", "dashboard", "control", "notifications", "miniplayer", "session",
-    // "quicksettings", "settings", "wallpaper", "overview", "display",
+    // "settings", "wallpaper", "overview", "display",
     // "capture", "glyph", "audio", "launcher", "workspace"
     property string active: ""
     property string activeScreen: ""
@@ -30,7 +30,6 @@ QtObject {
     readonly property bool sessionOpen: active === "session"
     readonly property bool dashboardOpen: active === "dashboard"
     readonly property bool wallpaperOpen: active === "wallpaper"
-    readonly property bool quickOpen: active === "quicksettings"
     readonly property bool settingsOpen: active === "settings"
     readonly property bool clipboardOpen: active === "notifications"
     readonly property bool overviewOpen: active === "overview"
@@ -39,7 +38,7 @@ QtObject {
     readonly property bool glyphOpen: active === "glyph"
 
     // Per-popup active page keys
-    property string controlCenterTab: "wifi" // "audio" | "wifi" | "bluetooth" | "vpn" | "hotspot" | "power"
+    property string controlCenterTab: "quick" // "quick" | "audio" | "wifi" | "bluetooth" | "vpn" | "hotspot" | "power"
     property string notifPanelTab: "notifications" // "notifications" | "clipboard"
     property string audioPage: "output"
     property string networkPage: "wifi"
