@@ -81,16 +81,17 @@ cat > "$XDG_STATE_HOME/twili/sync-state.json" <<EOF
 }
 EOF
 
-# 6. Aplicar tema inicial (genera sddm_theme.conf y sddm_wallpaper_blurred.png)
+# 6. Aplicar tema inicial (genera sddm_theme.conf y fondo difuminado)
 echo "→ Inicializando tema Twili..."
 DEFAULT_WP="$WALLPAPER_DEST/twili-default.png"
 [ -f "$DEFAULT_WP" ] || DEFAULT_WP="$REPO_DIR/wallpapers/twili-default.png"
-"$LOCAL_BIN/twili" theme apply --wallpaper "$DEFAULT_WP" --no-wallpaper
+"$LOCAL_BIN/twili" theme apply --wallpaper "$DEFAULT_WP"
 
 # 7. Desplegar tema SDDM completo y activarlo
 if [ -d "$REPO_DIR/sddm/twili" ]; then
     SDDM_CONF="$XDG_STATE_HOME/twili/sddm_theme.conf"
     SDDM_BLUR="${XDG_CACHE_HOME:-$HOME/.cache}/twili/sddm_wallpaper_blurred.png"
+    [ -f "$SDDM_BLUR" ] || SDDM_BLUR="${XDG_CACHE_HOME:-$HOME/.cache}/twili/lock_wallpaper_blurred.png"
     if [ ! -f "$SDDM_CONF" ] || [ ! -f "$SDDM_BLUR" ]; then
         echo "Error: twili theme apply no generó $SDDM_CONF o $SDDM_BLUR" >&2
         exit 1
