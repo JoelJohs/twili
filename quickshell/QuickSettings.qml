@@ -656,12 +656,10 @@ PanelWindow {
         Quickshell.execDetached(["systemctl", "suspend"]);
     }
     function rebootSession(): void {
-        root.close();
-        Quickshell.execDetached(["systemctl", "reboot"]);
+        Popups.open("session");
     }
     function poweroffSession(): void {
-        root.close();
-        Quickshell.execDetached(["systemctl", "poweroff"]);
+        Popups.open("session");
     }
 
     // ── IPC Handler ───────────────────────────────────────────
