@@ -796,7 +796,7 @@ ClippingRectangle {
             spacing: 4
 
             Repeater {
-                model: 20
+                model: CavaService.barCount
                 delegate: Item {
                     id: barSlot
                     required property int index
@@ -813,7 +813,7 @@ ClippingRectangle {
 
                         readonly property real rawVal: (root.active && root.isPlaying && CavaService.isAudioActive && CavaService.values && CavaService.values.length > barSlot.index)
                             ? CavaService.values[barSlot.index]
-                            : (root.isPlaying ? (12 + ((barSlot.index * 17) % 35)) : 8)
+                            : 0
 
                         height: Math.max(6, Math.min(parent.height, (rawVal / 100.0) * parent.height))
                         Behavior on height { NumberAnimation { duration: 90; easing.type: Easing.OutQuad } }
