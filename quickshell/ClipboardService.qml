@@ -90,7 +90,8 @@ QtObject {
     function copyItem(rawItem) {
         Quickshell.execDetached([
             "bash", "-c",
-            "if command -v cliphist >/dev/null 2>&1; then printf '%s\\n' " + JSON.stringify(rawItem) + " | cliphist decode | wl-copy 2>/dev/null || printf '%s' " + JSON.stringify(rawItem) + " | wl-copy; else printf '%s' " + JSON.stringify(rawItem) + " | wl-copy; fi"
+            "if command -v cliphist >/dev/null 2>&1; then printf '%s\\n' \"$1\" | cliphist decode | wl-copy 2>/dev/null || printf '%s' \"$1\" | wl-copy; else printf '%s' \"$1\" | wl-copy; fi",
+            "--", rawItem || ""
         ]);
     }
 
@@ -99,8 +100,8 @@ QtObject {
         var clipId = (tabIdx !== -1) ? rawItem.substring(0, tabIdx).trim() : "";
         Quickshell.execDetached([
             "bash", "-c",
-            "if command -v cliphist >/dev/null 2>&1; then printf '%s\\n' " + JSON.stringify(rawItem) + " | cliphist delete 2>/dev/null || true; fi; " +
-            (clipId ? ("rm -f \"" + root.clipThumbsDir + "/" + clipId + "\".* 2>/dev/null || true") : "true")
+            "if command -v cliphist >/dev/null 2>&1; then printf '%s\\n' \"$1\" | cliphist delete 2>/dev/null || true; fi; [ -n \"$2\" ] && rm -f \"$3/$2\".* 2>/dev/null || true",
+            "--", rawItem || "", clipId, root.clipThumbsDir
         ]);
         var next = [];
         for (var i = 0; i < root.items.length; i++) {
@@ -112,7 +113,8 @@ QtObject {
     function wipe() {
         Quickshell.execDetached([
             "bash", "-c",
-            "if command -v cliphist >/dev/null 2>&1; then cliphist wipe 2>/dev/null || true; fi; rm -rf \"" + root.clipThumbsDir + "\"/* 2>/dev/null || true"
+            "if command -v cliphist >/dev/null 2>&1; then cliphist wipe 2>/dev/null || true; fi; rm -rf \"$1\"/* 2>/dev/null || true",
+            "--", root.clipThumbsDir
         ]);
         root.items = [];
     }

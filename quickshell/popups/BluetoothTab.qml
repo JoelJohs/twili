@@ -247,20 +247,22 @@ Item {
 
     function _pair(mac, pin) {
         root._actionMac = mac; root._pairingMac = ""
-        actionProc.command = pin !== ""
-            ? ["bash", "-c",
-                "(echo 'default-agent'; echo 'trust " + mac + "'; echo 'pair " + mac + "'; sleep 1; echo '" + pin + "'; sleep 4) | timeout 12 bluetoothctl 2>/dev/null"]
-            : ["bash", "-c",
-                "(echo 'default-agent'; echo 'trust " + mac + "'; echo 'pair " + mac + "'; sleep 1; echo 'yes'; sleep 4) | timeout 12 bluetoothctl 2>/dev/null"]
+        var reply = pin !== "" ? pin : "yes"
+        actionProc.command = [
+            "bash", "-c",
+            "{ printf 'default-agent\\ntrust %s\\npair %s\\n' \"$1\" \"$1\"; sleep 1; printf '%s\\n' \"$2\"; sleep 4; } | timeout 12 bluetoothctl 2>/dev/null",
+            "--", mac, reply
+        ]
         actionProc.running = false; actionProc.running = true
     }
 
     function _remove(mac) {
         root._removeMac = ""; root._removingMac = mac
-        removeProc.command = ["bash", "-c",
-            "bluetoothctl untrust " + mac + " 2>/dev/null; " +
-            "bluetoothctl disconnect " + mac + " 2>/dev/null; " +
-            "bluetoothctl remove " + mac + " 2>/dev/null"]
+        removeProc.command = [
+            "bash", "-c",
+            "bluetoothctl untrust \"$1\" 2>/dev/null; bluetoothctl disconnect \"$1\" 2>/dev/null; bluetoothctl remove \"$1\" 2>/dev/null",
+            "--", mac
+        ]
         removeProc.running = false; removeProc.running = true
     }
 

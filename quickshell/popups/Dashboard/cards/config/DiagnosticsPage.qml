@@ -398,7 +398,8 @@ Item {
                                 onClicked: {
                                     Quickshell.execDetached([
                                         "bash", "-c",
-                                        "printf '%s' " + JSON.stringify(root.logsText) + " | wl-copy && notify-send -a 'Twili' -t 1600 'Diagnóstico' 'Logs copiados al portapapeles'"
+                                        "printf '%s' \"$1\" | wl-copy && notify-send -a 'Twili' -t 1600 'Diagnóstico' 'Logs copiados al portapapeles'",
+                                        "--", root.logsText || ""
                                     ]);
                                 }
                             }

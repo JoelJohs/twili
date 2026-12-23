@@ -154,8 +154,8 @@ QtObject {
         var data = JSON.stringify(root.alarms);
         saveProc.command = [
             "bash", "-c",
-            "DIR=\"$(dirname '" + root.alarmsFilePath + "')\"; mkdir -p \"$DIR\" 2>/dev/null; " +
-            "printf '%s' " + JSON.stringify(data) + " > '" + root.alarmsFilePath + "'"
+            "mkdir -p \"$(dirname \"$2\")\" 2>/dev/null && printf '%s' \"$1\" > \"$2\"",
+            "--", data, root.alarmsFilePath
         ];
         saveProc.running = true;
     }
@@ -232,8 +232,9 @@ QtObject {
     function fireAlarmAlert(label: string): void {
         alertProc.command = [
             "bash", "-c",
-            "notify-send -a 'Twili' -u critical -i alarm-clock 'Alarm: " + label + "' 'It is time!' 2>/dev/null; " +
-            "paplay /usr/share/sounds/freedesktop/stereo/alarm-clock-elapsed.oga 2>/dev/null || pw-play /usr/share/sounds/freedesktop/stereo/alarm-clock-elapsed.oga 2>/dev/null || true"
+            "notify-send -a 'Twili' -u critical -i alarm-clock \"Alarm: $1\" 'It is time!' 2>/dev/null; " +
+            "paplay /usr/share/sounds/freedesktop/stereo/alarm-clock-elapsed.oga 2>/dev/null || pw-play /usr/share/sounds/freedesktop/stereo/alarm-clock-elapsed.oga 2>/dev/null || true",
+            "--", label || "Alarm"
         ];
         alertProc.running = true;
     }

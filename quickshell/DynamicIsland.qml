@@ -26,7 +26,6 @@ PanelWindow {
     readonly property string iconFont: "Symbols Nerd Font"
     readonly property string historyPath: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/twili/notifications.json"
     readonly property string calendarEventsPath: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/twili/calendar_events.json"
-    readonly property string clipThumbsDir: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/twili/cliphist-thumbs"
     property var calendarEvents: []
     property date calendarSelectedDate: new Date()
 
@@ -463,7 +462,7 @@ PanelWindow {
     property int selectedDashboardTab: 0 // 0: Resumen, 1: Calendario, 2: Rendimiento, 3: Herramientas, 4: Historial
     property bool nightLightActive: false
     property int nightLightKelvin: 6500
-    property var clipboardItems: []
+    readonly property var clipboardItems: ClipboardService.items
     property string clipSearchQuery: ""
 
     readonly property var filteredClipboardItems: {
@@ -752,52 +751,6 @@ PanelWindow {
     }
 
     Process {
-        id: cliphistProc
-        command: [
-            "bash", "-c",
-            "if command -v cliphist >/dev/null 2>&1; then cliphist list 2>/dev/null | head -n 30; else echo -e \"0\\tcliphist no instalado (sudo pacman -S cliphist)\"; fi"
-        ]
-        running: false
-        stdout: StdioCollector {
-            onStreamFinished: {
-                if (!text || text.trim().length === 0) {
-                    root.clipboardItems = [];
-                    return;
-                }
-                var lines = text.trim().split("\n");
-                var list = [];
-                for (var i = 0; i < lines.length; i++) {
-                    var l = lines[i].trim();
-                    if (!l) continue;
-                    var tabIdx = l.indexOf("\t");
-                    var clipId = (tabIdx !== -1) ? l.substring(0, tabIdx).trim() : l.replace(/\D.*/, "").trim();
-                    var cleanText = (tabIdx !== -1) ? l.substring(tabIdx + 1) : l.replace(/^\d+\s+/, "");
-                    var isImg = cleanText.indexOf("[[ binary data") !== -1 || cleanText.toLowerCase().indexOf("binary data") !== -1;
-                    var thumbUrl = isImg ? root.ensureClipThumbnail(clipId, l) : "";
-                    list.push({
-                        raw: l,
-                        clipId: clipId,
-                        text: cleanText,
-                        isImage: isImg,
-                        thumbUrl: thumbUrl
-                    });
-                }
-                root.clipboardItems = list;
-            }
-        }
-    }
-
-    function ensureClipThumbnail(clipId, rawItem) {
-        if (!clipId) return "";
-        var thumbPath = root.clipThumbsDir + "/" + clipId + ".png";
-        Quickshell.execDetached([
-            "bash", "-c",
-            "DIR=\"" + root.clipThumbsDir + "\"; FILE=\"" + thumbPath + "\"; if [ ! -s \"$FILE\" ]; then mkdir -p \"$DIR\" 2>/dev/null; printf '%s' " + JSON.stringify(rawItem) + " | cliphist decode > \"$FILE\" 2>/dev/null || true; fi"
-        ]);
-        return "file://" + thumbPath;
-    }
-
-    Process {
         id: nightLightCheckProc
         command: ["bash", "-c", "pgrep -x hyprsunset >/dev/null 2>&1 || pgrep -x gammastep >/dev/null 2>&1 || pgrep -x wlsunset >/dev/null 2>&1"]
         running: false
@@ -807,27 +760,12 @@ PanelWindow {
     }
 
     function refreshClipboard() {
-        cliphistProc.running = false;
-        cliphistProc.running = true;
+        ClipboardService.refresh();
     }
 
     function wipeClipboard() {
-        Quickshell.execDetached(["bash", "-c", "if command -v cliphist >/dev/null 2>&1; then cliphist wipe 2>/dev/null || true; fi"]);
-        root.clipboardItems = [];
+        ClipboardService.wipe();
         root.triggerToast("󰆴", "Portapapeles", "Historial borrado");
-    }
-
-    function copyClipItem(rawItem, isImage) {
-        root.collapseToIdle();
-        Quickshell.execDetached([
-            "bash", "-c",
-            "if command -v cliphist >/dev/null 2>&1; then printf '%s' " + JSON.stringify(rawItem) + " | cliphist decode | wl-copy 2>/dev/null || printf '%s' " + JSON.stringify(rawItem) + " | wl-copy; else printf '%s' " + JSON.stringify(rawItem) + " | wl-copy; fi"
-        ]);
-        if (isImage) {
-            root.triggerToast("󰋩", "Portapapeles", "Imagen copiada al portapapeles");
-        } else {
-            root.triggerToast("󰅍", "Portapapeles", "Copiado al portapapeles");
-        }
     }
 
     function checkNightLightStatus() {
@@ -4420,7 +4358,11 @@ PanelWindow {
                                                 hoverEnabled: true
                                                 cursorShape: Qt.PointingHandCursor
                                                 z: 10
-                                                onClicked: root.copyClipItem(modelData.raw, modelData.isImage)
+                                                onClicked: {
+                                                    root.collapseToIdle();
+                                                    ClipboardService.copyItem(modelData.raw);
+                                                    root.triggerToast(modelData.isImage ? "󰋩" : "󰅍", "Portapapeles", modelData.isImage ? "Imagen copiada al portapapeles" : "Copiado al portapapeles");
+                                                }
                                             }
                                         }
                                     }

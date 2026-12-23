@@ -297,7 +297,7 @@ Item {
             " | xargs -r -I {} nmcli connection down \"{}\""
 
         connectProc.command = ["bash", "-c",
-            downCmd + "; nmcli con up \"" + name + "\" 2>&1"]
+            downCmd + "; nmcli con up \"$1\" 2>&1", "--", name]
         connectProc.running = false
         connectProc.running = true
     }
@@ -312,8 +312,7 @@ Item {
         root._connections = cons
 
         disconnectProc._name   = name
-        disconnectProc.command = ["bash", "-c",
-            "nmcli con down \"" + name + "\" 2>/dev/null"]
+        disconnectProc.command = ["nmcli", "con", "down", name]
         disconnectProc.running = false
         disconnectProc.running = true
     }
