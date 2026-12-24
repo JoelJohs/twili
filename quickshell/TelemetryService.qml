@@ -17,6 +17,19 @@ QtObject {
     property bool dashboardActive: false
     readonly property bool active: notchHovered || dashboardActive
 
+    // ── 60s Ring Buffers (recorded only while SystemView is open) ──
+    property var cpuHistory: []
+    property var ramHistory: []
+    property var igpuHistory: []
+    signal sampleRecorded()
+
+    onDashboardActiveChanged: {
+        root.cpuHistory = [];
+        root.ramHistory = [];
+        root.igpuHistory = [];
+        root.sampleRecorded();
+    }
+
     onActiveChanged: {
         if (!root.active) {
             root.prevCpuTotal = 0;
@@ -135,5 +148,25 @@ QtObject {
         // Disks & Power Profile
         root.diskList = data.disks || [];
         root.activeProfile = data.profile || "balanced";
+
+        // Record 60s history only while SystemView is open
+        if (root.dashboardActive) {
+            var ch = root.cpuHistory.slice();
+            ch.push(root.cpuUsage);
+            if (ch.length > 60) ch.shift();
+            root.cpuHistory = ch;
+
+            var rh = root.ramHistory.slice();
+            rh.push(root.ramUsage);
+            if (rh.length > 60) rh.shift();
+            root.ramHistory = rh;
+
+            var gh = root.igpuHistory.slice();
+            gh.push(root.igpuUsage);
+            if (gh.length > 60) gh.shift();
+            root.igpuHistory = gh;
+
+            root.sampleRecorded();
+        }
     }
 }
