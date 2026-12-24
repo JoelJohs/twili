@@ -32,6 +32,7 @@ Item {
     property string _filePath: ""
     property string searchQuery: ""
     property int    selectedCategoryIndex: 0 // Always default to "Favoritas"
+    property int    selectedIndex: 0
     property bool   viewMenuOpen: false
 
     // ── Categories definition ─────────────────────────────────────────────────
@@ -110,26 +111,104 @@ Item {
         return count
     }
 
+    function isSystemTool(app) {
+        var cats = (app.categories || []).map(function(c) { return c.toLowerCase() })
+        return cats.indexOf("system") !== -1 || cats.indexOf("settings") !== -1
+    }
+
     function updateFilteredApps() {
         var q = root.searchQuery.trim().toLowerCase()
         var cat = root.categoriesList[root.selectedCategoryIndex]
         var catId = cat ? cat.id : "all"
-        var out = []
 
-        for (var i = 0; i < root.validApps.length; i++) {
-            var app = root.validApps[i]
-            if (q === "") {
-                if (root.matchesCategory(app, catId)) out.push(app)
-            } else {
-                var n = (app.name || "").toLowerCase()
-                var c = (app.comment || "").toLowerCase()
-                var id = (app.id || "").toLowerCase()
-                if (n.indexOf(q) !== -1 || c.indexOf(q) !== -1 || id.indexOf(q) !== -1) {
-                    out.push(app)
+        if (q === "") {
+            var out = []
+            for (var i = 0; i < root.validApps.length; i++) {
+                if (root.matchesCategory(root.validApps[i], catId)) out.push(root.validApps[i])
+            }
+            root.filteredApps = out
+        } else {
+            var scored = []
+            for (var j = 0; j < root.validApps.length; j++) {
+                var a = root.validApps[j]
+                var name = (a.name || "").toLowerCase()
+                var generic = (a.genericName || "").toLowerCase()
+                var id = (a.id || "").toLowerCase()
+                var comment = (a.comment || "").toLowerCase()
+
+                var score = -1
+                if (name === q) {
+                    score = 2000
+                } else if (name.startsWith(q)) {
+                    score = 1000 + (100 - name.length)
+                } else if (name.indexOf(q) !== -1) {
+                    score = 600 + (100 - name.indexOf(q))
+                } else if (generic.startsWith(q)) {
+                    score = 450
+                } else if (generic.indexOf(q) !== -1) {
+                    score = 350
+                } else if (id.indexOf(q) !== -1) {
+                    score = 250
+                } else if (comment.indexOf(q) !== -1) {
+                    score = 150
+                } else {
+                    var qi = 0
+                    for (var ni = 0; ni < name.length && qi < q.length; ni++) {
+                        if (name[ni] === q[qi]) qi++
+                    }
+                    if (qi === q.length) {
+                        score = 80
+                    } else if (generic.length > 0) {
+                        var gi = 0
+                        for (var gj = 0; gj < generic.length && gi < q.length; gj++) {
+                            if (generic[gj] === q[gi]) gi++
+                        }
+                        if (gi === q.length) score = 40
+                    }
+                }
+
+                if (score > 0) {
+                    if (root.isFavorite(a)) score += 200
+                    if (root.isSystemTool(a)) score -= 300
+                    scored.push({ app: a, score: score })
                 }
             }
+            scored.sort(function(x, y) { return y.score - x.score })
+            root.filteredApps = scored.map(function(s) { return s.app })
         }
-        root.filteredApps = out
+
+        if (root.filteredApps.length === 0) {
+            root.selectedIndex = 0
+        } else if (root.selectedIndex >= root.filteredApps.length) {
+            root.selectedIndex = root.filteredApps.length - 1
+        }
+    }
+
+    function _gridColumns() {
+        if (root.viewMode === "list") return 1
+        return root.viewMode === "grid3" ? 3 : 2
+    }
+
+    function ensureSelectedVisible() {
+        if (root.filteredApps.length === 0) return
+        var cols = root._gridColumns()
+        var row = Math.floor(root.selectedIndex / cols)
+        var itemH = root.viewMode === "list" ? 44 : (root.viewMode === "grid3" ? 52 : 64)
+        var sp = root.viewMode === "list" ? 6 : 8
+        var yTop = row * (itemH + sp)
+        var yBottom = yTop + itemH
+        if (yTop < contentFlick.contentY) {
+            contentFlick.contentY = yTop
+        } else if (yBottom > contentFlick.contentY + contentFlick.height) {
+            contentFlick.contentY = Math.max(0, yBottom - contentFlick.height)
+        }
+    }
+
+    function moveSelection(delta) {
+        if (root.filteredApps.length === 0) return
+        var next = Math.max(0, Math.min(root.filteredApps.length - 1, root.selectedIndex + delta))
+        root.selectedIndex = next
+        root.ensureSelectedVisible()
     }
 
     Connections {
@@ -137,14 +216,20 @@ Item {
         function onValuesChanged() { root.updateValidApps() }
     }
 
-    onSearchQueryChanged: updateFilteredApps()
+    onSearchQueryChanged: {
+        root.selectedIndex = 0
+        updateFilteredApps()
+        contentFlick.contentY = 0
+    }
     onSelectedCategoryIndexChanged: {
+        root.selectedIndex = 0
         updateFilteredApps()
         contentFlick.contentY = 0
     }
     onActiveChanged: {
         if (active) {
             root.selectedCategoryIndex = 0
+            root.selectedIndex = 0
             root.viewMenuOpen = false
             if (root._filePath !== "") {
                 loadProc.command = ["cat", root._filePath]
@@ -157,6 +242,7 @@ Item {
             searchTimer.stop()
             searchInput.text = ""
             root.searchQuery = ""
+            root.selectedIndex = 0
         }
     }
 
@@ -484,15 +570,67 @@ Item {
 
                                     onTextChanged: root.searchQuery = text
 
+                                    // Override Dashboard's Escape Shortcut only when search text is non-empty
+                                    Keys.onShortcutOverride: function(ev) {
+                                        if (ev.key === Qt.Key_Escape && text !== "") {
+                                            ev.accepted = true
+                                        }
+                                    }
                                     Keys.onReturnPressed: function(ev) {
-                                        if (root.filteredApps.length > 0) {
-                                            root.launchApp(root.filteredApps[0])
+                                        if (root.filteredApps.length > 0 && root.selectedIndex < root.filteredApps.length) {
+                                            root.launchApp(root.filteredApps[root.selectedIndex])
+                                            ev.accepted = true
+                                        }
+                                    }
+                                    Keys.onEnterPressed: function(ev) {
+                                        if (root.filteredApps.length > 0 && root.selectedIndex < root.filteredApps.length) {
+                                            root.launchApp(root.filteredApps[root.selectedIndex])
                                             ev.accepted = true
                                         }
                                     }
                                     Keys.onEscapePressed: function(ev) {
                                         if (text !== "") {
                                             text = ""
+                                            ev.accepted = true
+                                        }
+                                    }
+                                    Keys.onUpPressed: function(ev) {
+                                        root.moveSelection(-root._gridColumns())
+                                        ev.accepted = true
+                                    }
+                                    Keys.onDownPressed: function(ev) {
+                                        root.moveSelection(root._gridColumns())
+                                        ev.accepted = true
+                                    }
+                                    Keys.onLeftPressed: function(ev) {
+                                        if (text === "" && root._gridColumns() > 1) {
+                                            root.moveSelection(-1)
+                                            ev.accepted = true
+                                        }
+                                    }
+                                    Keys.onRightPressed: function(ev) {
+                                        if (text === "" && root._gridColumns() > 1) {
+                                            root.moveSelection(1)
+                                            ev.accepted = true
+                                        }
+                                    }
+                                    Keys.onTabPressed: function(ev) {
+                                        if (text === "") {
+                                            root.selectedCategoryIndex = (root.selectedCategoryIndex + 1) % root.categoriesList.length
+                                        }
+                                        ev.accepted = true
+                                    }
+                                    Keys.onBacktabPressed: function(ev) {
+                                        if (text === "") {
+                                            root.selectedCategoryIndex = (root.selectedCategoryIndex - 1 + root.categoriesList.length) % root.categoriesList.length
+                                        }
+                                        ev.accepted = true
+                                    }
+                                    Keys.onPressed: function(ev) {
+                                        if ((ev.modifiers & Qt.ControlModifier) && ev.key === Qt.Key_D) {
+                                            if (root.filteredApps.length > 0 && root.selectedIndex < root.filteredApps.length) {
+                                                root.toggleFavorite(root.filteredApps[root.selectedIndex])
+                                            }
                                             ev.accepted = true
                                         }
                                     }
@@ -706,12 +844,18 @@ Item {
                                 delegate: Rectangle {
                                     id: listRow
                                     required property var modelData
+                                    required property int index
+                                    readonly property bool isSelected: index === root.selectedIndex
                                     width: parent.width
                                     height: 44
                                     radius: 8
-                                    color: rowH.hovered ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(1, 1, 1, 0.03)
-                                    border.color: rowH.hovered ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.30) : Qt.rgba(1, 1, 1, 0.06)
-                                    border.width: 1
+                                    color: isSelected
+                                        ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.22)
+                                        : (rowH.hovered ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(1, 1, 1, 0.03))
+                                    border.color: isSelected
+                                        ? Theme.accent
+                                        : Qt.rgba(1, 1, 1, 0.06)
+                                    border.width: isSelected ? 2 : 1
                                     Behavior on color { ColorAnimation { duration: 80 } }
 
                                     HoverHandler { id: rowH; cursorShape: Qt.PointingHandCursor }
@@ -796,12 +940,16 @@ Item {
                                 delegate: Rectangle {
                                     id: card2
                                     required property var modelData
+                                    required property int index
+                                    readonly property bool isSelected: index === root.selectedIndex
                                     width: grid2.cellWidth
                                     height: 64
                                     radius: 10
-                                    color: c2H.hovered ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(1, 1, 1, 0.04)
-                                    border.color: c2H.hovered ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.35) : Qt.rgba(1, 1, 1, 0.07)
-                                    border.width: 1
+                                    color: isSelected
+                                        ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16)
+                                        : (c2H.hovered ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(1, 1, 1, 0.04))
+                                    border.color: isSelected ? Theme.accent : Qt.rgba(1, 1, 1, 0.07)
+                                    border.width: isSelected ? 2 : 1
                                     Behavior on color { ColorAnimation { duration: 80 } }
 
                                     HoverHandler { id: c2H; cursorShape: Qt.PointingHandCursor }
@@ -888,12 +1036,16 @@ Item {
                                 delegate: Rectangle {
                                     id: card3
                                     required property var modelData
+                                    required property int index
+                                    readonly property bool isSelected: index === root.selectedIndex
                                     width: grid3.cellWidth
                                     height: 52
                                     radius: 8
-                                    color: c3H.hovered ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(1, 1, 1, 0.04)
-                                    border.color: c3H.hovered ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.35) : Qt.rgba(1, 1, 1, 0.07)
-                                    border.width: 1
+                                    color: isSelected
+                                        ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16)
+                                        : (c3H.hovered ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(1, 1, 1, 0.04))
+                                    border.color: isSelected ? Theme.accent : Qt.rgba(1, 1, 1, 0.07)
+                                    border.width: isSelected ? 2 : 1
                                     Behavior on color { ColorAnimation { duration: 80 } }
 
                                     HoverHandler { id: c3H; cursorShape: Qt.PointingHandCursor }
