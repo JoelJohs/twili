@@ -136,6 +136,7 @@ ClippingRectangle {
     onTrackTitleChanged: if (root.active) root.fetchLyricsForTrack()
     onTrackArtistChanged: if (root.active) root.fetchLyricsForTrack()
     onHasMediaChanged: if (!root.hasMedia) root.lyricsMode = false
+    onIsPlayingChanged: if (!root.isPlaying) root.lyricsMode = false
 
     Process {
         id: lyricsProc
@@ -206,7 +207,7 @@ ClippingRectangle {
         fillMode: Image.PreserveAspectCrop
         source: root.hasMedia ? root.artUrl : ""
         sourceSize: Qt.size(Math.max(1, Math.round(root.width)), Math.max(1, Math.round(root.height)))
-        opacity: (root.hasMedia && root.artUrl.length > 0 && status === Image.Ready) ? 1.0 : 0.0
+        opacity: (root.isPlaying && root.artUrl.length > 0 && status === Image.Ready) ? 1.0 : 0.0
         visible: opacity > 0.01
         Behavior on opacity { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
     }
@@ -217,11 +218,11 @@ ClippingRectangle {
         gradient: Gradient {
             GradientStop {
                 position: 0.0
-                color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, root.hasMedia || root.activeMode !== "clock" ? 0.92 : 0.28)
+                color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, root.isPlaying || root.activeMode !== "clock" ? 0.92 : 0.28)
             }
             GradientStop {
                 position: 0.30
-                color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, root.hasMedia || root.activeMode !== "clock" ? 0.62 : 0.42)
+                color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, root.isPlaying || root.activeMode !== "clock" ? 0.62 : 0.42)
             }
             GradientStop {
                 position: 0.68
@@ -244,14 +245,14 @@ ClippingRectangle {
         height: 54
         z: 5
 
-        // Compact Clock + Date (visible when music is active and mode is clock)
+        // Compact Clock + Date (visible when music is playing and mode is clock)
         Column {
             anchors.left: parent.left
             anchors.top: parent.top
             spacing: 2
-            opacity: (root.hasMedia && root.activeMode === "clock") ? 1.0 : 0.0
+            opacity: (root.isPlaying && root.activeMode === "clock") ? 1.0 : 0.0
             visible: opacity > 0.01
-            Behavior on opacity { NumberAnimation { duration: 180 } }
+            Behavior on opacity { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
 
             Row {
                 spacing: 0
@@ -340,15 +341,17 @@ ClippingRectangle {
         }
     }
 
-    // ── STATE A: Huge Two-Line Clock (No Media, Clock Mode) ──
+    // ── STATE A: Huge Two-Line Clock (No Media or Paused, Clock Mode) ──
     Column {
         anchors.left: parent.left
         anchors.bottom: parent.bottom
-        anchors.margins: 22
+        anchors.leftMargin: 22
+        anchors.bottomMargin: root.hasMedia ? 66 : 22
         spacing: 0
-        opacity: (!root.hasMedia && root.activeMode === "clock") ? 1.0 : 0.0
+        opacity: (!root.isPlaying && root.activeMode === "clock") ? 1.0 : 0.0
         visible: opacity > 0.01
-        Behavior on opacity { NumberAnimation { duration: 200 } }
+        Behavior on opacity { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+        Behavior on anchors.bottomMargin { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
 
         Column {
             spacing: -64
@@ -672,9 +675,9 @@ ClippingRectangle {
         }
     }
 
-    // ── STATE B: Lyrics Overlay (when media active & lyricsMode) ──
+    // ── STATE B: Lyrics Overlay (when media playing & lyricsMode) ──
     Rectangle {
-        visible: root.hasMedia && root.lyricsMode && root.activeMode === "clock"
+        visible: root.isPlaying && root.lyricsMode && root.activeMode === "clock"
         anchors.top: topHeader.bottom
         anchors.left: parent.left
         anchors.right: parent.right
@@ -778,7 +781,7 @@ ClippingRectangle {
         }
     }
 
-    // ── STATE B: Full-Width CAVA + Media Footer (Playing or Paused) ──
+    // ── STATE B: Full-Width CAVA + Media Footer (Playing) / Single-Line Bar (Paused) ──
     ColumnLayout {
         id: mediaFooter
         anchors.left: parent.left
@@ -788,11 +791,11 @@ ClippingRectangle {
         spacing: 10
         opacity: root.hasMedia ? 1.0 : 0.0
         visible: opacity > 0.01
-        Behavior on opacity { NumberAnimation { duration: 200 } }
+        Behavior on opacity { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
 
-        // Full-width CAVA bars (only in clock mode without lyrics)
+        // Full-width CAVA bars (only while playing in clock mode without lyrics)
         RowLayout {
-            visible: root.activeMode === "clock" && !root.lyricsMode
+            visible: root.isPlaying && root.activeMode === "clock" && !root.lyricsMode
             Layout.fillWidth: true
             Layout.preferredHeight: 64
             spacing: 4
@@ -824,8 +827,9 @@ ClippingRectangle {
             }
         }
 
-        // Title + Artist
+        // Title + Artist (playing state)
         ColumnLayout {
+            visible: root.isPlaying
             Layout.fillWidth: true
             spacing: 2
 
@@ -854,11 +858,13 @@ ClippingRectangle {
             Layout.fillWidth: true
             spacing: 8
 
-            // Previous
+            // Previous (keeps its slot when paused so Play/Pause stays at the exact same position)
             Rectangle {
                 implicitWidth: 28
                 implicitHeight: 28
                 radius: 14
+                opacity: root.isPlaying ? 1.0 : 0.0
+                Behavior on opacity { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
                 color: prevH.hovered ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14) : "transparent"
                 Text {
                     anchors.centerIn: parent
@@ -867,9 +873,10 @@ ClippingRectangle {
                     color: Theme.textPrimary
                     text: "󰒮"
                 }
-                HoverHandler { id: prevH; cursorShape: Qt.PointingHandCursor }
+                HoverHandler { id: prevH; enabled: root.isPlaying; cursorShape: Qt.PointingHandCursor }
                 MouseArea {
                     anchors.fill: parent
+                    enabled: root.isPlaying
                     cursorShape: Qt.PointingHandCursor
                     onClicked: if (root.activePlayer && root.activePlayer.canGoPrevious) root.activePlayer.previous()
                 }
@@ -895,8 +902,21 @@ ClippingRectangle {
                 }
             }
 
+            // Paused single-line title
+            Text {
+                visible: !root.isPlaying
+                Layout.fillWidth: true
+                text: root.trackTitle
+                font.family: Theme.fontDisplay
+                font.pixelSize: 13
+                font.weight: Font.Medium
+                color: Theme.textPrimary
+                elide: Text.ElideRight
+            }
+
             // Next
             Rectangle {
+                visible: root.isPlaying
                 implicitWidth: 28
                 implicitHeight: 28
                 radius: 14
@@ -919,6 +939,7 @@ ClippingRectangle {
             // Progress Scrubber
             Rectangle {
                 id: seekTrack
+                visible: root.isPlaying
                 Layout.fillWidth: true
                 implicitHeight: 5
                 radius: 2.5
@@ -961,6 +982,7 @@ ClippingRectangle {
 
             // Elapsed / Total Time
             Text {
+                visible: root.isPlaying
                 text: root.formatTime(root.trackPosition) + " / " + root.formatTime(root.trackLength)
                 font.family: Theme.fontMono
                 font.pixelSize: 11
@@ -969,6 +991,7 @@ ClippingRectangle {
 
             // Lyrics Button
             Rectangle {
+                visible: root.isPlaying
                 implicitWidth: 28
                 implicitHeight: 28
                 radius: 14
