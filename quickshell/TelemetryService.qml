@@ -1,7 +1,6 @@
 pragma Singleton
 import QtQuick
 import Quickshell.Io
-import Quickshell.Services.UPower
 
 // ============================================================
 // Twili Shell - TelemetryService (Single Source of Truth)
@@ -17,12 +16,12 @@ QtObject {
     property bool notchHovered: false
     property bool dashboardActive: false
     readonly property bool active: notchHovered || dashboardActive
-    readonly property string watchInterval: (root.dashboardActive && !UPower.onBattery) ? "1" : "5"
 
-    onWatchIntervalChanged: {
-        if (statsProc.running) {
-            statsProc.running = false;
-            statsProc.running = true;
+    onActiveChanged: {
+        if (!root.active) {
+            root.prevCpuTotal = 0;
+            root.prevCpuIdle = 0;
+            root.prevNetTime = 0;
         }
     }
 
@@ -66,7 +65,7 @@ QtObject {
     // ── Single Streaming Subprocess Runner (Zero Shell Spawns) ──
     property var _statsProc: Process {
         id: statsProc
-        command: ["twili", "stats", "--json", "--watch", root.watchInterval]
+        command: ["twili", "stats", "--json", "--watch", "1"]
         running: root.active
         stdout: SplitParser {
             onRead: data => {
@@ -136,11 +135,5 @@ QtObject {
         // Disks & Power Profile
         root.diskList = data.disks || [];
         root.activeProfile = data.profile || "balanced";
-    }
-
-    function refresh(): void {
-        if (!statsProc.running && root.active) {
-            statsProc.running = true;
-        }
     }
 }
