@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
 import "../../../"
+import "../../../services"
 
 // ============================================================
 // Twili Shell - Bento ProfileCard
@@ -23,6 +24,16 @@ Rectangle {
     property string hostname: "twili"
     property string uptimeStr: ""
     readonly property string facePath: (Quickshell.env("HOME") || "") + "/.face"
+    readonly property string customAvatarUrl: {
+        var p = ConfigService.avatarPath || "";
+        if (!p) return "";
+        return p.startsWith("file://") ? p : ("file://" + p);
+    }
+    property bool customAvatarFailed: false
+    onCustomAvatarUrlChanged: customAvatarFailed = false
+    readonly property string avatarSource: (!customAvatarFailed && customAvatarUrl !== "")
+        ? customAvatarUrl
+        : ("file://" + root.facePath)
 
     Process {
         id: hostProc
@@ -82,9 +93,14 @@ Rectangle {
             Image {
                 id: avatarImg
                 anchors.fill: parent
-                source: "file://" + root.facePath
+                source: root.avatarSource
                 fillMode: Image.PreserveAspectCrop
                 visible: status === Image.Ready
+                onStatusChanged: {
+                    if (status === Image.Error && root.customAvatarUrl !== "" && !root.customAvatarFailed) {
+                        Qt.callLater(function() { root.customAvatarFailed = true; });
+                    }
+                }
             }
 
             Text {

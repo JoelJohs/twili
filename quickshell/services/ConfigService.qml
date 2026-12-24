@@ -4,6 +4,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
+import Quickshell.Services.UPower
 import ".."
 
 // ============================================================
@@ -35,7 +36,6 @@ Singleton {
     function toggleFocusMode(): void {
         focusModeActive = !focusModeActive;
     }
-    property alias shellLiquidPreset: configAdapter.shellLiquidPreset
     property alias hyprGapsIn: configAdapter.hyprGapsIn
     property alias hyprGapsOut: configAdapter.hyprGapsOut
     property alias hyprRounding: configAdapter.hyprRounding
@@ -232,6 +232,16 @@ Singleton {
 
     function resetVisualOverrides(): void {
         root.monitorOverrideLines = [];
+        if (root.adapter) {
+            root.adapter.hyprGapsIn = 4;
+            root.adapter.hyprGapsOut = 14;
+            root.adapter.hyprRounding = 17;
+            root.adapter.hyprBorderSize = 1;
+            root.adapter.hyprShadowEnabled = true;
+            root.adapter.hyprShadowRange = 15;
+            root.adapter.hyprBlurVibrancy = 0.40;
+            root.adapter.gpuEcoTuning = true;
+        }
         var overridesPath = root.stateDir + "/twili/hypr_overrides.conf";
         Quickshell.execDetached([
             "bash", "-c",
@@ -320,6 +330,7 @@ Singleton {
 
     function syncSddmTheme(): void {
         const sddmSrc = (root.adapter && root.adapter.sddmWallpaperPath) ? root.adapter.sddmWallpaperPath : "";
+        const avatarSrc = (root.adapter && root.adapter.avatarPath) ? root.adapter.avatarPath.replace(/^file:\/\//, "") : "";
         Quickshell.execDetached([
             "bash", "-c",
             "ST=\"${XDG_STATE_HOME:-$HOME/.local/state}/twili/sddm_theme.conf\"; " +
@@ -329,6 +340,8 @@ Singleton {
             "[ -d \"$TD\" ] || TD=\"/usr/share/sddm/themes/twili\"; " +
             "SRC=\"$1\"; " +
             "[ -n \"$SRC\" ] && [ -f \"$SRC\" ] || SRC=$(jq -r '.wallpaper_path // empty' \"${XDG_STATE_HOME:-$HOME/.local/state}/twili/theme/current.json\" 2>/dev/null || true); " +
+            "AVATAR=\"$2\"; " +
+            "[ -n \"$AVATAR\" ] && [ -f \"$AVATAR\" ] || AVATAR=\"$HOME/.face\"; " +
             "pkexec bash -c '" +
             "set -e; " +
             "TD=\"$1\"; ST=\"$2\"; BG_BLUR=\"$3\"; SRC=\"$4\"; AVATAR=\"$5\"; " +
@@ -346,9 +359,9 @@ Singleton {
             "  install -m 0644 \"$BG_BLUR\" /usr/share/sddm/themes/twili/background.png; " +
             "fi; " +
             "if [ -f \"$AVATAR\" ]; then install -m 0644 \"$AVATAR\" /usr/share/sddm/themes/twili/avatar.png; fi" +
-            "' _ \"$TD\" \"$ST\" \"$BG_BLUR\" \"$SRC\" \"$HOME/.face\" " +
+            "' _ \"$TD\" \"$ST\" \"$BG_BLUR\" \"$SRC\" \"$AVATAR\" " +
             "&& notify-send -a 'Twili' -t 2000 'SDDM' 'Tema y fondo sincronizados en /usr/share/sddm/themes/twili'",
-            "--", sddmSrc
+            "--", sddmSrc, avatarSrc
         ]);
     }
 
@@ -371,6 +384,19 @@ Singleton {
         onTriggered: {
             powerProfileQueryProc.running = false;
             powerProfileQueryProc.running = true;
+        }
+    }
+
+    function applyAutoPowerProfile(): void {
+        if (!root.ready || !root.adapter || !root.adapter.autoPowerProfile) return;
+        if (root.gamerModeActive) return;
+        root.setPowerProfile(UPower.onBattery ? "power-saver" : "balanced");
+    }
+
+    Connections {
+        target: UPower
+        function onOnBatteryChanged() {
+            root.applyAutoPowerProfile();
         }
     }
 
@@ -690,7 +716,6 @@ Singleton {
             property string avatarPath: ""              // empty = wallpaper fallback
             property bool focusModeBoot: false          // Start shell with notches hidden
             property bool focusModeHoverExpand: true    // Expand notches when hovering top edge
-            property string shellLiquidPreset: "balanced" // "subtle", "balanced", "crystal"
             property int hyprGapsIn: 4
             property int hyprGapsOut: 14
             property int hyprRounding: 17
@@ -767,6 +792,11 @@ Singleton {
         function onDndEnabledChanged() {
             if (typeof ShellState !== "undefined" && ShellState.dnd !== root.adapter.dndEnabled) {
                 ShellState.dnd = root.adapter.dndEnabled;
+            }
+        }
+        function onAutoPowerProfileChanged() {
+            if (root.adapter && root.adapter.autoPowerProfile) {
+                root.applyAutoPowerProfile();
             }
         }
     }

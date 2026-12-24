@@ -1308,60 +1308,7 @@ Item {
 
                         Rectangle { width: parent.width; height: 1; color: Theme.outlineVariant; opacity: 0.25 }
 
-                        // Row 4: Focus Mode On Boot Toggle
-                        RowLayout {
-                            width: parent.width
-                            spacing: 12
-
-                            ColumnLayout {
-                                Layout.fillWidth: true
-                                spacing: 2
-                                Text {
-                                    text: I18n.lang === "es" ? "Iniciar siempre en Focus Mode" : "Always start in Focus Mode"
-                                    font.family: Theme.fontDisplay
-                                    font.pixelSize: 12
-                                    font.bold: true
-                                    color: Theme.textPrimary
-                                }
-                                Text {
-                                    text: I18n.lang === "es"
-                                        ? "Arranca la sesión con la barra oculta automáticamente."
-                                        : "Automatically hide the top bar on session startup."
-                                    font.family: Theme.fontDisplay
-                                    font.pixelSize: 10
-                                    color: Theme.textMuted
-                                }
-                            }
-
-                            Rectangle {
-                                Layout.preferredWidth: 44
-                                Layout.preferredHeight: 24
-                                radius: 12
-                                color: ConfigService.focusModeOnBoot ? Theme.accent : Qt.rgba(1, 1, 1, 0.12)
-                                border.color: ConfigService.focusModeOnBoot ? Theme.accent : Theme.outlineVariant
-                                border.width: 1
-
-                                Rectangle {
-                                    width: 18
-                                    height: 18
-                                    radius: 9
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    x: ConfigService.focusModeOnBoot ? 22 : 4
-                                    color: ConfigService.focusModeOnBoot ? Theme.textOnPrimary : Theme.textPrimary
-                                    Behavior on x { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
-                                }
-
-                                MouseArea {
-                                    anchors.fill: parent
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: ConfigService.focusModeOnBoot = !ConfigService.focusModeOnBoot
-                                }
-                            }
-                        }
-
-                        Rectangle { width: parent.width; height: 1; color: Theme.outlineVariant; opacity: 0.25 }
-
-                        // Row 5: Multi-Monitor Topology Selector
+                        // Row 4: Multi-Monitor Topology Selector
                         ColumnLayout {
                             width: parent.width
                             spacing: 8
