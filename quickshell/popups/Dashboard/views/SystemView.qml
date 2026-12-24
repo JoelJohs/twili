@@ -49,6 +49,24 @@ Item {
     readonly property var diskList: TelemetryService.diskList
     readonly property string activeProfile: TelemetryService.activeProfile
 
+    readonly property string batteryStatusLabel: {
+        var st = BatteryService.sysfsStatus;
+        if (st === "Charging") return "Cargando";
+        if (st === "Discharging") return "En batería";
+        if (st === "Not charging") return "Enchufado, sin cargar";
+        if (st === "Full") return "Completa";
+        return BatteryService.isCharging ? "Cargando" : "En batería";
+    }
+
+    readonly property string batteryWattsText: {
+        var st = BatteryService.sysfsStatus;
+        var w = BatteryService.powerWatts.toFixed(1) + " W";
+        if (st === "Charging") return "Carga: " + w;
+        if (st === "Discharging") return "Descarga: " + w;
+        if (st === "Not charging" || st === "Full") return "";
+        return "";
+    }
+
     // ─────────────────────────────────────────────────────────
     //  UI Layout
     // ─────────────────────────────────────────────────────────
@@ -124,26 +142,6 @@ Item {
                     bottomText: root.igpuFreq
                     active: true
                     accentColor: "#89dceb"
-                }
-            }
-
-            // 4. dGPU
-            Rectangle {
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                radius: Theme.cornerRadius
-                color: Theme.cardBackground
-                border.color: Theme.cardBorder
-                border.width: 1
-
-                Speedometer {
-                    anchors.centerIn: parent
-                    label: "dGPU"
-                    percent: 0
-                    centerText: "Off"
-                    bottomText: "N/A"
-                    active: false
-                    accentColor: "#a6e3a1"
                 }
             }
         }
@@ -317,21 +315,22 @@ Item {
                             }
                         }
 
-                        // Fan 2 (Single fan model)
+                        // Fan 2 (only when hardware reports a second fan)
                         Rectangle {
+                            visible: root.fan2Rpm > 0
                             Layout.fillWidth: true
                             implicitHeight: 36
                             radius: 6
-                            color: Qt.rgba(1, 1, 1, 0.02)
-                            border.color: Qt.rgba(1, 1, 1, 0.05)
+                            color: Qt.rgba(1, 1, 1, 0.04)
+                            border.color: Qt.rgba(1, 1, 1, 0.08)
                             border.width: 1
                             RowLayout {
                                 anchors.centerIn: parent
                                 spacing: 6
-                                Text { text: "󰈐"; font.family: "Symbols Nerd Font"; font.pixelSize: 12; color: Theme.textMuted }
+                                Text { text: "󰈐"; font.family: "Symbols Nerd Font"; font.pixelSize: 12; color: Theme.accent }
                                 Column {
                                     Text { text: "Fan 2"; font.pixelSize: 8; color: Theme.textMuted }
-                                    Text { text: "N/A (Mono)"; font.family: Theme.fontMono; font.pixelSize: 10; color: Theme.textMuted }
+                                    Text { text: root.fan2Rpm + " RPM"; font.family: Theme.fontMono; font.pixelSize: 10; font.bold: true; color: Theme.textPrimary }
                                 }
                             }
                         }
@@ -491,7 +490,7 @@ Item {
                         Text { text: "ENERGÍA & BATERÍA ASUS"; font.family: Theme.fontDisplay; font.pixelSize: 9; font.bold: true; color: Theme.textMuted }
                         Item { Layout.fillWidth: true }
                         Text {
-                            text: BatteryService.batteryPercent + "% (" + (BatteryService.isCharging ? "Cargando" : "Batería") + ")"
+                            text: BatteryService.batteryPercent + "% (" + root.batteryStatusLabel + ")"
                             font.family: Theme.fontMono
                             font.pixelSize: 10
                             font.bold: true
@@ -636,7 +635,8 @@ Item {
                         spacing: 8
 
                         Text {
-                            text: "Descarga: " + BatteryService.powerWatts + " W"
+                            visible: root.batteryWattsText !== ""
+                            text: root.batteryWattsText
                             font.family: Theme.fontMono
                             font.pixelSize: 9
                             color: Theme.textSecondary
