@@ -24,8 +24,6 @@ Singleton {
     // ── Reactive Aliases directly mapped to JsonAdapter ───────────────────
     property alias language: configAdapter.language
     property alias avatarPath: configAdapter.avatarPath
-    property alias defaultDashboardTab: configAdapter.defaultDashboardTab
-    property alias defaultAppsMode: configAdapter.defaultAppsMode
     property alias focusModeBoot: configAdapter.focusModeBoot
     property alias focusModeOnBoot: configAdapter.focusModeBoot
     property alias focusModeHoverExpand: configAdapter.focusModeHoverExpand
@@ -681,8 +679,6 @@ Singleton {
 
             property string language: "es"              // "es" | "en"
             property string avatarPath: ""              // empty = wallpaper fallback
-            property int defaultDashboardTab: 0         // 0: Home, 1: System, 2: Tasks, 3: Apps, 4: Config
-            property string defaultAppsMode: "bento2"    // "bento2" | "bento3" | "list"
             property bool focusModeBoot: false          // Start shell with notches hidden
             property bool focusModeHoverExpand: true    // Expand notches when hovering top edge
             property string shellLiquidPreset: "balanced" // "subtle", "balanced", "crystal"
