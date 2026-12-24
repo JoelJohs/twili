@@ -7,17 +7,11 @@ import Quickshell.Io
 import "../../../"
 
 // ============================================================
-// Twili Shell - Bento AppsView (Advanced Asymmetric App Explorer)
-// Dimensions: 900 x 520 px (Left Sidebar: 260 px, Right Pane: ~610 px)
-// Features:
-// - Left Categories Sidebar: Dynamic counts, Favorites ⭐, XDG categories
-// - Right Content Pane: Instant search with autofocus, view switcher:
-//   * [ Lista ] (compact horizontal rows with 32px icons)
-//   * [ Bento 2C ] (2 columns informative cards with 40px icons)
-//   * [ Bento 3C ] (3 columns compact cards with 32px icons)
-// - Persistent Favorites & View Mode in ~/.local/state/twili/app_launcher.json
-// - Native Quickshell DesktopEntries with zero external dependencies
-// - Safe isolated launch via `uwsm app --` with automatic Dashboard collapse
+// Twili Shell - AppsView (Two-View App Explorer)
+// - Idle (no query): 170px categories column + 5-column icon grid (64px icons)
+// - Searching: hidden categories + centered ~640px results list with Enter badge
+// - Full keyboard nav: arrows, Tab/Shift+Tab, Ctrl+D, Enter, Esc
+// - Persistent Favorites in ~/.local/state/twili/app_launcher.json
 // ============================================================
 
 Item {
@@ -26,30 +20,34 @@ Item {
     property bool active: false
     signal appLaunched(var app)
 
-    // ── Persistent state ──────────────────────────────────────────────────────
+    // ── State ─────────────────────────────────────────────────────────────────
     property var    favorites: ["kitty.desktop", "zen.desktop", "visual-studio-code.desktop"]
-    property string viewMode:  "grid2" // "list" | "grid2" | "grid3"
     property string _filePath: ""
     property string searchQuery: ""
-    property int    selectedCategoryIndex: 0 // Always default to "Favoritas"
+    property int    selectedCategoryIndex: 0
     property int    selectedIndex: 0
-    property bool   viewMenuOpen: false
+
+    readonly property bool isSearching: root.searchQuery.trim() !== ""
+    readonly property string activeCategoryId: {
+        var c = root.categoriesList[root.selectedCategoryIndex]
+        return c ? c.id : "all"
+    }
 
     // ── Categories definition ─────────────────────────────────────────────────
     readonly property var categoriesList: [
-        { id: "favorites", label: I18n.t("favorites"),    icon: "󰓎", match: null },
-        { id: "all",       label: I18n.t("all_apps"),     icon: "󰄲", match: null },
-        { id: "dev",       label: I18n.t("cat_dev"),      icon: "󰅩", match: ["development", "ide", "texteditor"] },
-        { id: "internet",  label: I18n.t("cat_internet"), icon: "󰖟", match: ["network", "webbrowser"] },
-        { id: "media",     label: I18n.t("cat_media"),    icon: "󰕼", match: ["audiovideo", "audio", "video", "player"] },
-        { id: "graphics",  label: I18n.t("cat_graphics"), icon: "󰹑", match: ["graphics", "photography", "2dgraphics", "rastergraphics"] },
-        { id: "office",    label: I18n.t("cat_office"),   icon: "󰏆", match: ["office", "wordprocessor", "spreadsheet"] },
-        { id: "system",    label: I18n.t("cat_system"),   icon: "󰒓", match: ["system", "settings"] },
-        { id: "utility",   label: I18n.t("cat_utility"),  icon: "󰆍", match: ["utility", "core"] },
-        { id: "games",     label: I18n.t("cat_games"),    icon: "󰊴", match: ["game", "actiongame", "adventuregame", "arcadegame", "boardgame", "emulator", "simulation"] }
+        { id: "favorites", label: I18n.t("favorites"),    match: null },
+        { id: "all",       label: I18n.t("all_apps"),     match: null },
+        { id: "dev",       label: I18n.t("cat_dev"),      match: ["development", "ide", "texteditor"] },
+        { id: "internet",  label: I18n.t("cat_internet"), match: ["network", "webbrowser"] },
+        { id: "media",     label: I18n.t("cat_media"),    match: ["audiovideo", "audio", "video", "player"] },
+        { id: "graphics",  label: I18n.t("cat_graphics"), match: ["graphics", "photography", "2dgraphics", "rastergraphics"] },
+        { id: "office",    label: I18n.t("cat_office"),   match: ["office", "wordprocessor", "spreadsheet"] },
+        { id: "system",    label: I18n.t("cat_system"),   match: ["system", "settings"] },
+        { id: "utility",   label: I18n.t("cat_utility"),  match: ["utility", "core"] },
+        { id: "games",     label: I18n.t("cat_games"),    match: ["game", "actiongame", "adventuregame", "arcadegame", "boardgame", "emulator", "simulation"] }
     ]
 
-    // ── Filtered Applications ─────────────────────────────────────────────────
+    // ── Applications & Scoring ────────────────────────────────────────────────
     property var validApps: []
     property var filteredApps: []
 
@@ -90,6 +88,11 @@ Item {
         root.updateFilteredApps()
     }
 
+    function isSystemTool(app) {
+        var cats = (app.categories || []).map(function(c) { return c.toLowerCase() })
+        return cats.indexOf("system") !== -1 || cats.indexOf("settings") !== -1
+    }
+
     function matchesCategory(app, catId) {
         if (catId === "all") return true
         if (catId === "favorites") return root.isFavorite(app)
@@ -111,20 +114,15 @@ Item {
         return count
     }
 
-    function isSystemTool(app) {
-        var cats = (app.categories || []).map(function(c) { return c.toLowerCase() })
-        return cats.indexOf("system") !== -1 || cats.indexOf("settings") !== -1
-    }
-
     function updateFilteredApps() {
         var q = root.searchQuery.trim().toLowerCase()
-        var cat = root.categoriesList[root.selectedCategoryIndex]
-        var catId = cat ? cat.id : "all"
 
         if (q === "") {
             var out = []
             for (var i = 0; i < root.validApps.length; i++) {
-                if (root.matchesCategory(root.validApps[i], catId)) out.push(root.validApps[i])
+                if (root.matchesCategory(root.validApps[i], root.activeCategoryId)) {
+                    out.push(root.validApps[i])
+                }
             }
             root.filteredApps = out
         } else {
@@ -185,16 +183,15 @@ Item {
     }
 
     function _gridColumns() {
-        if (root.viewMode === "list") return 1
-        return root.viewMode === "grid3" ? 3 : 2
+        return root.isSearching ? 1 : 5
     }
 
     function ensureSelectedVisible() {
         if (root.filteredApps.length === 0) return
         var cols = root._gridColumns()
         var row = Math.floor(root.selectedIndex / cols)
-        var itemH = root.viewMode === "list" ? 44 : (root.viewMode === "grid3" ? 52 : 64)
-        var sp = root.viewMode === "list" ? 6 : 8
+        var itemH = root.isSearching ? 52 : 124
+        var sp = root.isSearching ? 4 : 10
         var yTop = row * (itemH + sp)
         var yBottom = yTop + itemH
         if (yTop < contentFlick.contentY) {
@@ -206,8 +203,7 @@ Item {
 
     function moveSelection(delta) {
         if (root.filteredApps.length === 0) return
-        var next = Math.max(0, Math.min(root.filteredApps.length - 1, root.selectedIndex + delta))
-        root.selectedIndex = next
+        root.selectedIndex = Math.max(0, Math.min(root.filteredApps.length - 1, root.selectedIndex + delta))
         root.ensureSelectedVisible()
     }
 
@@ -228,15 +224,14 @@ Item {
     }
     onActiveChanged: {
         if (active) {
-            root.selectedCategoryIndex = 0
-            root.selectedIndex = 0
-            root.viewMenuOpen = false
             if (root._filePath !== "") {
                 loadProc.command = ["cat", root._filePath]
                 loadProc.running = false
                 loadProc.running = true
             }
             root.updateValidApps()
+            root.selectedCategoryIndex = root.countForCategory("favorites") > 0 ? 0 : 1
+            root.selectedIndex = 0
             searchTimer.restart()
         } else {
             searchTimer.stop()
@@ -278,21 +273,22 @@ Item {
                 try {
                     var obj = JSON.parse(loadBuf.text)
                     if (obj.favorites && Array.isArray(obj.favorites)) root.favorites = obj.favorites
-                    if (obj.viewMode) root.viewMode = obj.viewMode
                 } catch(e) {}
                 root.updateValidApps()
+                if (root.active && root.selectedCategoryIndex === 0 && root.countForCategory("favorites") === 0) {
+                    root.selectedCategoryIndex = 1
+                }
             }
         }
     }
 
     function _saveState() {
         if (_filePath === "") return
-        var s = JSON.stringify({ favorites: root.favorites, viewMode: root.viewMode }, null, 2)
+        var s = JSON.stringify({ favorites: root.favorites }, null, 2)
         saveProc.command = [
             "bash", "-c",
             "mkdir -p \"$HOME/.local/state/twili\" && " +
             "printf '%s' '" + s.replace(/'/g, "'\\''") + "' > '" + _filePath + ".tmp' && mv -f '" + _filePath + ".tmp' '" + _filePath + "' && " +
-            // Also keep legacy launcher_favorites.json synchronized
             "printf '%s' '" + JSON.stringify(root.favorites).replace(/'/g, "'\\''") + "' > \"$HOME/.local/state/twili/launcher_favorites.json\""
         ]
         saveProc.running = false
@@ -315,180 +311,441 @@ Item {
         root.appLaunched(app)
     }
 
-    // ── Main Two-Column Layout ────────────────────────────────────────────────
-    Row {
+    // ── Main Layout ───────────────────────────────────────────────────────────
+    ColumnLayout {
         anchors.fill: parent
-        anchors.topMargin: 4
         spacing: 10
 
-        // ══════════════════════════════════════════════════════════
-        // COLUMNA IZQUIERDA: CategorySidebar (260 px)
-        // ═══════════════════════════════════════════
-        Rectangle {
-            id: sidebarChassis
-            width: 260
-            height: parent.height
-            radius: Theme.cornerRadius
-            color: Theme.cardBackground
-            border.color: Theme.islandSurfaceBorder
-            border.width: 1
+        // ── Search Bar Header ─────────────────────────────────────────────────
+        Item {
+            Layout.fillWidth: true
+            Layout.preferredHeight: 46
 
-            Column {
-                anchors.fill: parent
-                anchors.margins: 10
-                spacing: 8
+            Rectangle {
+                anchors.centerIn: parent
+                width: Math.min(parent.width, 520)
+                height: 42
+                radius: 21
+                color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.90)
 
-                // ── Top Item: ⭐ Favoritas ──────────────────────────────────
-                Rectangle {
-                    width: parent.width
-                    height: 38
-                    radius: 10
-                    readonly property bool isSelected: root.selectedCategoryIndex === 0
-                    color: isSelected
-                        ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.22)
-                        : (favH.hovered ? Qt.rgba(1, 1, 1, 0.08) : "transparent")
-                    border.color: isSelected
-                        ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.45)
-                        : "transparent"
-                    border.width: 1
-                    Behavior on color { ColorAnimation { duration: 100 } }
+                RowLayout {
+                    anchors { fill: parent; leftMargin: 16; rightMargin: 12 }
+                    spacing: 10
 
-                    Row {
-                        anchors { left: parent.left; leftMargin: 12; verticalCenter: parent.verticalCenter }
-                        spacing: 10
+                    Text {
+                        text: "󰍉"
+                        font.family: Theme.iconFont
+                        font.pixelSize: 15
+                        color: searchInput.activeFocus ? Theme.accent : Theme.textMuted
+                    }
+
+                    Item {
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
 
                         Text {
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: "⭐"
+                            anchors { left: parent.left; verticalCenter: parent.verticalCenter }
+                            visible: searchInput.text === ""
+                            text: I18n.t("search_apps")
+                            color: Theme.textMuted
+                            font.family: Theme.fontDisplay
                             font.pixelSize: 13
                         }
 
-                        Text {
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: I18n.t("favorites")
-                            color: parent.parent.isSelected ? Theme.accent : Theme.textPrimary
+                        TextInput {
+                            id: searchInput
+                            anchors.fill: parent
+                            verticalAlignment: TextInput.AlignVCenter
+                            color: Theme.textPrimary
                             font.family: Theme.fontDisplay
-                            font.pixelSize: 12
-                            font.weight: parent.parent.isSelected ? Font.Bold : Font.DemiBold
+                            font.pixelSize: 13
+                            clip: true
+                            selectionColor: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.35)
+
+                            onTextChanged: root.searchQuery = text
+
+                            // Override Dashboard's Escape Shortcut only when search text is non-empty
+                            Keys.onShortcutOverride: function(ev) {
+                                if (ev.key === Qt.Key_Escape && text !== "") {
+                                    ev.accepted = true
+                                }
+                            }
+                            Keys.onReturnPressed: function(ev) {
+                                if (root.filteredApps.length > 0 && root.selectedIndex < root.filteredApps.length) {
+                                    root.launchApp(root.filteredApps[root.selectedIndex])
+                                    ev.accepted = true
+                                }
+                            }
+                            Keys.onEnterPressed: function(ev) {
+                                if (root.filteredApps.length > 0 && root.selectedIndex < root.filteredApps.length) {
+                                    root.launchApp(root.filteredApps[root.selectedIndex])
+                                    ev.accepted = true
+                                }
+                            }
+                            Keys.onEscapePressed: function(ev) {
+                                if (text !== "") {
+                                    text = ""
+                                    ev.accepted = true
+                                }
+                            }
+                            Keys.onUpPressed: function(ev) {
+                                root.moveSelection(-root._gridColumns())
+                                ev.accepted = true
+                            }
+                            Keys.onDownPressed: function(ev) {
+                                root.moveSelection(root._gridColumns())
+                                ev.accepted = true
+                            }
+                            Keys.onLeftPressed: function(ev) {
+                                if (text === "" && root._gridColumns() > 1) {
+                                    root.moveSelection(-1)
+                                    ev.accepted = true
+                                }
+                            }
+                            Keys.onRightPressed: function(ev) {
+                                if (text === "" && root._gridColumns() > 1) {
+                                    root.moveSelection(1)
+                                    ev.accepted = true
+                                }
+                            }
+                            Keys.onTabPressed: function(ev) {
+                                if (text === "") {
+                                    root.selectedCategoryIndex = (root.selectedCategoryIndex + 1) % root.categoriesList.length
+                                }
+                                ev.accepted = true
+                            }
+                            Keys.onBacktabPressed: function(ev) {
+                                if (text === "") {
+                                    root.selectedCategoryIndex = (root.selectedCategoryIndex - 1 + root.categoriesList.length) % root.categoriesList.length
+                                }
+                                ev.accepted = true
+                            }
+                            Keys.onPressed: function(ev) {
+                                if ((ev.modifiers & Qt.ControlModifier) && ev.key === Qt.Key_D) {
+                                    if (root.filteredApps.length > 0 && root.selectedIndex < root.filteredApps.length) {
+                                        root.toggleFavorite(root.filteredApps[root.selectedIndex])
+                                    }
+                                    ev.accepted = true
+                                }
+                            }
                         }
                     }
 
-                    // Count Badge
                     Rectangle {
-                        anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter }
-                        width: favCnt.implicitWidth + 12
-                        height: 18
-                        radius: 9
-                        color: parent.isSelected
-                            ? Theme.accent
-                            : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16)
+                        visible: searchInput.text !== ""
+                        implicitWidth: 22
+                        implicitHeight: 22
+                        radius: 11
+                        color: clrSH.hovered ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14) : "transparent"
 
                         Text {
-                            id: favCnt
                             anchors.centerIn: parent
-                            text: root.countForCategory("favorites")
-                            color: parent.parent.isSelected ? Theme.textOnPrimary : Theme.accent
-                            font.pixelSize: 10
-                            font.weight: Font.Bold
+                            text: "✕"
+                            font.family: Theme.fontDisplay
+                            font.pixelSize: 11
+                            color: Theme.textSecondary
+                        }
+
+                        HoverHandler { id: clrSH; cursorShape: Qt.PointingHandCursor }
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                searchInput.text = ""
+                                searchInput.forceActiveFocus()
+                            }
                         }
                     }
+                }
+            }
+        }
 
-                    HoverHandler { id: favH; cursorShape: Qt.PointingHandCursor }
-                    MouseArea {
-                        anchors.fill: parent
-                        onClicked: root.selectedCategoryIndex = 0
+        // ── Body: Categories (170px) + 5-Col Grid OR Centered 640px List ─────
+        RowLayout {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            spacing: 12
+
+            // Categories Column (hidden when searching)
+            Flickable {
+                visible: !root.isSearching
+                Layout.preferredWidth: 170
+                Layout.minimumWidth: 170
+                Layout.maximumWidth: 170
+                Layout.fillHeight: true
+                contentWidth: width
+                contentHeight: catCol.implicitHeight
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+
+                Column {
+                    id: catCol
+                    width: parent.width
+                    spacing: 2
+
+                    Repeater {
+                        model: root.categoriesList
+
+                        delegate: Rectangle {
+                            id: catRow
+                            required property var modelData
+                            required property int index
+                            readonly property bool isSelected: root.selectedCategoryIndex === index
+
+                            width: parent.width
+                            height: 32
+                            radius: 8
+                            color: isSelected
+                                ? Theme.accent
+                                : (catH.hovered ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.06) : "transparent")
+                            Behavior on color { ColorAnimation { duration: 100 } }
+
+                            RowLayout {
+                                anchors { fill: parent; leftMargin: 12; rightMargin: 12 }
+                                spacing: 8
+
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: catRow.modelData.label
+                                    color: catRow.isSelected ? Theme.textOnPrimary : Theme.textPrimary
+                                    font.family: Theme.fontDisplay
+                                    font.pixelSize: 12
+                                    font.weight: catRow.isSelected ? Font.Bold : Font.Normal
+                                    elide: Text.ElideRight
+                                }
+
+                                Text {
+                                    text: root.countForCategory(catRow.modelData.id)
+                                    color: catRow.isSelected ? Theme.textOnPrimary : Theme.textMuted
+                                    font.family: Theme.fontDisplay
+                                    font.pixelSize: 11
+                                }
+                            }
+
+                            HoverHandler { id: catH; cursorShape: Qt.PointingHandCursor }
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    root.selectedCategoryIndex = catRow.index
+                                    searchInput.forceActiveFocus()
+                                }
+                            }
+                        }
                     }
                 }
+            }
 
-                // Separador horizontal
-                Rectangle {
-                    width: parent.width
-                    height: 1
-                    color: Theme.islandSurfaceBorder
+            // Apps Content Area
+            Item {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+
+                // Empty state
+                Text {
+                    anchors.centerIn: parent
+                    visible: root.filteredApps.length === 0
+                    text: root.isSearching
+                        ? ("Nada coincide con \"" + root.searchQuery.trim() + "\"")
+                        : I18n.t("no_apps_found")
+                    color: Theme.textMuted
+                    font.family: Theme.fontDisplay
+                    font.pixelSize: 13
                 }
 
-                // ── Scrollable XDG Categories List ─────────────────────────
                 Flickable {
-                    width: parent.width
-                    height: parent.height - 38 - 1 - parent.spacing * 2
+                    id: contentFlick
+                    anchors.fill: parent
+                    visible: root.filteredApps.length > 0
                     contentWidth: width
-                    contentHeight: catCol.implicitHeight + 6
+                    contentHeight: root.isSearching ? (searchList.implicitHeight + 8) : (appGrid.implicitHeight + 8)
                     clip: true
                     boundsBehavior: Flickable.StopAtBounds
 
+                    // ── View 1: 5-Column Icon Grid (No Search) ───────────────
+                    Grid {
+                        id: appGrid
+                        visible: !root.isSearching
+                        width: contentFlick.width
+                        columns: 5
+                        spacing: 10
+
+                        readonly property real cellWidth: (width - spacing * 4) / 5
+
+                        Repeater {
+                            model: !root.isSearching ? root.filteredApps : []
+
+                            delegate: Rectangle {
+                                id: gridTile
+                                required property var modelData
+                                required property int index
+                                readonly property bool isSelected: index === root.selectedIndex
+                                readonly property bool showFavStar: root.activeCategoryId !== "favorites" && root.isFavorite(modelData)
+
+                                width: appGrid.cellWidth
+                                height: 124
+                                radius: 14
+                                color: isSelected
+                                    ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.08)
+                                    : (tileH.hovered ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.05) : "transparent")
+                                border.color: isSelected ? Theme.accent : "transparent"
+                                border.width: isSelected ? 2 : 0
+                                Behavior on color { ColorAnimation { duration: 100 } }
+
+                                Text {
+                                    visible: gridTile.showFavStar
+                                    anchors { top: parent.top; right: parent.right; topMargin: 8; rightMargin: 8 }
+                                    text: "󰓎"
+                                    font.family: Theme.iconFont
+                                    font.pixelSize: 11
+                                    color: Theme.accent
+                                }
+
+                                Column {
+                                    anchors.centerIn: parent
+                                    width: parent.width - 16
+                                    spacing: 8
+
+                                    IconImage {
+                                        anchors.horizontalCenter: parent.horizontalCenter
+                                        width: 64
+                                        height: 64
+                                        source: Quickshell.iconPath(gridTile.modelData.icon || "", "application-x-executable")
+                                    }
+
+                                    Text {
+                                        width: parent.width
+                                        horizontalAlignment: Text.AlignHCenter
+                                        text: gridTile.modelData.name || ""
+                                        color: Theme.textPrimary
+                                        font.family: Theme.fontDisplay
+                                        font.pixelSize: 12
+                                        maximumLineCount: 1
+                                        elide: Text.ElideRight
+                                    }
+                                }
+
+                                HoverHandler { id: tileH; cursorShape: Qt.PointingHandCursor }
+                                MouseArea {
+                                    anchors.fill: parent
+                                    acceptedButtons: Qt.LeftButton | Qt.RightButton
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: function(mouse) {
+                                        if (mouse.button === Qt.RightButton) {
+                                            root.toggleFavorite(gridTile.modelData)
+                                        } else {
+                                            root.launchApp(gridTile.modelData)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // ── View 2: Centered 640px Results List (Searching) ──────
                     Column {
-                        id: catCol
-                        width: parent.width
+                        id: searchList
+                        visible: root.isSearching
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        width: Math.min(contentFlick.width, 640)
                         spacing: 4
 
                         Repeater {
-                            model: root.categoriesList.slice(1) // Skip favorites (already on top)
+                            model: root.isSearching ? root.filteredApps : []
 
                             delegate: Rectangle {
-                                id: catTile
+                                id: listRow
                                 required property var modelData
                                 required property int index
-                                readonly property int actualIndex: index + 1
-                                readonly property bool isSelected: root.selectedCategoryIndex === actualIndex
+                                readonly property bool isSelected: index === root.selectedIndex
+                                readonly property string descText: modelData.comment || modelData.genericName || ""
 
-                                width: parent.width
-                                height: 34
-                                radius: 8
+                                width: searchList.width
+                                height: 52
+                                radius: 12
                                 color: isSelected
-                                    ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.20)
-                                    : (catH.hovered ? Qt.rgba(1, 1, 1, 0.06) : "transparent")
-                                border.color: isSelected
-                                    ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.40)
-                                    : "transparent"
-                                border.width: 1
+                                    ? Theme.accent
+                                    : (rowH.hovered ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.06) : "transparent")
                                 Behavior on color { ColorAnimation { duration: 100 } }
 
-                                Row {
-                                    anchors { left: parent.left; leftMargin: 12; verticalCenter: parent.verticalCenter }
-                                    spacing: 10
+                                RowLayout {
+                                    anchors { fill: parent; leftMargin: 14; rightMargin: 14 }
+                                    spacing: 12
 
-                                    Text {
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        text: catTile.modelData.icon
-                                        font.family: "Symbols Nerd Font"
-                                        font.pixelSize: 13
-                                        color: catTile.isSelected ? Theme.accent : Theme.textSecondary
+                                    IconImage {
+                                        Layout.preferredWidth: 34
+                                        Layout.preferredHeight: 34
+                                        source: Quickshell.iconPath(listRow.modelData.icon || "", "application-x-executable")
+                                    }
+
+                                    ColumnLayout {
+                                        Layout.fillWidth: true
+                                        spacing: 2
+
+                                        Text {
+                                            Layout.fillWidth: true
+                                            text: listRow.modelData.name || ""
+                                            color: listRow.isSelected ? Theme.textOnPrimary : Theme.textPrimary
+                                            font.family: Theme.fontDisplay
+                                            font.pixelSize: 13
+                                            font.weight: Font.Bold
+                                            maximumLineCount: 1
+                                            elide: Text.ElideRight
+                                        }
+
+                                        Text {
+                                            visible: listRow.descText !== ""
+                                            Layout.fillWidth: true
+                                            text: listRow.descText
+                                            color: listRow.isSelected
+                                                ? Qt.rgba(Theme.textOnPrimary.r, Theme.textOnPrimary.g, Theme.textOnPrimary.b, 0.80)
+                                                : Theme.textSecondary
+                                            font.family: Theme.fontDisplay
+                                            font.pixelSize: 11
+                                            maximumLineCount: 1
+                                            elide: Text.ElideRight
+                                        }
                                     }
 
                                     Text {
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        text: catTile.modelData.label
-                                        color: catTile.isSelected ? Theme.accent : Theme.textPrimary
-                                        font.family: Theme.fontDisplay
-                                        font.pixelSize: 11
-                                        font.weight: catTile.isSelected ? Font.Bold : Font.Normal
+                                        visible: root.isFavorite(listRow.modelData)
+                                        text: "󰓎"
+                                        font.family: Theme.iconFont
+                                        font.pixelSize: 12
+                                        color: listRow.isSelected ? Theme.textOnPrimary : Theme.accent
+                                    }
+
+                                    Rectangle {
+                                        visible: listRow.isSelected
+                                        implicitWidth: enterHint.implicitWidth + 12
+                                        implicitHeight: 22
+                                        radius: 6
+                                        color: Qt.rgba(Theme.textOnPrimary.r, Theme.textOnPrimary.g, Theme.textOnPrimary.b, 0.14)
+
+                                        Text {
+                                            id: enterHint
+                                            anchors.centerIn: parent
+                                            text: "Enter ↵"
+                                            color: Theme.textOnPrimary
+                                            font.family: Theme.fontDisplay
+                                            font.pixelSize: 11
+                                            font.weight: Font.Medium
+                                        }
                                     }
                                 }
 
-                                // Count badge
-                                Rectangle {
-                                    anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
-                                    width: cCnt.implicitWidth + 10
-                                    height: 18
-                                    radius: 9
-                                    color: catTile.isSelected
-                                        ? Theme.accent
-                                        : Qt.rgba(1, 1, 1, 0.06)
-
-                                    Text {
-                                        id: cCnt
-                                        anchors.centerIn: parent
-                                        text: root.countForCategory(catTile.modelData.id)
-                                        color: catTile.isSelected ? Theme.textOnPrimary : Theme.textMuted
-                                        font.pixelSize: 9
-                                        font.weight: Font.Bold
-                                    }
-                                }
-
-                                HoverHandler { id: catH; cursorShape: Qt.PointingHandCursor }
+                                HoverHandler { id: rowH; cursorShape: Qt.PointingHandCursor }
                                 MouseArea {
                                     anchors.fill: parent
-                                    onClicked: root.selectedCategoryIndex = catTile.actualIndex
+                                    acceptedButtons: Qt.LeftButton | Qt.RightButton
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: function(mouse) {
+                                        if (mouse.button === Qt.RightButton) {
+                                            root.toggleFavorite(listRow.modelData)
+                                        } else {
+                                            root.launchApp(listRow.modelData)
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -497,617 +754,48 @@ Item {
             }
         }
 
-        // ══════════════════════════════════════════════════════════
-        // COLUMNA DERECHA: AppContentPane (~610 px)
-        // ═══════════════════════════════════════════
-        Rectangle {
-            id: contentChassis
-            width: parent.width - sidebarChassis.width - parent.spacing
-            height: parent.height
-            radius: Theme.cornerRadius
-            color: Theme.cardBackground
-            border.color: Theme.islandSurfaceBorder
-            border.width: 1
+        // ── Keyboard Hints Footer ────────────────────────────────────────────
+        Row {
+            Layout.alignment: Qt.AlignHCenter
+            spacing: 16
 
-            Column {
-                anchors.fill: parent
-                anchors.margins: 12
-                spacing: 10
-
-                // ── Header: Buscador Superior + Botón Configuración de Vista (Gear) ──
-                Row {
-                    id: headerRow
-                    width: parent.width
-                    height: 36
-                    spacing: 10
-
-                    // Search input bar
-                    Rectangle {
-                        width: parent.width - gearBtn.width - parent.spacing
-                        height: 36
-                        radius: 10
-                        color: Qt.rgba(1, 1, 1, 0.05)
-                        border.color: searchInput.activeFocus
-                            ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.55)
-                            : Qt.rgba(1, 1, 1, 0.10)
-                        border.width: 1
-                        Behavior on border.color { ColorAnimation { duration: 120 } }
-
-                        Row {
-                            anchors { fill: parent; leftMargin: 12; rightMargin: 10 }
-                            spacing: 8
-
-                            Text {
-                                anchors.verticalCenter: parent.verticalCenter
-                                text: "󰍉"
-                                font.family: "Symbols Nerd Font"
-                                font.pixelSize: 14
-                                color: searchInput.activeFocus ? Theme.accent : Theme.textMuted
-                                Behavior on color { ColorAnimation { duration: 100 } }
-                            }
-
-                            Item {
-                                anchors.verticalCenter: parent.verticalCenter
-                                width: parent.width - 24 - (clearSearchBtn.visible ? 24 : 0)
-                                height: parent.height
-
-                                Text {
-                                    anchors { left: parent.left; verticalCenter: parent.verticalCenter }
-                                    visible: searchInput.text === ""
-                                    text: I18n.t("search_apps")
-                                    color: Theme.textMuted
-                                    font.pixelSize: 11
-                                }
-
-                                TextInput {
-                                    id: searchInput
-                                    anchors { fill: parent; verticalCenter: parent.verticalCenter }
-                                    verticalAlignment: TextInput.AlignVCenter
-                                    color: Theme.textPrimary
-                                    font.pixelSize: 12
-                                    clip: true
-                                    selectionColor: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.35)
-
-                                    onTextChanged: root.searchQuery = text
-
-                                    // Override Dashboard's Escape Shortcut only when search text is non-empty
-                                    Keys.onShortcutOverride: function(ev) {
-                                        if (ev.key === Qt.Key_Escape && text !== "") {
-                                            ev.accepted = true
-                                        }
-                                    }
-                                    Keys.onReturnPressed: function(ev) {
-                                        if (root.filteredApps.length > 0 && root.selectedIndex < root.filteredApps.length) {
-                                            root.launchApp(root.filteredApps[root.selectedIndex])
-                                            ev.accepted = true
-                                        }
-                                    }
-                                    Keys.onEnterPressed: function(ev) {
-                                        if (root.filteredApps.length > 0 && root.selectedIndex < root.filteredApps.length) {
-                                            root.launchApp(root.filteredApps[root.selectedIndex])
-                                            ev.accepted = true
-                                        }
-                                    }
-                                    Keys.onEscapePressed: function(ev) {
-                                        if (text !== "") {
-                                            text = ""
-                                            ev.accepted = true
-                                        }
-                                    }
-                                    Keys.onUpPressed: function(ev) {
-                                        root.moveSelection(-root._gridColumns())
-                                        ev.accepted = true
-                                    }
-                                    Keys.onDownPressed: function(ev) {
-                                        root.moveSelection(root._gridColumns())
-                                        ev.accepted = true
-                                    }
-                                    Keys.onLeftPressed: function(ev) {
-                                        if (text === "" && root._gridColumns() > 1) {
-                                            root.moveSelection(-1)
-                                            ev.accepted = true
-                                        }
-                                    }
-                                    Keys.onRightPressed: function(ev) {
-                                        if (text === "" && root._gridColumns() > 1) {
-                                            root.moveSelection(1)
-                                            ev.accepted = true
-                                        }
-                                    }
-                                    Keys.onTabPressed: function(ev) {
-                                        if (text === "") {
-                                            root.selectedCategoryIndex = (root.selectedCategoryIndex + 1) % root.categoriesList.length
-                                        }
-                                        ev.accepted = true
-                                    }
-                                    Keys.onBacktabPressed: function(ev) {
-                                        if (text === "") {
-                                            root.selectedCategoryIndex = (root.selectedCategoryIndex - 1 + root.categoriesList.length) % root.categoriesList.length
-                                        }
-                                        ev.accepted = true
-                                    }
-                                    Keys.onPressed: function(ev) {
-                                        if ((ev.modifiers & Qt.ControlModifier) && ev.key === Qt.Key_D) {
-                                            if (root.filteredApps.length > 0 && root.selectedIndex < root.filteredApps.length) {
-                                                root.toggleFavorite(root.filteredApps[root.selectedIndex])
-                                            }
-                                            ev.accepted = true
-                                        }
-                                    }
-                                }
-                            }
-
-                            // Clear search button ✕
-                            Rectangle {
-                                id: clearSearchBtn
-                                anchors.verticalCenter: parent.verticalCenter
-                                visible: searchInput.text !== ""
-                                width: 20
-                                height: 20
-                                radius: 10
-                                color: clrSH.hovered ? Qt.rgba(1, 1, 1, 0.15) : Qt.rgba(1, 1, 1, 0.06)
-                                Behavior on color { ColorAnimation { duration: 80 } }
-
-                                Text {
-                                    anchors.centerIn: parent
-                                    text: "✕"
-                                    font.pixelSize: 9
-                                    color: Theme.textSecondary
-                                }
-
-                                HoverHandler { id: clrSH; cursorShape: Qt.PointingHandCursor }
-                                MouseArea {
-                                    anchors.fill: parent
-                                    onClicked: {
-                                        searchInput.text = ""
-                                        searchInput.forceActiveFocus()
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    // Compact Gear Settings Button
-                    Rectangle {
-                        id: gearBtn
-                        width: 36
-                        height: 36
-                        radius: 10
-                        color: (gearH.hovered || root.viewMenuOpen)
-                            ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.22)
-                            : Qt.rgba(1, 1, 1, 0.05)
-                        border.color: (gearH.hovered || root.viewMenuOpen)
-                            ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.45)
-                            : Qt.rgba(1, 1, 1, 0.10)
-                        border.width: 1
-                        Behavior on color { ColorAnimation { duration: 100 } }
-
-                        Text {
-                            anchors.centerIn: parent
-                            text: "󰒓"
-                            font.family: "Symbols Nerd Font"
-                            font.pixelSize: 15
-                            color: (gearH.hovered || root.viewMenuOpen) ? Theme.accent : Theme.textSecondary
-                        }
-
-                        HoverHandler { id: gearH; cursorShape: Qt.PointingHandCursor }
-                        MouseArea {
-                            anchors.fill: parent
-                            onClicked: root.viewMenuOpen = !root.viewMenuOpen
-                        }
-                    }
-                }
+            component KeyHint: Row {
+                required property string keyText
+                required property string labelText
+                spacing: 6
 
                 Rectangle {
-                    width: parent.width
-                    height: 1
-                    color: Theme.islandSurfaceBorder
-                }
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: kTxt.implicitWidth + 10
+                    height: 20
+                    radius: 5
+                    color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.08)
 
-                // ── Apps List / Grid Content Area (with Dropdown Menu) ─────
-                Item {
-                    width: parent.width
-                    height: parent.height - 36 - 1 - parent.spacing * 2
-
-                    // Click-away backdrop to close view menu
-                    MouseArea {
-                        anchors.fill: parent
-                        z: 25
-                        visible: root.viewMenuOpen
-                        onClicked: root.viewMenuOpen = false
-                    }
-
-                    // Dropdown menu for view options
-                    Rectangle {
-                        id: viewMenuPopup
-                        z: 30
-                        visible: root.viewMenuOpen
-                        anchors.top: parent.top
-                        anchors.right: parent.right
-                        anchors.topMargin: 2
-                        width: 170
-                        height: menuCol.implicitHeight + 14
-                        radius: 10
-                        color: Theme.cardBackground
-                        border.color: Theme.islandSurfaceBorder
-                        border.width: 1
-
-                        Column {
-                            id: menuCol
-                            anchors.fill: parent
-                            anchors.margins: 7
-                            spacing: 4
-
-                            Repeater {
-                                model: [
-                                    { mode: "grid2", icon: "󰕰", label: "Bento 2C (Default)" },
-                                    { mode: "grid3", icon: "󰕮", label: "Bento 3C" },
-                                    { mode: "list",  icon: "󰒲", label: "Lista" }
-                                ]
-
-                                delegate: Rectangle {
-                                    id: mItem
-                                    required property var modelData
-                                    readonly property bool isSelected: root.viewMode === modelData.mode
-
-                                    width: parent.width
-                                    height: 30
-                                    radius: 6
-                                    color: isSelected
-                                        ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.22)
-                                        : (mH.hovered ? Qt.rgba(1, 1, 1, 0.08) : "transparent")
-                                    border.color: isSelected
-                                        ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.40)
-                                        : "transparent"
-                                    border.width: 1
-
-                                    Row {
-                                        anchors { left: parent.left; leftMargin: 8; verticalCenter: parent.verticalCenter }
-                                        spacing: 8
-
-                                        Text {
-                                            anchors.verticalCenter: parent.verticalCenter
-                                            text: mItem.modelData.icon
-                                            font.family: "Symbols Nerd Font"
-                                            font.pixelSize: 12
-                                            color: mItem.isSelected ? Theme.accent : Theme.textMuted
-                                        }
-
-                                        Text {
-                                            anchors.verticalCenter: parent.verticalCenter
-                                            text: mItem.modelData.label
-                                            font.pixelSize: 10
-                                            font.weight: mItem.isSelected ? Font.Bold : Font.Normal
-                                            color: mItem.isSelected ? Theme.accent : Theme.textPrimary
-                                        }
-                                    }
-
-                                    HoverHandler { id: mH; cursorShape: Qt.PointingHandCursor }
-                                    MouseArea {
-                                        anchors.fill: parent
-                                        onClicked: {
-                                            root.viewMode = mItem.modelData.mode
-                                            root._saveState()
-                                            root.viewMenuOpen = false
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    // Empty state (no apps found)
-                    Column {
+                    Text {
+                        id: kTxt
                         anchors.centerIn: parent
-                        visible: root.filteredApps.length === 0
-                        spacing: 10
-
-                        Text {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            text: "󰄱"
-                            font.family: "Symbols Nerd Font"
-                            font.pixelSize: 36
-                            color: Theme.textMuted
-                        }
-
-                        Text {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            text: I18n.t("no_apps_found")
-                            color: Theme.textMuted
-                            font.pixelSize: 12
-                        }
-                    }
-
-                    Flickable {
-                        id: contentFlick
-                        anchors.fill: parent
-                        visible: root.filteredApps.length > 0
-                        contentWidth: width
-                        contentHeight: {
-                            if (root.viewMode === "list") return listCol.implicitHeight + 8
-                            if (root.viewMode === "grid2") return grid2.implicitHeight + 8
-                            return grid3.implicitHeight + 8
-                        }
-                        clip: true
-                        boundsBehavior: Flickable.StopAtBounds
-
-                        // ── Mode 1: Lista ──────────────────────────────────
-                        Column {
-                            id: listCol
-                            visible: root.viewMode === "list"
-                            width: parent.width
-                            spacing: 6
-
-                            Repeater {
-                                model: root.viewMode === "list" ? root.filteredApps : []
-
-                                delegate: Rectangle {
-                                    id: listRow
-                                    required property var modelData
-                                    required property int index
-                                    readonly property bool isSelected: index === root.selectedIndex
-                                    width: parent.width
-                                    height: 44
-                                    radius: 8
-                                    color: isSelected
-                                        ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.22)
-                                        : (rowH.hovered ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(1, 1, 1, 0.03))
-                                    border.color: isSelected
-                                        ? Theme.accent
-                                        : Qt.rgba(1, 1, 1, 0.06)
-                                    border.width: isSelected ? 2 : 1
-                                    Behavior on color { ColorAnimation { duration: 80 } }
-
-                                    HoverHandler { id: rowH; cursorShape: Qt.PointingHandCursor }
-                                    MouseArea {
-                                        anchors.fill: parent
-                                        onClicked: root.launchApp(listRow.modelData)
-                                    }
-
-                                    Row {
-                                        anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
-                                        spacing: 12
-
-                                        IconImage {
-                                            anchors.verticalCenter: parent.verticalCenter
-                                            width: 30
-                                            height: 30
-                                            source: Quickshell.iconPath(listRow.modelData.icon || "", "application-x-executable")
-                                        }
-
-                                        Column {
-                                            anchors.verticalCenter: parent.verticalCenter
-                                            width: parent.width - 30 - 32 - parent.spacing * 2
-                                            spacing: 2
-
-                                            Text {
-                                                width: parent.width
-                                                text: listRow.modelData.name || ""
-                                                color: Theme.textPrimary
-                                                font.pixelSize: 12
-                                                font.weight: Font.DemiBold
-                                                elide: Text.ElideRight
-                                            }
-
-                                            Text {
-                                                width: parent.width
-                                                text: listRow.modelData.comment || listRow.modelData.id || ""
-                                                color: Theme.textMuted
-                                                font.pixelSize: 10
-                                                elide: Text.ElideRight
-                                            }
-                                        }
-
-                                        // Favorite toggle ⭐
-                                        Rectangle {
-                                            z: 5
-                                            anchors.verticalCenter: parent.verticalCenter
-                                            width: 26
-                                            height: 26
-                                            radius: 6
-                                            color: starH.hovered ? Qt.rgba(1, 1, 1, 0.12) : "transparent"
-                                            Text {
-                                                anchors.centerIn: parent
-                                                text: root.isFavorite(listRow.modelData) ? "⭐" : "󰓎"
-                                                font.family: "Symbols Nerd Font"
-                                                font.pixelSize: 12
-                                                color: root.isFavorite(listRow.modelData) ? "#f9e2af" : Theme.textMuted
-                                            }
-                                            HoverHandler { id: starH; cursorShape: Qt.PointingHandCursor }
-                                            MouseArea {
-                                                anchors.fill: parent
-                                                onClicked: root.toggleFavorite(listRow.modelData)
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
-                        // ── Mode 2: Bento 2 Columns ────────────────────────
-                        Grid {
-                            id: grid2
-                            visible: root.viewMode === "grid2"
-                            width: parent.width
-                            columns: 2
-                            spacing: 8
-
-                            readonly property real cellWidth: (width - spacing) / 2
-
-                            Repeater {
-                                model: root.viewMode === "grid2" ? root.filteredApps : []
-
-                                delegate: Rectangle {
-                                    id: card2
-                                    required property var modelData
-                                    required property int index
-                                    readonly property bool isSelected: index === root.selectedIndex
-                                    width: grid2.cellWidth
-                                    height: 64
-                                    radius: 10
-                                    color: isSelected
-                                        ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16)
-                                        : (c2H.hovered ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(1, 1, 1, 0.04))
-                                    border.color: isSelected ? Theme.accent : Qt.rgba(1, 1, 1, 0.07)
-                                    border.width: isSelected ? 2 : 1
-                                    Behavior on color { ColorAnimation { duration: 80 } }
-
-                                    HoverHandler { id: c2H; cursorShape: Qt.PointingHandCursor }
-                                    MouseArea {
-                                        anchors.fill: parent
-                                        onClicked: root.launchApp(card2.modelData)
-                                    }
-
-                                    Row {
-                                        anchors { fill: parent; leftMargin: 12; rightMargin: 10 }
-                                        spacing: 12
-
-                                        IconImage {
-                                            anchors.verticalCenter: parent.verticalCenter
-                                            width: 38
-                                            height: 38
-                                            source: Quickshell.iconPath(card2.modelData.icon || "", "application-x-executable")
-                                        }
-
-                                        Column {
-                                            anchors.verticalCenter: parent.verticalCenter
-                                            width: parent.width - 38 - 28 - parent.spacing * 2
-                                            spacing: 3
-
-                                            Text {
-                                                width: parent.width
-                                                text: card2.modelData.name || ""
-                                                color: Theme.textPrimary
-                                                font.pixelSize: 12
-                                                font.weight: Font.DemiBold
-                                                elide: Text.ElideRight
-                                            }
-
-                                            Text {
-                                                width: parent.width
-                                                text: card2.modelData.comment || card2.modelData.id || ""
-                                                color: Theme.textMuted
-                                                font.pixelSize: 10
-                                                elide: Text.ElideRight
-                                                maximumLineCount: 2
-                                                wrapMode: Text.WordWrap
-                                            }
-                                        }
-
-                                        // Favorite toggle ⭐
-                                        Rectangle {
-                                            z: 5
-                                            anchors.verticalCenter: parent.verticalCenter
-                                            width: 24
-                                            height: 24
-                                            radius: 6
-                                            color: s2H.hovered ? Qt.rgba(1, 1, 1, 0.12) : "transparent"
-                                            Text {
-                                                anchors.centerIn: parent
-                                                text: root.isFavorite(card2.modelData) ? "⭐" : "󰓎"
-                                                font.family: "Symbols Nerd Font"
-                                                font.pixelSize: 12
-                                                color: root.isFavorite(card2.modelData) ? "#f9e2af" : Theme.textMuted
-                                            }
-                                            HoverHandler { id: s2H; cursorShape: Qt.PointingHandCursor }
-                                            MouseArea {
-                                                anchors.fill: parent
-                                                onClicked: root.toggleFavorite(card2.modelData)
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
-                        // ── Mode 3: Bento 3 Columns ────────────────────────
-                        Grid {
-                            id: grid3
-                            visible: root.viewMode === "grid3"
-                            width: parent.width
-                            columns: 3
-                            spacing: 8
-
-                            readonly property real cellWidth: (width - spacing * 2) / 3
-
-                            Repeater {
-                                model: root.viewMode === "grid3" ? root.filteredApps : []
-
-                                delegate: Rectangle {
-                                    id: card3
-                                    required property var modelData
-                                    required property int index
-                                    readonly property bool isSelected: index === root.selectedIndex
-                                    width: grid3.cellWidth
-                                    height: 52
-                                    radius: 8
-                                    color: isSelected
-                                        ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16)
-                                        : (c3H.hovered ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(1, 1, 1, 0.04))
-                                    border.color: isSelected ? Theme.accent : Qt.rgba(1, 1, 1, 0.07)
-                                    border.width: isSelected ? 2 : 1
-                                    Behavior on color { ColorAnimation { duration: 80 } }
-
-                                    HoverHandler { id: c3H; cursorShape: Qt.PointingHandCursor }
-                                    MouseArea {
-                                        anchors.fill: parent
-                                        onClicked: root.launchApp(card3.modelData)
-                                    }
-
-                                    Row {
-                                        anchors { fill: parent; leftMargin: 10; rightMargin: 8 }
-                                        spacing: 8
-
-                                        IconImage {
-                                            anchors.verticalCenter: parent.verticalCenter
-                                            width: 32
-                                            height: 32
-                                            source: Quickshell.iconPath(card3.modelData.icon || "", "application-x-executable")
-                                        }
-
-                                        Item {
-                                            anchors.verticalCenter: parent.verticalCenter
-                                            width: parent.width - 32 - 24 - parent.spacing * 2
-                                            height: parent.height
-
-                                            Text {
-                                                anchors.verticalCenter: parent.verticalCenter
-                                                width: parent.width
-                                                text: card3.modelData.name || ""
-                                                color: Theme.textPrimary
-                                                font.pixelSize: 11
-                                                font.weight: Font.DemiBold
-                                                elide: Text.ElideRight
-                                            }
-                                        }
-
-                                        // Favorite toggle ⭐
-                                        Rectangle {
-                                            z: 5
-                                            anchors.verticalCenter: parent.verticalCenter
-                                            width: 22
-                                            height: 22
-                                            radius: 6
-                                            color: s3H.hovered ? Qt.rgba(1, 1, 1, 0.12) : "transparent"
-                                            Text {
-                                                anchors.centerIn: parent
-                                                text: root.isFavorite(card3.modelData) ? "⭐" : "󰓎"
-                                                font.family: "Symbols Nerd Font"
-                                                font.pixelSize: 11
-                                                color: root.isFavorite(card3.modelData) ? "#f9e2af" : Theme.textMuted
-                                            }
-                                            HoverHandler { id: s3H; cursorShape: Qt.PointingHandCursor }
-                                            MouseArea {
-                                                anchors.fill: parent
-                                                onClicked: root.toggleFavorite(card3.modelData)
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
+                        text: keyText
+                        font.family: Theme.fontDisplay
+                        font.pixelSize: 11
+                        color: Theme.textSecondary
                     }
                 }
+
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: labelText
+                    font.family: Theme.fontDisplay
+                    font.pixelSize: 11
+                    color: Theme.textMuted
+                }
+            }
+
+            KeyHint { keyText: root.isSearching ? "↑ ↓" : "← ↑ ↓ →"; labelText: "moverse" }
+            KeyHint { keyText: "Enter"; labelText: "abrir" }
+            KeyHint { keyText: "Ctrl D"; labelText: "favorita" }
+            KeyHint {
+                keyText: root.isSearching ? "Esc" : "Tab"
+                labelText: root.isSearching ? "borrar búsqueda" : "categoría"
             }
         }
     }
