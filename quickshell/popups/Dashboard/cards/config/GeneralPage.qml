@@ -423,9 +423,8 @@ Item {
                                 readonly property var tabs: [
                                     { idx: 0, label: I18n.t("home"), icon: "󰋜" },
                                     { idx: 1, label: I18n.t("system"), icon: "󰻠" },
-                                    { idx: 2, label: I18n.t("tasks"), icon: "󰄬" },
-                                    { idx: 3, label: I18n.t("apps"), icon: "󱓞" },
-                                    { idx: 4, label: I18n.t("config"), icon: "󰒓" }
+                                    { idx: 2, label: I18n.t("apps"), icon: "󱓞" },
+                                    { idx: 3, label: I18n.t("config"), icon: "󰒓" }
                                 ]
 
                                 Repeater {

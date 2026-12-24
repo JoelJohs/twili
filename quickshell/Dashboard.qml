@@ -11,7 +11,7 @@ import "popups/Dashboard/views"
 // ============================================================
 // Twili Shell - Bento Dashboard Hero (Brain_Shell Architecture)
 // Dimensions: 900 x 520 px, WlrLayer.Overlay, anchored under center notch.
-// Tabs: Home, System, Tasks, Apps, Config.
+// Tabs: Home, System, Apps, Config.
 // Connected to Asus Battery Care 80%, MPRIS, PipeWire, Matugen, and i18n.
 // ============================================================
 
@@ -93,7 +93,7 @@ PanelWindow {
         onActivated: root.close()
     }
 
-    property string activeTab: "home" // "home" | "system" | "tasks" | "apps" | "config"
+    property string activeTab: "home" // "home" | "system" | "apps" | "config"
     property alias currentTab: root.activeTab
 
     function openAppsLauncher() {
@@ -262,7 +262,6 @@ PanelWindow {
                             model: [
                                 { key: "home",   icon: "󰋜", label: I18n.t("home") },
                                 { key: "system", icon: "󰻠", label: I18n.t("system") },
-                                { key: "tasks",  icon: "󰄬", label: I18n.t("tasks") },
                                 { key: "apps",   icon: "󱓞", label: I18n.t("apps") },
                                 { key: "config", icon: "󰒓", label: I18n.t("config") }
                             ]
@@ -343,15 +342,7 @@ PanelWindow {
                     }
 
                     // ═════════════════════════════════════════
-                    // TAB 3: TASKS (TABLERO KANBAN INTERACTIVO)
-                    // ═════════════════════════════════════════
-                    TasksView {
-                        anchors.fill: parent
-                        visible: root.activeTab === "tasks"
-                    }
-
-                    // ═════════════════════════════════════════
-                    // TAB 4: APPS (EXPLORADOR EN DOS COLUMNAS)
+                    // TAB 3: APPS (EXPLORADOR EN DOS COLUMNAS)
                     // ═════════════════════════════════════════
                     AppsView {
                         anchors.fill: parent
@@ -361,7 +352,7 @@ PanelWindow {
                     }
 
                     // ═════════════════════════════════════════
-                    // TAB 5: CONFIG (CENTRO INTEGRAL DE CONFIGURACIÓN)
+                    // TAB 4: CONFIG (CENTRO INTEGRAL DE CONFIGURACIÓN)
                     // ═════════════════════════════════════════
                     ConfigView {
                         id: configView

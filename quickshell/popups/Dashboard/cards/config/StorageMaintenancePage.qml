@@ -11,7 +11,7 @@ import "../../../../services"
 //   and Twili state directory footprint (~/.local/state/twili/).
 // - Card 2: Clipboard & User Cache (cliphist wipe, notifications clear,
 //   thumbnails purge with safe confirmation states).
-// - Card 3: Kanban Tasks Database (.bak atomic backup) and Quickshell
+// - Card 3: Quickshell Session Restart
 //   process clean restart.
 // ============================================================
 
@@ -627,7 +627,7 @@ Item {
             }
 
             // ══════════════════════════════════════════════════════
-            // TARJETA 3: BASE DE DATOS DE TAREAS Y SESIÓN DE QUICKSHELL
+            // TARJETA 3: SESIÓN DE QUICKSHELL
             // ══════════════════════════════════════════════════════
             Rectangle {
                 width: parent.width
@@ -670,7 +670,7 @@ Item {
                             spacing: 1
 
                             Text {
-                                text: I18n.t("tasks_db_title")
+                                text: I18n.t("shell_session_title")
                                 font.family: Theme.fontDisplay
                                 font.pixelSize: 13
                                 font.bold: true
@@ -678,7 +678,7 @@ Item {
                             }
 
                             Text {
-                                text: I18n.t("tasks_db_desc")
+                                text: I18n.t("shell_session_desc")
                                 font.family: Theme.fontDisplay
                                 font.pixelSize: 10
                                 color: Theme.textSecondary
@@ -686,93 +686,7 @@ Item {
                         }
                     }
 
-                    // Row 1: Tasks Backup
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: 10
-
-                        ColumnLayout {
-                            Layout.fillWidth: true
-                            spacing: 1
-
-                            Text {
-                                text: I18n.t("tasks_active_label")
-                                font.family: Theme.fontDisplay
-                                font.pixelSize: 11
-                                font.bold: true
-                                color: Theme.textPrimary
-                            }
-
-                            Text {
-                                text: ConfigService.tasksCount + " " + (I18n.lang === "es" ? "tareas en tasks.json" : "tasks in tasks.json")
-                                font.family: Theme.fontDisplay
-                                font.pixelSize: 10
-                                color: Theme.textSecondary
-                            }
-                        }
-
-                        // Backup Tasks button
-                        Rectangle {
-                            id: backupTasksBtn
-                            property bool done: false
-                            Layout.preferredHeight: 30
-                            Layout.preferredWidth: backupTasksTxt.implicitWidth + 24
-                            radius: 7
-                            color: backupTasksHover.containsMouse ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.25) : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.12)
-                            border.color: Theme.accent
-                            border.width: 1
-
-                            RowLayout {
-                                id: backupTasksTxt
-                                anchors.centerIn: parent
-                                spacing: 6
-
-                                Text {
-                                    font.family: Theme.iconFont
-                                    font.pixelSize: 12
-                                    color: Theme.accent
-                                    text: backupTasksBtn.done ? "󰄬" : "󰆓"
-                                }
-
-                                Text {
-                                    text: backupTasksBtn.done ? I18n.t("tasks_backed_up") : I18n.t("tasks_backup_btn")
-                                    font.family: Theme.fontDisplay
-                                    font.pixelSize: 11
-                                    font.bold: true
-                                    color: Theme.textPrimary
-                                }
-                            }
-
-                            MouseArea {
-                                id: backupTasksHover
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    ConfigService.backupTasks();
-                                    backupTasksBtn.done = true;
-                                    tasksRevertTimer.restart();
-                                }
-                            }
-
-                            Timer {
-                                id: tasksRevertTimer
-                                interval: 2500
-                                repeat: false
-                                onTriggered: backupTasksBtn.done = false
-                            }
-                        }
-                    }
-
-                    // Divider
-                    Rectangle {
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: 1
-                        color: Theme.cardBorder
-                        opacity: 0.6
-                    }
-
-                    // Row 2: Shell Restart Action
+                    // Row: Shell Restart Action
                     RowLayout {
                         Layout.fillWidth: true
                         spacing: 12

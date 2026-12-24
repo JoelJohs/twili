@@ -79,7 +79,6 @@ Singleton {
     property string twiliStateSize: "..."
     property string clipboardCacheSize: "..."
     property string thumbnailCacheSize: "..."
-    property int tasksCount: 0
     property int notificationsCount: 0
     property bool isStorageRefreshing: false
 
@@ -499,14 +498,6 @@ Singleton {
         storageRefreshTimer.restart();
     }
 
-    function backupTasks() {
-        var tasksPath = root.stateDir + "/twili/tasks.json";
-        Quickshell.execDetached([
-            "bash", "-c",
-            "if [ -f '" + tasksPath + "' ]; then cp -f '" + tasksPath + "' '" + tasksPath + ".bak'; else printf '{\"tasks\":[],\"nextId\":1}' > '" + tasksPath + ".bak'; fi"
-        ]);
-    }
-
     function restartShell() {
         Quickshell.execDetached(["systemctl", "--user", "restart", "twili-shell.service"]);
     }
@@ -580,11 +571,10 @@ Singleton {
             "TWILI_SZ=$(du -sh \"$HOME/.local/state/twili\" 2>/dev/null | awk '{print $1}' || echo \"0B\"); " +
             "THUMB_SZ=$(du -sh \"$HOME/.cache/thumbnails\" 2>/dev/null | awk '{print $1}' || echo \"0B\"); " +
             "CLIP_DB_SZ=$(du -sh \"$HOME/.cache/cliphist\" 2>/dev/null | awk '{print $1}' || echo \"0B\"); " +
-            "TASKS_CNT=$(jq '(.tasks // []) | length' \"$HOME/.local/state/twili/tasks.json\" 2>/dev/null || grep -c '\"id\"' \"$HOME/.local/state/twili/tasks.json\" 2>/dev/null || echo 0); " +
             "NOTIF_CNT=$(jq 'length' \"$HOME/.local/state/twili/notifications.json\" 2>/dev/null || grep -c '\"id\"' \"$HOME/.local/state/twili/notifications.json\" 2>/dev/null || echo 0); " +
-            "printf \"%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s\\n\" " +
+            "printf \"%s|%s|%s|%s|%s|%s|%s|%s|%s|%s\\n\" " +
             "  \"$R_USED / $R_TOT\" \"$R_PCT\" \"$H_USED / $H_TOT\" \"$H_PCT\" " +
-            "  \"$TWILI_SZ\" \"$CLIP_DB_SZ\" \"$THUMB_SZ\" \"$TASKS_CNT\" \"$NOTIF_CNT\" " +
+            "  \"$TWILI_SZ\" \"$CLIP_DB_SZ\" \"$THUMB_SZ\" \"$NOTIF_CNT\" " +
             "  \"${R_PCT%\\%}\" \"${H_PCT%\\%}\""
         ]
         running: false
@@ -594,16 +584,15 @@ Singleton {
                 var raw = data.trim();
                 if (!raw) return;
                 var parts = raw.split("|");
-                if (parts.length >= 11) {
+                if (parts.length >= 10) {
                     root.diskRootUsage = parts[0];
-                    root.diskRootPercent = parseInt(parts[9], 10) || 0;
+                    root.diskRootPercent = parseInt(parts[8], 10) || 0;
                     root.diskHomeUsage = parts[2];
-                    root.diskHomePercent = parseInt(parts[10], 10) || 0;
+                    root.diskHomePercent = parseInt(parts[9], 10) || 0;
                     root.twiliStateSize = parts[4];
                     root.clipboardCacheSize = parts[5];
                     root.thumbnailCacheSize = parts[6];
-                    root.tasksCount = parseInt(parts[7], 10) || 0;
-                    root.notificationsCount = parseInt(parts[8], 10) || 0;
+                    root.notificationsCount = parseInt(parts[7], 10) || 0;
                 }
             }
         }
