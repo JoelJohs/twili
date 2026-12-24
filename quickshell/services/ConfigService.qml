@@ -43,8 +43,6 @@ Singleton {
     property alias hyprShadowRange: configAdapter.hyprShadowRange
     property alias hyprBlurVibrancy: configAdapter.hyprBlurVibrancy
     property alias gpuEcoTuning: configAdapter.gpuEcoTuning
-    property alias dynamicThemeOverride: configAdapter.dynamicThemeOverride
-    property alias themePreset: configAdapter.themePreset
     property alias themeMode: configAdapter.themeMode
     property alias activePowerProfile: configAdapter.activePowerProfile
     property alias autoPowerProfile: configAdapter.autoPowerProfile
@@ -690,8 +688,6 @@ Singleton {
             property int hyprShadowRange: 15
             property real hyprBlurVibrancy: 0.40
             property bool gpuEcoTuning: true
-            property bool dynamicThemeOverride: false
-            property string themePreset: "auto"
             property string themeMode: "dark"
             property string activePowerProfile: "balanced" // "power-saver" | "balanced" | "performance"
             property bool autoPowerProfile: true

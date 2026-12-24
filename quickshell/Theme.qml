@@ -168,6 +168,7 @@ QtObject {
     property string activeMode: "dark"
     property string modeOverride: "auto"
     property string activePreset: "auto"
+    property string activeStyle: "auto"
     property string wallpaperPath: ""
 
     // ── Shared Sharp Wallpaper Source (HomeHeroCard & AppsView) ──
@@ -212,6 +213,7 @@ QtObject {
             if (data.mode) root.activeMode = data.mode;
             if (data.mode_override !== undefined) root.modeOverride = data.mode_override || "auto";
             if (data.preset) root.activePreset = data.preset;
+            root.activeStyle = (data.style && data.style.length > 0) ? data.style : "auto";
             if (data.wallpaper_path) root.wallpaperPath = data.wallpaper_path;
 
             var c = data.colors || {};
