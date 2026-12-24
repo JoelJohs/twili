@@ -1975,7 +1975,7 @@ PanelWindow {
                                 MouseArea {
                                     anchors.fill: parent
                                     cursorShape: Qt.PointingHandCursor
-                                    onClicked: if (root.mprisPlayer && root.mprisPlayer.canControl) root.mprisPlayer.playPause()
+                                    onClicked: if (root.mprisPlayer && root.mprisPlayer.canTogglePlaying) root.mprisPlayer.togglePlaying()
                                 }
                             }
 

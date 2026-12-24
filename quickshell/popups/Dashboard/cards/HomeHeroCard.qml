@@ -891,7 +891,7 @@ ClippingRectangle {
                 MouseArea {
                     anchors.fill: parent
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: if (root.activePlayer && root.activePlayer.canControl) root.activePlayer.playPause()
+                    onClicked: if (root.activePlayer && root.activePlayer.canTogglePlaying) root.activePlayer.togglePlaying()
                 }
             }
 
