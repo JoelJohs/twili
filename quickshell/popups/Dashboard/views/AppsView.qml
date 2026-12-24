@@ -427,12 +427,16 @@ Item {
                                 if (text === "" && root._gridColumns() > 1) {
                                     root.moveSelection(-1)
                                     ev.accepted = true
+                                } else {
+                                    ev.accepted = false
                                 }
                             }
                             Keys.onRightPressed: function(ev) {
                                 if (text === "" && root._gridColumns() > 1) {
                                     root.moveSelection(1)
                                     ev.accepted = true
+                                } else {
+                                    ev.accepted = false
                                 }
                             }
                             Keys.onTabPressed: function(ev) {
