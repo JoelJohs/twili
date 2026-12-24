@@ -173,7 +173,7 @@ QtObject {
     // ── Shared Sharp Wallpaper Source (HomeHeroCard & AppsView) ──
     readonly property string _homeDir: Quickshell.env("HOME") || ""
     readonly property string _cacheDir: Quickshell.env("XDG_CACHE_HOME") || (_homeDir ? (_homeDir + "/.cache") : "")
-    property string sharpWallpaperSource: ""
+    property string sharpWallpaperSource: _computeSharpWallpaperPath()
 
     function _computeSharpWallpaperPath() {
         var p = root.wallpaperPath || "";
@@ -189,7 +189,6 @@ QtObject {
     }
 
     onWallpaperPathChanged: root.reloadSharpWallpaper()
-    Component.onCompleted: root.sharpWallpaperSource = root._computeSharpWallpaperPath()
 
     // ── Global Shell Settings ────────────────────────────────
     property bool screenLocked: false
