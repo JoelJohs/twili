@@ -75,6 +75,7 @@ Item {
 
     function toggleFavorite(app) {
         if (!app || !app.id) return
+        var targetId = app.id
         var id = app.id.endsWith(".desktop") ? app.id : (app.id + ".desktop")
         var list = root.favorites.slice()
         var idx = list.indexOf(id)
@@ -86,6 +87,15 @@ Item {
         root.favorites = list
         _saveState()
         root.updateFilteredApps()
+        if (root.isSearching) {
+            for (var i = 0; i < root.filteredApps.length; i++) {
+                if (root.filteredApps[i].id === targetId) {
+                    root.selectedIndex = i
+                    root.ensureSelectedVisible()
+                    break
+                }
+            }
+        }
     }
 
     function isSystemTool(app) {
