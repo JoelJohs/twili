@@ -381,6 +381,7 @@ Item {
         // ═════════════════════════════════════════════════════
         RowLayout {
             Layout.fillWidth: true
+            Layout.fillHeight: false
             Layout.preferredHeight: 204
             Layout.minimumHeight: 190
             spacing: 10
