@@ -170,6 +170,27 @@ QtObject {
     property string activePreset: "auto"
     property string wallpaperPath: ""
 
+    // ── Shared Sharp Wallpaper Source (HomeHeroCard & AppsView) ──
+    readonly property string _homeDir: Quickshell.env("HOME") || ""
+    readonly property string _cacheDir: Quickshell.env("XDG_CACHE_HOME") || (_homeDir ? (_homeDir + "/.cache") : "")
+    property string sharpWallpaperSource: ""
+
+    function _computeSharpWallpaperPath() {
+        var p = root.wallpaperPath || "";
+        if (p !== "" && !/\.(mp4|webm|mkv|gif)$/i.test(p)) return "file://" + p;
+        return root._cacheDir ? ("file://" + root._cacheDir + "/twili/lock_wallpaper.png") : "";
+    }
+
+    function reloadSharpWallpaper() {
+        root.sharpWallpaperSource = "";
+        Qt.callLater(function() {
+            root.sharpWallpaperSource = root._computeSharpWallpaperPath();
+        });
+    }
+
+    onWallpaperPathChanged: root.reloadSharpWallpaper()
+    Component.onCompleted: root.sharpWallpaperSource = root._computeSharpWallpaperPath()
+
     // ── Global Shell Settings ────────────────────────────────
     property bool screenLocked: false
 

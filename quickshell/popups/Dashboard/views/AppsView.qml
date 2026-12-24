@@ -316,16 +316,39 @@ Item {
         anchors.fill: parent
         spacing: 10
 
-        // ── Search Bar Header ─────────────────────────────────────────────────
-        Item {
+        // ── Wallpaper Header (104px) + Centered Search Pill ──────────────────
+        ClippingRectangle {
+            id: headerBanner
             Layout.fillWidth: true
-            Layout.preferredHeight: 46
+            Layout.preferredHeight: 104
+            radius: Theme.cornerRadius
+            color: Theme.cardBackground
+            border.width: 0
+
+            Image {
+                anchors.fill: parent
+                asynchronous: true
+                cache: false
+                fillMode: Image.PreserveAspectCrop
+                source: Theme.sharpWallpaperSource
+                sourceSize: Qt.size(Math.max(1, Math.round(headerBanner.width)), Math.max(1, Math.round(headerBanner.height)))
+                visible: status === Image.Ready
+            }
+
+            Rectangle {
+                anchors.fill: parent
+                gradient: Gradient {
+                    GradientStop { position: 0.0; color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.36) }
+                    GradientStop { position: 0.55; color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.58) }
+                    GradientStop { position: 1.0; color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.86) }
+                }
+            }
 
             Rectangle {
                 anchors.centerIn: parent
-                width: Math.min(parent.width, 520)
-                height: 42
-                radius: 21
+                width: Math.min(parent.width - 48, 520)
+                height: 44
+                radius: 22
                 color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.90)
 
                 RowLayout {
@@ -346,7 +369,7 @@ Item {
                         Text {
                             anchors { left: parent.left; verticalCenter: parent.verticalCenter }
                             visible: searchInput.text === ""
-                            text: I18n.t("search_apps")
+                            text: I18n.t("apps_search_placeholder")
                             color: Theme.textMuted
                             font.family: Theme.fontDisplay
                             font.pixelSize: 13
@@ -361,6 +384,8 @@ Item {
                             font.pixelSize: 13
                             clip: true
                             selectionColor: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.35)
+                            Accessible.role: Accessible.EditableText
+                            Accessible.name: I18n.t("search_apps")
 
                             onTextChanged: root.searchQuery = text
 
@@ -495,6 +520,8 @@ Item {
                             width: parent.width
                             height: 32
                             radius: 8
+                            Accessible.role: Accessible.ListItem
+                            Accessible.name: modelData.label
                             color: isSelected
                                 ? Theme.accent
                                 : (catH.hovered ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.06) : "transparent")
@@ -546,7 +573,7 @@ Item {
                     anchors.centerIn: parent
                     visible: root.filteredApps.length === 0
                     text: root.isSearching
-                        ? ("Nada coincide con \"" + root.searchQuery.trim() + "\"")
+                        ? I18n.t("apps_no_match").replace("%1", root.searchQuery.trim())
                         : I18n.t("no_apps_found")
                     color: Theme.textMuted
                     font.family: Theme.fontDisplay
@@ -585,6 +612,8 @@ Item {
                                 width: appGrid.cellWidth
                                 height: 124
                                 radius: 14
+                                Accessible.role: Accessible.Button
+                                Accessible.name: modelData.name || ""
                                 color: isSelected
                                     ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.08)
                                     : (tileH.hovered ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.05) : "transparent")
@@ -663,6 +692,8 @@ Item {
                                 width: searchList.width
                                 height: 52
                                 radius: 12
+                                Accessible.role: Accessible.Button
+                                Accessible.name: modelData.name || ""
                                 color: isSelected
                                     ? Theme.accent
                                     : (rowH.hovered ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.06) : "transparent")
@@ -790,12 +821,12 @@ Item {
                 }
             }
 
-            KeyHint { keyText: root.isSearching ? "↑ ↓" : "← ↑ ↓ →"; labelText: "moverse" }
-            KeyHint { keyText: "Enter"; labelText: "abrir" }
-            KeyHint { keyText: "Ctrl D"; labelText: "favorita" }
+            KeyHint { keyText: root.isSearching ? "↑ ↓" : "← ↑ ↓ →"; labelText: I18n.t("apps_hint_move") }
+            KeyHint { keyText: "Enter"; labelText: I18n.t("apps_hint_open") }
+            KeyHint { keyText: "Ctrl D"; labelText: I18n.t("apps_hint_favorite") }
             KeyHint {
                 keyText: root.isSearching ? "Esc" : "Tab"
-                labelText: root.isSearching ? "borrar búsqueda" : "categoría"
+                labelText: root.isSearching ? I18n.t("apps_hint_clear") : I18n.t("apps_hint_category")
             }
         }
     }

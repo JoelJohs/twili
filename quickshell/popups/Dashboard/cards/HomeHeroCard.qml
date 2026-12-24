@@ -25,28 +25,7 @@ ClippingRectangle {
     color: Theme.cardBackground
     border.width: 0
 
-    // ── Wallpaper & Cover Art ─────────────────────────────────
-    readonly property string homeDir: Quickshell.env("HOME") || ""
-    readonly property string cacheDir: Quickshell.env("XDG_CACHE_HOME") || (homeDir ? (homeDir + "/.cache") : "")
-    readonly property string sharpWallpaperPath: {
-        var p = Theme.wallpaperPath || "";
-        if (p !== "" && !/\.(mp4|webm|mkv|gif)$/i.test(p)) return "file://" + p;
-        return cacheDir ? ("file://" + cacheDir + "/twili/lock_wallpaper.png") : "";
-    }
-
-    function reloadWallpaper(): void {
-        wallpaperImg.source = "";
-        Qt.callLater(function() {
-            wallpaperImg.source = root.sharpWallpaperPath;
-        });
-    }
-
-    Connections {
-        target: Theme
-        function onWallpaperPathChanged() {
-            root.reloadWallpaper();
-        }
-    }
+    // ── Wallpaper & Cover Art (shared via Theme.sharpWallpaperSource) ──
 
     // ── Clock & Modes ─────────────────────────────────────────
     property date currentTime: new Date()
@@ -194,7 +173,7 @@ ClippingRectangle {
         asynchronous: true
         cache: false
         fillMode: Image.PreserveAspectCrop
-        source: root.sharpWallpaperPath
+        source: Theme.sharpWallpaperSource
         sourceSize: Qt.size(Math.max(1, Math.round(root.width)), Math.max(1, Math.round(root.height)))
         visible: status === Image.Ready
     }
