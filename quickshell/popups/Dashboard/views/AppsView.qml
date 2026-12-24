@@ -534,7 +534,7 @@ Item {
                             readonly property bool isSelected: root.selectedCategoryIndex === index
 
                             width: parent.width
-                            height: 32
+                            height: 30
                             radius: 8
                             Accessible.role: Accessible.ListItem
                             Accessible.name: modelData.label
