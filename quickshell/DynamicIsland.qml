@@ -431,8 +431,8 @@ PanelWindow {
 
     // ── Dashboard Tabs & Hardware Monitoring State ─────────────
     property int selectedDashboardTab: 0 // 0: Resumen, 1: Calendario, 2: Rendimiento, 3: Herramientas, 4: Historial
-    property bool nightLightActive: false
-    property int nightLightKelvin: 6500
+    readonly property bool nightLightActive: ConfigService.nightLightEnabled
+    readonly property int nightLightKelvin: ConfigService.nightLightTemp
     readonly property var clipboardItems: ClipboardService.items
     property string clipSearchQuery: ""
 
@@ -721,15 +721,6 @@ PanelWindow {
         return (bytesPerSec / (1024 * 1024)).toFixed(2) + " MB/s";
     }
 
-    Process {
-        id: nightLightCheckProc
-        command: ["bash", "-c", "pgrep -x hyprsunset >/dev/null 2>&1 || pgrep -x gammastep >/dev/null 2>&1 || pgrep -x wlsunset >/dev/null 2>&1"]
-        running: false
-        onExited: (code, status) => {
-            root.nightLightActive = (code === 0);
-        }
-    }
-
     function refreshClipboard() {
         ClipboardService.refresh();
     }
@@ -740,8 +731,7 @@ PanelWindow {
     }
 
     function checkNightLightStatus() {
-        nightLightCheckProc.running = false;
-        nightLightCheckProc.running = true;
+        // State is owned by ConfigService
     }
 
     function getKelvinDesc(k: int): string {
@@ -752,29 +742,15 @@ PanelWindow {
     }
 
     function applyNightLightTemperature(k: int): void {
-        var clamped = Math.max(3000, Math.min(6500, k));
-        root.nightLightKelvin = clamped;
-        if (clamped >= 6500) {
-            root.nightLightActive = false;
-            Quickshell.execDetached([
-                "bash", "-c",
-                "pkill -x hyprsunset 2>/dev/null; pkill -x gammastep 2>/dev/null; pkill -x wlsunset 2>/dev/null || true"
-            ]);
-        } else {
-            root.nightLightActive = true;
-            Quickshell.execDetached([
-                "bash", "-c",
-                "pkill -x hyprsunset 2>/dev/null; pkill -x gammastep 2>/dev/null; pkill -x wlsunset 2>/dev/null || true; if command -v hyprsunset >/dev/null 2>&1; then hyprsunset -t " + clamped + " & elif command -v gammastep >/dev/null 2>&1; then gammastep -O " + clamped + " & elif command -v wlsunset >/dev/null 2>&1; then wlsunset -t " + clamped + " & fi"
-            ]);
-        }
+        var clamped = Math.max(2500, Math.min(6500, k));
+        ConfigService.nightLightTemp = clamped;
+        ConfigService.nightLightEnabled = (clamped < 6500);
+        ConfigService.applyNightLight();
     }
 
     function toggleNightLight(): void {
-        if (root.nightLightActive) {
-            root.applyNightLightTemperature(6500);
-        } else {
-            root.applyNightLightTemperature(4500);
-        }
+        ConfigService.nightLightEnabled = !ConfigService.nightLightEnabled;
+        ConfigService.applyNightLight();
     }
 
     // ── Full-Screen Backdrop Area for Outside Clicks ─────────
@@ -3945,8 +3921,9 @@ PanelWindow {
                                                 var ratio = Math.max(0.0, Math.min(1.0, (mx - 6) / kelvinSliderTrack.width));
                                                 var k = Math.round(3000 + ratio * 3500);
                                                 k = Math.round(k / 100) * 100;
-                                                root.nightLightKelvin = Math.max(3000, Math.min(6500, k));
-                                                root.nightLightActive = (root.nightLightKelvin < 6500);
+                                                var clamped = Math.max(3000, Math.min(6500, k));
+                                                ConfigService.nightLightTemp = clamped;
+                                                ConfigService.nightLightEnabled = (clamped < 6500);
                                             }
 
                                             onPositionChanged: mouse => {
@@ -3954,7 +3931,7 @@ PanelWindow {
                                             }
                                             onPressed: mouse => updateFromMouse(mouse.x)
                                             onReleased: mouse => {
-                                                root.applyNightLightTemperature(root.nightLightKelvin);
+                                                ConfigService.applyNightLight();
                                             }
                                         }
                                     }

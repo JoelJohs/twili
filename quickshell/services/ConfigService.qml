@@ -30,6 +30,7 @@ Singleton {
     property bool focusModeActive: false
     readonly property int edgeTriggerThickness: 4
     property bool _focusBootApplied: false
+    property bool _startupEffectsApplied: false
 
     function toggleFocusMode(): void {
         focusModeActive = !focusModeActive;
@@ -661,6 +662,16 @@ Singleton {
             }
             if (typeof ShellState !== "undefined" && ShellState.dnd !== root.adapter.dndEnabled) {
                 ShellState.dnd = root.adapter.dndEnabled;
+            }
+            if (!root._startupEffectsApplied) {
+                root._startupEffectsApplied = true;
+                root.applyIdleTimers();
+                if (configAdapter.nightLightEnabled) {
+                    root.applyNightLight();
+                }
+                if (configAdapter.activeShader && configAdapter.activeShader.length > 0) {
+                    root.applyScreenShader(configAdapter.activeShader, configAdapter.shaderIntensity);
+                }
             }
         }
         onLoadFailed: function(error) {
