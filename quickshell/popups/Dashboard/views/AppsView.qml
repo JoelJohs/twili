@@ -118,9 +118,11 @@ Item {
         var q = root.searchQuery.trim().toLowerCase()
 
         if (q === "") {
+            var cat = root.categoriesList[root.selectedCategoryIndex]
+            var catId = cat ? cat.id : "all"
             var out = []
             for (var i = 0; i < root.validApps.length; i++) {
-                if (root.matchesCategory(root.validApps[i], root.activeCategoryId)) {
+                if (root.matchesCategory(root.validApps[i], catId)) {
                     out.push(root.validApps[i])
                 }
             }
