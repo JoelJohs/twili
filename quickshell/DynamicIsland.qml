@@ -743,8 +743,12 @@ PanelWindow {
 
     function applyNightLightTemperature(k: int): void {
         var clamped = Math.max(2500, Math.min(6500, k));
-        ConfigService.nightLightTemp = clamped;
-        ConfigService.nightLightEnabled = (clamped < 6500);
+        if (clamped >= 6500) {
+            ConfigService.nightLightEnabled = false;
+        } else {
+            ConfigService.nightLightTemp = clamped;
+            ConfigService.nightLightEnabled = true;
+        }
         ConfigService.applyNightLight();
     }
 
@@ -3887,12 +3891,12 @@ PanelWindow {
                                         radius: 6
                                         color: Theme.surfaceContainer
 
-                                        // Warmth fill: starts warm on left (3000K) and reaches 6500K on right
+                                        // Warmth fill: starts warm on left (2500K) and reaches 6500K on right
                                         Rectangle {
                                             anchors.left: parent.left
                                             anchors.top: parent.top
                                             anchors.bottom: parent.bottom
-                                            width: Math.max(0, Math.min(parent.width, parent.width * ((root.nightLightKelvin - 3000) / 3500.0)))
+                                            width: Math.max(0, Math.min(parent.width, parent.width * (((root.nightLightActive ? root.nightLightKelvin : 6500) - 2500) / 4000.0)))
                                             radius: 6
                                             color: root.nightLightActive ? Theme.accent : Theme.textMuted
                                         }
@@ -3900,7 +3904,7 @@ PanelWindow {
                                         // Slider thumb
                                         Rectangle {
                                             id: kelvinSliderThumb
-                                            x: Math.max(0, Math.min(parent.width - width, parent.width * ((root.nightLightKelvin - 3000) / 3500.0) - (width / 2)))
+                                            x: Math.max(0, Math.min(parent.width - width, parent.width * (((root.nightLightActive ? root.nightLightKelvin : 6500) - 2500) / 4000.0) - (width / 2)))
                                             anchors.verticalCenter: parent.verticalCenter
                                             width: 16
                                             height: 16
@@ -3919,11 +3923,15 @@ PanelWindow {
 
                                             function updateFromMouse(mx) {
                                                 var ratio = Math.max(0.0, Math.min(1.0, (mx - 6) / kelvinSliderTrack.width));
-                                                var k = Math.round(3000 + ratio * 3500);
+                                                var k = Math.round(2500 + ratio * 4000);
                                                 k = Math.round(k / 100) * 100;
-                                                var clamped = Math.max(3000, Math.min(6500, k));
-                                                ConfigService.nightLightTemp = clamped;
-                                                ConfigService.nightLightEnabled = (clamped < 6500);
+                                                var clamped = Math.max(2500, Math.min(6500, k));
+                                                if (clamped >= 6500) {
+                                                    ConfigService.nightLightEnabled = false;
+                                                } else {
+                                                    ConfigService.nightLightTemp = clamped;
+                                                    ConfigService.nightLightEnabled = true;
+                                                }
                                             }
 
                                             onPositionChanged: mouse => {

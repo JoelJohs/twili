@@ -27,7 +27,6 @@ Singleton {
     property alias language: configAdapter.language
     property alias avatarPath: configAdapter.avatarPath
     property alias focusModeBoot: configAdapter.focusModeBoot
-    property alias focusModeOnBoot: configAdapter.focusModeBoot
     property alias focusModeHoverExpand: configAdapter.focusModeHoverExpand
     property bool focusModeActive: false
     property bool caffeineOn: false
@@ -53,7 +52,6 @@ Singleton {
     property alias themeMode: configAdapter.themeMode
     property alias activePowerProfile: configAdapter.activePowerProfile
     property alias autoPowerProfile: configAdapter.autoPowerProfile
-    property alias batteryCare80: configAdapter.batteryCare80
     property alias idleDimMinutes: configAdapter.idleDimMinutes
     property alias idleLockMinutes: configAdapter.idleLockMinutes
     property alias idleSuspendMinutes: configAdapter.idleSuspendMinutes
@@ -396,7 +394,9 @@ Singleton {
     function applyAutoPowerProfile(): void {
         if (!root.ready || !root.adapter || !root.adapter.autoPowerProfile) return;
         if (root.gamerModeActive) return;
-        root.setPowerProfile(UPower.onBattery ? "power-saver" : "balanced");
+        var target = UPower.onBattery ? "power-saver" : "balanced";
+        if (root.adapter.activePowerProfile === target) return;
+        root.setPowerProfile(target);
     }
 
     Connections {
@@ -404,12 +404,6 @@ Singleton {
         function onOnBatteryChanged() {
             root.applyAutoPowerProfile();
         }
-    }
-
-    function setBatteryCare(enabled) {
-        if (!root.adapter) return;
-        root.adapter.batteryCare80 = Boolean(enabled);
-        Quickshell.execDetached(["twili", "battery", "threshold", enabled ? "80" : "100"]);
     }
 
     Process {
@@ -719,6 +713,7 @@ Singleton {
             }
             if (!root._startupEffectsApplied) {
                 root._startupEffectsApplied = true;
+                root.applyAutoPowerProfile();
                 root.applyIdleTimers();
                 if (configAdapter.nightLightEnabled) {
                     root.applyNightLight();
@@ -755,7 +750,6 @@ Singleton {
             property string themeMode: "dark"
             property string activePowerProfile: "balanced" // "power-saver" | "balanced" | "performance"
             property bool autoPowerProfile: true
-            property bool batteryCare80: false
             property int idleDimMinutes: 5
             property int idleLockMinutes: 10
             property int idleSuspendMinutes: 20

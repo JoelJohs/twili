@@ -433,10 +433,7 @@ Item {
                                 anchors.fill: parent
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    BatteryService.toggleThreshold();
-                                    ConfigService.setBatteryCare(!BatteryService.isCareMode);
-                                }
+                                onClicked: BatteryService.toggleThreshold()
                             }
                         }
                     }
