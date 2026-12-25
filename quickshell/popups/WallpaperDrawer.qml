@@ -183,7 +183,7 @@ PanelWindow {
             if (list && list.length > 0) item = list[0];
         }
         if (!item || !item.path) return;
-        var m = (ConfigService.themeMode === "dark" || ConfigService.themeMode === "light")
+        var m = (ConfigService.themeMode === "dark" || ConfigService.themeMode === "light" || ConfigService.themeMode === "auto")
             ? ConfigService.themeMode
             : (item.suggestedMode || root.selectedMode);
         var s = item.suggestedScheme || root.selectedScheme;

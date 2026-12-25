@@ -27,7 +27,10 @@ Rectangle {
         { id: "pastel",     labelKey: "style_pastel",     descKey: "style_pastel_desc" },
         { id: "vivid",      labelKey: "style_vivid",      descKey: "style_vivid_desc" },
         { id: "solid",      labelKey: "style_solid",      descKey: "style_solid_desc" },
+        { id: "natural",    labelKey: "style_natural",    descKey: "style_natural_desc" },
         { id: "expressive", labelKey: "style_expressive", descKey: "style_expressive_desc" },
+        { id: "fruit",      labelKey: "style_fruit",      descKey: "style_fruit_desc" },
+        { id: "rainbow",    labelKey: "style_rainbow",    descKey: "style_rainbow_desc" },
         { id: "neutral",    labelKey: "style_neutral",    descKey: "style_neutral_desc" },
         { id: "mono",       labelKey: "style_mono",       descKey: "style_mono_desc" }
     ]
