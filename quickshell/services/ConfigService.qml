@@ -4,6 +4,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
+import Quickshell.Wayland
 import Quickshell.Services.UPower
 import ".."
 
@@ -29,6 +30,11 @@ Singleton {
     property alias focusModeOnBoot: configAdapter.focusModeBoot
     property alias focusModeHoverExpand: configAdapter.focusModeHoverExpand
     property bool focusModeActive: false
+    property bool caffeineOn: false
+    readonly property bool suspendAllowed: root.ready
+        && root.idleSuspendMinutes > 0
+        && !root.caffeineOn
+        && !CavaService.isAudioActive
     readonly property int edgeTriggerThickness: 4
     property bool _focusBootApplied: false
     property bool _startupEffectsApplied: false
@@ -406,29 +412,51 @@ Singleton {
         Quickshell.execDetached(["twili", "battery", "threshold", enabled ? "80" : "100"]);
     }
 
+    Process {
+        id: caffeineProc
+        command: [
+            "systemd-inhibit", "--what=idle:sleep",
+            "--who=Twili", "--why=Caffeine mode", "sleep", "infinity"
+        ]
+        running: root.caffeineOn
+    }
+
+    IdleMonitor {
+        id: suspendMonitor
+        enabled: root.suspendAllowed
+        timeout: Math.max(1, root.idleSuspendMinutes * 60)
+        respectInhibitors: true
+        onIsIdleChanged: {
+            if (isIdle && root.suspendAllowed) {
+                Quickshell.execDetached(["systemctl", "suspend"]);
+            }
+        }
+    }
+
     function applyIdleTimers() {
         if (!root.adapter) return;
-        var dimSec = root.adapter.idleDimMinutes * 60;
-        var lockSec = root.adapter.idleLockMinutes * 60;
-        var suspendSec = root.adapter.idleSuspendMinutes * 60;
+        var dimMin = Math.max(0, root.adapter.idleDimMinutes);
+        var lockMin = Math.max(0, root.adapter.idleLockMinutes);
 
         var conf = "general {\n"
             + "    lock_cmd = quickshell ipc call lock lock || pidof hyprlock || hyprlock\n"
             + "    before_sleep_cmd = loginctl lock-session\n"
-            + "}\n\n"
-            + "listener {\n"
-            + "    timeout = " + dimSec + "\n"
-            + "    on-timeout = brightnessctl -s set 10%\n"
-            + "    on-resume = brightnessctl -r\n"
-            + "}\n\n"
-            + "listener {\n"
-            + "    timeout = " + lockSec + "\n"
-            + "    on-timeout = loginctl lock-session\n"
-            + "}\n\n"
-            + "listener {\n"
-            + "    timeout = " + suspendSec + "\n"
-            + "    on-timeout = systemctl suspend\n"
             + "}\n";
+
+        if (dimMin > 0) {
+            conf += "\nlistener {\n"
+                + "    timeout = " + (dimMin * 60) + "\n"
+                + "    on-timeout = brightnessctl -s set 10%\n"
+                + "    on-resume = brightnessctl -r\n"
+                + "}\n";
+        }
+
+        if (lockMin > 0) {
+            conf += "\nlistener {\n"
+                + "    timeout = " + (lockMin * 60) + "\n"
+                + "    on-timeout = loginctl lock-session\n"
+                + "}\n";
+        }
 
         var idlePath = root.stateDir + "/twili/hypridle.conf";
         saveIdleProc.command = [

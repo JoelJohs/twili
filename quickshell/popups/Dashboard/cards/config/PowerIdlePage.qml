@@ -596,7 +596,7 @@ Item {
                         }
                     }
 
-                    // ── Slider 1: Screen Dimming (1..15 min) ──
+                    // ── Slider 1: Screen Dimming (1..15 min, 0 = Nunca at right end) ──
                     ColumnLayout {
                         Layout.fillWidth: true
                         spacing: 4
@@ -617,7 +617,7 @@ Item {
                             Row {
                                 spacing: 4
                                 Rectangle {
-                                    width: 44
+                                    width: ConfigService.idleDimMinutes === 0 && !dimInput.activeFocus ? 58 : 44
                                     height: 22
                                     radius: 6
                                     color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.12)
@@ -635,21 +635,25 @@ Item {
                                         font.bold: true
                                         color: Theme.accent
                                         selectByMouse: true
-                                        validator: IntValidator { bottom: 1; top: 15 }
-                                        text: !activeFocus ? ConfigService.idleDimMinutes : text
+                                        validator: IntValidator { bottom: 0; top: 15 }
+                                        text: !activeFocus
+                                            ? (ConfigService.idleDimMinutes === 0 ? I18n.t("idle_never") : ConfigService.idleDimMinutes.toString())
+                                            : text
+                                        onActiveFocusChanged: if (activeFocus) text = ConfigService.idleDimMinutes.toString()
                                         onEditingFinished: {
                                             var val = parseInt(text, 10);
                                             if (!isNaN(val)) {
-                                                val = Math.max(1, Math.min(15, val));
-                                                text = val;
+                                                val = val <= 0 ? 0 : Math.max(1, Math.min(15, val));
                                                 ConfigService.idleDimMinutes = val;
                                                 ConfigService.applyIdleTimers();
                                             }
+                                            focus = false;
                                         }
                                     }
                                 }
 
                                 Text {
+                                    visible: ConfigService.idleDimMinutes > 0 || dimInput.activeFocus
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: I18n.t("minutes_suffix")
                                     font.family: Theme.fontMono
@@ -660,18 +664,21 @@ Item {
                             }
                         }
 
-                        // Slider Track
+                        // Slider Track (1..15, rightmost = 0 / Nunca)
                         Rectangle {
                             id: dimTrack
                             Layout.fillWidth: true
                             Layout.preferredHeight: 8
                             radius: 4
                             color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.10)
+                            readonly property real frac: ConfigService.idleDimMinutes === 0
+                                ? 1.0
+                                : Math.max(0.0, Math.min(1.0, (ConfigService.idleDimMinutes - 1) / 15.0))
 
                             Rectangle {
                                 height: parent.height
                                 radius: 4
-                                width: Math.max(0, Math.min(parent.width, ((ConfigService.idleDimMinutes - 1) / 14) * parent.width))
+                                width: parent.frac * parent.width
                                 color: Theme.accent
                             }
 
@@ -683,7 +690,7 @@ Item {
                                 border.color: Theme.accent
                                 border.width: 2
                                 anchors.verticalCenter: parent.verticalCenter
-                                x: Math.max(0, Math.min(parent.width - width, ((ConfigService.idleDimMinutes - 1) / 14) * (parent.width - width)))
+                                x: parent.frac * (parent.width - width)
                             }
 
                             MouseArea {
@@ -691,7 +698,8 @@ Item {
                                 cursorShape: Qt.PointingHandCursor
                                 function updateDim(mouseX) {
                                     var ratio = Math.max(0.0, Math.min(1.0, mouseX / parent.width));
-                                    ConfigService.idleDimMinutes = Math.round(1 + ratio * 14);
+                                    var step = Math.round(ratio * 15);
+                                    ConfigService.idleDimMinutes = (step >= 15) ? 0 : (1 + step);
                                 }
                                 onClicked: event => { updateDim(event.x); ConfigService.applyIdleTimers(); }
                                 onPressed: event => updateDim(event.x)
@@ -701,7 +709,7 @@ Item {
                         }
                     }
 
-                    // ── Slider 2: Session Lock (2..30 min) ──
+                    // ── Slider 2: Session Lock (2..30 min, 0 = Nunca at right end) ──
                     ColumnLayout {
                         Layout.fillWidth: true
                         spacing: 4
@@ -722,7 +730,7 @@ Item {
                             Row {
                                 spacing: 4
                                 Rectangle {
-                                    width: 44
+                                    width: ConfigService.idleLockMinutes === 0 && !lockInput.activeFocus ? 58 : 44
                                     height: 22
                                     radius: 6
                                     color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.12)
@@ -740,21 +748,25 @@ Item {
                                         font.bold: true
                                         color: Theme.accent
                                         selectByMouse: true
-                                        validator: IntValidator { bottom: 2; top: 30 }
-                                        text: !activeFocus ? ConfigService.idleLockMinutes : text
+                                        validator: IntValidator { bottom: 0; top: 30 }
+                                        text: !activeFocus
+                                            ? (ConfigService.idleLockMinutes === 0 ? I18n.t("idle_never") : ConfigService.idleLockMinutes.toString())
+                                            : text
+                                        onActiveFocusChanged: if (activeFocus) text = ConfigService.idleLockMinutes.toString()
                                         onEditingFinished: {
                                             var val = parseInt(text, 10);
                                             if (!isNaN(val)) {
-                                                val = Math.max(2, Math.min(30, val));
-                                                text = val;
+                                                val = val <= 0 ? 0 : Math.max(2, Math.min(30, val));
                                                 ConfigService.idleLockMinutes = val;
                                                 ConfigService.applyIdleTimers();
                                             }
+                                            focus = false;
                                         }
                                     }
                                 }
 
                                 Text {
+                                    visible: ConfigService.idleLockMinutes > 0 || lockInput.activeFocus
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: I18n.t("minutes_suffix")
                                     font.family: Theme.fontMono
@@ -771,11 +783,14 @@ Item {
                             Layout.preferredHeight: 8
                             radius: 4
                             color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.10)
+                            readonly property real frac: ConfigService.idleLockMinutes === 0
+                                ? 1.0
+                                : Math.max(0.0, Math.min(1.0, (ConfigService.idleLockMinutes - 2) / 29.0))
 
                             Rectangle {
                                 height: parent.height
                                 radius: 4
-                                width: Math.max(0, Math.min(parent.width, ((ConfigService.idleLockMinutes - 2) / 28) * parent.width))
+                                width: parent.frac * parent.width
                                 color: Theme.accent
                             }
 
@@ -787,7 +802,7 @@ Item {
                                 border.color: Theme.accent
                                 border.width: 2
                                 anchors.verticalCenter: parent.verticalCenter
-                                x: Math.max(0, Math.min(parent.width - width, ((ConfigService.idleLockMinutes - 2) / 28) * (parent.width - width)))
+                                x: parent.frac * (parent.width - width)
                             }
 
                             MouseArea {
@@ -795,7 +810,8 @@ Item {
                                 cursorShape: Qt.PointingHandCursor
                                 function updateLock(mouseX) {
                                     var ratio = Math.max(0.0, Math.min(1.0, mouseX / parent.width));
-                                    ConfigService.idleLockMinutes = Math.round(2 + ratio * 28);
+                                    var step = Math.round(ratio * 29);
+                                    ConfigService.idleLockMinutes = (step >= 29) ? 0 : (2 + step);
                                 }
                                 onClicked: event => { updateLock(event.x); ConfigService.applyIdleTimers(); }
                                 onPressed: event => updateLock(event.x)
@@ -805,7 +821,7 @@ Item {
                         }
                     }
 
-                    // ── Slider 3: System Suspend (5..60 min) ──
+                    // ── Slider 3: System Suspend (5..60 min, 0 = Nunca at right end) ──
                     ColumnLayout {
                         Layout.fillWidth: true
                         spacing: 4
@@ -826,7 +842,7 @@ Item {
                             Row {
                                 spacing: 4
                                 Rectangle {
-                                    width: 44
+                                    width: ConfigService.idleSuspendMinutes === 0 && !suspendInput.activeFocus ? 58 : 44
                                     height: 22
                                     radius: 6
                                     color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.12)
@@ -844,21 +860,24 @@ Item {
                                         font.bold: true
                                         color: Theme.accent
                                         selectByMouse: true
-                                        validator: IntValidator { bottom: 5; top: 60 }
-                                        text: !activeFocus ? ConfigService.idleSuspendMinutes : text
+                                        validator: IntValidator { bottom: 0; top: 60 }
+                                        text: !activeFocus
+                                            ? (ConfigService.idleSuspendMinutes === 0 ? I18n.t("idle_never") : ConfigService.idleSuspendMinutes.toString())
+                                            : text
+                                        onActiveFocusChanged: if (activeFocus) text = ConfigService.idleSuspendMinutes.toString()
                                         onEditingFinished: {
                                             var val = parseInt(text, 10);
                                             if (!isNaN(val)) {
-                                                val = Math.max(5, Math.min(60, val));
-                                                text = val;
+                                                val = val <= 0 ? 0 : Math.max(5, Math.min(60, val));
                                                 ConfigService.idleSuspendMinutes = val;
-                                                ConfigService.applyIdleTimers();
                                             }
+                                            focus = false;
                                         }
                                     }
                                 }
 
                                 Text {
+                                    visible: ConfigService.idleSuspendMinutes > 0 || suspendInput.activeFocus
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: I18n.t("minutes_suffix")
                                     font.family: Theme.fontMono
@@ -875,11 +894,14 @@ Item {
                             Layout.preferredHeight: 8
                             radius: 4
                             color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.10)
+                            readonly property real frac: ConfigService.idleSuspendMinutes === 0
+                                ? 1.0
+                                : Math.max(0.0, Math.min(1.0, (ConfigService.idleSuspendMinutes - 5) / 56.0))
 
                             Rectangle {
                                 height: parent.height
                                 radius: 4
-                                width: Math.max(0, Math.min(parent.width, ((ConfigService.idleSuspendMinutes - 5) / 55) * parent.width))
+                                width: parent.frac * parent.width
                                 color: Theme.accent
                             }
 
@@ -891,7 +913,7 @@ Item {
                                 border.color: Theme.accent
                                 border.width: 2
                                 anchors.verticalCenter: parent.verticalCenter
-                                x: Math.max(0, Math.min(parent.width - width, ((ConfigService.idleSuspendMinutes - 5) / 55) * (parent.width - width)))
+                                x: parent.frac * (parent.width - width)
                             }
 
                             MouseArea {
@@ -899,12 +921,12 @@ Item {
                                 cursorShape: Qt.PointingHandCursor
                                 function updateSuspend(mouseX) {
                                     var ratio = Math.max(0.0, Math.min(1.0, mouseX / parent.width));
-                                    ConfigService.idleSuspendMinutes = Math.round(5 + ratio * 55);
+                                    var step = Math.round(ratio * 56);
+                                    ConfigService.idleSuspendMinutes = (step >= 56) ? 0 : (5 + step);
                                 }
-                                onClicked: event => { updateSuspend(event.x); ConfigService.applyIdleTimers(); }
+                                onClicked: event => updateSuspend(event.x)
                                 onPressed: event => updateSuspend(event.x)
                                 onPositionChanged: event => updateSuspend(event.x)
-                                onReleased: ConfigService.applyIdleTimers()
                             }
                         }
                     }

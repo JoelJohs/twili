@@ -116,38 +116,8 @@ Rectangle {
     }
 
     // ─────────────────────────────────────────────────────────
-    //  Caffeine (systemd-inhibit, detached so it survives Loader unload)
+    //  Caffeine (owned by ConfigService.caffeineOn)
     // ─────────────────────────────────────────────────────────
-    property bool caffeineOn: false
-
-    Process {
-        id: caffeineCheck
-        command: ["pgrep", "-f", "systemd-inhibit.*Caffeine"]
-        running: false
-        stdout: StdioCollector {
-            onStreamFinished: root.caffeineOn = text.trim() !== ""
-        }
-    }
-
-    Process {
-        id: caffeineKill
-        command: ["pkill", "-f", "systemd-inhibit.*Caffeine"]
-        running: false
-        onRunningChanged: if (!running) root.caffeineOn = false
-    }
-
-    function _caffeineToggle() {
-        if (root.caffeineOn) {
-            caffeineKill.running = false;
-            caffeineKill.running = true;
-        } else {
-            Quickshell.execDetached([
-                "systemd-inhibit", "--what=idle:sleep",
-                "--who=Twili", "--why=Caffeine mode", "sleep", "infinity"
-            ]);
-            root.caffeineOn = true;
-        }
-    }
 
     // ─────────────────────────────────────────────────────────
     //  Hotspot
@@ -332,10 +302,9 @@ Rectangle {
     }
 
     // One-shot refresh on panel open for states without a native system event
-    // (systemd-inhibit caffeine, rfkill, hotspot, screen_shader)
+    // (rfkill, hotspot, screen_shader)
     function _refreshOnOpen() {
         root._wifiPoll();
-        caffeineCheck.running = false; caffeineCheck.running = true;
         airplaneCheck.running = false; airplaneCheck.running = true;
         hsActiveCheckProc.running = false; hsActiveCheckProc.running = true;
         filterCheckProc.running = false; filterCheckProc.running = true;
@@ -857,10 +826,10 @@ Rectangle {
                     TglBtn {
                         visible: root.showMore
                         width: tileGrid.btnW; height: tileGrid.btnH
-                        on: root.caffeineOn
+                        on: ConfigService.caffeineOn
                         icon: "󰅶"
                         label: I18n.lang === "es" ? "Cafeína" : "Caffeine"
-                        onToggled: root._caffeineToggle()
+                        onToggled: ConfigService.caffeineOn = !ConfigService.caffeineOn
                     }
 
                     TglBtn {
