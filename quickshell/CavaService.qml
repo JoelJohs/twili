@@ -32,12 +32,24 @@ QtObject {
         return false;
     }
 
+    property var _sinkLinks: PwNodeLinkTracker {
+        id: sinkLinks
+        node: Pipewire.defaultAudioSink
+    }
+
+    property var _linkTracker: PwObjectTracker {
+        objects: Pipewire.defaultAudioSink
+            ? [Pipewire.defaultAudioSink].concat(sinkLinks.linkGroups)
+            : []
+    }
+
     readonly property bool hasAudioOutputStreams: {
-        if (!Pipewire.nodes || !Pipewire.nodes.values) return false;
-        for (var j = 0; j < Pipewire.nodes.values.length; j++) {
-            var n = Pipewire.nodes.values[j];
-            if (n && n.isStream && n.properties && n.properties["media.class"] === "Stream/Output/Audio"
-                && n.audio && !n.audio.muted && n.audio.volume > 0.01) {
+        var sink = Pipewire.defaultAudioSink;
+        if (!sink || !sinkLinks.linkGroups) return false;
+        var groups = sinkLinks.linkGroups;
+        for (var j = 0; j < groups.length; j++) {
+            var g = groups[j];
+            if (g && g.target === sink && g.state === PwLinkState.Active) {
                 return true;
             }
         }
