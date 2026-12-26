@@ -47,6 +47,7 @@ Item {
                     }
 
                     SliderRow {
+                        objectName: "gaps_in"
                         label: I18n.lang === "es" ? "Margen entre ventanas" : "Inner window gap"
                         value: ConfigService.hyprGapsIn
                         from: 0; to: 24; stepSize: 1; suffix: "px"
@@ -54,6 +55,7 @@ Item {
                     }
 
                     SliderRow {
+                        objectName: "gaps_out"
                         label: I18n.lang === "es" ? "Margen exterior" : "Outer screen gap"
                         value: ConfigService.hyprGapsOut
                         from: Theme.borderWidth + 2; to: 40; stepSize: 1; suffix: "px"
@@ -61,6 +63,7 @@ Item {
                     }
 
                     SliderRow {
+                        objectName: "rounding"
                         label: I18n.lang === "es" ? "Redondeo de esquinas" : "Corner rounding"
                         value: ConfigService.hyprRounding
                         from: 0; to: 30; stepSize: 1; suffix: "px"
@@ -68,6 +71,7 @@ Item {
                     }
 
                     SliderRow {
+                        objectName: "border_size"
                         label: I18n.lang === "es" ? "Grosor del borde" : "Border thickness"
                         value: ConfigService.hyprBorderSize
                         from: 0; to: 6; stepSize: 1; suffix: "px"
@@ -75,12 +79,14 @@ Item {
                     }
 
                     ToggleRow {
+                        objectName: "shadows"
                         label: I18n.lang === "es" ? "Sombras en ventanas" : "Window shadows"
                         checked: ConfigService.hyprShadowEnabled
                         onToggled: function(v) { ConfigService.hyprShadowEnabled = v; ConfigService.applyHyprGeometry(); }
                     }
 
                     SliderRow {
+                        objectName: "shadow_range"
                         enabled: ConfigService.hyprShadowEnabled
                         label: I18n.lang === "es" ? "Alcance de sombra" : "Shadow range"
                         value: ConfigService.hyprShadowRange
@@ -89,6 +95,7 @@ Item {
                     }
 
                     SliderRow {
+                        objectName: "blur_vibrancy"
                         label: I18n.lang === "es" ? "Viveza del desenfoque" : "Blur vibrancy"
                         value: Math.round(ConfigService.hyprBlurVibrancy * 100)
                         from: 0; to: 100; stepSize: 5; suffix: "%"
@@ -96,6 +103,7 @@ Item {
                     }
 
                     ToggleRow {
+                        objectName: "gpu_eco"
                         label: I18n.lang === "es" ? "Ahorro de gráfica" : "GPU power saving"
                         description: I18n.lang === "es" ? "Reduce el refresco del compositor cuando la pantalla no cambia" : "Reduces compositor redraws when nothing changes on screen"
                         checked: ConfigService.gpuEcoTuning
@@ -127,6 +135,7 @@ Item {
                     }
 
                     ToggleRow {
+                        objectName: "focus_now"
                         label: I18n.lang === "es" ? "Activar ahora" : "Enable now"
                         description: I18n.lang === "es" ? "Oculta la barra superior para dar más espacio a las ventanas" : "Hides the top bar to give more room to windows"
                         checked: ConfigService.focusModeActive
@@ -134,6 +143,7 @@ Item {
                     }
 
                     ToggleRow {
+                        objectName: "focus_boot"
                         label: I18n.t("focus_boot")
                         description: I18n.t("focus_boot_desc")
                         checked: ConfigService.focusModeBoot
@@ -141,6 +151,7 @@ Item {
                     }
 
                     ToggleRow {
+                        objectName: "focus_hover"
                         label: I18n.t("hover_notches")
                         description: I18n.t("hover_notches_desc")
                         checked: ConfigService.focusModeHoverExpand
@@ -162,6 +173,7 @@ Item {
                     spacing: 2
 
                     ButtonRow {
+                        objectName: "reset_visuals"
                         label: I18n.lang === "es" ? "Restablecer ajustes de ventanas" : "Reset window settings"
                         description: I18n.lang === "es" ? "Devuelve márgenes, bordes, sombras y desenfoque a sus valores base" : "Restores gaps, borders, shadows, and blur to defaults"
                         buttonText: I18n.lang === "es" ? "Restablecer" : "Reset"

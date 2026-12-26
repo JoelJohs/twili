@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import "../../../../../"
+import "ScrollHelper.js" as ScrollHelper
 
 // Reusable segmented choice row with Tab focus, Left/Right arrows, and Accessible semantics.
 Rectangle {
@@ -11,16 +12,31 @@ Rectangle {
     property var options: [] // [{ value, label, icon? }]
     property var currentValue: null
     property bool enabled: true
+    property bool highlighted: false
     signal selected(var nextValue)
+
+    function pulseHighlight(): void {
+        root.highlighted = true;
+        hlTimer.restart();
+    }
+
+    Timer {
+        id: hlTimer
+        interval: 900
+        repeat: false
+        onTriggered: root.highlighted = false
+    }
+
+    onActiveFocusChanged: if (activeFocus) ScrollHelper.ensureVisible(root)
 
     Layout.fillWidth: true
     implicitHeight: mainCol.implicitHeight + 14
     radius: 10
-    color: root.activeFocus
-        ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.08)
-        : "transparent"
-    border.color: root.activeFocus ? Theme.accent : "transparent"
-    border.width: root.activeFocus ? 1 : 0
+    color: root.highlighted
+        ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.18)
+        : (root.activeFocus ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.08) : "transparent")
+    border.color: (root.highlighted || root.activeFocus) ? Theme.accent : "transparent"
+    border.width: (root.highlighted || root.activeFocus) ? 1 : 0
 
     activeFocusOnTab: root.enabled
     Accessible.role: Accessible.List

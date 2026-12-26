@@ -100,6 +100,7 @@ Item {
                     }
 
                     SelectRow {
+                        objectName: "language"
                         label: I18n.lang === "es" ? "Idioma de la interfaz" : "Interface language"
                         currentValue: ConfigService.language
                         options: [
@@ -159,6 +160,7 @@ Item {
                     }
 
                     ButtonRow {
+                        objectName: "wipe_clipboard"
                         label: I18n.t("clipboard_history_label")
                         description: ConfigService.clipboardCacheSize
                         buttonText: I18n.t("clipboard_wipe_btn")
@@ -172,6 +174,7 @@ Item {
                     }
 
                     ButtonRow {
+                        objectName: "clear_notifications"
                         label: I18n.t("notifications_history_label")
                         description: ConfigService.notificationsCount + (I18n.lang === "es" ? " guardadas" : " saved")
                         buttonText: I18n.t("notifications_clear_btn")
@@ -185,6 +188,7 @@ Item {
                     }
 
                     ButtonRow {
+                        objectName: "purge_thumbnails"
                         label: I18n.t("thumbnails_cache_label")
                         description: ConfigService.thumbnailCacheSize
                         buttonText: I18n.t("thumbnails_purge_btn")
@@ -219,6 +223,7 @@ Item {
                     }
 
                     ButtonRow {
+                        objectName: "ingest_wallpapers"
                         label: I18n.t("wallpaper_ingest_title")
                         description: WallpaperService.ingestStatus || I18n.t("wallpaper_ingest_ready")
                         buttonText: WallpaperService.isIngesting ? I18n.t("wallpaper_ingest_processing") : (I18n.lang === "es" ? "Importar" : "Import")
@@ -227,6 +232,7 @@ Item {
                     }
 
                     ButtonRow {
+                        objectName: "rescan_wallpapers"
                         label: I18n.lang === "es" ? "Volver a analizar los fondos" : "Rescan wallpapers"
                         description: I18n.lang === "es" ? "Regenera el catálogo de fondos disponibles" : "Rebuilds the available wallpapers catalog"
                         buttonText: I18n.lang === "es" ? "Analizar" : "Scan"
@@ -238,6 +244,7 @@ Item {
                     }
 
                     ButtonRow {
+                        objectName: "restart_audio"
                         label: I18n.lang === "es" ? "Reiniciar el audio" : "Restart audio"
                         description: I18n.lang === "es" ? "Reinicia PipeWire, WirePlumber y CAVA (corta el sonido un momento)" : "Restarts PipeWire, WirePlumber, and CAVA (briefly cuts sound)"
                         buttonText: I18n.lang === "es" ? "Reiniciar" : "Restart"
@@ -251,6 +258,7 @@ Item {
                     }
 
                     ButtonRow {
+                        objectName: "update_twili"
                         label: I18n.lang === "es" ? "Actualizar Twili" : "Update Twili"
                         description: I18n.lang === "es"
                             ? "Descarga e instala la última versión publicada y reinicia la shell"
@@ -266,6 +274,7 @@ Item {
                     }
 
                     ButtonRow {
+                        objectName: "copy_logs"
                         label: I18n.lang === "es" ? "Copiar registros" : "Copy logs"
                         description: I18n.lang === "es" ? "Copia las últimas 35 líneas de la shell y del vigilante de fondos" : "Copies the last 35 lines from shell and wallpaper guard logs"
                         buttonText: I18n.lang === "es" ? "Copiar" : "Copy"
@@ -277,6 +286,7 @@ Item {
                     }
 
                     ButtonRow {
+                        objectName: "diagnostics"
                         label: I18n.lang === "es" ? "Diagnóstico del sistema" : "System diagnostics"
                         description: root.doctorSummary !== "" ? root.doctorSummary : (I18n.lang === "es" ? "Comprueba servicios, rutas y dependencias de Twili" : "Checks Twili services, paths, and dependencies")
                         buttonText: root.doctorRunning ? (I18n.lang === "es" ? "Comprobando…" : "Checking…") : (I18n.lang === "es" ? "Ejecutar" : "Run")
@@ -302,6 +312,7 @@ Item {
                     }
 
                     ButtonRow {
+                        objectName: "restart_shell"
                         label: I18n.t("shell_restart_label")
                         description: I18n.t("shell_restart_desc")
                         buttonText: I18n.lang === "es" ? "Reiniciar" : "Restart"
@@ -360,6 +371,7 @@ Item {
                     }
 
                     ButtonRow {
+                        objectName: "about_specs"
                         label: I18n.t("specs_title")
                         buttonText: I18n.t("copy_specs_btn")
                         doneText: I18n.t("specs_copied")

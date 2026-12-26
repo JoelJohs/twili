@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import "../../../../../"
+import "ScrollHelper.js" as ScrollHelper
 
 // Reusable slider row with editable number, Tab focus, Accessible semantics,
 // and keyboard/wheel adjustment ONLY when focused (avoids hijacking page scroll).
@@ -18,9 +19,24 @@ Rectangle {
     property bool neverAtMax: false
     property string neverLabel: I18n.t("idle_never")
     property bool enabled: true
+    property bool highlighted: false
     property real _wheelAccum: 0
     signal moved(real nextValue)
     signal committed(real nextValue)
+
+    function pulseHighlight(): void {
+        root.highlighted = true;
+        hlTimer.restart();
+    }
+
+    Timer {
+        id: hlTimer
+        interval: 900
+        repeat: false
+        onTriggered: root.highlighted = false
+    }
+
+    onActiveFocusChanged: if (activeFocus) ScrollHelper.ensureVisible(root)
 
     readonly property int _stepCount: {
         var base = Math.max(1, Math.round((root.to - root.from) / Math.max(0.0001, root.stepSize)));
@@ -70,11 +86,11 @@ Rectangle {
     Layout.fillWidth: true
     implicitHeight: mainCol.implicitHeight + 14
     radius: 10
-    color: root.activeFocus
-        ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.08)
-        : "transparent"
-    border.color: root.activeFocus ? Theme.accent : "transparent"
-    border.width: root.activeFocus ? 1 : 0
+    color: root.highlighted
+        ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.18)
+        : (root.activeFocus ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.08) : "transparent")
+    border.color: (root.highlighted || root.activeFocus) ? Theme.accent : "transparent"
+    border.width: (root.highlighted || root.activeFocus) ? 1 : 0
 
     activeFocusOnTab: root.enabled
     Accessible.role: Accessible.Slider

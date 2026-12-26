@@ -88,6 +88,7 @@ Item {
             // ── 1. Wallpaper Banner + Dark / Light / Auto ────────────
             ClippingRectangle {
                 id: banner
+                objectName: "theme_mode"
                 Layout.fillWidth: true
                 Layout.preferredHeight: 88
                 radius: Theme.cornerRadius
@@ -201,6 +202,7 @@ Item {
 
             // ── 2. Color Styles (4-column StylePicker) ───────────────
             StylePicker {
+                objectName: "color_style"
                 Layout.fillWidth: true
             }
 
@@ -227,6 +229,7 @@ Item {
                     }
 
                     ToggleRow {
+                        objectName: "shell_glass"
                         label: I18n.lang === "es" ? "Cristal en la barra y los paneles" : "Glass on bar and panels"
                         description: I18n.lang === "es" ? "Translucidez en la barra, el centro de control y el panel" : "Translucency on bar, control center, and dashboard"
                         checked: Theme.shellLiquidEnabled
@@ -234,6 +237,7 @@ Item {
                     }
 
                     SliderRow {
+                        objectName: "shell_opacity"
                         enabled: Theme.shellLiquidEnabled
                         label: I18n.lang === "es" ? "Opacidad de la barra" : "Bar opacity"
                         value: Math.round(Theme.shellLiquidOpacity * 100)
@@ -242,6 +246,7 @@ Item {
                     }
 
                     SliderRow {
+                        objectName: "shell_border_glow"
                         enabled: Theme.shellLiquidEnabled
                         label: I18n.lang === "es" ? "Brillo del borde" : "Border highlight"
                         value: Math.round(Theme.shellCrystalIntensity * 100)
@@ -250,6 +255,7 @@ Item {
                     }
 
                     ToggleRow {
+                        objectName: "terminal_glass"
                         label: I18n.lang === "es" ? "Transparencia en la terminal" : "Terminal translucency"
                         description: I18n.lang === "es" ? "Aplica opacidad solo a Kitty; las demás apps quedan sólidas" : "Applies opacity only to Kitty; other apps stay opaque"
                         checked: Theme.terminalLiquidEnabled
@@ -257,6 +263,7 @@ Item {
                     }
 
                     SliderRow {
+                        objectName: "terminal_opacity"
                         enabled: Theme.terminalLiquidEnabled
                         label: I18n.lang === "es" ? "Opacidad de la terminal" : "Terminal opacity"
                         value: Math.round(Theme.terminalLiquidOpacity * 100)
@@ -289,6 +296,7 @@ Item {
                     }
 
                     ButtonRow {
+                        objectName: "ui_font"
                         label: I18n.lang === "es" ? "Letra de la interfaz" : "Interface font"
                         description: ConfigService.uiFontFamily
                         buttonText: root.openFontRole === "ui" ? (I18n.lang === "es" ? "Cerrar" : "Close") : (I18n.lang === "es" ? "Cambiar" : "Change")
@@ -299,6 +307,7 @@ Item {
                     }
 
                     ButtonRow {
+                        objectName: "mono_font"
                         label: I18n.lang === "es" ? "Letra monoespaciada" : "Monospace font"
                         description: ConfigService.monoFontFamily
                         buttonText: root.openFontRole === "mono" ? (I18n.lang === "es" ? "Cerrar" : "Close") : (I18n.lang === "es" ? "Cambiar" : "Change")
@@ -384,6 +393,7 @@ Item {
                     }
 
                     ButtonRow {
+                        objectName: "avatar"
                         label: I18n.lang === "es" ? "Avatar del perfil" : "Profile avatar"
                         description: ConfigService.avatarPath ? ConfigService.avatarPath : (I18n.lang === "es" ? "Usa ~/.face por defecto" : "Uses ~/.face by default")
                         buttonText: I18n.lang === "es" ? "Elegir imagen" : "Choose image"

@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import "../../../../../"
+import "ScrollHelper.js" as ScrollHelper
 
 // Reusable action button row with optional two-step confirmation, Tab focus, and Accessible semantics.
 Rectangle {
@@ -20,6 +21,21 @@ Rectangle {
 
     property bool _confirming: false
     property bool _done: false
+    property bool highlighted: false
+
+    function pulseHighlight(): void {
+        root.highlighted = true;
+        hlTimer.restart();
+    }
+
+    Timer {
+        id: hlTimer
+        interval: 900
+        repeat: false
+        onTriggered: root.highlighted = false
+    }
+
+    onActiveFocusChanged: if (activeFocus) ScrollHelper.ensureVisible(root)
 
     Timer {
         id: confirmReset
@@ -54,11 +70,11 @@ Rectangle {
     Layout.fillWidth: true
     implicitHeight: Math.max(46, rowLayout.implicitHeight + 14)
     radius: 10
-    color: root.activeFocus
-        ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.08)
-        : "transparent"
-    border.color: root.activeFocus ? Theme.accent : "transparent"
-    border.width: root.activeFocus ? 1 : 0
+    color: root.highlighted
+        ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.18)
+        : (root.activeFocus ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.08) : "transparent")
+    border.color: (root.highlighted || root.activeFocus) ? Theme.accent : "transparent"
+    border.width: (root.highlighted || root.activeFocus) ? 1 : 0
 
     activeFocusOnTab: root.enabled
     Accessible.role: Accessible.Button

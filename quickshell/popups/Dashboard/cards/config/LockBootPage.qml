@@ -51,6 +51,7 @@ Item {
                     }
 
                     SelectRow {
+                        objectName: "lockscreen_preset"
                         label: I18n.lang === "es" ? "Estilo del reloj y controles" : "Clock & controls layout"
                         currentValue: ConfigService.lockscreenPreset
                         options: [
@@ -138,6 +139,7 @@ Item {
                     }
 
                     ButtonRow {
+                        objectName: "sddm_wallpaper"
                         label: I18n.lang === "es" ? "Elegir fondo del catálogo" : "Pick wallpaper from library"
                         buttonText: root.sddmPickerOpen ? (I18n.lang === "es" ? "Cerrar" : "Close") : (I18n.lang === "es" ? "Elegir" : "Choose")
                         onTriggered: root.sddmPickerOpen = !root.sddmPickerOpen
@@ -199,6 +201,7 @@ Item {
                     }
 
                     ButtonRow {
+                        objectName: "sddm_sync"
                         label: I18n.lang === "es" ? "Sincronizar pantalla de inicio" : "Sync login screen"
                         description: I18n.lang === "es" ? "Copia el tema, el fondo y tu avatar a SDDM (pedirá contraseña)" : "Copies theme, wallpaper, and avatar to SDDM (asks for password)"
                         buttonText: I18n.lang === "es" ? "Sincronizar" : "Sync"

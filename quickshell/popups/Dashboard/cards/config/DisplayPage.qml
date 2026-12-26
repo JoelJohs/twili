@@ -52,6 +52,7 @@ Item {
                     }
 
                     SelectRow {
+                        objectName: "display_projection"
                         label: I18n.lang === "es" ? "Proyección de pantalla" : "Display projection"
                         description: I18n.lang === "es" ? "Cómo se reparte el escritorio cuando conectas un monitor externo" : "How the desktop spans when an external monitor is connected"
                         currentValue: ConfigService.displayTopology
@@ -89,6 +90,7 @@ Item {
                     }
 
                     ToggleRow {
+                        objectName: "night_light"
                         label: I18n.lang === "es" ? "Activar luz nocturna" : "Enable night light"
                         description: I18n.lang === "es" ? "Suaviza la luz azul con un tono más cálido" : "Softens blue light with a warmer tone"
                         checked: ConfigService.nightLightEnabled
@@ -99,6 +101,7 @@ Item {
                     }
 
                     SliderRow {
+                        objectName: "night_light_temp"
                         enabled: ConfigService.nightLightEnabled
                         label: I18n.t("night_light_temp_label")
                         value: ConfigService.nightLightTemp
@@ -135,6 +138,7 @@ Item {
                     }
 
                     SelectRow {
+                        objectName: "screen_filter"
                         label: I18n.lang === "es" ? "Efecto activo" : "Active filter"
                         currentValue: ConfigService.activeShader
                         options: [
@@ -150,6 +154,7 @@ Item {
                     }
 
                     SliderRow {
+                        objectName: "screen_filter_intensity"
                         enabled: ConfigService.activeShader !== ""
                         label: I18n.t("intensity")
                         value: Math.round(ConfigService.shaderIntensity * 100)

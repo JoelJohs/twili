@@ -47,6 +47,7 @@ Item {
                     }
 
                     SelectRow {
+                        objectName: "power_profile"
                         label: I18n.lang === "es" ? "Perfil de energía" : "Power profile"
                         currentValue: ConfigService.activePowerProfile
                         options: {
@@ -63,6 +64,7 @@ Item {
                     }
 
                     ToggleRow {
+                        objectName: "auto_power_profile"
                         label: I18n.lang === "es" ? "Cambiar perfil al enchufar" : "Switch profile on charger"
                         description: I18n.lang === "es" ? "Equilibrado enchufado y ahorro con batería (no actúa en Modo Gamer)" : "Balanced on AC and power-saver on battery (paused in Gamer Mode)"
                         checked: ConfigService.autoPowerProfile
@@ -70,6 +72,7 @@ Item {
                     }
 
                     ToggleRow {
+                        objectName: "battery_limit"
                         label: I18n.t("sys_charge_limit")
                         description: (I18n.lang === "es" ? "Salud de la batería: " : "Battery health: ") + BatteryService.batteryHealth + " %"
                         checked: BatteryService.isCareMode
@@ -77,6 +80,7 @@ Item {
                     }
 
                     ToggleRow {
+                        objectName: "gamer_mode"
                         label: I18n.lang === "es" ? "Modo Gamer" : "Gamer Mode"
                         description: I18n.lang === "es" ? "Desactiva efectos del compositor para reducir latencia" : "Disables compositor effects to reduce latency"
                         checked: ConfigService.gamerModeActive
@@ -108,6 +112,7 @@ Item {
                     }
 
                     SliderRow {
+                        objectName: "idle_dim"
                         label: I18n.t("idle_dim")
                         value: ConfigService.idleDimMinutes
                         from: 1; to: 15; stepSize: 1; suffix: I18n.t("minutes_suffix")
@@ -120,6 +125,7 @@ Item {
                     }
 
                     SliderRow {
+                        objectName: "idle_lock"
                         label: I18n.t("idle_lock")
                         value: ConfigService.idleLockMinutes
                         from: 2; to: 30; stepSize: 1; suffix: I18n.t("minutes_suffix")
@@ -132,6 +138,7 @@ Item {
                     }
 
                     SliderRow {
+                        objectName: "idle_suspend"
                         label: I18n.t("idle_suspend")
                         description: I18n.lang === "es" ? "No suspende mientras haya música, vídeo o cafeína activa" : "Does not suspend while audio or caffeine is active"
                         value: ConfigService.idleSuspendMinutes
