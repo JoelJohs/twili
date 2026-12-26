@@ -252,13 +252,16 @@ Item {
 
                     ButtonRow {
                         label: I18n.lang === "es" ? "Actualizar Twili" : "Update Twili"
-                        description: I18n.lang === "es" ? "Sincroniza los archivos del repositorio con tu sesión" : "Syncs repository files with your active session"
+                        description: I18n.lang === "es"
+                            ? "Descarga e instala la última versión publicada y reinicia la shell"
+                            : "Downloads and installs the latest published version and restarts the shell"
                         buttonText: I18n.lang === "es" ? "Actualizar" : "Update"
                         confirmRequired: true
                         doneText: I18n.lang === "es" ? "Iniciado" : "Started"
                         onTriggered: Quickshell.execDetached([
+                            "systemd-run", "--user", "--collect", "--",
                             "bash", "-c",
-                            "twili update && notify-send -a 'Twili' -t 1800 'Twili' 'Dotfiles sincronizados'"
+                            "if twili update; then notify-send -a 'Twili' -t 2200 'Twili' 'Actualización completada'; else notify-send -a 'Twili' -u critical -t 4000 'Twili' 'Error al actualizar. Ejecuta twili update en una terminal para ver el error'; fi"
                         ])
                     }
 
