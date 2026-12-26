@@ -14,6 +14,11 @@ Item {
     property string activePageId: "appearance"
     property string searchQuery: ""
     property string _pendingTarget: ""
+    property Item _trackedNode: null
+    property Item _trackedFlick: null
+    property real _lastProgrammaticY: -1
+    property bool _programmaticScroll: false
+    property bool _userScrolled: false
 
     readonly property var pages: [
         { id: "appearance", icon: "󰏘", label: I18n.t("cfg_page_appearance"), description: I18n.t("cfg_page_appearance_desc"), source: "../cards/config/AppearancePage.qml" },
@@ -135,17 +140,67 @@ Item {
         return null;
     }
 
+    function _stopTracking(): void {
+        settleTimer.stop();
+        root._trackedNode = null;
+        root._trackedFlick = null;
+        root._lastProgrammaticY = -1;
+        root._userScrolled = false;
+    }
+
+    function _scrollToTracked(rehighlight: bool): void {
+        if (!root._trackedNode || !root._trackedFlick || root._userScrolled) return;
+        root._programmaticScroll = true;
+        ScrollHelper.ensureVisible(root._trackedNode, 20);
+        root._lastProgrammaticY = root._trackedFlick.contentY;
+        root._programmaticScroll = false;
+        if (rehighlight && typeof root._trackedNode.pulseHighlight === "function") {
+            root._trackedNode.pulseHighlight();
+        }
+    }
+
+    Timer {
+        id: settleTimer
+        interval: 1000
+        repeat: false
+        onTriggered: root._stopTracking()
+    }
+
+    // Re-scroll target during the first second if async content (e.g. palettes) shifts layout
+    Connections {
+        target: root._trackedFlick
+        function onContentYChanged() {
+            if (!root._trackedFlick || root._programmaticScroll) return;
+            if (Math.abs(root._trackedFlick.contentY - root._lastProgrammaticY) > 1) {
+                root._userScrolled = true;
+                root._stopTracking();
+            }
+        }
+        function onContentHeightChanged() {
+            if (!root._trackedNode || root._userScrolled) return;
+            Qt.callLater(function() { root._scrollToTracked(true); });
+        }
+    }
+
     function _revealPendingTarget(): void {
         if (!root._pendingTarget || !pageLoader.item) return;
         var targetName = root._pendingTarget;
         root._pendingTarget = "";
+        root._stopTracking();
         Qt.callLater(function() {
             if (!pageLoader.item) return;
             var node = root._findTarget(pageLoader.item, targetName);
             if (node) {
-                ScrollHelper.ensureVisible(node, 20);
-                if (typeof node.pulseHighlight === "function") {
-                    node.pulseHighlight();
+                var flick = ScrollHelper.findFlickable(node);
+                root._trackedNode = node;
+                root._trackedFlick = flick;
+                root._userScrolled = false;
+                if (flick) {
+                    root._scrollToTracked(true);
+                    settleTimer.restart();
+                } else {
+                    ScrollHelper.ensureVisible(node, 20);
+                    if (typeof node.pulseHighlight === "function") node.pulseHighlight();
                 }
             }
         });
@@ -154,6 +209,7 @@ Item {
     function navigateToResult(item): void {
         if (!item) return;
         sidebar.clearSearch();
+        root._stopTracking();
         var samePage = (root.activePageId === item.page);
         root._pendingTarget = item.target || "";
         root.activePageId = item.page;

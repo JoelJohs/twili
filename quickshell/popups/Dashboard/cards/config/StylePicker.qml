@@ -133,8 +133,19 @@ Rectangle {
 
         onActiveFocusChanged: if (activeFocus) ScrollHelper.ensureVisible(tile)
 
+        // Contrast-aware text against each tile's own surface_container fill (>= 4.5:1)
+        readonly property real bgLuminance: {
+            function lin(c) { return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
+            return 0.2126 * lin(tile.bgFill.r) + 0.7152 * lin(tile.bgFill.g) + 0.0722 * lin(tile.bgFill.b);
+        }
+        readonly property bool isLightBg: bgLuminance > 0.179
+        readonly property color tileTextPrimary: isLightBg ? "#111115" : "#f5f5f7"
+        readonly property color tileTextMuted: isLightBg ? "#2c2c34" : "#d8dae0"
+
         color: tile.bgFill
-        border.color: (tile.isSelected || tile.activeFocus) ? Theme.accent : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.10)
+        border.color: (tile.isSelected || tile.activeFocus)
+            ? Theme.accent
+            : Qt.rgba(tile.tileTextPrimary.r, tile.tileTextPrimary.g, tile.tileTextPrimary.b, 0.14)
         border.width: (tile.isSelected || tile.activeFocus) ? 2 : 1
 
         Keys.onReturnPressed: function(ev) { tile.activated(); ev.accepted = true; }
@@ -163,7 +174,7 @@ Rectangle {
                     font.family: Theme.fontDisplay
                     font.pixelSize: 12
                     font.bold: true
-                    color: Theme.textPrimary
+                    color: tile.tileTextPrimary
                     elide: Text.ElideRight
                 }
 
@@ -173,7 +184,7 @@ Rectangle {
                     text: tile.tileDesc
                     font.family: Theme.fontDisplay
                     font.pixelSize: 11
-                    color: Theme.textMuted
+                    color: tile.tileTextMuted
                     elide: Text.ElideRight
                 }
             }
@@ -259,7 +270,7 @@ Rectangle {
                         tileLabel: modelData.name || modelData.id
                         tileDesc: {
                             var m = modelData.modes;
-                            if (Array.isArray(m) && m.length === 1) {
+                            if (m && m.length === 1) {
                                 return m[0] === "dark"
                                     ? (I18n.lang === "es" ? "Solo oscuro" : "Dark only")
                                     : (I18n.lang === "es" ? "Solo claro" : "Light only");

@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import "../../../../"
+import "rows/ScrollHelper.js" as ScrollHelper
 
 // ============================================================
 // Twili Shell - ConfigSidebar (Search Box + Registry Navigation)
@@ -15,6 +16,16 @@ Item {
     property string searchQuery: ""
     property var searchResults: []
     property int selectedResultIndex: 0
+
+    onSelectedResultIndexChanged: {
+        if (!root.isSearching) return;
+        var item = resRepeater.itemAt(root.selectedResultIndex);
+        if (item) ScrollHelper.ensureVisible(item, 8);
+    }
+
+    onSearchQueryChanged: {
+        resFlick.contentY = 0;
+    }
 
     signal pageSelected(string pageId)
     signal resultActivated(var item)
@@ -166,6 +177,7 @@ Item {
 
             // Search results list
             Flickable {
+                id: resFlick
                 visible: root.isSearching && root.searchResults.length > 0
                 anchors.fill: parent
                 contentWidth: width
@@ -179,6 +191,7 @@ Item {
                     spacing: 4
 
                     Repeater {
+                        id: resRepeater
                         model: root.searchResults
 
                         delegate: Rectangle {

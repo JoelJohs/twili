@@ -5,6 +5,7 @@ import Quickshell.Io
 import "../../../../"
 import "../../../../services"
 import "rows"
+import "rows/ScrollHelper.js" as ScrollHelper
 
 // ============================================================
 // Twili Shell - SystemConfigPage (Sistema)
@@ -17,7 +18,49 @@ Item {
 
     property string doctorSummary: ""
     property string doctorDetails: ""
+    property bool doctorOk: true
     property bool doctorRunning: false
+    property double _doctorStartedAt: 0
+    property var _pendingDoctorResult: null
+
+    function _finishDoctor(summary: string, details: string, ok: bool): void {
+        root._pendingDoctorResult = { summary: summary, details: details, ok: ok };
+        var elapsed = Date.now() - root._doctorStartedAt;
+        if (elapsed >= 600) {
+            root._commitDoctorResult();
+        } else {
+            doctorMinTimer.interval = Math.max(1, 600 - elapsed);
+            doctorMinTimer.restart();
+        }
+    }
+
+    function _commitDoctorResult(): void {
+        if (root._pendingDoctorResult) {
+            root.doctorSummary = root._pendingDoctorResult.summary;
+            root.doctorDetails = root._pendingDoctorResult.details;
+            root.doctorOk = root._pendingDoctorResult.ok;
+            root._pendingDoctorResult = null;
+        }
+        root.doctorRunning = false;
+        if (root.doctorSummary !== "") {
+            doctorScrollTimer.restart();
+        }
+    }
+
+    // Wait one layout pass after doctorResultBox becomes visible so its y/height are final
+    Timer {
+        id: doctorScrollTimer
+        interval: 30
+        repeat: false
+        onTriggered: ScrollHelper.ensureVisible(doctorResultBox, 20)
+    }
+
+    Timer {
+        id: doctorMinTimer
+        interval: 600
+        repeat: false
+        onTriggered: root._commitDoctorResult()
+    }
 
     Component.onCompleted: ConfigService.refreshStorageStats()
     onVisibleChanged: if (visible) ConfigService.refreshStorageStats()
@@ -28,11 +71,13 @@ Item {
         running: false
         stdout: StdioCollector {
             onStreamFinished: {
-                root.doctorRunning = false;
                 var raw = text.trim();
                 if (!raw) {
-                    root.doctorSummary = I18n.lang === "es" ? "Sin respuesta de twili doctor" : "No output from twili doctor";
-                    root.doctorDetails = "";
+                    root._finishDoctor(
+                        I18n.lang === "es" ? "Sin respuesta de twili doctor" : "No output from twili doctor",
+                        "",
+                        false
+                    );
                     return;
                 }
                 try {
@@ -42,27 +87,44 @@ Item {
                     var ok = d.ok !== undefined ? d.ok : checks.filter(function(c) { return c.is_ok; }).length;
                     var failed = checks.filter(function(c) { return !c.is_ok; });
                     if (failed.length === 0) {
-                        root.doctorSummary = I18n.lang === "es"
-                            ? ("Todo en orden (" + ok + " de " + total + ")")
-                            : ("All good (" + ok + " of " + total + ")");
-                        root.doctorDetails = "";
+                        root._finishDoctor(
+                            I18n.lang === "es"
+                                ? ("Todo en orden (" + ok + " de " + total + ")")
+                                : ("All good (" + ok + " of " + total + ")"),
+                            "",
+                            true
+                        );
                     } else {
-                        root.doctorSummary = I18n.lang === "es"
-                            ? (failed.length + " comprobaciones con aviso (" + ok + " de " + total + ")")
-                            : (failed.length + " checks need attention (" + ok + " of " + total + ")");
-                        root.doctorDetails = failed.map(function(c) {
-                            var line = (c.item || "") + ": " + (c.detail || "");
-                            if (c.remediation) line += " — " + c.remediation;
-                            return line;
-                        }).join("\n");
+                        root._finishDoctor(
+                            I18n.lang === "es"
+                                ? (failed.length + " comprobaciones con aviso (" + ok + " de " + total + ")")
+                                : (failed.length + " checks need attention (" + ok + " of " + total + ")"),
+                            failed.map(function(c) {
+                                var line = (c.item || "") + ": " + (c.detail || "");
+                                if (c.remediation) line += " — " + c.remediation;
+                                return line;
+                            }).join("\n"),
+                            false
+                        );
                     }
                 } catch (e) {
-                    root.doctorSummary = I18n.lang === "es" ? "Error al leer diagnóstico" : "Failed to parse diagnostics";
-                    root.doctorDetails = "";
+                    root._finishDoctor(
+                        I18n.lang === "es" ? "Error al leer diagnóstico" : "Failed to parse diagnostics",
+                        "",
+                        false
+                    );
                 }
             }
         }
-        onExited: root.doctorRunning = false
+        onExited: function(code) {
+            if (root.doctorRunning && !root._pendingDoctorResult && !doctorMinTimer.running) {
+                root._finishDoctor(
+                    I18n.lang === "es" ? "Sin respuesta de twili doctor" : "No output from twili doctor",
+                    "",
+                    false
+                );
+            }
+        }
     }
 
     Flickable {
@@ -288,27 +350,63 @@ Item {
                     ButtonRow {
                         objectName: "diagnostics"
                         label: I18n.lang === "es" ? "Diagnóstico del sistema" : "System diagnostics"
-                        description: root.doctorSummary !== "" ? root.doctorSummary : (I18n.lang === "es" ? "Comprueba servicios, rutas y dependencias de Twili" : "Checks Twili services, paths, and dependencies")
+                        description: I18n.lang === "es" ? "Comprueba servicios, rutas y dependencias de Twili" : "Checks Twili services, paths, and dependencies"
                         buttonText: root.doctorRunning ? (I18n.lang === "es" ? "Comprobando…" : "Checking…") : (I18n.lang === "es" ? "Ejecutar" : "Run")
                         busy: root.doctorRunning
                         onTriggered: {
                             root.doctorRunning = true;
+                            root.doctorSummary = "";
                             root.doctorDetails = "";
+                            root._pendingDoctorResult = null;
+                            root._doctorStartedAt = Date.now();
+                            doctorMinTimer.stop();
                             doctorProc.running = false;
                             doctorProc.running = true;
                         }
                     }
 
-                    Text {
-                        visible: root.doctorDetails !== ""
+                    ColumnLayout {
+                        id: doctorResultBox
+                        objectName: "diagnostics_result"
+                        visible: root.doctorSummary !== ""
                         Layout.fillWidth: true
                         Layout.leftMargin: 10
                         Layout.rightMargin: 10
-                        text: root.doctorDetails
-                        font.family: Theme.fontDisplay
-                        font.pixelSize: 11
-                        color: Theme.textSecondary
-                        wrapMode: Text.WordWrap
+                        Layout.topMargin: 4
+                        Layout.bottomMargin: 4
+                        spacing: 4
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 8
+
+                            Text {
+                                text: root.doctorOk ? "󰄬" : "󰀦"
+                                font.family: Theme.iconFont
+                                font.pixelSize: 15
+                                color: root.doctorOk ? Theme.accent : Theme.error
+                            }
+
+                            Text {
+                                Layout.fillWidth: true
+                                text: root.doctorSummary
+                                font.family: Theme.fontDisplay
+                                font.pixelSize: 12
+                                font.bold: true
+                                color: root.doctorOk ? Theme.accent : Theme.error
+                                wrapMode: Text.WordWrap
+                            }
+                        }
+
+                        Text {
+                            visible: root.doctorDetails !== ""
+                            Layout.fillWidth: true
+                            text: root.doctorDetails
+                            font.family: Theme.fontDisplay
+                            font.pixelSize: 11
+                            color: Theme.textSecondary
+                            wrapMode: Text.WordWrap
+                        }
                     }
 
                     ButtonRow {
