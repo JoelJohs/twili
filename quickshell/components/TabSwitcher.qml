@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Layouts
 import ".."
 
 // ============================================================
@@ -104,16 +105,34 @@ Item {
 
     // ── Layout: Horizontal (Row) ──────────────────────────────
     Row {
+        id: hRow
         visible: root.orientation === "horizontal"
         anchors.fill: parent
-        spacing: 6
+        spacing: 4
+
+        readonly property int tabCount: root.model ? root.model.length : 0
+        readonly property real totalContentW: {
+            var sum = 0;
+            for (var i = 0; i < hTabRepeater.count; i++) {
+                var it = hTabRepeater.itemAt(i);
+                if (it) sum += it.boldContentW;
+            }
+            return sum;
+        }
+        readonly property real extraPerTab: tabCount > 0
+            ? Math.max(0, (width - Math.max(0, tabCount - 1) * spacing - totalContentW) / tabCount)
+            : 0
 
         Repeater {
+            id: hTabRepeater
             model: root.model
             delegate: Rectangle {
                 id: hTabItem
                 required property var modelData
-                width: (parent.width - (root.model.length - 1) * 6) / Math.max(1, root.model.length)
+                readonly property bool hasLabel: modelData.label !== undefined && modelData.label !== ""
+                readonly property real boldContentW: iconTxt.implicitWidth + (hasLabel ? (4 + Math.ceil(boldMetrics.width)) : 0)
+
+                width: boldContentW + hRow.extraPerTab
                 height: parent.height
                 radius: Theme.cornerRadius - 6
                 color: (root.currentPage === modelData.key)
@@ -124,26 +143,37 @@ Item {
 
                 Behavior on color { ColorAnimation { duration: 120 } }
 
+                // Measure label in bold so switching tabs never shifts widths
+                TextMetrics {
+                    id: boldMetrics
+                    font.family: Theme.fontDisplay
+                    font.pixelSize: 10
+                    font.bold: true
+                    text: hTabItem.modelData.label || ""
+                }
+
                 Row {
+                    id: tabContentRow
                     anchors.centerIn: parent
                     spacing: 4
 
                     Text {
+                        id: iconTxt
                         font.family: Theme.iconFont
                         font.pixelSize: 12
-                        color: (root.currentPage === modelData.key) ? Theme.accent : Theme.text
-                        opacity: (root.currentPage === modelData.key) ? 1.0 : (hTabMouse.containsMouse ? 0.95 : 0.72)
-                        text: modelData.icon || ""
+                        color: (root.currentPage === hTabItem.modelData.key) ? Theme.accent : Theme.text
+                        opacity: (root.currentPage === hTabItem.modelData.key) ? 1.0 : (hTabMouse.containsMouse ? 0.95 : 0.72)
+                        text: hTabItem.modelData.icon || ""
                     }
 
                     Text {
-                        visible: modelData.label !== undefined && modelData.label !== ""
-                        text: modelData.label || ""
+                        visible: hTabItem.hasLabel
+                        text: hTabItem.modelData.label || ""
                         font.family: Theme.fontDisplay
                         font.pixelSize: 10
-                        font.bold: root.currentPage === modelData.key
-                        color: (root.currentPage === modelData.key) ? Theme.accent : Theme.text
-                        opacity: (root.currentPage === modelData.key) ? 1.0 : (hTabMouse.containsMouse ? 0.95 : 0.72)
+                        font.bold: root.currentPage === hTabItem.modelData.key
+                        color: (root.currentPage === hTabItem.modelData.key) ? Theme.accent : Theme.text
+                        opacity: (root.currentPage === hTabItem.modelData.key) ? 1.0 : (hTabMouse.containsMouse ? 0.95 : 0.72)
                     }
                 }
 
@@ -153,7 +183,7 @@ Item {
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     onClicked: {
-                        root.pageChanged(modelData.key);
+                        root.pageChanged(hTabItem.modelData.key);
                     }
                 }
             }
