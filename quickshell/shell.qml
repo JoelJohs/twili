@@ -137,6 +137,22 @@ ShellRoot {
     }
 
     IpcHandler {
+        target: "settings"
+
+        function toggle(): void {
+            Popups.openDashboard("config", true);
+        }
+
+        function show(): void {
+            Popups.openDashboard("config", false);
+        }
+
+        function hide(): void {
+            Popups.close("dashboard");
+        }
+    }
+
+    IpcHandler {
         target: "focus"
 
         function toggle(): void {
@@ -244,10 +260,6 @@ ShellRoot {
 
     Launcher {
         id: launcherOverlay
-    }
-
-    SettingsWindow {
-        id: settingsOverlay
     }
 
     SessionModal {

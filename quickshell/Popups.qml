@@ -12,7 +12,7 @@ QtObject {
 
     // Única fuente de verdad del panel/modal activo:
     // "", "dashboard", "control", "notifications", "miniplayer", "session",
-    // "settings", "wallpaper", "overview", "display",
+    // "wallpaper", "overview", "display",
     // "capture", "glyph", "audio", "launcher", "workspace"
     property string active: ""
     property string activeScreen: ""
@@ -30,7 +30,6 @@ QtObject {
     readonly property bool sessionOpen: active === "session"
     readonly property bool dashboardOpen: active === "dashboard"
     readonly property bool wallpaperOpen: active === "wallpaper"
-    readonly property bool settingsOpen: active === "settings"
     readonly property bool clipboardOpen: active === "notifications"
     readonly property bool overviewOpen: active === "overview"
     readonly property bool displayOpen: active === "display"

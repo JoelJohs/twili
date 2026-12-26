@@ -146,8 +146,8 @@ Item {
         {
             id: "shell_config",
             category: "shell",
-            name: "Ventana de Configuración",
-            desc: "Abre la ventana de ajustes de Twili",
+            name: "Configuración",
+            desc: "Abre la pestaña Configuración del panel",
             keys: ["SUPER", "I"],
             cmd: ["quickshell", "ipc", "call", "settings", "toggle"]
         },
