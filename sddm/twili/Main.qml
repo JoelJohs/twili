@@ -260,35 +260,35 @@ Rectangle {
                     Layout.alignment: Qt.AlignHCenter
                     Layout.preferredWidth: 72
                     Layout.preferredHeight: 72
+                    clip: true
                     visible: sddmAvatarImg.status === Image.Ready
 
                     Image {
                         id: sddmAvatarImg
-                        visible: false
+                        opacity: 0.001
                         source: root.avatarSource
-                        onStatusChanged: {
-                            if (status === Image.Ready) sddmAvatarCanvas.loadImage(source);
-                            sddmAvatarCanvas.requestPaint();
-                        }
+                        // Pre-scale via Qt's smooth area filter (2x target) to avoid Canvas aliasing
+                        sourceSize: Qt.size(144, 144)
+                        smooth: true
+                        mipmap: true
+                        onStatusChanged: sddmAvatarCanvas.requestPaint()
                     }
 
                     Canvas {
                         id: sddmAvatarCanvas
                         anchors.fill: parent
-                        onImageLoaded: requestPaint()
                         onPaint: {
                             const ctx = getContext("2d");
                             ctx.clearRect(0, 0, width, height);
-                            const url = sddmAvatarImg.source.toString();
-                            if (sddmAvatarImg.status !== Image.Ready || sddmAvatarImg.implicitWidth <= 0 || sddmAvatarImg.implicitHeight <= 0 || !isImageLoaded(url)) return;
+                            if (sddmAvatarImg.status !== Image.Ready || sddmAvatarImg.implicitWidth <= 0 || sddmAvatarImg.implicitHeight <= 0) return;
                             ctx.save();
                             ctx.beginPath();
                             ctx.arc(width / 2, height / 2, width / 2 - 1.5, 0, Math.PI * 2);
                             ctx.clip();
-                            const side = Math.min(sddmAvatarImg.implicitWidth, sddmAvatarImg.implicitHeight);
-                            const sx = (sddmAvatarImg.implicitWidth - side) / 2;
-                            const sy = (sddmAvatarImg.implicitHeight - side) / 2;
-                            ctx.drawImage(url, sx, sy, side, side, 0, 0, width, height);
+                            const sc = Math.max(width / sddmAvatarImg.implicitWidth, height / sddmAvatarImg.implicitHeight);
+                            const dw = sddmAvatarImg.implicitWidth * sc;
+                            const dh = sddmAvatarImg.implicitHeight * sc;
+                            ctx.drawImage(sddmAvatarImg, (width - dw) / 2, (height - dh) / 2, dw, dh);
                             ctx.restore();
                             ctx.strokeStyle = root.accentColor;
                             ctx.lineWidth = 1.5;

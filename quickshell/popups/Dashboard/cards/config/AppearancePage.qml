@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Widgets
 import "../../../../"
+import "../../../../components"
 import "../../../../services"
 import "rows"
 
@@ -266,61 +267,11 @@ Item {
                         Layout.rightMargin: 10
                         spacing: 12
 
-                        // Circular avatar preview (zero-FBO Canvas center-crop)
-                        Item {
+                        // Circular avatar preview
+                        Avatar {
                             Layout.preferredWidth: 56
                             Layout.preferredHeight: 56
-
-                            Image {
-                                id: profileAvatarImg
-                                visible: false
-                                source: ConfigService.avatarSource
-                                onStatusChanged: {
-                                    if (status === Image.Ready) profileAvatarCanvas.loadImage(source);
-                                    profileAvatarCanvas.requestPaint();
-                                }
-                                onSourceChanged: profileAvatarCanvas.requestPaint()
-                            }
-
-                            Canvas {
-                                id: profileAvatarCanvas
-                                anchors.fill: parent
-                                onImageLoaded: requestPaint()
-                                onPaint: {
-                                    const ctx = getContext("2d");
-                                    ctx.clearRect(0, 0, width, height);
-                                    ctx.save();
-                                    ctx.beginPath();
-                                    ctx.arc(width / 2, height / 2, width / 2 - 1.5, 0, Math.PI * 2);
-                                    ctx.clip();
-                                    const url = profileAvatarImg.source.toString();
-                                    if (profileAvatarImg.status === Image.Ready && profileAvatarImg.implicitWidth > 0 && profileAvatarImg.implicitHeight > 0 && isImageLoaded(url)) {
-                                        const side = Math.min(profileAvatarImg.implicitWidth, profileAvatarImg.implicitHeight);
-                                        const sx = (profileAvatarImg.implicitWidth - side) / 2;
-                                        const sy = (profileAvatarImg.implicitHeight - side) / 2;
-                                        ctx.drawImage(url, sx, sy, side, side, 0, 0, width, height);
-                                    } else {
-                                        ctx.fillStyle = Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.18);
-                                        ctx.fillRect(0, 0, width, height);
-                                    }
-                                    ctx.restore();
-                                    ctx.strokeStyle = Theme.accent;
-                                    ctx.lineWidth = 2;
-                                    ctx.beginPath();
-                                    ctx.arc(width / 2, height / 2, width / 2 - 1, 0, Math.PI * 2);
-                                    ctx.stroke();
-                                }
-                            }
-
-                            Text {
-                                anchors.centerIn: parent
-                                visible: profileAvatarImg.status !== Image.Ready
-                                text: (Quickshell.env("USER") || "U").slice(0, 1).toUpperCase()
-                                font.family: Theme.fontDisplay
-                                font.pixelSize: 22
-                                font.bold: true
-                                color: Theme.accent
-                            }
+                            size: 56
                         }
 
                         ColumnLayout {

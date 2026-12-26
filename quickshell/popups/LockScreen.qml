@@ -7,6 +7,7 @@ import Quickshell.Wayland
 import Quickshell.Services.Pam
 import Quickshell.Services.Mpris
 import ".."
+import "../components"
 import "../services"
 
 // ============================================================
@@ -389,63 +390,13 @@ Scope {
                                 function onShakeRequested(): void { shakeAnim.restart(); }
                             }
 
-                            // 64x64 circular avatar (zero FBOs: Canvas clip)
-                            Item {
+                            // 64x64 circular avatar
+                            Avatar {
                                 anchors.horizontalCenter: parent.horizontalCenter
-                                width: 64
-                                height: 64
-
-                                Image {
-                                    id: avatarSrc
-                                    visible: false
-                                    source: ConfigService.avatarSource
-                                    onStatusChanged: {
-                                        if (status === Image.Ready) avatarCanvas.loadImage(source);
-                                        avatarCanvas.requestPaint();
-                                    }
-                                    onSourceChanged: avatarCanvas.requestPaint()
-                                }
-
-                                Canvas {
-                                    id: avatarCanvas
-                                    anchors.fill: parent
-                                    onImageLoaded: requestPaint()
-                                    onPaint: {
-                                        const ctx = getContext("2d");
-                                        ctx.clearRect(0, 0, width, height);
-                                        ctx.save();
-                                        ctx.beginPath();
-                                        ctx.arc(width / 2, height / 2, width / 2 - 1.5, 0, Math.PI * 2);
-                                        ctx.clip();
-                                        const url = avatarSrc.source.toString();
-                                        if (avatarSrc.status === Image.Ready && avatarSrc.implicitWidth > 0 && avatarSrc.implicitHeight > 0 && isImageLoaded(url)) {
-                                            // Center-crop to square so landscape/portrait photos never stretch
-                                            const side = Math.min(avatarSrc.implicitWidth, avatarSrc.implicitHeight);
-                                            const sx = (avatarSrc.implicitWidth - side) / 2;
-                                            const sy = (avatarSrc.implicitHeight - side) / 2;
-                                            ctx.drawImage(url, sx, sy, side, side, 0, 0, width, height);
-                                        } else {
-                                            ctx.fillStyle = Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.22);
-                                            ctx.fillRect(0, 0, width, height);
-                                        }
-                                        ctx.restore();
-                                        ctx.strokeStyle = Theme.accent;
-                                        ctx.lineWidth = 1.5;
-                                        ctx.beginPath();
-                                        ctx.arc(width / 2, height / 2, width / 2 - 1, 0, Math.PI * 2);
-                                        ctx.stroke();
-                                    }
-                                }
-
-                                Text {
-                                    anchors.centerIn: parent
-                                    visible: avatarSrc.status !== Image.Ready
-                                    text: root.userName.slice(0, 1).toUpperCase()
-                                    font.family: Theme.fontDisplay
-                                    font.pixelSize: 22
-                                    font.bold: true
-                                    color: Theme.accent
-                                }
+                                size: 64
+                                borderWidth: 1.5
+                                fallbackText: root.userName.slice(0, 1).toUpperCase()
+                                fallbackBg: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.22)
                             }
 
                             Text {

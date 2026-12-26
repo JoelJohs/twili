@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
 import "../../../"
+import "../../../components"
 import "../../../services"
 
 // ============================================================
@@ -70,31 +71,11 @@ Rectangle {
         spacing: 12
 
         // Circular Avatar on the Left
-        Rectangle {
-            width: 52
-            height: 52
-            radius: 26
-            color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.15)
-            border.color: Theme.accent
-            border.width: 2
-            clip: true
-
-            Image {
-                id: avatarImg
-                anchors.fill: parent
-                source: ConfigService.avatarSource
-                fillMode: Image.PreserveAspectCrop
-                visible: status === Image.Ready
-            }
-
-            Text {
-                anchors.centerIn: parent
-                visible: avatarImg.status !== Image.Ready
-                font.family: "Symbols Nerd Font"
-                font.pixelSize: 26
-                color: Theme.accent
-                text: "󰄛"
-            }
+        Avatar {
+            Layout.preferredWidth: 52
+            Layout.preferredHeight: 52
+            size: 52
+            fallbackText: root.username.slice(0, 1).toUpperCase()
         }
 
         // Info Column on the Right

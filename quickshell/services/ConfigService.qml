@@ -27,12 +27,17 @@ Singleton {
     property alias language: configAdapter.language
     property alias avatarPath: configAdapter.avatarPath
     readonly property string _homeDir: Quickshell.env("HOME") || ""
-    readonly property string _defaultFaceUrl: _homeDir ? ("file://" + _homeDir + "/.face") : ""
     readonly property string _customAvatarFile: (avatarPath || "").replace(/^file:\/\//, "").trim()
     property bool _customAvatarExists: true
+    readonly property string _defaultFaceUrl: _homeDir ? _toFileUrl(_homeDir + "/.face") : ""
     readonly property string avatarSource: (_customAvatarFile !== "" && _customAvatarExists)
-        ? ("file://" + _customAvatarFile)
+        ? _toFileUrl(_customAvatarFile)
         : _defaultFaceUrl
+
+    function _toFileUrl(path: string): string {
+        if (!path) return "";
+        return "file://" + path.split("/").map(encodeURIComponent).join("/");
+    }
 
     on_CustomAvatarFileChanged: {
         _customAvatarExists = true;
