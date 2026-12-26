@@ -123,10 +123,13 @@ QtObject {
 
     function toggleAppMute(appEntry): void {
         if (!appEntry) return;
-        var nextMuted = !Boolean(appEntry.muted);
         var list = appEntry.nodes && appEntry.nodes.length > 0
             ? appEntry.nodes
             : (appEntry.node ? [appEntry.node] : []);
+        var curMuted = (appEntry.node && appEntry.node.audio)
+            ? Boolean(appEntry.node.audio.muted)
+            : (list.length > 0 && list[0] && list[0].audio ? Boolean(list[0].audio.muted) : false);
+        var nextMuted = !curMuted;
         for (var i = 0; i < list.length; i++) {
             var n = list[i];
             if (n && n.audio) {
@@ -171,9 +174,7 @@ QtObject {
                             name: appName,
                             icon: root.getAppIcon(appName),
                             node: n,
-                            nodes: [n],
-                            volume: n.audio ? n.audio.volume : 1.0,
-                            muted: n.audio ? n.audio.muted : false
+                            nodes: [n]
                         };
                         appList.push(appMap[appName]);
                     } else {

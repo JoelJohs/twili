@@ -125,6 +125,7 @@ Item {
             anchors.fill: parent
             anchors.topMargin: -4
             anchors.bottomMargin: -4
+            preventStealing: true
             cursorShape: Qt.PointingHandCursor
             onPressed: function(mouse) {
                 sld.forceActiveFocus();
