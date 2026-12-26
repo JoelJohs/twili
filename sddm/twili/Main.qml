@@ -55,6 +55,7 @@ Rectangle {
     readonly property string bgFallback: fileUrl(cfg("BackgroundFallback", "background.png"))
     readonly property bool bgIsVideo: /\.(mp4|webm|mkv)$/i.test(bgSource)
     readonly property string blurredSource: fileUrl(cfg("BlurredBackground", "background_blurred.png"))
+    readonly property string avatarSource: fileUrl(cfg("Avatar", "avatar.png"))
 
     color: root.bgColor
 
@@ -251,6 +252,52 @@ Rectangle {
                 }
 
                 Item { Layout.preferredHeight: 10 }
+
+                // Circular user avatar (collapsed with zero gap when avatar.png is absent)
+                Item {
+                    id: sddmAvatarBox
+                    objectName: "sddm_avatar"
+                    Layout.alignment: Qt.AlignHCenter
+                    Layout.preferredWidth: 72
+                    Layout.preferredHeight: 72
+                    visible: sddmAvatarImg.status === Image.Ready
+
+                    Image {
+                        id: sddmAvatarImg
+                        visible: false
+                        source: root.avatarSource
+                        onStatusChanged: {
+                            if (status === Image.Ready) sddmAvatarCanvas.loadImage(source);
+                            sddmAvatarCanvas.requestPaint();
+                        }
+                    }
+
+                    Canvas {
+                        id: sddmAvatarCanvas
+                        anchors.fill: parent
+                        onImageLoaded: requestPaint()
+                        onPaint: {
+                            const ctx = getContext("2d");
+                            ctx.clearRect(0, 0, width, height);
+                            const url = sddmAvatarImg.source.toString();
+                            if (sddmAvatarImg.status !== Image.Ready || sddmAvatarImg.implicitWidth <= 0 || sddmAvatarImg.implicitHeight <= 0 || !isImageLoaded(url)) return;
+                            ctx.save();
+                            ctx.beginPath();
+                            ctx.arc(width / 2, height / 2, width / 2 - 1.5, 0, Math.PI * 2);
+                            ctx.clip();
+                            const side = Math.min(sddmAvatarImg.implicitWidth, sddmAvatarImg.implicitHeight);
+                            const sx = (sddmAvatarImg.implicitWidth - side) / 2;
+                            const sy = (sddmAvatarImg.implicitHeight - side) / 2;
+                            ctx.drawImage(url, sx, sy, side, side, 0, 0, width, height);
+                            ctx.restore();
+                            ctx.strokeStyle = root.accentColor;
+                            ctx.lineWidth = 1.5;
+                            ctx.beginPath();
+                            ctx.arc(width / 2, height / 2, width / 2 - 1, 0, Math.PI * 2);
+                            ctx.stroke();
+                        }
+                    }
+                }
 
                 // Username Pill
                 Rectangle {

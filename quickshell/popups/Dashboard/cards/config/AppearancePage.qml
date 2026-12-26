@@ -221,6 +221,216 @@ Item {
                 }
             }
 
+            // ── 1b. Profile Photo Card ───────────────────────────────
+            Rectangle {
+                id: profileCard
+                objectName: "avatar"
+                Layout.fillWidth: true
+                implicitHeight: profileCol.implicitHeight + 20
+                radius: Theme.cornerRadius
+                property bool highlighted: false
+                function pulseHighlight(): void {
+                    profileCard.highlighted = true;
+                    profileHlTimer.restart();
+                }
+                Timer {
+                    id: profileHlTimer
+                    interval: 900
+                    repeat: false
+                    onTriggered: profileCard.highlighted = false
+                }
+                color: highlighted
+                    ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16)
+                    : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.04)
+                border.width: highlighted ? 1 : 0
+                border.color: Theme.accent
+                Behavior on color { ColorAnimation { duration: 180 } }
+
+                ColumnLayout {
+                    id: profileCol
+                    anchors { fill: parent; margins: 10 }
+                    spacing: 8
+
+                    Text {
+                        Layout.leftMargin: 10
+                        text: I18n.lang === "es" ? "Perfil" : "Profile"
+                        font.family: Theme.fontDisplay
+                        font.pixelSize: 12
+                        font.bold: true
+                        color: Theme.accent
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.leftMargin: 10
+                        Layout.rightMargin: 10
+                        spacing: 12
+
+                        // Circular avatar preview (zero-FBO Canvas center-crop)
+                        Item {
+                            Layout.preferredWidth: 56
+                            Layout.preferredHeight: 56
+
+                            Image {
+                                id: profileAvatarImg
+                                visible: false
+                                source: ConfigService.avatarSource
+                                onStatusChanged: {
+                                    if (status === Image.Ready) profileAvatarCanvas.loadImage(source);
+                                    profileAvatarCanvas.requestPaint();
+                                }
+                                onSourceChanged: profileAvatarCanvas.requestPaint()
+                            }
+
+                            Canvas {
+                                id: profileAvatarCanvas
+                                anchors.fill: parent
+                                onImageLoaded: requestPaint()
+                                onPaint: {
+                                    const ctx = getContext("2d");
+                                    ctx.clearRect(0, 0, width, height);
+                                    ctx.save();
+                                    ctx.beginPath();
+                                    ctx.arc(width / 2, height / 2, width / 2 - 1.5, 0, Math.PI * 2);
+                                    ctx.clip();
+                                    const url = profileAvatarImg.source.toString();
+                                    if (profileAvatarImg.status === Image.Ready && profileAvatarImg.implicitWidth > 0 && profileAvatarImg.implicitHeight > 0 && isImageLoaded(url)) {
+                                        const side = Math.min(profileAvatarImg.implicitWidth, profileAvatarImg.implicitHeight);
+                                        const sx = (profileAvatarImg.implicitWidth - side) / 2;
+                                        const sy = (profileAvatarImg.implicitHeight - side) / 2;
+                                        ctx.drawImage(url, sx, sy, side, side, 0, 0, width, height);
+                                    } else {
+                                        ctx.fillStyle = Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.18);
+                                        ctx.fillRect(0, 0, width, height);
+                                    }
+                                    ctx.restore();
+                                    ctx.strokeStyle = Theme.accent;
+                                    ctx.lineWidth = 2;
+                                    ctx.beginPath();
+                                    ctx.arc(width / 2, height / 2, width / 2 - 1, 0, Math.PI * 2);
+                                    ctx.stroke();
+                                }
+                            }
+
+                            Text {
+                                anchors.centerIn: parent
+                                visible: profileAvatarImg.status !== Image.Ready
+                                text: (Quickshell.env("USER") || "U").slice(0, 1).toUpperCase()
+                                font.family: Theme.fontDisplay
+                                font.pixelSize: 22
+                                font.bold: true
+                                color: Theme.accent
+                            }
+                        }
+
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 2
+
+                            Text {
+                                Layout.fillWidth: true
+                                text: I18n.lang === "es" ? "Foto de perfil" : "Profile photo"
+                                font.family: Theme.fontDisplay
+                                font.pixelSize: 12
+                                font.bold: true
+                                color: Theme.textPrimary
+                                elide: Text.ElideRight
+                            }
+
+                            Text {
+                                Layout.fillWidth: true
+                                text: ConfigService.avatarPath
+                                    ? ConfigService.avatarPath.split("/").pop()
+                                    : (I18n.lang === "es" ? "Usa ~/.face por defecto" : "Uses ~/.face by default")
+                                font.family: Theme.fontDisplay
+                                font.pixelSize: 11
+                                color: Theme.textMuted
+                                elide: Text.ElideRight
+                            }
+                        }
+
+                        Rectangle {
+                            id: changePhotoBtn
+                            implicitWidth: changePhotoLabel.implicitWidth + 24
+                            implicitHeight: 32
+                            radius: 16
+                            activeFocusOnTab: true
+                            Accessible.role: Accessible.Button
+                            Accessible.name: changePhotoLabel.text
+                            color: changePhotoHov.hovered
+                                ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.24)
+                                : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.14)
+                            border.width: activeFocus ? 1 : 0
+                            border.color: Theme.accent
+
+                            Keys.onReturnPressed: function(ev) { avatarBrowseProc.running = false; avatarBrowseProc.running = true; ev.accepted = true; }
+                            Keys.onEnterPressed: function(ev) { avatarBrowseProc.running = false; avatarBrowseProc.running = true; ev.accepted = true; }
+                            Keys.onSpacePressed: function(ev) { avatarBrowseProc.running = false; avatarBrowseProc.running = true; ev.accepted = true; }
+
+                            Text {
+                                id: changePhotoLabel
+                                anchors.centerIn: parent
+                                text: I18n.lang === "es" ? "Cambiar foto" : "Change photo"
+                                font.family: Theme.fontDisplay
+                                font.pixelSize: 11
+                                font.bold: true
+                                color: Theme.accent
+                            }
+
+                            HoverHandler { id: changePhotoHov; cursorShape: Qt.PointingHandCursor }
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    avatarBrowseProc.running = false;
+                                    avatarBrowseProc.running = true;
+                                }
+                            }
+                        }
+
+                        Rectangle {
+                            id: clearPhotoBtn
+                            readonly property bool canClear: ConfigService.avatarPath !== ""
+                            implicitWidth: clearPhotoLabel.implicitWidth + 24
+                            implicitHeight: 32
+                            radius: 16
+                            opacity: canClear ? 1.0 : 0.4
+                            enabled: canClear
+                            activeFocusOnTab: canClear
+                            Accessible.role: Accessible.Button
+                            Accessible.name: clearPhotoLabel.text
+                            color: (canClear && clearPhotoHov.hovered)
+                                ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14)
+                                : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.07)
+                            border.width: activeFocus ? 1 : 0
+                            border.color: Theme.accent
+
+                            Keys.onReturnPressed: function(ev) { if (canClear) ConfigService.avatarPath = ""; ev.accepted = true; }
+                            Keys.onEnterPressed: function(ev) { if (canClear) ConfigService.avatarPath = ""; ev.accepted = true; }
+                            Keys.onSpacePressed: function(ev) { if (canClear) ConfigService.avatarPath = ""; ev.accepted = true; }
+
+                            Text {
+                                id: clearPhotoLabel
+                                anchors.centerIn: parent
+                                text: I18n.lang === "es" ? "Quitar" : "Remove"
+                                font.family: Theme.fontDisplay
+                                font.pixelSize: 11
+                                font.bold: true
+                                color: Theme.textSecondary
+                            }
+
+                            HoverHandler { id: clearPhotoHov; cursorShape: Qt.PointingHandCursor }
+                            MouseArea {
+                                anchors.fill: parent
+                                enabled: clearPhotoBtn.canClear
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: ConfigService.avatarPath = ""
+                            }
+                        }
+                    }
+                }
+            }
+
             // ── 2. Color Styles (4-column StylePicker) ───────────────
             StylePicker {
                 objectName: "color_style"
@@ -294,7 +504,7 @@ Item {
                 }
             }
 
-            // ── 4. Fonts & Avatar ────────────────────────────────────
+            // ── 4. Fonts ─────────────────────────────────────────────
             Rectangle {
                 Layout.fillWidth: true
                 implicitHeight: fontAvatarCol.implicitHeight + 20
@@ -309,7 +519,7 @@ Item {
                     Text {
                         Layout.leftMargin: 10
                         Layout.bottomMargin: 4
-                        text: I18n.lang === "es" ? "Letras y perfil" : "Fonts & profile"
+                        text: I18n.lang === "es" ? "Letras" : "Fonts"
                         font.family: Theme.fontDisplay
                         font.pixelSize: 12
                         font.bold: true
@@ -411,24 +621,6 @@ Item {
                                 }
                             }
                         }
-                    }
-
-                    ButtonRow {
-                        objectName: "avatar"
-                        label: I18n.lang === "es" ? "Avatar del perfil" : "Profile avatar"
-                        description: ConfigService.avatarPath ? ConfigService.avatarPath : (I18n.lang === "es" ? "Usa ~/.face por defecto" : "Uses ~/.face by default")
-                        buttonText: I18n.lang === "es" ? "Elegir imagen" : "Choose image"
-                        onTriggered: {
-                            avatarBrowseProc.running = false;
-                            avatarBrowseProc.running = true;
-                        }
-                    }
-
-                    ButtonRow {
-                        visible: ConfigService.avatarPath !== ""
-                        label: I18n.lang === "es" ? "Quitar avatar personalizado" : "Clear custom avatar"
-                        buttonText: I18n.lang === "es" ? "Usar predeterminado" : "Use default"
-                        onTriggered: ConfigService.avatarPath = ""
                     }
                 }
             }

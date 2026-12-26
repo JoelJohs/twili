@@ -28,7 +28,6 @@ Scope {
         if (p !== "" && !/\.(mp4|webm|mkv|gif)$/i.test(p)) return "file://" + p;
         return cacheDir ? ("file://" + cacheDir + "/twili/lock_wallpaper.png") : root.lockWallpaperPath;
     }
-    readonly property string facePath: homeDir ? ("file://" + homeDir + "/.face") : ""
 
     property string passwordText: ""
     property string errorMessage: ""
@@ -399,15 +398,18 @@ Scope {
                                 Image {
                                     id: avatarSrc
                                     visible: false
-                                    source: root.facePath
-                                    sourceSize.width: 128
-                                    sourceSize.height: 128
-                                    onStatusChanged: avatarCanvas.requestPaint()
+                                    source: ConfigService.avatarSource
+                                    onStatusChanged: {
+                                        if (status === Image.Ready) avatarCanvas.loadImage(source);
+                                        avatarCanvas.requestPaint();
+                                    }
+                                    onSourceChanged: avatarCanvas.requestPaint()
                                 }
 
                                 Canvas {
                                     id: avatarCanvas
                                     anchors.fill: parent
+                                    onImageLoaded: requestPaint()
                                     onPaint: {
                                         const ctx = getContext("2d");
                                         ctx.clearRect(0, 0, width, height);
@@ -415,8 +417,13 @@ Scope {
                                         ctx.beginPath();
                                         ctx.arc(width / 2, height / 2, width / 2 - 1.5, 0, Math.PI * 2);
                                         ctx.clip();
-                                        if (avatarSrc.status === Image.Ready) {
-                                            ctx.drawImage(avatarSrc, 0, 0, width, height);
+                                        const url = avatarSrc.source.toString();
+                                        if (avatarSrc.status === Image.Ready && avatarSrc.implicitWidth > 0 && avatarSrc.implicitHeight > 0 && isImageLoaded(url)) {
+                                            // Center-crop to square so landscape/portrait photos never stretch
+                                            const side = Math.min(avatarSrc.implicitWidth, avatarSrc.implicitHeight);
+                                            const sx = (avatarSrc.implicitWidth - side) / 2;
+                                            const sy = (avatarSrc.implicitHeight - side) / 2;
+                                            ctx.drawImage(url, sx, sy, side, side, 0, 0, width, height);
                                         } else {
                                             ctx.fillStyle = Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.22);
                                             ctx.fillRect(0, 0, width, height);

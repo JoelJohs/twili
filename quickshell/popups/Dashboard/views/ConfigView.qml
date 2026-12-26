@@ -41,7 +41,7 @@ Item {
         { page: "appearance", target: "terminal_opacity",  label: I18n.lang === "es" ? "Opacidad de la terminal" : "Terminal opacity",                keywords: "opacidad terminal kitty opacity" },
         { page: "appearance", target: "ui_font",           label: I18n.lang === "es" ? "Letra de la interfaz" : "Interface font",                     keywords: "letra fuente tipografia interfaz ui font" },
         { page: "appearance", target: "mono_font",         label: I18n.lang === "es" ? "Letra monoespaciada" : "Monospace font",                      keywords: "letra fuente monoespaciada codigo mono font" },
-        { page: "appearance", target: "avatar",            label: I18n.lang === "es" ? "Avatar del perfil" : "Profile avatar",                        keywords: "avatar foto perfil imagen face profile" },
+        { page: "appearance", target: "avatar",            label: I18n.lang === "es" ? "Foto de perfil" : "Profile photo",                  keywords: "avatar foto perfil imagen face profile" },
         // Ventanas
         { page: "windows", target: "gaps_in",       label: I18n.lang === "es" ? "Margen entre ventanas" : "Inner window gap",             keywords: "margen ventanas interior gaps_in gaps" },
         { page: "windows", target: "gaps_out",      label: I18n.lang === "es" ? "Margen exterior" : "Outer screen gap",                   keywords: "margen exterior pantalla gaps_out gaps" },

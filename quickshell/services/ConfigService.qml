@@ -26,6 +26,30 @@ Singleton {
     // ── Reactive Aliases directly mapped to JsonAdapter ───────────────────
     property alias language: configAdapter.language
     property alias avatarPath: configAdapter.avatarPath
+    readonly property string _homeDir: Quickshell.env("HOME") || ""
+    readonly property string _defaultFaceUrl: _homeDir ? ("file://" + _homeDir + "/.face") : ""
+    readonly property string _customAvatarFile: (avatarPath || "").replace(/^file:\/\//, "").trim()
+    property bool _customAvatarExists: true
+    readonly property string avatarSource: (_customAvatarFile !== "" && _customAvatarExists)
+        ? ("file://" + _customAvatarFile)
+        : _defaultFaceUrl
+
+    on_CustomAvatarFileChanged: {
+        _customAvatarExists = true;
+        if (_customAvatarFile !== "") {
+            _avatarExistsProc.running = false;
+            _avatarExistsProc.command = ["test", "-f", _customAvatarFile];
+            _avatarExistsProc.running = true;
+        }
+    }
+
+    Process {
+        id: _avatarExistsProc
+        running: false
+        onExited: function(code) {
+            root._customAvatarExists = (code === 0);
+        }
+    }
     property alias focusModeBoot: configAdapter.focusModeBoot
     property alias focusModeHoverExpand: configAdapter.focusModeHoverExpand
     property bool focusModeActive: false
