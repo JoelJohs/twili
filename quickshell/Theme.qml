@@ -66,7 +66,9 @@ QtObject {
         if (!root.shellLiquidEnabled) {
             return Qt.rgba(base.r, base.g, base.b, 1.0);
         }
-        return Qt.rgba(base.r, base.g, base.b, root.shellLiquidOpacity);
+        // Light mode keeps >= 95% opacity so dark wallpapers do not wash out text contrast
+        var alpha = root.isDark ? root.shellLiquidOpacity : Math.max(0.95, root.shellLiquidOpacity);
+        return Qt.rgba(base.r, base.g, base.b, alpha);
     }
 
     readonly property color islandSurfaceBorder: {
@@ -78,7 +80,9 @@ QtObject {
 
     readonly property color textPrimary: root.textOnSurface
     readonly property color textSecondary: root.textOnSurfaceVariant
-    readonly property color textMuted: Qt.rgba(root.textOnSurfaceVariant.r, root.textOnSurfaceVariant.g, root.textOnSurfaceVariant.b, 0.70)
+    readonly property color textMuted: root.isDark
+        ? Qt.rgba(root.textOnSurfaceVariant.r, root.textOnSurfaceVariant.g, root.textOnSurfaceVariant.b, 0.70)
+        : root.textOnSurfaceVariant
     readonly property color itemHover: isDark ? Qt.rgba(1.0, 1.0, 1.0, 0.07) : Qt.rgba(0.0, 0.0, 0.0, 0.05)
     readonly property color itemSelected: isDark ? Qt.rgba(root.primary.r, root.primary.g, root.primary.b, 0.22) : Qt.rgba(root.primary.r, root.primary.g, root.primary.b, 0.16)
     readonly property color accent: root.primary

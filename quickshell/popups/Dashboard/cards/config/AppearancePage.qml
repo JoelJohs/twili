@@ -420,8 +420,11 @@ Item {
 
                     SliderRow {
                         objectName: "shell_opacity"
-                        enabled: Theme.shellLiquidEnabled
+                        enabled: Theme.shellLiquidEnabled && Theme.isDark
                         label: I18n.lang === "es" ? "Opacidad de la barra" : "Bar opacity"
+                        description: !Theme.isDark
+                            ? (I18n.lang === "es" ? "En claro se usa al menos 95 % para que se lea" : "Light mode uses at least 95% for legibility")
+                            : ""
                         value: Math.round(Theme.shellLiquidOpacity * 100)
                         from: 45; to: 100; stepSize: 1; suffix: "%"
                         onMoved: function(v) { Theme.setShellLiquidOpacity(v / 100.0); }
