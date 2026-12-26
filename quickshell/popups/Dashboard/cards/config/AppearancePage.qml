@@ -449,8 +449,11 @@ Item {
 
                     SliderRow {
                         objectName: "terminal_opacity"
-                        enabled: Theme.terminalLiquidEnabled
+                        enabled: Theme.terminalLiquidEnabled && Theme.isDark
                         label: I18n.lang === "es" ? "Opacidad de la terminal" : "Terminal opacity"
+                        description: !Theme.isDark
+                            ? (I18n.lang === "es" ? "En claro la terminal es opaca para que se lea" : "Light mode keeps the terminal opaque for legibility")
+                            : ""
                         value: Math.round(Theme.terminalLiquidOpacity * 100)
                         from: 70; to: 100; stepSize: 1; suffix: "%"
                         onMoved: function(v) { Theme.setTerminalLiquidOpacity(v / 100.0); }

@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Hyprland
 import "services"
 
 // ============================================================
@@ -59,6 +60,18 @@ QtObject {
     readonly property bool isDark: {
         var lum = 0.2126 * root.surface.r + 0.7152 * root.surface.g + 0.0722 * root.surface.b;
         return lum < 0.5;
+    }
+
+    onIsDarkChanged: root.applyTerminalLiquid()
+
+    // Re-apply Kitty opacity right after hyprctl reload restores static window_rules.lua values
+    property var _hyprEvents: Connections {
+        target: Hyprland
+        function onRawEvent(event) {
+            if (event && event.name === "configreloaded") {
+                root.applyTerminalLiquid();
+            }
+        }
     }
 
     readonly property color islandSurface: {
@@ -317,9 +330,10 @@ QtObject {
         var globalCmd = "hl.config({ decoration = { active_opacity = 1.0, inactive_opacity = 1.0, blur = { enabled = true, vibrancy = 0.60 } } })";
         Quickshell.execDetached(["hyprctl", "repl", globalCmd]);
 
-        // 2. Window rule targeting specifically Kitty terminal
-        var activeOp = root.terminalLiquidEnabled ? root.terminalLiquidOpacity : 1.0;
-        var inactiveOp = root.terminalLiquidEnabled ? Math.max(0.60, Math.round((root.terminalLiquidOpacity - 0.08) * 100) / 100) : 1.0;
+        // 2. Window rule targeting specifically Kitty terminal (always 1.00/1.00 in light mode)
+        var useLiquid = root.terminalLiquidEnabled && root.isDark;
+        var activeOp = useLiquid ? root.terminalLiquidOpacity : 1.0;
+        var inactiveOp = useLiquid ? Math.max(0.60, Math.round((root.terminalLiquidOpacity - 0.08) * 100) / 100) : 1.0;
         var ruleCmd = "hl.window_rule({ match = { class = '^(kitty)$' }, opacity = '" + activeOp.toFixed(2) + " " + inactiveOp.toFixed(2) + "' })";
         Quickshell.execDetached(["hyprctl", "repl", ruleCmd]);
     }
