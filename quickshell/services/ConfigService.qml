@@ -293,6 +293,7 @@ Singleton {
         repeat: false
         onTriggered: {
             if (root._pendingColorScheme === "") return;
+            colorSchemeProc.targetScheme = root._pendingColorScheme;
             colorSchemeProc.command = ["twili", "theme", "apply", "--scheme", root._pendingColorScheme, "--no-wallpaper"];
             colorSchemeProc.running = false;
             colorSchemeProc.running = true;
@@ -301,13 +302,19 @@ Singleton {
 
     Process {
         id: colorSchemeProc
+        property string targetScheme: ""
         command: ["twili", "theme", "apply", "--scheme", "dark", "--no-wallpaper"]
         running: false
+        onExited: function(code) {
+            if (code === 0 && targetScheme !== "" && root.adapter) {
+                root.adapter.themeMode = targetScheme;
+            }
+        }
     }
 
     function setColorScheme(scheme: string): void {
         if (scheme !== "dark" && scheme !== "light" && scheme !== "auto") return;
-        if (root.adapter) root.adapter.themeMode = scheme;
+        if (typeof Theme !== "undefined" && !Theme.supportsColorMode(scheme)) return;
         root._pendingColorScheme = scheme;
         colorSchemeTimer.restart();
     }

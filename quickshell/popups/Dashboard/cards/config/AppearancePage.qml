@@ -139,62 +139,83 @@ Item {
                         }
                     }
 
-                    // Dark / Light / Auto segmented capsule
-                    Rectangle {
-                        implicitWidth: modeRow.implicitWidth + 8
-                        implicitHeight: 34
-                        radius: 17
-                        color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.82)
+                    // Dark / Light / Auto segmented capsule + single-mode notice
+                    ColumnLayout {
+                        spacing: 4
 
-                        Row {
-                            id: modeRow
-                            anchors.centerIn: parent
-                            spacing: 2
+                        Rectangle {
+                            Layout.alignment: Qt.AlignRight
+                            implicitWidth: modeRow.implicitWidth + 8
+                            implicitHeight: 34
+                            radius: 17
+                            color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.82)
 
-                            Repeater {
-                                model: [
-                                    { id: "dark",  label: I18n.lang === "es" ? "Oscuro" : "Dark" },
-                                    { id: "light", label: I18n.lang === "es" ? "Claro" : "Light" },
-                                    { id: "auto",  label: "Auto" }
-                                ]
+                            Row {
+                                id: modeRow
+                                anchors.centerIn: parent
+                                spacing: 2
 
-                                delegate: Rectangle {
-                                    id: modePill
-                                    required property var modelData
-                                    readonly property bool isSel: {
-                                        if (modelData.id === "auto") return Theme.modeOverride === "auto";
-                                        return Theme.modeOverride === modelData.id || (Theme.modeOverride !== "auto" && Theme.activeMode === modelData.id);
-                                    }
+                                Repeater {
+                                    model: [
+                                        { id: "dark",  label: I18n.lang === "es" ? "Oscuro" : "Dark" },
+                                        { id: "light", label: I18n.lang === "es" ? "Claro" : "Light" },
+                                        { id: "auto",  label: "Auto" }
+                                    ]
 
-                                    width: mLbl.implicitWidth + 22
-                                    height: 28
-                                    radius: 14
-                                    activeFocusOnTab: true
-                                    Accessible.role: Accessible.Button
-                                    Accessible.name: modelData.label
-                                    color: isSel ? Theme.accent : (mHov.hovered ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.10) : "transparent")
+                                    delegate: Rectangle {
+                                        id: modePill
+                                        required property var modelData
+                                        readonly property bool isDisabled: !Theme.supportsColorMode(modelData.id)
+                                        readonly property bool isSel: {
+                                            if (isDisabled) return false;
+                                            if (Theme.singlePaletteMode !== "") return modelData.id === Theme.singlePaletteMode;
+                                            if (modelData.id === "auto") return Theme.modeOverride === "auto";
+                                            return Theme.modeOverride === modelData.id || (Theme.modeOverride !== "auto" && Theme.activeMode === modelData.id);
+                                        }
 
-                                    Keys.onReturnPressed: function(ev) { ConfigService.setColorScheme(modePill.modelData.id); ev.accepted = true; }
-                                    Keys.onSpacePressed: function(ev) { ConfigService.setColorScheme(modePill.modelData.id); ev.accepted = true; }
+                                        width: mLbl.implicitWidth + 22
+                                        height: 28
+                                        radius: 14
+                                        opacity: isDisabled ? 0.35 : 1.0
+                                        activeFocusOnTab: !isDisabled
+                                        Accessible.role: Accessible.Button
+                                        Accessible.name: modelData.label
+                                        color: isSel ? Theme.accent : (mHov.hovered && !isDisabled ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.10) : "transparent")
 
-                                    Text {
-                                        id: mLbl
-                                        anchors.centerIn: parent
-                                        text: modePill.modelData.label
-                                        font.family: Theme.fontDisplay
-                                        font.pixelSize: 11
-                                        font.bold: modePill.isSel
-                                        color: modePill.isSel ? Theme.textOnPrimary : Theme.textPrimary
-                                    }
+                                        Keys.onReturnPressed: function(ev) { if (!modePill.isDisabled) ConfigService.setColorScheme(modePill.modelData.id); ev.accepted = true; }
+                                        Keys.onSpacePressed: function(ev) { if (!modePill.isDisabled) ConfigService.setColorScheme(modePill.modelData.id); ev.accepted = true; }
 
-                                    HoverHandler { id: mHov; cursorShape: Qt.PointingHandCursor }
-                                    MouseArea {
-                                        anchors.fill: parent
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: ConfigService.setColorScheme(modePill.modelData.id)
+                                        Text {
+                                            id: mLbl
+                                            anchors.centerIn: parent
+                                            text: modePill.modelData.label
+                                            font.family: Theme.fontDisplay
+                                            font.pixelSize: 11
+                                            font.bold: modePill.isSel
+                                            color: modePill.isSel ? Theme.textOnPrimary : Theme.textPrimary
+                                        }
+
+                                        HoverHandler { id: mHov; enabled: !modePill.isDisabled; cursorShape: modePill.isDisabled ? Qt.ForbiddenCursor : Qt.PointingHandCursor }
+                                        MouseArea {
+                                            anchors.fill: parent
+                                            enabled: !modePill.isDisabled
+                                            cursorShape: modePill.isDisabled ? Qt.ForbiddenCursor : Qt.PointingHandCursor
+                                            onClicked: ConfigService.setColorScheme(modePill.modelData.id)
+                                        }
                                     }
                                 }
                             }
+                        }
+
+                        Text {
+                            visible: Theme.singlePaletteMode !== ""
+                            Layout.alignment: Qt.AlignRight
+                            text: Theme.singlePaletteMode === "dark"
+                                ? I18n.t("palette_dark_only_notice")
+                                : I18n.t("palette_light_only_notice")
+                            font.family: Theme.fontDisplay
+                            font.pixelSize: 11
+                            color: Theme.textSecondary
                         }
                     }
                 }

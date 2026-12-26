@@ -170,6 +170,56 @@ QtObject {
     property string activePreset: "auto"
     property string activeStyle: "auto"
     property string wallpaperPath: ""
+    property var paletteModesMap: ({})
+
+    readonly property bool isFixedPaletteActive: root.activePreset !== "" && root.activePreset !== "auto"
+    readonly property var activePaletteModes: {
+        if (!root.isFixedPaletteActive) return ["dark", "light"];
+        var m = root.paletteModesMap[root.activePreset];
+        return Array.isArray(m) && m.length > 0 ? m : ["dark", "light"];
+    }
+    readonly property string singlePaletteMode: (root.isFixedPaletteActive && root.activePaletteModes.length === 1)
+        ? root.activePaletteModes[0]
+        : ""
+
+    function supportsColorMode(mode) {
+        if (!root.isFixedPaletteActive) return true;
+        var modes = root.activePaletteModes;
+        if (modes.length === 1) {
+            return mode === modes[0];
+        }
+        return mode === "dark" || mode === "light" || mode === "auto";
+    }
+
+    function updatePaletteModes(arr) {
+        if (!Array.isArray(arr)) return;
+        var map = {};
+        for (var i = 0; i < arr.length; i++) {
+            var p = arr[i];
+            if (p && p.id && Array.isArray(p.modes)) map[p.id] = p.modes;
+        }
+        root.paletteModesMap = map;
+    }
+
+    onActivePresetChanged: {
+        if (root.isFixedPaletteActive && !root.paletteModesMap[root.activePreset]) {
+            paletteModesProc.running = false;
+            paletteModesProc.running = true;
+        }
+    }
+
+    property var _paletteModesProc: Process {
+        id: paletteModesProc
+        command: ["twili", "theme", "palettes", "--json"]
+        running: false
+        stdout: StdioCollector {
+            onStreamFinished: {
+                var raw = text.trim();
+                if (!raw) return;
+                try { root.updatePaletteModes(JSON.parse(raw)); } catch (e) {}
+            }
+        }
+    }
 
     // ── Shared Sharp Wallpaper Source (HomeHeroCard & AppsView) ──
     readonly property string _homeDir: Quickshell.env("HOME") || ""

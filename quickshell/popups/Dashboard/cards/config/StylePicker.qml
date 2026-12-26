@@ -3,11 +3,12 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
 import "../../../../"
+import "rows/ScrollHelper.js" as ScrollHelper
 
 // ============================================================
-// Twili Shell - StylePicker (Wallpaper-Derived Color Styles)
+// Twili Shell - StylePicker (Wallpaper Styles + Fixed Palettes)
 // 4 columns, primary/secondary/tertiary swatches on surface_container tile fill.
-// Queries `twili theme styles --json` on show / wallpaper / mode change.
+// Only one tile is selected across both sections (Theme.activePreset vs Theme.activeStyle).
 // ============================================================
 
 Rectangle {
@@ -21,6 +22,9 @@ Rectangle {
     border.width: 0
 
     property var sampleMap: ({})
+    property var paletteList: []
+
+    readonly property bool usingFixedPalette: Theme.isFixedPaletteActive
 
     readonly property var styleDefs: [
         { id: "auto",       labelKey: "style_auto",       descKey: "style_auto_desc" },
@@ -38,10 +42,16 @@ Rectangle {
     function refreshSamples(): void {
         samplesProc.running = false;
         samplesProc.running = true;
+        palettesProc.running = false;
+        palettesProc.running = true;
     }
 
     function applyStyle(styleId: string): void {
         Quickshell.execDetached(["twili", "theme", "style", styleId]);
+    }
+
+    function applyPalette(paletteId: string): void {
+        Quickshell.execDetached(["twili", "theme", "preset", paletteId]);
     }
 
     onVisibleChanged: {
@@ -84,105 +94,184 @@ Rectangle {
         }
     }
 
+    Process {
+        id: palettesProc
+        command: ["twili", "theme", "palettes", "--json"]
+        running: false
+        stdout: StdioCollector {
+            onStreamFinished: {
+                var raw = text.trim();
+                if (!raw) return;
+                try {
+                    var arr = JSON.parse(raw);
+                    if (!Array.isArray(arr)) return;
+                    root.paletteList = arr;
+                    Theme.updatePaletteModes(arr);
+                } catch (e) {}
+            }
+        }
+    }
+
+    component ColorTile: Rectangle {
+        id: tile
+        required property string tileLabel
+        required property string tileDesc
+        required property bool isSelected
+        required property color bgFill
+        required property color swatch1
+        required property color swatch2
+        required property color swatch3
+        signal activated()
+
+        Layout.fillWidth: true
+        Layout.preferredWidth: 1
+        Layout.preferredHeight: 74
+        radius: 10
+        activeFocusOnTab: true
+        Accessible.role: Accessible.Button
+        Accessible.name: tileDesc ? (tileLabel + " — " + tileDesc) : tileLabel
+
+        onActiveFocusChanged: if (activeFocus) ScrollHelper.ensureVisible(tile)
+
+        color: tile.bgFill
+        border.color: (tile.isSelected || tile.activeFocus) ? Theme.accent : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.10)
+        border.width: (tile.isSelected || tile.activeFocus) ? 2 : 1
+
+        Keys.onReturnPressed: function(ev) { tile.activated(); ev.accepted = true; }
+        Keys.onEnterPressed: function(ev) { tile.activated(); ev.accepted = true; }
+        Keys.onSpacePressed: function(ev) { tile.activated(); ev.accepted = true; }
+
+        ColumnLayout {
+            anchors.fill: parent
+            anchors.margins: 10
+            spacing: 6
+
+            Row {
+                spacing: 4
+                Rectangle { width: 14; height: 14; radius: 7; color: tile.swatch1 }
+                Rectangle { width: 14; height: 14; radius: 7; color: tile.swatch2 }
+                Rectangle { width: 14; height: 14; radius: 7; color: tile.swatch3 }
+            }
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 1
+
+                Text {
+                    Layout.fillWidth: true
+                    text: tile.tileLabel
+                    font.family: Theme.fontDisplay
+                    font.pixelSize: 12
+                    font.bold: true
+                    color: Theme.textPrimary
+                    elide: Text.ElideRight
+                }
+
+                Text {
+                    visible: tile.tileDesc !== ""
+                    Layout.fillWidth: true
+                    text: tile.tileDesc
+                    font.family: Theme.fontDisplay
+                    font.pixelSize: 11
+                    color: Theme.textMuted
+                    elide: Text.ElideRight
+                }
+            }
+        }
+
+        HoverHandler { cursorShape: Qt.PointingHandCursor }
+        MouseArea {
+            anchors.fill: parent
+            cursorShape: Qt.PointingHandCursor
+            onClicked: tile.activated()
+        }
+    }
+
     ColumnLayout {
         id: mainCol
         anchors.fill: parent
         anchors.margins: 12
-        spacing: 10
+        spacing: 12
 
-        Text {
-            text: I18n.t("style_picker_title")
-            font.family: Theme.fontDisplay
-            font.pixelSize: 12
-            font.bold: true
-            color: Theme.accent
+        // ── Section 1: Wallpaper Colors (10 styles) ──────────────────
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: 8
+
+            Text {
+                text: I18n.t("style_section_wallpaper")
+                font.family: Theme.fontDisplay
+                font.pixelSize: 12
+                font.bold: true
+                color: Theme.accent
+            }
+
+            GridLayout {
+                Layout.fillWidth: true
+                columns: 4
+                rowSpacing: 8
+                columnSpacing: 8
+
+                Repeater {
+                    model: root.styleDefs
+
+                    delegate: ColorTile {
+                        required property var modelData
+                        readonly property var sample: root.sampleMap[modelData.id] || null
+                        tileLabel: I18n.t(modelData.labelKey)
+                        tileDesc: I18n.t(modelData.descKey)
+                        isSelected: !root.usingFixedPalette && Theme.activeStyle === modelData.id
+                        bgFill: sample ? sample.surface_container : Theme.surfaceContainer
+                        swatch1: sample ? sample.primary : Theme.accent
+                        swatch2: sample ? sample.secondary : Theme.textSecondary
+                        swatch3: sample ? sample.tertiary : Theme.textMuted
+                        onActivated: root.applyStyle(modelData.id)
+                    }
+                }
+            }
         }
 
-        GridLayout {
+        // ── Section 2: Fixed Palettes (24 palettes) ──────────────────
+        ColumnLayout {
+            visible: root.paletteList.length > 0
             Layout.fillWidth: true
-            columns: 4
-            rowSpacing: 8
-            columnSpacing: 8
+            spacing: 8
 
-            Repeater {
-                model: root.styleDefs
+            Text {
+                text: I18n.t("style_section_palettes")
+                font.family: Theme.fontDisplay
+                font.pixelSize: 12
+                font.bold: true
+                color: Theme.accent
+            }
 
-                delegate: Rectangle {
-                    id: styleTile
-                    required property var modelData
-                    readonly property string styleId: modelData.id
-                    readonly property string styleLabel: I18n.t(modelData.labelKey)
-                    readonly property string styleDesc: I18n.t(modelData.descKey)
-                    readonly property bool isSelected: Theme.activeStyle === styleId
-                    readonly property var sample: root.sampleMap[styleId] || null
+            GridLayout {
+                Layout.fillWidth: true
+                columns: 4
+                rowSpacing: 8
+                columnSpacing: 8
 
-                    Layout.fillWidth: true
-                    Layout.preferredWidth: 1
-                    Layout.preferredHeight: 74
-                    radius: 10
-                    activeFocusOnTab: true
-                    Accessible.role: Accessible.Button
-                    Accessible.name: styleLabel + " — " + styleDesc
+                Repeater {
+                    model: root.paletteList
 
-                    color: styleTile.sample ? styleTile.sample.surface_container : Theme.surfaceContainer
-                    border.color: (isSelected || activeFocus) ? Theme.accent : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.10)
-                    border.width: (isSelected || activeFocus) ? 2 : 1
-
-                    Keys.onReturnPressed: function(ev) { root.applyStyle(styleTile.styleId); ev.accepted = true; }
-                    Keys.onEnterPressed: function(ev) { root.applyStyle(styleTile.styleId); ev.accepted = true; }
-                    Keys.onSpacePressed: function(ev) { root.applyStyle(styleTile.styleId); ev.accepted = true; }
-
-                    ColumnLayout {
-                        anchors.fill: parent
-                        anchors.margins: 10
-                        spacing: 6
-
-                        Row {
-                            spacing: 4
-                            Rectangle {
-                                width: 14; height: 14; radius: 7
-                                color: styleTile.sample ? styleTile.sample.primary : Theme.accent
+                    delegate: ColorTile {
+                        required property var modelData
+                        tileLabel: modelData.name || modelData.id
+                        tileDesc: {
+                            var m = modelData.modes;
+                            if (Array.isArray(m) && m.length === 1) {
+                                return m[0] === "dark"
+                                    ? (I18n.lang === "es" ? "Solo oscuro" : "Dark only")
+                                    : (I18n.lang === "es" ? "Solo claro" : "Light only");
                             }
-                            Rectangle {
-                                width: 14; height: 14; radius: 7
-                                color: styleTile.sample ? styleTile.sample.secondary : Theme.textSecondary
-                            }
-                            Rectangle {
-                                width: 14; height: 14; radius: 7
-                                color: styleTile.sample ? styleTile.sample.tertiary : Theme.textMuted
-                            }
+                            return I18n.lang === "es" ? "Oscuro y claro" : "Dark & light";
                         }
-
-                        ColumnLayout {
-                            Layout.fillWidth: true
-                            spacing: 1
-
-                            Text {
-                                Layout.fillWidth: true
-                                text: styleTile.styleLabel
-                                font.family: Theme.fontDisplay
-                                font.pixelSize: 12
-                                font.bold: true
-                                color: Theme.textPrimary
-                                elide: Text.ElideRight
-                            }
-
-                            Text {
-                                Layout.fillWidth: true
-                                text: styleTile.styleDesc
-                                font.family: Theme.fontDisplay
-                                font.pixelSize: 11
-                                color: Theme.textMuted
-                                elide: Text.ElideRight
-                            }
-                        }
-                    }
-
-                    HoverHandler { cursorShape: Qt.PointingHandCursor }
-                    MouseArea {
-                        anchors.fill: parent
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: root.applyStyle(styleTile.styleId)
+                        isSelected: root.usingFixedPalette && Theme.activePreset === modelData.id
+                        bgFill: modelData.surface_container || Theme.surfaceContainer
+                        swatch1: modelData.primary || Theme.accent
+                        swatch2: modelData.secondary || Theme.textSecondary
+                        swatch3: modelData.tertiary || Theme.textMuted
+                        onActivated: root.applyPalette(modelData.id)
                     }
                 }
             }
