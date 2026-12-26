@@ -11,7 +11,6 @@ import "services"
 // Entrypoint for Quickshell.
 // Orchestrates:
 // - Píldoras Modulares y MorphOverlay (Bar.qml per screen: WlrLayer.Top, exclusionMode: ExclusionMode.Normal, exclusiveZone: 34, mask: Region, implicitHeight: isSurfaceExpanded ? 540 : 44)
-// - Dynamic Island Central (DynamicIsland.qml)
 // - Background AC / Battery Brightness Watcher
 // ============================================================
 
@@ -255,10 +254,6 @@ ShellRoot {
 
     CaptureModal {
         id: captureModalOverlay
-    }
-
-    DynamicIsland {
-        id: dynamicIslandOverlay
     }
 
     SessionModal {

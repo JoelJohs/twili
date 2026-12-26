@@ -18,7 +18,6 @@ QtObject {
     property string activeScreen: ""
 
     signal dashboardRequested(string tab, bool toggleMode)
-    signal toastRequested(string icon, string title, string message)
 
     // Estados derivados de solo lectura (sin duplicar estado mutable)
     readonly property bool networkOpen: active === "control"

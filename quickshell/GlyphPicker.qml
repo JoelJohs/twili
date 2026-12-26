@@ -113,7 +113,7 @@ PanelWindow {
             "printf '%s' \"$1\" | wl-copy 2>/dev/null || printf '%s' \"$1\" | wl-copy -n",
             "--", glyphChar
         ]);
-        Popups.toastRequested(glyphChar, "Glifo Copiado", name || glyphChar);
+        Quickshell.execDetached(["notify-send", "-a", "Twili", "-t", "1800", "Glifo Copiado", name || glyphChar]);
         root.close();
     }
 
