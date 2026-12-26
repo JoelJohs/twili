@@ -41,7 +41,6 @@ PanelWindow {
     readonly property string controlCenterTab: Popups.controlCenterTab
     readonly property bool isNotificationsOpen: Popups.active === "notifications" && root._isTargetScreen
     readonly property string notifPanelTab: Popups.notifPanelTab
-    readonly property bool isSessionMenuOpen: false
 
     onIsControlCenterOpenChanged: {
         if (root.isControlCenterOpen) root.dismissBanner();
@@ -87,24 +86,6 @@ PanelWindow {
         Popups.open("session");
     }
 
-    function closeSessionMenu(): void {
-        Popups.close("session");
-    }
-
-    function executeSessionAction(act: string): void {
-        if (act === "lock") {
-            Quickshell.execDetached(["sh", "-c", "quickshell ipc call lock lock || hyprlock"]);
-        } else if (act === "suspend") {
-            Quickshell.execDetached(["systemctl", "suspend"]);
-        } else if (act === "exit") {
-            Quickshell.execDetached(["hyprctl", "dispatch", "hl.dsp.exit()"]);
-        } else if (act === "reboot") {
-            Quickshell.execDetached(["systemctl", "reboot"]);
-        } else if (act === "poweroff") {
-            Quickshell.execDetached(["systemctl", "poweroff"]);
-        }
-    }
-
     WlrLayershell.namespace: "twili:bar"
     WlrLayershell.layer: WlrLayer.Top
     exclusionMode: ExclusionMode.Normal
@@ -119,7 +100,7 @@ PanelWindow {
     property var activeTrayMenuHandle: null
     property var trayMenuStack: []
     property real activeTrayMenuX: 0
-    readonly property bool isSurfaceExpanded: (morphOverlay && morphOverlay.isOpen) || root.isControlCenterOpen || root.isNotificationsOpen || root.isSessionMenuOpen || root.isDashboardOpen || root.isMiniPlayerOpen || root.activeTrayMenuHandle !== null
+    readonly property bool isSurfaceExpanded: (morphOverlay && morphOverlay.isOpen) || root.isControlCenterOpen || root.isNotificationsOpen || root.isDashboardOpen || root.isMiniPlayerOpen || root.activeTrayMenuHandle !== null
     property bool focusHovered: false
     property bool focusGraceActive: false
     readonly property bool anyPopupOpen: root.isSurfaceExpanded || Popups.active !== ""
@@ -170,13 +151,13 @@ PanelWindow {
 
     mask: Region {
         item: isSurfaceExpanded
-            ? ((root.isControlCenterOpen || root.isNotificationsOpen || root.isSessionMenuOpen || root.isDashboardOpen || root.isMiniPlayerOpen || root.activeTrayMenuHandle !== null) ? ccBackdrop : morphOverlay.backdropAreaItem)
+            ? ((root.isControlCenterOpen || root.isNotificationsOpen || root.isDashboardOpen || root.isMiniPlayerOpen || root.activeTrayMenuHandle !== null) ? ccBackdrop : morphOverlay.backdropAreaItem)
             : (root._barInteractive ? leftNotch : (ConfigService.focusModeHoverExpand ? topEdgeTrigger : null))
         Region {
             item: isSurfaceExpanded ? (root.isMiniPlayerOpen ? centerNotch : null) : (root._barInteractive ? centerNotch : null)
         }
         Region {
-            item: isSurfaceExpanded ? ((root.isControlCenterOpen || root.isNotificationsOpen) ? rightNotch : (root.isSessionMenuOpen ? leftNotch : null)) : (root._barInteractive ? rightNotch : null)
+            item: isSurfaceExpanded ? ((root.isControlCenterOpen || root.isNotificationsOpen) ? rightNotch : null) : (root._barInteractive ? rightNotch : null)
         }
     }
 
@@ -213,8 +194,8 @@ PanelWindow {
         id: ccBackdrop
         anchors.fill: parent
         color: "transparent"
-        enabled: root.isControlCenterOpen || root.isNotificationsOpen || root.isSessionMenuOpen || root.isDashboardOpen || root.isMiniPlayerOpen || root.activeTrayMenuHandle !== null
-        visible: root.isControlCenterOpen || root.isNotificationsOpen || root.isSessionMenuOpen || root.isDashboardOpen || root.isMiniPlayerOpen || root.activeTrayMenuHandle !== null
+        enabled: root.isControlCenterOpen || root.isNotificationsOpen || root.isDashboardOpen || root.isMiniPlayerOpen || root.activeTrayMenuHandle !== null
+        visible: root.isControlCenterOpen || root.isNotificationsOpen || root.isDashboardOpen || root.isMiniPlayerOpen || root.activeTrayMenuHandle !== null
 
         MouseArea {
             anchors.fill: parent
@@ -475,14 +456,12 @@ PanelWindow {
     }
 
     // ── Brain_Shell Seamless Notch Dimensions ────────────────
-    property int lWidth: root.isSessionMenuOpen
-        ? 320
-        : Math.max(
-            Theme.lNotchMinWidth,
-            Math.min(Theme.lNotchMaxWidth, leftIsland.implicitWidth + Theme.notchPadding * 2)
-        )
+    property int lWidth: Math.max(
+        Theme.lNotchMinWidth,
+        Math.min(Theme.lNotchMaxWidth, leftIsland.implicitWidth + Theme.notchPadding * 2)
+    )
 
-    property int lHeight: root.isSessionMenuOpen ? 255 : Theme.notchHeight
+    property int lHeight: Theme.notchHeight
 
     Behavior on lWidth {
         NumberAnimation { duration: 300; easing.type: Easing.OutCubic }
@@ -857,12 +836,6 @@ PanelWindow {
                     anchors.left: parent.left
                     width: parent.width
                     height: Theme.notchHeight
-                    opacity: root.isSessionMenuOpen ? 0.0 : 1.0
-                    visible: opacity > 0.01
-
-                    Behavior on opacity {
-                        NumberAnimation { duration: 150 }
-                    }
 
                     RowLayout {
                         id: leftIsland
@@ -1142,346 +1115,6 @@ PanelWindow {
                     } // leftIsland
             } // restingLeftContainer
 
-            // 2. ESTADO EXPANDIDO: In-Place Bento Session Panel
-            Item {
-                id: sessionInPlacePanel
-                anchors.top: parent.top
-                anchors.left: parent.left
-                width: 320
-                height: 255
-                opacity: root.isSessionMenuOpen ? 1.0 : 0.0
-                visible: opacity > 0.01
-
-                Behavior on opacity {
-                    NumberAnimation { duration: 180 }
-                }
-
-                ColumnLayout {
-                    anchors.fill: parent
-                    anchors.margins: 12
-                    spacing: 8
-
-                    // Franja superior (y = 0..40 px)
-                    RowLayout {
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: 28
-                        spacing: 8
-
-                        Rectangle {
-                            implicitWidth: 26
-                            implicitHeight: 26
-                            radius: 13
-                            color: Theme.itemHover
-
-                            Text {
-                                anchors.centerIn: parent
-                                font.family: root.iconFont
-                                font.pixelSize: 13
-                                color: Theme.accent
-                                text: "󰣇"
-                            }
-                        }
-
-                        ColumnLayout {
-                            Layout.fillWidth: true
-                            spacing: 1
-
-                            Text {
-                                text: "Opciones de Sesión"
-                                color: Theme.textPrimary
-                                font.family: Theme.fontDisplay
-                                font.pixelSize: 12
-                                font.bold: true
-                            }
-
-                            Text {
-                                text: (Quickshell.env("USER") || "Usuario") + " en Arch Linux"
-                                color: Theme.textSecondary
-                                font.pixelSize: 10
-                            }
-                        }
-
-                        Rectangle {
-                            implicitWidth: 24
-                            implicitHeight: 24
-                            radius: 12
-                            color: sessionCloseMouse.containsMouse ? Theme.itemHover : "transparent"
-
-                            Text {
-                                anchors.centerIn: parent
-                                font.family: root.iconFont
-                                font.pixelSize: 11
-                                color: Theme.textMuted
-                                text: "󰅖"
-                            }
-
-                            MouseArea {
-                                id: sessionCloseMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: root.closeSessionMenu()
-                            }
-                        }
-                    }
-
-                    // Divider
-                    Rectangle {
-                        Layout.fillWidth: true
-                        implicitHeight: 1
-                        color: Theme.cardBorder
-                    }
-
-                    // Bento Grid: Fila 1 (Bloquear | Suspender)
-                    RowLayout {
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: 52
-                        spacing: 8
-
-                        // Bloquear
-                        Rectangle {
-                            Layout.fillWidth: true
-                            Layout.fillHeight: true
-                            radius: 10
-                            color: lockMouse.containsMouse ? Theme.itemHover : Theme.cardBackground
-                            border.color: lockMouse.containsMouse ? Theme.accent : Theme.cardBorder
-                            border.width: 1
-
-                            scale: lockMouse.pressed ? 0.96 : 1.0
-                            Behavior on scale { NumberAnimation { duration: 100 } }
-                            Behavior on color { ColorAnimation { duration: 150 } }
-
-                            ColumnLayout {
-                                anchors.centerIn: parent
-                                spacing: 3
-
-                                Text {
-                                    Layout.alignment: Qt.AlignHCenter
-                                    font.family: root.iconFont
-                                    font.pixelSize: 17
-                                    color: Theme.accent
-                                    text: "󰌾"
-                                }
-
-                                Text {
-                                    Layout.alignment: Qt.AlignHCenter
-                                    text: "Bloquear"
-                                    color: Theme.textPrimary
-                                    font.family: Theme.fontDisplay
-                                    font.pixelSize: 11
-                                    font.bold: true
-                                }
-                            }
-
-                            MouseArea {
-                                id: lockMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    root.closeSessionMenu();
-                                    root.executeSessionAction("lock");
-                                }
-                            }
-                        }
-
-                        // Suspender
-                        Rectangle {
-                            Layout.fillWidth: true
-                            Layout.fillHeight: true
-                            radius: 10
-                            color: suspMouse.containsMouse ? Theme.itemHover : Theme.cardBackground
-                            border.color: suspMouse.containsMouse ? Theme.accent : Theme.cardBorder
-                            border.width: 1
-
-                            scale: suspMouse.pressed ? 0.96 : 1.0
-                            Behavior on scale { NumberAnimation { duration: 100 } }
-                            Behavior on color { ColorAnimation { duration: 150 } }
-
-                            ColumnLayout {
-                                anchors.centerIn: parent
-                                spacing: 3
-
-                                Text {
-                                    Layout.alignment: Qt.AlignHCenter
-                                    font.family: root.iconFont
-                                    font.pixelSize: 17
-                                    color: Theme.accent
-                                    text: "󰤄"
-                                }
-
-                                Text {
-                                    Layout.alignment: Qt.AlignHCenter
-                                    text: "Suspender"
-                                    color: Theme.textPrimary
-                                    font.family: Theme.fontDisplay
-                                    font.pixelSize: 11
-                                    font.bold: true
-                                }
-                            }
-
-                            MouseArea {
-                                id: suspMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    root.closeSessionMenu();
-                                    root.executeSessionAction("suspend");
-                                }
-                            }
-                        }
-                    }
-
-                    // Bento Grid: Fila 2 (Cerrar Sesión | Reiniciar)
-                    RowLayout {
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: 52
-                        spacing: 8
-
-                        // Cerrar sesión
-                        Rectangle {
-                            Layout.fillWidth: true
-                            Layout.fillHeight: true
-                            radius: 10
-                            color: exitMouse.containsMouse ? Theme.itemHover : Theme.cardBackground
-                            border.color: exitMouse.containsMouse ? Theme.accent : Theme.cardBorder
-                            border.width: 1
-
-                            scale: exitMouse.pressed ? 0.96 : 1.0
-                            Behavior on scale { NumberAnimation { duration: 100 } }
-                            Behavior on color { ColorAnimation { duration: 150 } }
-
-                            ColumnLayout {
-                                anchors.centerIn: parent
-                                spacing: 3
-
-                                Text {
-                                    Layout.alignment: Qt.AlignHCenter
-                                    font.family: root.iconFont
-                                    font.pixelSize: 17
-                                    color: Theme.accent
-                                    text: "󰗽"
-                                }
-
-                                Text {
-                                    Layout.alignment: Qt.AlignHCenter
-                                    text: "Cerrar sesión"
-                                    color: Theme.textPrimary
-                                    font.family: Theme.fontDisplay
-                                    font.pixelSize: 11
-                                    font.bold: true
-                                }
-                            }
-
-                            MouseArea {
-                                id: exitMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    root.closeSessionMenu();
-                                    root.executeSessionAction("exit");
-                                }
-                            }
-                        }
-
-                        // Reiniciar
-                        Rectangle {
-                            Layout.fillWidth: true
-                            Layout.fillHeight: true
-                            radius: 10
-                            color: rebootMouse.containsMouse ? Theme.itemHover : Theme.cardBackground
-                            border.color: rebootMouse.containsMouse ? Theme.accent : Theme.cardBorder
-                            border.width: 1
-
-                            scale: rebootMouse.pressed ? 0.96 : 1.0
-                            Behavior on scale { NumberAnimation { duration: 100 } }
-                            Behavior on color { ColorAnimation { duration: 150 } }
-
-                            ColumnLayout {
-                                anchors.centerIn: parent
-                                spacing: 3
-
-                                Text {
-                                    Layout.alignment: Qt.AlignHCenter
-                                    font.family: root.iconFont
-                                    font.pixelSize: 17
-                                    color: Theme.accent
-                                    text: "󰑐"
-                                }
-
-                                Text {
-                                    Layout.alignment: Qt.AlignHCenter
-                                    text: "Reiniciar"
-                                    color: Theme.textPrimary
-                                    font.family: Theme.fontDisplay
-                                    font.pixelSize: 11
-                                    font.bold: true
-                                }
-                            }
-
-                            MouseArea {
-                                id: rebootMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    root.closeSessionMenu();
-                                    root.executeSessionAction("reboot");
-                                }
-                            }
-                        }
-                    }
-
-                    // Bento Grid: Fila 3 (Full-Width hasta abajo: Apagar Equipo)
-                    Rectangle {
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: 42
-                        radius: 10
-                        color: powerMouse.containsMouse
-                            ? Qt.rgba(Theme.error.r, Theme.error.g, Theme.error.b, 0.22)
-                            : Qt.rgba(Theme.error.r, Theme.error.g, Theme.error.b, 0.08)
-                        border.color: powerMouse.containsMouse ? Theme.error : Qt.rgba(Theme.error.r, Theme.error.g, Theme.error.b, 0.25)
-                        border.width: 1
-
-                        scale: powerMouse.pressed ? 0.98 : 1.0
-                        Behavior on scale { NumberAnimation { duration: 100 } }
-                        Behavior on color { ColorAnimation { duration: 150 } }
-
-                        RowLayout {
-                            anchors.centerIn: parent
-                            spacing: 8
-
-                            Text {
-                                font.family: root.iconFont
-                                font.pixelSize: 16
-                                color: Theme.error
-                                text: "󰐥"
-                            }
-
-                            Text {
-                                text: "Apagar equipo"
-                                color: Theme.error
-                                font.family: Theme.fontDisplay
-                                font.pixelSize: 11
-                                font.bold: true
-                            }
-                        }
-
-                        MouseArea {
-                            id: powerMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                root.closeSessionMenu();
-                                root.executeSessionAction("poweroff");
-                            }
-                        }
-                    }
-                }
-            }
             }
 
             // ══════════════════════════════════════════════════════════
