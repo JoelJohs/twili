@@ -13,7 +13,7 @@ QtObject {
     // Única fuente de verdad del panel/modal activo:
     // "", "dashboard", "control", "notifications", "miniplayer", "session",
     // "wallpaper", "overview", "display",
-    // "capture", "glyph", "launcher", "workspace"
+    // "capture", "glyph"
     property string active: ""
     property string activeScreen: ""
 

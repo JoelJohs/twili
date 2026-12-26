@@ -12,7 +12,6 @@ import "services"
 // Orchestrates:
 // - Píldoras Modulares y MorphOverlay (Bar.qml per screen: WlrLayer.Top, exclusionMode: ExclusionMode.Normal, exclusiveZone: 34, mask: Region, implicitHeight: isSurfaceExpanded ? 540 : 44)
 // - Dynamic Island Central (DynamicIsland.qml)
-// - Application Launcher (Launcher.qml)
 // - Background AC / Battery Brightness Watcher
 // ============================================================
 
@@ -137,6 +136,22 @@ ShellRoot {
     }
 
     IpcHandler {
+        target: "launcher"
+
+        function toggle(): void {
+            Popups.openDashboard("apps", true);
+        }
+
+        function show(): void {
+            Popups.openDashboard("apps", false);
+        }
+
+        function hide(): void {
+            Popups.close("dashboard");
+        }
+    }
+
+    IpcHandler {
         target: "settings"
 
         function toggle(): void {
@@ -226,10 +241,6 @@ ShellRoot {
         id: dashboardOverlay
     }
 
-    KeybindCheatSheet {
-        id: keybindCheatSheetOverlay
-    }
-
     WallpaperDrawer {
         id: wallpaperDrawerOverlay
     }
@@ -246,16 +257,8 @@ ShellRoot {
         id: captureModalOverlay
     }
 
-    WorkspaceOverview {
-        id: workspaceOverviewOverlay
-    }
-
     DynamicIsland {
         id: dynamicIslandOverlay
-    }
-
-    Launcher {
-        id: launcherOverlay
     }
 
     SessionModal {
