@@ -325,7 +325,7 @@ Item {
                                 font.family: Theme.fontDisplay
                                 font.pixelSize: 11
                                 font.bold: true
-                                color: Theme.accent
+                                color: Theme.textPrimary
                             }
 
                             HoverHandler { id: changePhotoHov; cursorShape: Qt.PointingHandCursor }

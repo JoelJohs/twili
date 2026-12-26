@@ -535,7 +535,7 @@ Item {
                                 width: (parent.width - 8) / 2
                                 height: 30
                                 radius: 8
-                                color: disH.hovered ? Theme.itemHover : Theme.itemHover
+                                color: disH.hovered ? Theme.itemSelected : Theme.itemHover
                                 border.color: Theme.cardBorder
                                 border.width: 1
 
@@ -609,7 +609,7 @@ Item {
                         width: contentCol.width
                         height: isExpanded ? 98 : 46
                         radius: 10
-                        color: cardHov.hovered ? Theme.itemHover : Theme.itemHover
+                        color: cardHov.hovered ? Theme.itemSelected : Theme.itemHover
                         border.color: isExpanded ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.40) : Theme.cardBorder
                         border.width: 1
                         clip: true

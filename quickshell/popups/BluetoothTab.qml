@@ -379,7 +379,7 @@ Item {
                     visible: dRow.isPaired && !dRow.inAction && !dRow.inRemove
                     anchors.verticalCenter: parent.verticalCenter
                     width: togContent.implicitWidth + 20; height: 28; radius: 14
-                    color: dRow.isConnected ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.14) : togH.hovered ? Theme.itemHover : Theme.itemHover
+                    color: dRow.isConnected ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.14) : togH.hovered ? Theme.itemSelected : Theme.itemHover
                     border.color: dRow.isConnected ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.36) : Theme.cardBorder
                     border.width: 1
                     Behavior on color { ColorAnimation { duration: 120 } }
@@ -471,7 +471,7 @@ Item {
                     Row {
                         anchors.centerIn: parent; spacing: 12
                         Text { anchors.verticalCenter: parent.verticalCenter; text: "Remove this device?"; font.pixelSize: 11; color: Theme.textSecondary }
-                        Rectangle { width: 58; height: 24; radius: 6; color: cxH.hovered ? Theme.itemHover : Theme.itemHover; Behavior on color { ColorAnimation { duration: 80 } }
+                        Rectangle { width: 58; height: 24; radius: 6; color: cxH.hovered ? Theme.itemSelected : Theme.itemHover; Behavior on color { ColorAnimation { duration: 80 } }
                             Text { anchors.centerIn: parent; text: "Cancel"; font.pixelSize: 10; color: Theme.textMuted }
                             HoverHandler { id: cxH; cursorShape: Qt.PointingHandCursor }
                             MouseArea { anchors.fill: parent; onClicked: root._removeMac = "" }

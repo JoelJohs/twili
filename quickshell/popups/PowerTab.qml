@@ -68,7 +68,7 @@ Item {
                     width: 34
                     height: 34
                     radius: 8
-                    color: rfH.hovered ? Theme.itemHover : Theme.itemHover
+                    color: rfH.hovered ? Theme.itemSelected : Theme.itemHover
                     border.color: Theme.cardBorder
                     border.width: 1
                     Behavior on color { ColorAnimation { duration: 100 } }
@@ -359,7 +359,7 @@ Item {
                             text: root.isCare ? "PROTEGIDO 80%" : "ESTÁNDAR 100%"
                             font.pixelSize: 9
                             font.weight: Font.Bold
-                            color: root.isCare ? Theme.active : Theme.textSecondary
+                            color: root.isCare ? Theme.textPrimary : Theme.textSecondary
                         }
                     }
                 }
@@ -405,7 +405,7 @@ Item {
                                   : (root.isCare ? "Cargar al 100% (Desactivar límite)" : "Activar Modo Cuidado (Límite 80%)")
                             font.pixelSize: 11
                             font.weight: Font.Medium
-                            color: Theme.active
+                            color: Theme.textPrimary
                         }
                     }
 
@@ -526,7 +526,7 @@ Item {
                             radius: 8
                             color: pwrSeg.active
                                 ? Theme.active
-                                : (pwrSegMouse.containsMouse ? Theme.itemHover : Theme.itemHover)
+                                : (pwrSegMouse.containsMouse ? Theme.itemSelected : Theme.itemHover)
                             border.color: pwrSeg.active ? Theme.active : Theme.cardBorder
                             border.width: 1
 
