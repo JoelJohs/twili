@@ -54,6 +54,7 @@ Item {
                         label: I18n.lang === "es" ? "Estilo del reloj y controles" : "Clock & controls layout"
                         currentValue: ConfigService.lockscreenPreset
                         options: [
+                            { value: "notch-frame",     label: I18n.lang === "es" ? "Muesca" : "Notch",         icon: "󰍹" },
                             { value: "caelestia-bento", label: I18n.lang === "es" ? "Completo" : "Full",         icon: "󰕰" },
                             { value: "minimal-center",  label: I18n.lang === "es" ? "Minimalista" : "Minimal",   icon: "󰌾" },
                             { value: "side-card",       label: I18n.lang === "es" ? "Lateral" : "Side card",     icon: "󰕮" }

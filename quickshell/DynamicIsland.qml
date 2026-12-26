@@ -388,6 +388,9 @@ PanelWindow {
             // In-notch banner in Bar.qml handles active toast display when !root.dnd.
             // DynamicIsland retains history persistence only.
         }
+        function onCleared() {
+            root.clearAllNotifications();
+        }
     }
 
     function clearAllNotifications(): void {

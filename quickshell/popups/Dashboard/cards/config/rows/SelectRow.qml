@@ -33,8 +33,14 @@ Rectangle {
         for (var i = 0; i < root.options.length; i++) {
             if (root.options[i].value === root.currentValue) { idx = i; break; }
         }
-        var next = (idx + dir + root.options.length) % root.options.length;
-        root.selected(root.options[next].value);
+        var next = idx + dir;
+        while (next >= 0 && next < root.options.length) {
+            if (!root.options[next].disabled) {
+                root.selected(root.options[next].value);
+                return;
+            }
+            next += dir;
+        }
     }
 
     Keys.onLeftPressed: function(ev) { root._cycle(-1); ev.accepted = true; }
@@ -88,13 +94,15 @@ Rectangle {
                     id: optPill
                     required property var modelData
                     readonly property bool isSelected: root.currentValue === modelData.value
+                    readonly property bool isDisabled: Boolean(modelData.disabled)
 
                     width: pillRow.implicitWidth + 22
                     height: 30
                     radius: 8
+                    opacity: isDisabled ? 0.38 : 1.0
                     color: isSelected
                         ? Theme.accent
-                        : (optHov.hovered ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.10) : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.06))
+                        : (optHov.hovered && !isDisabled ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.10) : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.06))
                     Behavior on color { ColorAnimation { duration: 100 } }
 
                     Accessible.role: Accessible.Button
@@ -124,11 +132,11 @@ Rectangle {
                         }
                     }
 
-                    HoverHandler { id: optHov; enabled: root.enabled; cursorShape: Qt.PointingHandCursor }
+                    HoverHandler { id: optHov; enabled: root.enabled && !optPill.isDisabled; cursorShape: optPill.isDisabled ? Qt.ForbiddenCursor : Qt.PointingHandCursor }
                     MouseArea {
                         anchors.fill: parent
-                        enabled: root.enabled
-                        cursorShape: Qt.PointingHandCursor
+                        enabled: root.enabled && !optPill.isDisabled
+                        cursorShape: optPill.isDisabled ? Qt.ForbiddenCursor : Qt.PointingHandCursor
                         onClicked: root.selected(optPill.modelData.value)
                     }
                 }

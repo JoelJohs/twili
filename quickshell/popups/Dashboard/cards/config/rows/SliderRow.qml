@@ -18,6 +18,7 @@ Rectangle {
     property bool neverAtMax: false
     property string neverLabel: I18n.t("idle_never")
     property bool enabled: true
+    property real _wheelAccum: 0
     signal moved(real nextValue)
     signal committed(real nextValue)
 
@@ -97,7 +98,13 @@ Rectangle {
         enabled: root.enabled && root.activeFocus
         acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
         onWheel: function(ev) {
-            root._stepBy(ev.angleDelta.y > 0 ? 1 : -1);
+            if (ev.angleDelta.y === 0) return;
+            root._wheelAccum += ev.angleDelta.y;
+            while (Math.abs(root._wheelAccum) >= 120) {
+                var dir = root._wheelAccum > 0 ? 1 : -1;
+                root._wheelAccum -= dir * 120;
+                root._stepBy(dir);
+            }
             ev.accepted = true;
         }
     }
@@ -166,10 +173,12 @@ Rectangle {
                         font.bold: true
                         color: Theme.accent
                         selectByMouse: true
-                        text: !activeFocus ? root._formatVal(root.value) : text
+                        text: root._formatVal(root.value)
                         onActiveFocusChanged: {
                             if (activeFocus) {
                                 text = root.decimals > 0 ? root.value.toFixed(root.decimals) : String(Math.round(root.value));
+                            } else {
+                                text = Qt.binding(function() { return root._formatVal(root.value); });
                             }
                         }
                         onEditingFinished: {
@@ -182,8 +191,10 @@ Rectangle {
                                     nextVal = Math.max(root.from, Math.min(root.to, parsed));
                                     nextVal = root.decimals > 0 ? Number(nextVal.toFixed(root.decimals)) : Math.round(nextVal);
                                 }
-                                root.moved(nextVal);
-                                root.committed(nextVal);
+                                if (Math.abs(nextVal - root.value) > 0.0001) {
+                                    root.moved(nextVal);
+                                    root.committed(nextVal);
+                                }
                             }
                             focus = false;
                         }

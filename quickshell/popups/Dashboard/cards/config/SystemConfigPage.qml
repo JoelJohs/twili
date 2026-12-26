@@ -16,6 +16,7 @@ Item {
     id: root
 
     property string doctorSummary: ""
+    property string doctorDetails: ""
     property bool doctorRunning: false
 
     Component.onCompleted: ConfigService.refreshStorageStats()
@@ -23,13 +24,42 @@ Item {
 
     Process {
         id: doctorProc
-        command: ["twili", "doctor"]
+        command: ["twili", "doctor", "--json"]
         running: false
         stdout: StdioCollector {
             onStreamFinished: {
                 root.doctorRunning = false;
-                var lines = text.trim().split("\n").filter(function(l) { return l.trim().length > 0; });
-                root.doctorSummary = lines.length > 0 ? lines.slice(-3).join(" · ") : (I18n.lang === "es" ? "Sin incidencias" : "No issues found");
+                var raw = text.trim();
+                if (!raw) {
+                    root.doctorSummary = I18n.lang === "es" ? "Sin respuesta de twili doctor" : "No output from twili doctor";
+                    root.doctorDetails = "";
+                    return;
+                }
+                try {
+                    var d = JSON.parse(raw);
+                    var checks = Array.isArray(d.checks) ? d.checks : [];
+                    var total = d.total !== undefined ? d.total : checks.length;
+                    var ok = d.ok !== undefined ? d.ok : checks.filter(function(c) { return c.is_ok; }).length;
+                    var failed = checks.filter(function(c) { return !c.is_ok; });
+                    if (failed.length === 0) {
+                        root.doctorSummary = I18n.lang === "es"
+                            ? ("Todo en orden (" + ok + " de " + total + ")")
+                            : ("All good (" + ok + " of " + total + ")");
+                        root.doctorDetails = "";
+                    } else {
+                        root.doctorSummary = I18n.lang === "es"
+                            ? (failed.length + " comprobaciones con aviso (" + ok + " de " + total + ")")
+                            : (failed.length + " checks need attention (" + ok + " of " + total + ")");
+                        root.doctorDetails = failed.map(function(c) {
+                            var line = (c.item || "") + ": " + (c.detail || "");
+                            if (c.remediation) line += " — " + c.remediation;
+                            return line;
+                        }).join("\n");
+                    }
+                } catch (e) {
+                    root.doctorSummary = I18n.lang === "es" ? "Error al leer diagnóstico" : "Failed to parse diagnostics";
+                    root.doctorDetails = "";
+                }
             }
         }
         onExited: root.doctorRunning = false
@@ -135,7 +165,10 @@ Item {
                         danger: true
                         confirmRequired: true
                         doneText: I18n.t("clipboard_wiped")
-                        onTriggered: ConfigService.wipeClipboard()
+                        onTriggered: {
+                            ClipboardService.wipe();
+                            ConfigService.wipeClipboard();
+                        }
                     }
 
                     ButtonRow {
@@ -145,7 +178,10 @@ Item {
                         danger: true
                         confirmRequired: true
                         doneText: I18n.t("notifications_cleared")
-                        onTriggered: ConfigService.clearNotifications()
+                        onTriggered: {
+                            NotificationService.dismissAll();
+                            ConfigService.clearNotifications();
+                        }
                     }
 
                     ButtonRow {
@@ -191,15 +227,75 @@ Item {
                     }
 
                     ButtonRow {
+                        label: I18n.lang === "es" ? "Volver a analizar los fondos" : "Rescan wallpapers"
+                        description: I18n.lang === "es" ? "Regenera el catálogo de fondos disponibles" : "Rebuilds the available wallpapers catalog"
+                        buttonText: I18n.lang === "es" ? "Analizar" : "Scan"
+                        doneText: I18n.lang === "es" ? "Iniciado" : "Started"
+                        onTriggered: Quickshell.execDetached([
+                            "bash", "-c",
+                            "twili wallpaper scan && notify-send -a 'Twili' -t 1800 'Wallpapers' 'Escaneo completado'"
+                        ])
+                    }
+
+                    ButtonRow {
+                        label: I18n.lang === "es" ? "Reiniciar el audio" : "Restart audio"
+                        description: I18n.lang === "es" ? "Reinicia PipeWire, WirePlumber y CAVA (corta el sonido un momento)" : "Restarts PipeWire, WirePlumber, and CAVA (briefly cuts sound)"
+                        buttonText: I18n.lang === "es" ? "Reiniciar" : "Restart"
+                        danger: true
+                        confirmRequired: true
+                        doneText: I18n.lang === "es" ? "Reiniciado" : "Restarted"
+                        onTriggered: Quickshell.execDetached([
+                            "bash", "-c",
+                            "systemctl --user restart pipewire pipewire-pulse wireplumber && (pkill -x cava >/dev/null 2>&1 || true) && notify-send -a 'Twili' -t 1800 'Audio' 'PipeWire y CAVA reiniciados'"
+                        ])
+                    }
+
+                    ButtonRow {
+                        label: I18n.lang === "es" ? "Actualizar Twili" : "Update Twili"
+                        description: I18n.lang === "es" ? "Sincroniza los archivos del repositorio con tu sesión" : "Syncs repository files with your active session"
+                        buttonText: I18n.lang === "es" ? "Actualizar" : "Update"
+                        confirmRequired: true
+                        doneText: I18n.lang === "es" ? "Iniciado" : "Started"
+                        onTriggered: Quickshell.execDetached([
+                            "bash", "-c",
+                            "twili update && notify-send -a 'Twili' -t 1800 'Twili' 'Dotfiles sincronizados'"
+                        ])
+                    }
+
+                    ButtonRow {
+                        label: I18n.lang === "es" ? "Copiar registros" : "Copy logs"
+                        description: I18n.lang === "es" ? "Copia las últimas 35 líneas de la shell y del vigilante de fondos" : "Copies the last 35 lines from shell and wallpaper guard logs"
+                        buttonText: I18n.lang === "es" ? "Copiar" : "Copy"
+                        doneText: I18n.lang === "es" ? "Copiado" : "Copied"
+                        onTriggered: Quickshell.execDetached([
+                            "bash", "-c",
+                            "journalctl --user -u twili-shell.service -u twili-wallpaper-guard.service -n 35 --no-pager | wl-copy && notify-send -a 'Twili' -t 1600 'Diagnóstico' 'Logs copiados al portapapeles'"
+                        ])
+                    }
+
+                    ButtonRow {
                         label: I18n.lang === "es" ? "Diagnóstico del sistema" : "System diagnostics"
                         description: root.doctorSummary !== "" ? root.doctorSummary : (I18n.lang === "es" ? "Comprueba servicios, rutas y dependencias de Twili" : "Checks Twili services, paths, and dependencies")
                         buttonText: root.doctorRunning ? (I18n.lang === "es" ? "Comprobando…" : "Checking…") : (I18n.lang === "es" ? "Ejecutar" : "Run")
                         busy: root.doctorRunning
                         onTriggered: {
                             root.doctorRunning = true;
+                            root.doctorDetails = "";
                             doctorProc.running = false;
                             doctorProc.running = true;
                         }
+                    }
+
+                    Text {
+                        visible: root.doctorDetails !== ""
+                        Layout.fillWidth: true
+                        Layout.leftMargin: 10
+                        Layout.rightMargin: 10
+                        text: root.doctorDetails
+                        font.family: Theme.fontDisplay
+                        font.pixelSize: 11
+                        color: Theme.textSecondary
+                        wrapMode: Text.WordWrap
                     }
 
                     ButtonRow {
@@ -265,6 +361,19 @@ Item {
                         buttonText: I18n.t("copy_specs_btn")
                         doneText: I18n.t("specs_copied")
                         onTriggered: ConfigService.copySystemSpecs()
+                    }
+
+                    Text {
+                        Layout.fillWidth: true
+                        Layout.leftMargin: 10
+                        Layout.rightMargin: 10
+                        text: I18n.lang === "es"
+                            ? "Inspirado en Brain_Shell, end4-pC, Caelestia y Noctalia."
+                            : "Inspired by Brain_Shell, end4-pC, Caelestia & Noctalia."
+                        font.family: Theme.fontDisplay
+                        font.pixelSize: 11
+                        color: Theme.textMuted
+                        wrapMode: Text.WordWrap
                     }
                 }
             }

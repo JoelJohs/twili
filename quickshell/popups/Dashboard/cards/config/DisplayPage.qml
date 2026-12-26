@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import Quickshell.Hyprland
 import "../../../../"
 import "../../../../services"
 import "rows"
@@ -11,6 +12,10 @@ import "rows"
 
 Item {
     id: root
+
+    readonly property bool hasExternalMonitor: (Hyprland.monitors && Hyprland.monitors.values)
+        ? Hyprland.monitors.values.length >= 2
+        : false
 
     Flickable {
         anchors.fill: parent
@@ -51,10 +56,10 @@ Item {
                         description: I18n.lang === "es" ? "Cómo se reparte el escritorio cuando conectas un monitor externo" : "How the desktop spans when an external monitor is connected"
                         currentValue: ConfigService.displayTopology
                         options: [
-                            { value: "internal", label: I18n.lang === "es" ? "Solo portátil" : "Laptop only", icon: "󰌢" },
-                            { value: "mirror",   label: I18n.lang === "es" ? "Duplicar" : "Mirror",          icon: "󰍺" },
-                            { value: "extend",   label: I18n.lang === "es" ? "Extender" : "Extend",          icon: "󰹑" },
-                            { value: "external", label: I18n.lang === "es" ? "Solo externa" : "External only", icon: "󰍹" }
+                            { value: "internal", label: I18n.lang === "es" ? "Solo portátil" : "Laptop only",  icon: "󰌢", disabled: false },
+                            { value: "mirror",   label: I18n.lang === "es" ? "Duplicar" : "Mirror",            icon: "󰍺", disabled: !root.hasExternalMonitor },
+                            { value: "extend",   label: I18n.lang === "es" ? "Extender" : "Extend",            icon: "󰹑", disabled: !root.hasExternalMonitor },
+                            { value: "external", label: I18n.lang === "es" ? "Solo externa" : "External only", icon: "󰍹", disabled: !root.hasExternalMonitor }
                         ]
                         onSelected: function(v) { ConfigService.applyDisplayTopology(v); }
                     }

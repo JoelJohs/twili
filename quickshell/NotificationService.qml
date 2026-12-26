@@ -23,6 +23,7 @@ NotificationServer {
     keepOnReload: true
 
     signal notificationAdded(var notification)
+    signal cleared()
 
     property var list: []
     readonly property int count: list.length
@@ -68,13 +69,15 @@ NotificationServer {
     }
 
     function dismissAll() {
-        if (!root.list || root.list.length === 0) return;
-        var current = root.list.slice();
-        for (var i = 0; i < current.length; i++) {
-            if (current[i] && typeof current[i].dismiss === "function") {
-                current[i].dismiss();
+        if (root.list && root.list.length > 0) {
+            var current = root.list.slice();
+            for (var i = 0; i < current.length; i++) {
+                if (current[i] && typeof current[i].dismiss === "function") {
+                    current[i].dismiss();
+                }
             }
+            root.list = [];
         }
-        root.list = [];
+        root.cleared();
     }
 }

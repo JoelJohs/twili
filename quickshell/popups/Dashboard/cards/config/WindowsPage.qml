@@ -56,21 +56,21 @@ Item {
                     SliderRow {
                         label: I18n.lang === "es" ? "Margen exterior" : "Outer screen gap"
                         value: ConfigService.hyprGapsOut
-                        from: 0; to: 40; stepSize: 1; suffix: "px"
+                        from: Theme.borderWidth + 2; to: 40; stepSize: 1; suffix: "px"
                         onMoved: function(v) { ConfigService.hyprGapsOut = v; ConfigService.applyHyprGeometry(); }
                     }
 
                     SliderRow {
                         label: I18n.lang === "es" ? "Redondeo de esquinas" : "Corner rounding"
                         value: ConfigService.hyprRounding
-                        from: 0; to: 28; stepSize: 1; suffix: "px"
+                        from: 0; to: 30; stepSize: 1; suffix: "px"
                         onMoved: function(v) { ConfigService.hyprRounding = v; ConfigService.applyHyprGeometry(); }
                     }
 
                     SliderRow {
                         label: I18n.lang === "es" ? "Grosor del borde" : "Border thickness"
                         value: ConfigService.hyprBorderSize
-                        from: 0; to: 5; stepSize: 1; suffix: "px"
+                        from: 0; to: 6; stepSize: 1; suffix: "px"
                         onMoved: function(v) { ConfigService.hyprBorderSize = v; ConfigService.applyHyprGeometry(); }
                     }
 
@@ -84,12 +84,12 @@ Item {
                         enabled: ConfigService.hyprShadowEnabled
                         label: I18n.lang === "es" ? "Alcance de sombra" : "Shadow range"
                         value: ConfigService.hyprShadowRange
-                        from: 4; to: 40; stepSize: 1; suffix: "px"
+                        from: 0; to: 40; stepSize: 1; suffix: "px"
                         onMoved: function(v) { ConfigService.hyprShadowRange = v; ConfigService.applyHyprGeometry(); }
                     }
 
                     SliderRow {
-                        label: I18n.lang === "es" ? "Intensidad de desenfoque" : "Blur vibrancy"
+                        label: I18n.lang === "es" ? "Viveza del desenfoque" : "Blur vibrancy"
                         value: Math.round(ConfigService.hyprBlurVibrancy * 100)
                         from: 0; to: 100; stepSize: 5; suffix: "%"
                         onMoved: function(v) { ConfigService.hyprBlurVibrancy = v / 100.0; ConfigService.applyHyprGeometry(); }
