@@ -1,0 +1,102 @@
+import QtQuick
+import QtQuick.Layouts
+import "../../../../../"
+
+// Reusable toggle switch row with Tab focus and Accessible semantics.
+Rectangle {
+    id: root
+
+    required property string label
+    property string description: ""
+    property bool checked: false
+    property bool enabled: true
+    signal toggled(bool nextValue)
+
+    Layout.fillWidth: true
+    implicitHeight: Math.max(44, rowLayout.implicitHeight + 14)
+    radius: 10
+    color: root.activeFocus
+        ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.08)
+        : (rowHover.hovered ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.04) : "transparent")
+    border.color: root.activeFocus ? Theme.accent : "transparent"
+    border.width: root.activeFocus ? 1 : 0
+
+    activeFocusOnTab: root.enabled
+    Accessible.role: Accessible.CheckBox
+    Accessible.name: root.label
+    Accessible.description: root.description
+    Accessible.checked: root.checked
+
+    function _activate(): void {
+        if (!root.enabled) return;
+        root.toggled(!root.checked);
+    }
+
+    Keys.onReturnPressed: function(ev) { root._activate(); ev.accepted = true; }
+    Keys.onEnterPressed: function(ev) { root._activate(); ev.accepted = true; }
+    Keys.onSpacePressed: function(ev) { root._activate(); ev.accepted = true; }
+
+    HoverHandler { id: rowHover; enabled: root.enabled; cursorShape: Qt.PointingHandCursor }
+    MouseArea {
+        anchors.fill: parent
+        enabled: root.enabled
+        cursorShape: Qt.PointingHandCursor
+        onClicked: root._activate()
+    }
+
+    RowLayout {
+        id: rowLayout
+        anchors {
+            fill: parent
+            leftMargin: 10
+            rightMargin: 10
+            topMargin: 7
+            bottomMargin: 7
+        }
+        spacing: 12
+        opacity: root.enabled ? 1.0 : 0.45
+
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: 2
+
+            Text {
+                Layout.fillWidth: true
+                text: root.label
+                font.family: Theme.fontDisplay
+                font.pixelSize: 12
+                font.weight: Font.Medium
+                color: Theme.textPrimary
+                elide: Text.ElideRight
+            }
+
+            Text {
+                visible: root.description !== ""
+                Layout.fillWidth: true
+                text: root.description
+                font.family: Theme.fontDisplay
+                font.pixelSize: 11
+                color: Theme.textMuted
+                wrapMode: Text.WordWrap
+            }
+        }
+
+        Rectangle {
+            Layout.preferredWidth: 40
+            Layout.preferredHeight: 22
+            radius: 11
+            color: root.checked ? Theme.accent : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.16)
+            Behavior on color { ColorAnimation { duration: 120 } }
+
+            Rectangle {
+                width: 16
+                height: 16
+                radius: 8
+                anchors.verticalCenter: parent.verticalCenter
+                x: root.checked ? parent.width - width - 3 : 3
+                color: root.checked ? Theme.textOnPrimary : Theme.textPrimary
+                Behavior on x { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+            }
+        }
+    }
+}

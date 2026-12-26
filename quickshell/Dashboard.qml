@@ -58,11 +58,11 @@ PanelWindow {
         target: Popups
         function onDashboardRequested(tab: string, toggleMode: bool) {
             if (tab === "keybinds") {
-                if (toggleMode && root.isOpen && root.activeTab === "config" && configView.activeCategoryIndex === 2) {
+                if (toggleMode && root.isOpen && root.activeTab === "config" && configView.activePageId === "keybinds") {
                     root.close();
                 } else {
                     root.activeTab = "config";
-                    configView.activeCategoryIndex = 2;
+                    configView.activePageId = "keybinds";
                     root.open();
                 }
             } else if (tab === "apps") {
@@ -129,11 +129,11 @@ PanelWindow {
     }
 
     function openKeybinds() {
-        if (root.isOpen && root.activeTab === "config" && configView.activeCategoryIndex === 2) {
+        if (root.isOpen && root.activeTab === "config" && configView.activePageId === "keybinds") {
             root.close();
         } else {
             root.activeTab = "config";
-            configView.activeCategoryIndex = 2;
+            configView.activePageId = "keybinds";
             root.open();
         }
     }

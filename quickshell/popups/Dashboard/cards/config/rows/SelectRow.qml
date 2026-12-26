@@ -1,0 +1,138 @@
+import QtQuick
+import QtQuick.Layouts
+import "../../../../../"
+
+// Reusable segmented choice row with Tab focus, Left/Right arrows, and Accessible semantics.
+Rectangle {
+    id: root
+
+    required property string label
+    property string description: ""
+    property var options: [] // [{ value, label, icon? }]
+    property var currentValue: null
+    property bool enabled: true
+    signal selected(var nextValue)
+
+    Layout.fillWidth: true
+    implicitHeight: mainCol.implicitHeight + 14
+    radius: 10
+    color: root.activeFocus
+        ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.08)
+        : "transparent"
+    border.color: root.activeFocus ? Theme.accent : "transparent"
+    border.width: root.activeFocus ? 1 : 0
+
+    activeFocusOnTab: root.enabled
+    Accessible.role: Accessible.List
+    Accessible.name: root.label
+    Accessible.description: root.description
+
+    function _cycle(dir: int): void {
+        if (!root.enabled || !root.options || root.options.length === 0) return;
+        var idx = -1;
+        for (var i = 0; i < root.options.length; i++) {
+            if (root.options[i].value === root.currentValue) { idx = i; break; }
+        }
+        var next = (idx + dir + root.options.length) % root.options.length;
+        root.selected(root.options[next].value);
+    }
+
+    Keys.onLeftPressed: function(ev) { root._cycle(-1); ev.accepted = true; }
+    Keys.onRightPressed: function(ev) { root._cycle(1); ev.accepted = true; }
+
+    ColumnLayout {
+        id: mainCol
+        anchors {
+            fill: parent
+            leftMargin: 10
+            rightMargin: 10
+            topMargin: 7
+            bottomMargin: 7
+        }
+        spacing: 8
+        opacity: root.enabled ? 1.0 : 0.45
+
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: 2
+
+            Text {
+                Layout.fillWidth: true
+                text: root.label
+                font.family: Theme.fontDisplay
+                font.pixelSize: 12
+                font.weight: Font.Medium
+                color: Theme.textPrimary
+                elide: Text.ElideRight
+            }
+
+            Text {
+                visible: root.description !== ""
+                Layout.fillWidth: true
+                text: root.description
+                font.family: Theme.fontDisplay
+                font.pixelSize: 11
+                color: Theme.textMuted
+                wrapMode: Text.WordWrap
+            }
+        }
+
+        Flow {
+            Layout.fillWidth: true
+            spacing: 6
+
+            Repeater {
+                model: root.options
+
+                delegate: Rectangle {
+                    id: optPill
+                    required property var modelData
+                    readonly property bool isSelected: root.currentValue === modelData.value
+
+                    width: pillRow.implicitWidth + 22
+                    height: 30
+                    radius: 8
+                    color: isSelected
+                        ? Theme.accent
+                        : (optHov.hovered ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.10) : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.06))
+                    Behavior on color { ColorAnimation { duration: 100 } }
+
+                    Accessible.role: Accessible.Button
+                    Accessible.name: optPill.modelData.label
+
+                    Row {
+                        id: pillRow
+                        anchors.centerIn: parent
+                        spacing: 6
+
+                        Text {
+                            visible: (optPill.modelData.icon || "") !== ""
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: optPill.modelData.icon || ""
+                            font.family: Theme.iconFont
+                            font.pixelSize: 12
+                            color: optPill.isSelected ? Theme.textOnPrimary : Theme.textSecondary
+                        }
+
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: optPill.modelData.label
+                            font.family: Theme.fontDisplay
+                            font.pixelSize: 11
+                            font.bold: optPill.isSelected
+                            color: optPill.isSelected ? Theme.textOnPrimary : Theme.textPrimary
+                        }
+                    }
+
+                    HoverHandler { id: optHov; enabled: root.enabled; cursorShape: Qt.PointingHandCursor }
+                    MouseArea {
+                        anchors.fill: parent
+                        enabled: root.enabled
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.selected(optPill.modelData.value)
+                    }
+                }
+            }
+        }
+    }
+}

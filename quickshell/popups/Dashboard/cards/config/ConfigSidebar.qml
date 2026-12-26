@@ -1,103 +1,108 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import QtQuick.Layouts
 import "../../../../"
-import "../../../../services"
 
 // ============================================================
-// Twili Shell - ConfigSidebar (220 px)
-// Brain_Shell Asymmetric Navigation Hub for Settings
-// Matches the visual reference from image_0f8fe4.jpg
+// Twili Shell - ConfigSidebar (Driven by ConfigView.pages registry)
 // ============================================================
 
-Rectangle {
+Item {
     id: root
 
-    property int currentIndex: 0
-    signal categorySelected(int index)
+    property var pages: []
+    property string currentPageId: ""
+    signal pageSelected(string pageId)
 
-    width: 220
-    height: parent.height
-    radius: Theme.cornerRadius
-    color: Theme.cardBackground
-    border.color: Theme.islandSurfaceBorder
-    border.width: 1
+    width: 210
+    height: parent ? parent.height : 0
 
-    readonly property var categories: [
-        { id: "general", label: I18n.t("cfg_general"), icon: "󰒓" },
-        { id: "visuals", label: I18n.t("cfg_visuals"), icon: "󰔎" },
-        { id: "keybinds", label: I18n.t("cfg_keybinds"), icon: "󰌌" },
-        { id: "power", label: I18n.t("cfg_power"), icon: "󰌨" },
-        { id: "storage", label: I18n.t("cfg_storage"), icon: "󰗮" },
-        { id: "misc", label: I18n.t("cfg_misc"), icon: "󰚢" },
-        { id: "diagnostics", label: I18n.t("cfg_diagnostics"), icon: "󰒍" },
-        { id: "about", label: I18n.t("cfg_about"), icon: "󰛩" }
-    ]
-
-    Column {
+    Flickable {
         anchors.fill: parent
-        anchors.margins: 12
-        spacing: 6
+        contentWidth: width
+        contentHeight: navCol.implicitHeight
+        clip: true
+        boundsBehavior: Flickable.StopAtBounds
 
-        Repeater {
-            model: root.categories
+        Column {
+            id: navCol
+            width: parent.width
+            spacing: 4
 
-            delegate: Rectangle {
-                id: catItem
-                required property var modelData
-                required property int index
+            Repeater {
+                model: root.pages
 
-                width: parent.width
-                height: 44
-                radius: 12
+                delegate: Rectangle {
+                    id: pageItem
+                    required property var modelData
+                    readonly property bool isSelected: root.currentPageId === modelData.id
 
-                readonly property bool isSelected: root.currentIndex === catItem.index
-                readonly property bool isHovered: mouseArea.containsMouse
+                    width: parent.width
+                    height: 48
+                    radius: 12
+                    activeFocusOnTab: true
+                    Accessible.role: Accessible.ListItem
+                    Accessible.name: modelData.label + (modelData.description ? (" — " + modelData.description) : "")
 
-                // Active state: Solid pill matching Brain_Shell reference
-                color: isSelected
-                    ? Theme.accent
-                    : (isHovered ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.10) : "transparent")
+                    color: isSelected
+                        ? Theme.accent
+                        : (itemHover.hovered ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.08) : "transparent")
+                    border.color: (activeFocus && !isSelected) ? Theme.accent : "transparent"
+                    border.width: (activeFocus && !isSelected) ? 1 : 0
+                    Behavior on color { ColorAnimation { duration: 120 } }
 
-                Behavior on color { ColorAnimation { duration: 140 } }
+                    Keys.onReturnPressed: function(ev) { root.pageSelected(pageItem.modelData.id); ev.accepted = true; }
+                    Keys.onEnterPressed: function(ev) { root.pageSelected(pageItem.modelData.id); ev.accepted = true; }
+                    Keys.onSpacePressed: function(ev) { root.pageSelected(pageItem.modelData.id); ev.accepted = true; }
 
-                Row {
-                    anchors {
-                        left: parent.left
-                        leftMargin: 14
-                        right: parent.right
-                        rightMargin: 12
-                        verticalCenter: parent.verticalCenter
+                    RowLayout {
+                        anchors {
+                            fill: parent
+                            leftMargin: 12
+                            rightMargin: 12
+                        }
+                        spacing: 10
+
+                        Text {
+                            text: pageItem.modelData.icon
+                            font.family: Theme.iconFont
+                            font.pixelSize: 15
+                            color: pageItem.isSelected ? Theme.textOnPrimary : Theme.textSecondary
+                        }
+
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 1
+
+                            Text {
+                                Layout.fillWidth: true
+                                text: pageItem.modelData.label
+                                font.family: Theme.fontDisplay
+                                font.pixelSize: 12
+                                font.bold: true
+                                color: pageItem.isSelected ? Theme.textOnPrimary : Theme.textPrimary
+                                elide: Text.ElideRight
+                            }
+
+                            Text {
+                                visible: (pageItem.modelData.description || "") !== ""
+                                Layout.fillWidth: true
+                                text: pageItem.modelData.description || ""
+                                font.family: Theme.fontDisplay
+                                font.pixelSize: 11
+                                color: pageItem.isSelected
+                                    ? Qt.rgba(Theme.textOnPrimary.r, Theme.textOnPrimary.g, Theme.textOnPrimary.b, 0.80)
+                                    : Theme.textMuted
+                                elide: Text.ElideRight
+                            }
+                        }
                     }
-                    spacing: 12
 
-                    Text {
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: catItem.modelData.icon
-                        font.family: Theme.iconFont
-                        font.pixelSize: 16
-                        color: catItem.isSelected ? Theme.textOnPrimary : Theme.text
-                        opacity: catItem.isSelected ? 1.0 : (catItem.isHovered ? 0.95 : 0.75)
-                    }
-
-                    Text {
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: catItem.modelData.label
-                        font.family: Theme.fontDisplay
-                        font.pixelSize: 13
-                        font.bold: catItem.isSelected
-                        color: catItem.isSelected ? Theme.textOnPrimary : Theme.text
-                        opacity: catItem.isSelected ? 1.0 : (catItem.isHovered ? 0.95 : 0.75)
-                        elide: Text.ElideRight
-                    }
-                }
-
-                MouseArea {
-                    id: mouseArea
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: {
-                        root.categorySelected(catItem.index);
+                    HoverHandler { id: itemHover; cursorShape: Qt.PointingHandCursor }
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.pageSelected(pageItem.modelData.id)
                     }
                 }
             }

@@ -1,90 +1,63 @@
 import QtQuick
+import QtQuick.Layouts
+import "../../../"
 import "../cards/config"
 
 // ============================================================
-// Twili Shell - Bento ConfigView (Asymmetric 220/660 px Hub)
-// Dimensions: 900 x 520 px (Left Sidebar: 220 px, Right Pane: 660 px)
-// Features:
-// - Left Sidebar: Category navigation with Theme.accent indicator
-// - Right Content: Dynamic switching between General, Visuals,
-//   Keybinds, Power, Storage, and About subpages.
+// Twili Shell - ConfigView (Registry + Lazy Loader by Page ID)
 // ============================================================
 
 Item {
     id: root
 
-    property int activeCategoryIndex: 0
+    property string activePageId: "general"
 
-    Row {
+    readonly property var pages: [
+        { id: "general",     icon: "󰒓", label: I18n.t("cfg_general"),     description: "", source: "../cards/config/GeneralPage.qml" },
+        { id: "visuals",     icon: "󰔎", label: I18n.t("cfg_visuals"),     description: "", source: "../cards/config/VisualsPage.qml" },
+        { id: "keybinds",    icon: "󰌌", label: I18n.t("cfg_keybinds"),    description: "", source: "../cards/config/KeybindsPage.qml" },
+        { id: "power",       icon: "󰌨", label: I18n.t("cfg_power"),       description: "", source: "../cards/config/PowerIdlePage.qml" },
+        { id: "storage",     icon: "󰗮", label: I18n.t("cfg_storage"),     description: "", source: "../cards/config/StorageMaintenancePage.qml" },
+        { id: "misc",        icon: "󰚢", label: I18n.t("cfg_misc"),        description: "", source: "../cards/config/MiscPage.qml" },
+        { id: "diagnostics", icon: "󰒍", label: I18n.t("cfg_diagnostics"), description: "", source: "../cards/config/DiagnosticsPage.qml" },
+        { id: "about",       icon: "󰛩", label: I18n.t("cfg_about"),       description: "", source: "../cards/config/AboutPage.qml" }
+    ]
+
+    readonly property string activePageSource: {
+        for (var i = 0; i < root.pages.length; i++) {
+            if (root.pages[i].id === root.activePageId) return root.pages[i].source;
+        }
+        return root.pages.length > 0 ? root.pages[0].source : "";
+    }
+
+    RowLayout {
         anchors.fill: parent
         anchors.topMargin: 4
         spacing: 12
 
-        // ══════════════════════════════════════════════════════════
-        // COLUMNA IZQUIERDA: ConfigSidebar (220 px)
-        // ══════════════════════════════════════════════════════════
         ConfigSidebar {
             id: sidebar
-            currentIndex: root.activeCategoryIndex
-            onCategorySelected: function(idx) {
-                root.activeCategoryIndex = idx;
+            Layout.preferredWidth: 210
+            Layout.minimumWidth: 210
+            Layout.maximumWidth: 210
+            Layout.fillHeight: true
+            pages: root.pages
+            currentPageId: root.activePageId
+            onPageSelected: function(pageId) {
+                root.activePageId = pageId;
             }
         }
 
-        // ══════════════════════════════════════════════════════════
-        // COLUMNA DERECHA: Área de Contenido Modular (660 px)
-        // ══════════════════════════════════════════════════════════
         Item {
-            width: parent.width - sidebar.width - parent.spacing
-            height: parent.height
+            Layout.fillWidth: true
+            Layout.fillHeight: true
             clip: true
 
-            // 0: General
-            GeneralPage {
+            // Only the active page is loaded; stays loaded across Dashboard tab switches
+            Loader {
+                id: pageLoader
                 anchors.fill: parent
-                visible: root.activeCategoryIndex === 0
-            }
-
-            // 1: Estilo y Apariencia
-            VisualsPage {
-                anchors.fill: parent
-                visible: root.activeCategoryIndex === 1
-            }
-
-            // 2: Atajos de Teclado
-            KeybindsPage {
-                anchors.fill: parent
-                visible: root.activeCategoryIndex === 2
-            }
-
-            // 3: Pantalla y Energía
-            PowerIdlePage {
-                anchors.fill: parent
-                visible: root.activeCategoryIndex === 3
-            }
-
-            // 4: Datos y Sistema
-            StorageMaintenancePage {
-                anchors.fill: parent
-                visible: root.activeCategoryIndex === 4
-            }
-
-            // 5: Miscelánea / Misc
-            MiscPage {
-                anchors.fill: parent
-                visible: root.activeCategoryIndex === 5
-            }
-
-            // 6: Diagnóstico y Mantenimiento
-            DiagnosticsPage {
-                anchors.fill: parent
-                visible: root.activeCategoryIndex === 6
-            }
-
-            // 7: Acerca de Twili
-            AboutPage {
-                anchors.fill: parent
-                visible: root.activeCategoryIndex === 7
+                source: root.activePageSource
             }
         }
     }
