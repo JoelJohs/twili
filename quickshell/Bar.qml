@@ -650,6 +650,23 @@ PanelWindow {
             || String(n.urgency).toLowerCase() === "critical";
     }
 
+    property int bannerDurationMs: 5000
+
+    function _startBannerTimers(n) {
+        var ms = NotificationService.bannerTimeoutMs(n);
+        root.bannerDurationMs = ms;
+        bannerDismissTimer.stop();
+        bannerWatchdogTimer.stop();
+        if (rightNotchBannerProgress) rightNotchBannerProgress.running = false;
+        if (ms > 0) {
+            bannerDismissTimer.interval = ms;
+            bannerDismissTimer.restart();
+            bannerWatchdogTimer.interval = ms + 2000;
+            bannerWatchdogTimer.restart();
+            bannerProgressTimer.restart();
+        }
+    }
+
     Connections {
         target: NotificationService
         function onNotificationAdded(n) {
@@ -657,16 +674,10 @@ PanelWindow {
             if (ShellState.dnd && !root._isCriticalNotif(n)) return;
 
             // Si un menú de la muesca derecha está abierto, ignorar para evitar superponer el alert.
-            // Si están abiertos audio, clipboard, shell central o menú de sesión (izquierda), sí se muestra.
             if (root.isControlCenterOpen || root.isNotificationsOpen) return;
 
-            // Mostrar inmediatamente la notificación más reciente (cero cola acumulada para evitar banner congelado)
             root.currentNotif = n;
-            bannerDismissTimer.stop();
-            bannerDismissTimer.interval = 2500;
-            bannerDismissTimer.restart();
-            bannerWatchdogTimer.restart();
-            bannerProgressTimer.restart();
+            root._startBannerTimers(n);
         }
     }
 
@@ -674,11 +685,7 @@ PanelWindow {
         if (ShellState.dnd && !root._isCriticalNotif(n)) return;
         if (root.isControlCenterOpen || root.isNotificationsOpen) return;
         root.currentNotif = n;
-        bannerDismissTimer.stop();
-        bannerDismissTimer.interval = 2500;
-        bannerDismissTimer.restart();
-        bannerWatchdogTimer.restart();
-        bannerProgressTimer.restart();
+        root._startBannerTimers(n);
     }
 
     function dismissBanner() {
@@ -699,15 +706,15 @@ PanelWindow {
 
     Timer {
         id: bannerDismissTimer
-        interval: 2500
+        interval: 5000
         repeat: false
         onTriggered: root.dismissBanner()
     }
 
-    // Watchdog absoluto para garantizar que ningún banner quede bugueado en pantalla bajo ninguna circunstancia
+    // Watchdog absoluto para banners con caducidad (no se activa en críticas)
     Timer {
         id: bannerWatchdogTimer
-        interval: 4000
+        interval: 7000
         repeat: false
         onTriggered: root.dismissBanner()
     }
@@ -751,7 +758,7 @@ PanelWindow {
                || (root.notifPanelTab === "clipboard" && ClipboardService.items.length === 0)
                 ? 200
                 : 400)
-            : (root.hasActiveBanner ? 95 : Theme.notchHeight))
+            : (root.hasActiveBanner ? Math.max(95, Theme.notchHeight + bannerBody.implicitHeight + 8) : Theme.notchHeight))
 
     Behavior on rWidth {
         NumberAnimation { duration: 250; easing.type: Easing.OutCubic }
@@ -2184,37 +2191,85 @@ PanelWindow {
                 } // rightIsland
             } // restingContainer
 
-            // 1b. BANNER IN-NOTCH (y = 40..95)
+            // 1b. BANNER IN-NOTCH (y = 40..auto)
             Item {
                 id: bannerBody
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.top: parent.top
                 anchors.topMargin: Theme.notchHeight
-                height: 55
+                implicitHeight: bannerCol.implicitHeight + 16
+                height: implicitHeight
                 visible: opacity > 0.01
                 opacity: (root.hasActiveBanner && !root.isControlCenterOpen && !root.isNotificationsOpen) ? 1.0 : 0.0
                 Behavior on opacity { NumberAnimation { duration: 150 } }
 
+                readonly property var bannerActions: NotificationService.visibleActions(root.currentNotif).slice(0, 2)
+
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    hoverEnabled: true
+                    onEntered: bannerDismissTimer.stop()
+                    onExited: {
+                        if (root.hasActiveBanner && root.bannerDurationMs > 0) {
+                            bannerDismissTimer.interval = 1500;
+                            bannerDismissTimer.restart();
+                        }
+                    }
+                    onClicked: {
+                        NotificationService.invokeDefaultAction(root.currentNotif);
+                        root.dismissBanner();
+                    }
+                }
+
                 Column {
+                    id: bannerCol
                     anchors.left: parent.left
                     anchors.right: parent.right
                     anchors.leftMargin: Theme.notchPadding
                     anchors.rightMargin: Theme.notchPadding
                     anchors.top: parent.top
                     anchors.topMargin: 2
-                    spacing: 2
+                    spacing: 4
 
-                    Text {
+                    RowLayout {
                         width: parent.width
-                        text: root.currentNotif?.summary ?? ""
-                        font.family: Theme.fontDisplay
-                        font.pixelSize: 12
-                        font.bold: true
-                        color: Theme.textPrimary
-                        elide: Text.ElideRight
-                        maximumLineCount: 1
-                        visible: text !== ""
+                        spacing: 6
+
+                        Text {
+                            Layout.fillWidth: true
+                            text: root.currentNotif?.summary ?? ""
+                            font.family: Theme.fontDisplay
+                            font.pixelSize: 12
+                            font.bold: true
+                            color: root._isCriticalNotif(root.currentNotif) ? Theme.error : Theme.textPrimary
+                            elide: Text.ElideRight
+                            maximumLineCount: 1
+                            visible: text !== ""
+                        }
+
+                        // Botón cerrar banner (sin disparar la acción default)
+                        Rectangle {
+                            Layout.preferredWidth: 20
+                            Layout.preferredHeight: 20
+                            radius: 10
+                            color: bannerCloseHov.hovered ? Theme.itemHover : "transparent"
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: "󰅖"
+                                font.family: Theme.iconFont
+                                font.pixelSize: 10
+                                color: bannerCloseHov.hovered ? Theme.error : Theme.textMuted
+                            }
+
+                            HoverHandler { id: bannerCloseHov; cursorShape: Qt.PointingHandCursor }
+                            MouseArea {
+                                anchors.fill: parent
+                                onClicked: root.dismissBanner()
+                            }
+                        }
                     }
 
                     Text {
@@ -2223,19 +2278,63 @@ PanelWindow {
                         font.pixelSize: 11
                         color: Theme.textSecondary
                         elide: Text.ElideRight
-                        maximumLineCount: 1
+                        maximumLineCount: 2
+                        wrapMode: Text.WordWrap
                         textFormat: Text.StyledText
                         visible: text !== ""
                     }
+
+                    // Hasta 2 botones de acción en el banner
+                    Row {
+                        visible: bannerBody.bannerActions.length > 0
+                        spacing: 6
+                        topPadding: 2
+
+                        Repeater {
+                            model: bannerBody.bannerActions
+                            delegate: Rectangle {
+                                id: bActBtn
+                                required property var modelData
+                                height: 24
+                                width: bActLbl.implicitWidth + 16
+                                radius: 12
+                                color: bActHov.hovered ? Theme.itemSelected : Theme.itemHover
+                                border.color: Theme.cardBorder
+                                border.width: 1
+
+                                Text {
+                                    id: bActLbl
+                                    anchors.centerIn: parent
+                                    text: bActBtn.modelData.text || ""
+                                    font.family: Theme.fontDisplay
+                                    font.pixelSize: 10
+                                    font.bold: true
+                                    color: Theme.textPrimary
+                                }
+
+                                HoverHandler { id: bActHov; cursorShape: Qt.PointingHandCursor }
+                                MouseArea {
+                                    anchors.fill: parent
+                                    onClicked: {
+                                        if (bActBtn.modelData && typeof bActBtn.modelData.invoke === "function") {
+                                            bActBtn.modelData.invoke();
+                                        }
+                                        root.dismissBanner();
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
 
-                // Línea de progreso de expiración (2 px)
+                // Línea de progreso de expiración (2 px; oculta en críticas)
                 Rectangle {
                     id: rightNotchBannerProgress
+                    visible: root.bannerDurationMs > 0
                     anchors.left: parent.left
                     anchors.leftMargin: Theme.notchPadding
                     anchors.bottom: parent.bottom
-                    anchors.bottomMargin: 6
+                    anchors.bottomMargin: 4
                     height: 2
                     radius: 1
                     color: Theme.accent
@@ -2246,24 +2345,8 @@ PanelWindow {
 
                     Behavior on width {
                         enabled: rightNotchBannerProgress.running
-                        NumberAnimation { duration: 2500; easing.type: Easing.Linear }
+                        NumberAnimation { duration: Math.max(100, root.bannerDurationMs); easing.type: Easing.Linear }
                     }
-                }
-
-                MouseArea {
-                    anchors.fill: parent
-                    cursorShape: Qt.PointingHandCursor
-                    hoverEnabled: true
-                    onEntered: {
-                        bannerDismissTimer.stop();
-                    }
-                    onExited: {
-                        if (root.hasActiveBanner) {
-                            bannerDismissTimer.interval = 1500;
-                            bannerDismissTimer.restart();
-                        }
-                    }
-                    onClicked: root.dismissBanner()
                 }
             }
 
@@ -2610,162 +2693,246 @@ PanelWindow {
                         }
                     }
 
-                    // Lista de Notificaciones
+                    // Lista de Notificaciones agrupadas por aplicación
                     ListView {
                         id: rightNotifListView
                         anchors.fill: parent
                         visible: NotificationService.count > 0
                         clip: true
-                        spacing: 8
-                        model: NotificationService.list
+                        spacing: 10
+                        model: NotificationService.groupedList
 
-                        delegate: Rectangle {
-                            id: nCard
+                        delegate: Column {
+                            id: appGroup
                             required property var modelData
-                            required property int index
-
-                            readonly property color urgencyColor: {
-                                if (!modelData || modelData.urgency === undefined) return Theme.accent;
-                                switch (modelData.urgency) {
-                                    case NotificationUrgency.Critical: return Theme.error;
-                                    case NotificationUrgency.Low: return Theme.textMuted;
-                                    default: return Theme.accent;
-                                }
-                            }
-
                             width: rightNotifListView.width
-                            implicitHeight: nCardLayout.implicitHeight + 20
-                            radius: 12
-                            color: Theme.itemHover
-                            border.color: nCardHov.hovered ? Theme.accent : Theme.cardBorder
-                            border.width: 1
+                            spacing: 6
 
-                            Behavior on border.color { ColorAnimation { duration: 120 } }
+                            // Cabecera de grupo por app
+                            RowLayout {
+                                width: parent.width
+                                spacing: 6
 
-                            // Franja indicadora de urgencia
-                            Rectangle {
-                                anchors {
-                                    left: parent.left
-                                    top: parent.top
-                                    bottom: parent.bottom
-                                    topMargin: 10
-                                    bottomMargin: 10
-                                }
-                                width: 3
-                                radius: 2
-                                color: nCard.urgencyColor
-                            }
+                                Item {
+                                    width: 16
+                                    height: 16
+                                    Layout.alignment: Qt.AlignVCenter
 
-                            ColumnLayout {
-                                id: nCardLayout
-                                anchors {
-                                    left: parent.left
-                                    right: parent.right
-                                    top: parent.top
-                                    leftMargin: 14
-                                    rightMargin: 12
-                                    topMargin: 10
-                                }
-                                spacing: 4
-
-                                RowLayout {
-                                    Layout.fillWidth: true
-                                    spacing: 6
-
-                                    Item {
-                                        width: 16
-                                        height: 16
-                                        Layout.alignment: Qt.AlignVCenter
-
-                                        Image {
-                                            id: nIcon
-                                            anchors.fill: parent
-                                            source: {
-                                                var ic = nCard.modelData?.appIcon ?? "";
-                                                if (ic === "") return "";
-                                                if (ic.startsWith("/")) return "file://" + ic;
-                                                return Quickshell.iconPath(ic, true);
-                                            }
-                                            fillMode: Image.PreserveAspectFit
-                                            smooth: true
-                                            visible: source !== "" && status === Image.Ready
+                                    Image {
+                                        id: gIcon
+                                        anchors.fill: parent
+                                        source: {
+                                            var ic = appGroup.modelData.appIcon || "";
+                                            if (ic === "") return "";
+                                            if (ic.startsWith("/")) return "file://" + ic;
+                                            return Quickshell.iconPath(ic, true);
                                         }
-
-                                        Rectangle {
-                                            anchors.fill: parent
-                                            radius: width / 2
-                                            color: Theme.itemHover
-                                            visible: !nIcon.visible
-
-                                            Text {
-                                                anchors.centerIn: parent
-                                                text: root.cleanNotificationAppName(nCard.modelData?.appName).charAt(0).toUpperCase()
-                                                color: Theme.textPrimary
-                                                font.pixelSize: 9
-                                                font.bold: true
-                                            }
-                                        }
+                                        fillMode: Image.PreserveAspectFit
+                                        smooth: true
+                                        visible: source !== "" && status === Image.Ready
                                     }
 
-                                    Text {
-                                        text: root.cleanNotificationAppName(nCard.modelData?.appName)
-                                        font.family: Theme.fontDisplay
-                                        font.pixelSize: 11
-                                        font.bold: true
-                                        color: Theme.textSecondary
-                                        Layout.fillWidth: true
-                                        elide: Text.ElideRight
-                                    }
-
-                                    // Botón Descartar individual
                                     Rectangle {
-                                        width: 18
-                                        height: 18
-                                        radius: 9
-                                        color: nDismissHov.hovered ? Theme.itemHover : "transparent"
+                                        anchors.fill: parent
+                                        radius: width / 2
+                                        color: Theme.itemHover
+                                        visible: !gIcon.visible
 
                                         Text {
                                             anchors.centerIn: parent
-                                            text: "󰅖"
-                                            font.family: Theme.iconFont
-                                            font.pixelSize: 10
-                                            color: nDismissHov.hovered ? Theme.error : Theme.textMuted
-                                        }
-
-                                        HoverHandler { id: nDismissHov; cursorShape: Qt.PointingHandCursor }
-                                        MouseArea {
-                                            anchors.fill: parent
-                                            onClicked: NotificationService.dismiss(nCard.modelData)
+                                            text: (appGroup.modelData.appName || "T").charAt(0).toUpperCase()
+                                            color: Theme.textPrimary
+                                            font.pixelSize: 9
+                                            font.bold: true
                                         }
                                     }
                                 }
 
                                 Text {
-                                    Layout.fillWidth: true
-                                    text: nCard.modelData?.summary ?? ""
+                                    text: appGroup.modelData.appName
                                     font.family: Theme.fontDisplay
-                                    font.pixelSize: 12
+                                    font.pixelSize: 11
                                     font.bold: true
-                                    color: Theme.textPrimary
+                                    color: Theme.textSecondary
+                                    Layout.fillWidth: true
                                     elide: Text.ElideRight
-                                    maximumLineCount: 1
-                                    visible: text !== ""
                                 }
 
                                 Text {
-                                    Layout.fillWidth: true
-                                    text: nCard.modelData?.body ?? ""
-                                    font.pixelSize: 11
-                                    color: Theme.textSecondary
-                                    elide: Text.ElideRight
-                                    maximumLineCount: 2
-                                    wrapMode: Text.WordWrap
-                                    textFormat: Text.StyledText
-                                    visible: text !== ""
+                                    visible: appGroup.modelData.items.length > 1
+                                    text: appGroup.modelData.items.length
+                                    font.family: Theme.fontMono
+                                    font.pixelSize: 10
+                                    font.bold: true
+                                    color: Theme.accent
                                 }
                             }
 
-                            HoverHandler { id: nCardHov }
+                            Repeater {
+                                model: appGroup.modelData.items
+
+                                delegate: Rectangle {
+                                    id: nCard
+                                    required property var modelData
+                                    readonly property var cardActions: NotificationService.visibleActions(modelData)
+
+                                    readonly property color urgencyColor: {
+                                        if (!modelData || modelData.urgency === undefined) return Theme.accent;
+                                        switch (modelData.urgency) {
+                                            case NotificationUrgency.Critical: return Theme.error;
+                                            case NotificationUrgency.Low: return Theme.textMuted;
+                                            default: return Theme.accent;
+                                        }
+                                    }
+
+                                    width: appGroup.width
+                                    implicitHeight: nCardLayout.implicitHeight + 18
+                                    radius: 12
+                                    color: Theme.itemHover
+                                    border.color: nCardHov.hovered ? Theme.accent : Theme.cardBorder
+                                    border.width: 1
+
+                                    Behavior on border.color { ColorAnimation { duration: 120 } }
+
+                                    // Clic en el cuerpo ejecuta la acción default si existe
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: NotificationService.invokeDefaultAction(nCard.modelData)
+                                    }
+
+                                    // Franja indicadora de urgencia
+                                    Rectangle {
+                                        anchors {
+                                            left: parent.left
+                                            top: parent.top
+                                            bottom: parent.bottom
+                                            topMargin: 10
+                                            bottomMargin: 10
+                                        }
+                                        width: 3
+                                        radius: 2
+                                        color: nCard.urgencyColor
+                                    }
+
+                                    ColumnLayout {
+                                        id: nCardLayout
+                                        anchors {
+                                            left: parent.left
+                                            right: parent.right
+                                            top: parent.top
+                                            leftMargin: 14
+                                            rightMargin: 10
+                                            topMargin: 9
+                                        }
+                                        spacing: 4
+
+                                        RowLayout {
+                                            Layout.fillWidth: true
+                                            spacing: 6
+
+                                            Text {
+                                                Layout.fillWidth: true
+                                                text: nCard.modelData?.summary ?? ""
+                                                font.family: Theme.fontDisplay
+                                                font.pixelSize: 12
+                                                font.bold: true
+                                                color: Theme.textPrimary
+                                                elide: Text.ElideRight
+                                                maximumLineCount: 1
+                                                visible: text !== ""
+                                            }
+
+                                            // Hora de llegada
+                                            Text {
+                                                visible: text !== ""
+                                                text: NotificationService.timeFor(nCard.modelData)
+                                                font.family: Theme.fontMono
+                                                font.pixelSize: 10
+                                                color: Theme.textMuted
+                                            }
+
+                                            // Botón Descartar individual (no dispara default)
+                                            Rectangle {
+                                                width: 18
+                                                height: 18
+                                                radius: 9
+                                                color: nDismissHov.hovered ? Theme.itemSelected : "transparent"
+
+                                                Text {
+                                                    anchors.centerIn: parent
+                                                    text: "󰅖"
+                                                    font.family: Theme.iconFont
+                                                    font.pixelSize: 10
+                                                    color: nDismissHov.hovered ? Theme.error : Theme.textMuted
+                                                }
+
+                                                HoverHandler { id: nDismissHov; cursorShape: Qt.PointingHandCursor }
+                                                MouseArea {
+                                                    anchors.fill: parent
+                                                    onClicked: NotificationService.dismiss(nCard.modelData)
+                                                }
+                                            }
+                                        }
+
+                                        Text {
+                                            Layout.fillWidth: true
+                                            text: nCard.modelData?.body ?? ""
+                                            font.pixelSize: 11
+                                            color: Theme.textSecondary
+                                            elide: Text.ElideRight
+                                            maximumLineCount: 3
+                                            wrapMode: Text.WordWrap
+                                            textFormat: Text.StyledText
+                                            visible: text !== ""
+                                        }
+
+                                        // Todas las acciones disponibles en la lista
+                                        Flow {
+                                            visible: nCard.cardActions.length > 0
+                                            Layout.fillWidth: true
+                                            Layout.topMargin: 2
+                                            spacing: 6
+
+                                            Repeater {
+                                                model: nCard.cardActions
+                                                delegate: Rectangle {
+                                                    id: lActBtn
+                                                    required property var modelData
+                                                    height: 24
+                                                    width: lActLbl.implicitWidth + 16
+                                                    radius: 12
+                                                    color: lActHov.hovered ? Theme.itemSelected : Theme.surfaceLow
+                                                    border.color: Theme.cardBorder
+                                                    border.width: 1
+
+                                                    Text {
+                                                        id: lActLbl
+                                                        anchors.centerIn: parent
+                                                        text: lActBtn.modelData.text || ""
+                                                        font.family: Theme.fontDisplay
+                                                        font.pixelSize: 10
+                                                        font.bold: true
+                                                        color: Theme.textPrimary
+                                                    }
+
+                                                    HoverHandler { id: lActHov; cursorShape: Qt.PointingHandCursor }
+                                                    MouseArea {
+                                                        anchors.fill: parent
+                                                        onClicked: {
+                                                            if (lActBtn.modelData && typeof lActBtn.modelData.invoke === "function") {
+                                                                lActBtn.modelData.invoke();
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+
+                                    HoverHandler { id: nCardHov }
+                                }
+                            }
                         }
                     }
                     } // Fin Tab 1: Notificaciones

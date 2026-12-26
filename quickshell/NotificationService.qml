@@ -26,7 +26,85 @@ NotificationServer {
     signal cleared()
 
     property var list: []
+    property var _timestamps: ({})
     readonly property int count: list.length
+
+    function cleanAppName(rawName) {
+        if (!rawName || rawName === "" || rawName === "notify-send" || rawName === "Brain_Shell"
+            || rawName.toLowerCase() === "sistema" || rawName.toLowerCase() === "twili") {
+            return "Twili Notify";
+        }
+        return rawName;
+    }
+
+    function timeFor(notif) {
+        if (!notif) return "";
+        var key = notif.id !== undefined ? String(notif.id) : "";
+        return (key && root._timestamps[key]) ? root._timestamps[key] : "";
+    }
+
+    function isCritical(notif) {
+        if (!notif || notif.urgency === undefined) return false;
+        return notif.urgency === NotificationUrgency.Critical
+            || notif.urgency === 2
+            || String(notif.urgency).toLowerCase() === "critical";
+    }
+
+    // Returns ms until banner auto-dismiss; 0 means persistent (critical or expireTimeout === 0).
+    function bannerTimeoutMs(notif) {
+        if (!notif) return 5000;
+        if (root.isCritical(notif)) return 0;
+        var t = notif.expireTimeout;
+        if (t === 0) return 0;
+        if (t !== undefined && t !== null && !isNaN(t) && t > 0) {
+            var ms = t > 100 ? Math.round(t) : Math.round(t * 1000);
+            return Math.max(1000, Math.min(60000, ms));
+        }
+        return 5000;
+    }
+
+    function visibleActions(notif) {
+        if (!notif || !notif.actions) return [];
+        var out = [];
+        for (var i = 0; i < notif.actions.length; i++) {
+            var a = notif.actions[i];
+            if (a && a.identifier !== "default" && (a.text || "") !== "") out.push(a);
+        }
+        return out;
+    }
+
+    function invokeDefaultAction(notif) {
+        if (!notif || !notif.actions) return false;
+        for (var i = 0; i < notif.actions.length; i++) {
+            var a = notif.actions[i];
+            if (a && a.identifier === "default" && typeof a.invoke === "function") {
+                a.invoke();
+                return true;
+            }
+        }
+        return false;
+    }
+
+    readonly property var groupedList: {
+        var map = {};
+        var groups = [];
+        for (var i = 0; i < root.list.length; i++) {
+            var n = root.list[i];
+            if (!n) continue;
+            var name = root.cleanAppName(n.appName);
+            if (!map[name]) {
+                map[name] = {
+                    appName: name,
+                    appIcon: n.appIcon || "",
+                    items: [n]
+                };
+                groups.push(map[name]);
+            } else {
+                map[name].items.push(n);
+            }
+        }
+        return groups;
+    }
 
     property bool _ready: false
 
@@ -45,6 +123,11 @@ NotificationServer {
             if (root.list[i] === notif) return;
         }
 
+        var key = notif.id !== undefined ? String(notif.id) : ("n_" + Date.now());
+        var ts = Object.assign({}, root._timestamps);
+        ts[key] = Qt.formatTime(new Date(), "HH:mm");
+        root._timestamps = ts;
+
         root.list = [notif].concat(root.list);
 
         if (root._ready) {
@@ -59,6 +142,11 @@ NotificationServer {
                 }
             }
             root.list = updated;
+            if (root._timestamps[key]) {
+                var nextTs = Object.assign({}, root._timestamps);
+                delete nextTs[key];
+                root._timestamps = nextTs;
+            }
         });
     }
 
@@ -77,6 +165,7 @@ NotificationServer {
                 }
             }
             root.list = [];
+            root._timestamps = ({});
         }
         root.cleared();
     }
