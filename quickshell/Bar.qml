@@ -763,7 +763,7 @@ PanelWindow {
 
     property int rHeight: root.isControlCenterOpen
         ? (root.controlCenterTab === "audio" && audioLoader.item
-            ? Math.max(200, Math.min(460, audioLoader.item.implicitHeight + root._ccChromeHeight))
+            ? Math.max(200, Math.min(Math.floor((screen ? screen.height : 1080) * 0.8), audioLoader.item.implicitHeight + root._ccChromeHeight))
             : (root.controlCenterTab === "quick" && quickLoader.item
                 ? Math.max(200, Math.min(Math.floor((screen ? screen.height : 1080) * 0.8), quickLoader.item.implicitHeight + root._ccChromeHeight))
                 : 460))

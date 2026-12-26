@@ -84,6 +84,57 @@ QtObject {
         }
     }
 
+    function selectSource(node): void {
+        if (!node) return;
+        Pipewire.preferredDefaultAudioSource = node;
+        if (node.id) {
+            Quickshell.execDetached(["wpctl", "set-default", node.id.toString()]);
+        }
+    }
+
+    function setSourceVolume(node, val: real): void {
+        var clamped = Math.max(0.0, Math.min(1.0, val));
+        if (node && node.audio) {
+            node.audio.muted = false;
+            node.audio.volume = clamped;
+        }
+    }
+
+    function toggleSourceMute(node): void {
+        if (node && node.audio) {
+            node.audio.muted = !node.audio.muted;
+        }
+    }
+
+    function setAppVolume(appEntry, val: real): void {
+        if (!appEntry) return;
+        var clamped = Math.max(0.0, Math.min(1.0, val));
+        var list = appEntry.nodes && appEntry.nodes.length > 0
+            ? appEntry.nodes
+            : (appEntry.node ? [appEntry.node] : []);
+        for (var i = 0; i < list.length; i++) {
+            var n = list[i];
+            if (n && n.audio) {
+                n.audio.muted = false;
+                n.audio.volume = clamped;
+            }
+        }
+    }
+
+    function toggleAppMute(appEntry): void {
+        if (!appEntry) return;
+        var nextMuted = !Boolean(appEntry.muted);
+        var list = appEntry.nodes && appEntry.nodes.length > 0
+            ? appEntry.nodes
+            : (appEntry.node ? [appEntry.node] : []);
+        for (var i = 0; i < list.length; i++) {
+            var n = list[i];
+            if (n && n.audio) {
+                n.audio.muted = nextMuted;
+            }
+        }
+    }
+
     function getAppStreamName(node) {
         if (!node) return "App";
         if (node.properties) {
@@ -120,10 +171,13 @@ QtObject {
                             name: appName,
                             icon: root.getAppIcon(appName),
                             node: n,
+                            nodes: [n],
                             volume: n.audio ? n.audio.volume : 1.0,
                             muted: n.audio ? n.audio.muted : false
                         };
                         appList.push(appMap[appName]);
+                    } else {
+                        appMap[appName].nodes.push(n);
                     }
                 }
             }

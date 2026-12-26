@@ -230,10 +230,6 @@ ShellRoot {
         id: keybindCheatSheetOverlay
     }
 
-    AudioPopup {
-        id: audioPopupOverlay
-    }
-
     WallpaperDrawer {
         id: wallpaperDrawerOverlay
     }

@@ -13,7 +13,7 @@ QtObject {
     // Única fuente de verdad del panel/modal activo:
     // "", "dashboard", "control", "notifications", "miniplayer", "session",
     // "wallpaper", "overview", "display",
-    // "capture", "glyph", "audio", "launcher", "workspace"
+    // "capture", "glyph", "launcher", "workspace"
     property string active: ""
     property string activeScreen: ""
 
@@ -21,7 +21,6 @@ QtObject {
     signal toastRequested(string icon, string title, string message)
 
     // Estados derivados de solo lectura (sin duplicar estado mutable)
-    readonly property bool audioOpen: active === "audio"
     readonly property bool networkOpen: active === "control"
     readonly property bool controlOpen: active === "control"
     readonly property bool batteryOpen: active === "control"
@@ -39,12 +38,10 @@ QtObject {
     // Per-popup active page keys
     property string controlCenterTab: "quick" // "quick" | "audio" | "wifi" | "bluetooth" | "vpn" | "hotspot" | "power"
     property string notifPanelTab: "notifications" // "notifications" | "clipboard"
-    property string audioPage: "output"
     property string networkPage: "wifi"
     property string dashboardPage: "home"
 
     // Hover triggers
-    property bool audioTriggerHovered: false
     property bool networkTriggerHovered: false
     property bool quickTriggerHovered: false
 
