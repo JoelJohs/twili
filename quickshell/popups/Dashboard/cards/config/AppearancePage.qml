@@ -1,0 +1,406 @@
+import QtQuick
+import QtQuick.Layouts
+import Quickshell
+import Quickshell.Io
+import Quickshell.Widgets
+import "../../../../"
+import "../../../../services"
+import "rows"
+
+// ============================================================
+// Twili Shell - AppearancePage (Apariencia)
+// Wallpaper banner + Dark/Light/Auto, StylePicker, Shell & Terminal glass,
+// UI & Monospace fonts, and Custom Avatar.
+// ============================================================
+
+Item {
+    id: root
+
+    property var uiFonts: ["sans-serif"]
+    property var monoFonts: ["monospace"]
+    property string openFontRole: ""
+    property string fontSearch: ""
+
+    readonly property string wallpaperName: {
+        var p = Theme.wallpaperPath || "";
+        if (!p) return I18n.lang === "es" ? "Sin fondo" : "No wallpaper";
+        var base = p.split("/").pop();
+        return base.replace(/\.[^.]+$/, "");
+    }
+
+    onVisibleChanged: {
+        if (visible && uiFonts.length <= 1) fontScanProc.running = true;
+        if (!visible) { openFontRole = ""; fontSearch = ""; }
+    }
+
+    Component.onCompleted: {
+        if (visible && uiFonts.length <= 1) fontScanProc.running = true;
+    }
+
+    Process {
+        id: fontScanProc
+        command: [
+            "bash", "-c",
+            "python3 -c \"import subprocess,json; "
+            + "u=sorted({l.split(',')[0].strip() for l in subprocess.check_output(['fc-list',':','family'],text=True).splitlines() if l.strip()}); "
+            + "m=sorted({l.split(',')[0].strip() for l in subprocess.check_output(['fc-list',':spacing=100','family'],text=True).splitlines() if l.strip()}); "
+            + "print(json.dumps({'ui':['sans-serif']+u,'mono':['monospace']+m}))\""
+        ]
+        running: false
+        stdout: SplitParser {
+            onRead: data => {
+                try {
+                    var d = JSON.parse(data.trim());
+                    if (Array.isArray(d.ui) && d.ui.length > 0) root.uiFonts = d.ui;
+                    if (Array.isArray(d.mono) && d.mono.length > 0) root.monoFonts = d.mono;
+                } catch (e) {}
+            }
+        }
+    }
+
+    Process {
+        id: avatarBrowseProc
+        command: [
+            "zenity", "--file-selection",
+            "--title=" + (I18n.lang === "es" ? "Seleccionar avatar" : "Select avatar"),
+            "--file-filter=" + (I18n.lang === "es" ? "Imágenes (*.png *.jpg *.jpeg *.webp *.svg) | *.png *.jpg *.jpeg *.webp *.svg" : "Images (*.png *.jpg *.jpeg *.webp *.svg) | *.png *.jpg *.jpeg *.webp *.svg")
+        ]
+        stdout: SplitParser {
+            onRead: data => {
+                var chosen = data.trim();
+                if (chosen.length > 0) ConfigService.avatarPath = chosen;
+            }
+        }
+    }
+
+    Flickable {
+        anchors.fill: parent
+        contentWidth: width
+        contentHeight: contentCol.implicitHeight + 20
+        clip: true
+        boundsBehavior: Flickable.StopAtBounds
+
+        ColumnLayout {
+            id: contentCol
+            width: parent.width
+            spacing: 12
+
+            // ── 1. Wallpaper Banner + Dark / Light / Auto ────────────
+            ClippingRectangle {
+                id: banner
+                Layout.fillWidth: true
+                Layout.preferredHeight: 88
+                radius: Theme.cornerRadius
+                color: Theme.cardBackground
+                border.width: 0
+
+                Image {
+                    anchors.fill: parent
+                    asynchronous: true
+                    cache: false
+                    fillMode: Image.PreserveAspectCrop
+                    source: Theme.sharpWallpaperSource
+                    sourceSize: Qt.size(Math.max(1, Math.round(banner.width)), Math.max(1, Math.round(banner.height)))
+                    visible: status === Image.Ready
+                }
+
+                Rectangle {
+                    anchors.fill: parent
+                    gradient: Gradient {
+                        GradientStop { position: 0.0; color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.45) }
+                        GradientStop { position: 1.0; color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.85) }
+                    }
+                }
+
+                RowLayout {
+                    anchors { fill: parent; leftMargin: 18; rightMargin: 18 }
+                    spacing: 12
+
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 2
+
+                        Text {
+                            text: I18n.t("cfg_page_appearance")
+                            font.family: Theme.fontDisplay
+                            font.pixelSize: 20
+                            font.bold: true
+                            color: Theme.textPrimary
+                        }
+
+                        Text {
+                            Layout.fillWidth: true
+                            text: root.wallpaperName
+                            font.family: Theme.fontDisplay
+                            font.pixelSize: 12
+                            color: Theme.textSecondary
+                            elide: Text.ElideRight
+                        }
+                    }
+
+                    // Dark / Light / Auto segmented capsule
+                    Rectangle {
+                        implicitWidth: modeRow.implicitWidth + 8
+                        implicitHeight: 34
+                        radius: 17
+                        color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.82)
+
+                        Row {
+                            id: modeRow
+                            anchors.centerIn: parent
+                            spacing: 2
+
+                            Repeater {
+                                model: [
+                                    { id: "dark",  label: I18n.lang === "es" ? "Oscuro" : "Dark" },
+                                    { id: "light", label: I18n.lang === "es" ? "Claro" : "Light" },
+                                    { id: "auto",  label: "Auto" }
+                                ]
+
+                                delegate: Rectangle {
+                                    id: modePill
+                                    required property var modelData
+                                    readonly property bool isSel: {
+                                        if (modelData.id === "auto") return Theme.modeOverride === "auto";
+                                        return Theme.modeOverride === modelData.id || (Theme.modeOverride !== "auto" && Theme.activeMode === modelData.id);
+                                    }
+
+                                    width: mLbl.implicitWidth + 22
+                                    height: 28
+                                    radius: 14
+                                    activeFocusOnTab: true
+                                    Accessible.role: Accessible.Button
+                                    Accessible.name: modelData.label
+                                    color: isSel ? Theme.accent : (mHov.hovered ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.10) : "transparent")
+
+                                    Keys.onReturnPressed: function(ev) { ConfigService.setColorScheme(modePill.modelData.id); ev.accepted = true; }
+                                    Keys.onSpacePressed: function(ev) { ConfigService.setColorScheme(modePill.modelData.id); ev.accepted = true; }
+
+                                    Text {
+                                        id: mLbl
+                                        anchors.centerIn: parent
+                                        text: modePill.modelData.label
+                                        font.family: Theme.fontDisplay
+                                        font.pixelSize: 11
+                                        font.bold: modePill.isSel
+                                        color: modePill.isSel ? Theme.textOnPrimary : Theme.textPrimary
+                                    }
+
+                                    HoverHandler { id: mHov; cursorShape: Qt.PointingHandCursor }
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: ConfigService.setColorScheme(modePill.modelData.id)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ── 2. Color Styles (4-column StylePicker) ───────────────
+            StylePicker {
+                Layout.fillWidth: true
+            }
+
+            // ── 3. Glass & Transparency (Shell + Terminal) ───────────
+            Rectangle {
+                Layout.fillWidth: true
+                implicitHeight: glassCol.implicitHeight + 20
+                radius: Theme.cornerRadius
+                color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.04)
+
+                ColumnLayout {
+                    id: glassCol
+                    anchors { fill: parent; margins: 10 }
+                    spacing: 2
+
+                    Text {
+                        Layout.leftMargin: 10
+                        Layout.bottomMargin: 4
+                        text: I18n.lang === "es" ? "Transparencia y cristal" : "Transparency & glass"
+                        font.family: Theme.fontDisplay
+                        font.pixelSize: 12
+                        font.bold: true
+                        color: Theme.accent
+                    }
+
+                    ToggleRow {
+                        label: I18n.lang === "es" ? "Cristal en la barra y los paneles" : "Glass on bar and panels"
+                        description: I18n.lang === "es" ? "Translucidez en la barra, el centro de control y el panel" : "Translucency on bar, control center, and dashboard"
+                        checked: Theme.shellLiquidEnabled
+                        onToggled: function(v) { Theme.setShellLiquidEnabled(v); }
+                    }
+
+                    SliderRow {
+                        enabled: Theme.shellLiquidEnabled
+                        label: I18n.lang === "es" ? "Opacidad de la barra" : "Bar opacity"
+                        value: Math.round(Theme.shellLiquidOpacity * 100)
+                        from: 45; to: 100; stepSize: 1; suffix: "%"
+                        onMoved: function(v) { Theme.setShellLiquidOpacity(v / 100.0); }
+                    }
+
+                    SliderRow {
+                        enabled: Theme.shellLiquidEnabled
+                        label: I18n.lang === "es" ? "Brillo del borde" : "Border highlight"
+                        value: Math.round(Theme.shellCrystalIntensity * 100)
+                        from: 4; to: 35; stepSize: 1; suffix: "%"
+                        onMoved: function(v) { Theme.setShellCrystalIntensity(v / 100.0); }
+                    }
+
+                    ToggleRow {
+                        label: I18n.lang === "es" ? "Transparencia en la terminal" : "Terminal translucency"
+                        description: I18n.lang === "es" ? "Aplica opacidad solo a Kitty; las demás apps quedan sólidas" : "Applies opacity only to Kitty; other apps stay opaque"
+                        checked: Theme.terminalLiquidEnabled
+                        onToggled: function(v) { Theme.setTerminalLiquidEnabled(v); }
+                    }
+
+                    SliderRow {
+                        enabled: Theme.terminalLiquidEnabled
+                        label: I18n.lang === "es" ? "Opacidad de la terminal" : "Terminal opacity"
+                        value: Math.round(Theme.terminalLiquidOpacity * 100)
+                        from: 70; to: 100; stepSize: 1; suffix: "%"
+                        onMoved: function(v) { Theme.setTerminalLiquidOpacity(v / 100.0); }
+                    }
+                }
+            }
+
+            // ── 4. Fonts & Avatar ────────────────────────────────────
+            Rectangle {
+                Layout.fillWidth: true
+                implicitHeight: fontAvatarCol.implicitHeight + 20
+                radius: Theme.cornerRadius
+                color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.04)
+
+                ColumnLayout {
+                    id: fontAvatarCol
+                    anchors { fill: parent; margins: 10 }
+                    spacing: 4
+
+                    Text {
+                        Layout.leftMargin: 10
+                        Layout.bottomMargin: 4
+                        text: I18n.lang === "es" ? "Letras y perfil" : "Fonts & profile"
+                        font.family: Theme.fontDisplay
+                        font.pixelSize: 12
+                        font.bold: true
+                        color: Theme.accent
+                    }
+
+                    ButtonRow {
+                        label: I18n.lang === "es" ? "Letra de la interfaz" : "Interface font"
+                        description: ConfigService.uiFontFamily
+                        buttonText: root.openFontRole === "ui" ? (I18n.lang === "es" ? "Cerrar" : "Close") : (I18n.lang === "es" ? "Cambiar" : "Change")
+                        onTriggered: {
+                            root.openFontRole = (root.openFontRole === "ui") ? "" : "ui";
+                            root.fontSearch = "";
+                        }
+                    }
+
+                    ButtonRow {
+                        label: I18n.lang === "es" ? "Letra monoespaciada" : "Monospace font"
+                        description: ConfigService.monoFontFamily
+                        buttonText: root.openFontRole === "mono" ? (I18n.lang === "es" ? "Cerrar" : "Close") : (I18n.lang === "es" ? "Cambiar" : "Change")
+                        onTriggered: {
+                            root.openFontRole = (root.openFontRole === "mono") ? "" : "mono";
+                            root.fontSearch = "";
+                        }
+                    }
+
+                    // Inline font picker drawer
+                    Rectangle {
+                        visible: root.openFontRole !== ""
+                        Layout.fillWidth: true
+                        Layout.leftMargin: 10
+                        Layout.rightMargin: 10
+                        Layout.preferredHeight: 160
+                        radius: 10
+                        color: Theme.surfaceContainer
+
+                        ColumnLayout {
+                            anchors.fill: parent
+                            anchors.margins: 8
+                            spacing: 6
+
+                            Rectangle {
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: 28
+                                radius: 7
+                                color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.06)
+
+                                TextInput {
+                                    anchors { fill: parent; leftMargin: 8; rightMargin: 8 }
+                                    verticalAlignment: TextInput.AlignVCenter
+                                    font.family: Theme.fontDisplay
+                                    font.pixelSize: 11
+                                    color: Theme.textPrimary
+                                    text: root.fontSearch
+                                    onTextChanged: root.fontSearch = text.trim().toLowerCase()
+                                }
+                            }
+
+                            ListView {
+                                Layout.fillWidth: true
+                                Layout.fillHeight: true
+                                clip: true
+                                spacing: 2
+                                model: {
+                                    var src = root.openFontRole === "mono" ? root.monoFonts : root.uiFonts;
+                                    return root.fontSearch ? src.filter(function(f) { return f.toLowerCase().indexOf(root.fontSearch) !== -1; }) : src;
+                                }
+
+                                delegate: Rectangle {
+                                    id: fRow
+                                    required property string modelData
+                                    readonly property bool isSel: (root.openFontRole === "mono" ? ConfigService.monoFontFamily : ConfigService.uiFontFamily) === modelData
+                                    width: ListView.view ? ListView.view.width : 200
+                                    height: 26
+                                    radius: 6
+                                    color: isSel ? Theme.accent : (fHov.hovered ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.08) : "transparent")
+
+                                    Text {
+                                        anchors { left: parent.left; right: parent.right; leftMargin: 8; rightMargin: 8; verticalCenter: parent.verticalCenter }
+                                        text: fRow.modelData
+                                        font.family: fRow.modelData
+                                        font.pixelSize: 11
+                                        color: fRow.isSel ? Theme.textOnPrimary : Theme.textPrimary
+                                        elide: Text.ElideRight
+                                    }
+
+                                    HoverHandler { id: fHov; cursorShape: Qt.PointingHandCursor }
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: {
+                                            if (root.openFontRole === "mono") ConfigService.monoFontFamily = fRow.modelData;
+                                            else ConfigService.uiFontFamily = fRow.modelData;
+                                            root.openFontRole = "";
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    ButtonRow {
+                        label: I18n.lang === "es" ? "Avatar del perfil" : "Profile avatar"
+                        description: ConfigService.avatarPath ? ConfigService.avatarPath : (I18n.lang === "es" ? "Usa ~/.face por defecto" : "Uses ~/.face by default")
+                        buttonText: I18n.lang === "es" ? "Elegir imagen" : "Choose image"
+                        onTriggered: {
+                            avatarBrowseProc.running = false;
+                            avatarBrowseProc.running = true;
+                        }
+                    }
+
+                    ButtonRow {
+                        visible: ConfigService.avatarPath !== ""
+                        label: I18n.lang === "es" ? "Quitar avatar personalizado" : "Clear custom avatar"
+                        buttonText: I18n.lang === "es" ? "Usar predeterminado" : "Use default"
+                        onTriggered: ConfigService.avatarPath = ""
+                    }
+                }
+            }
+        }
+    }
+}

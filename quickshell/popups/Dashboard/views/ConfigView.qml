@@ -4,23 +4,22 @@ import "../../../"
 import "../cards/config"
 
 // ============================================================
-// Twili Shell - ConfigView (Registry + Lazy Loader by Page ID)
+// Twili Shell - ConfigView (7-Page Registry + Lazy Loader by ID)
 // ============================================================
 
 Item {
     id: root
 
-    property string activePageId: "general"
+    property string activePageId: "appearance"
 
     readonly property var pages: [
-        { id: "general",     icon: "󰒓", label: I18n.t("cfg_general"),     description: "", source: "../cards/config/GeneralPage.qml" },
-        { id: "visuals",     icon: "󰔎", label: I18n.t("cfg_visuals"),     description: "", source: "../cards/config/VisualsPage.qml" },
-        { id: "keybinds",    icon: "󰌌", label: I18n.t("cfg_keybinds"),    description: "", source: "../cards/config/KeybindsPage.qml" },
-        { id: "power",       icon: "󰌨", label: I18n.t("cfg_power"),       description: "", source: "../cards/config/PowerIdlePage.qml" },
-        { id: "storage",     icon: "󰗮", label: I18n.t("cfg_storage"),     description: "", source: "../cards/config/StorageMaintenancePage.qml" },
-        { id: "misc",        icon: "󰚢", label: I18n.t("cfg_misc"),        description: "", source: "../cards/config/MiscPage.qml" },
-        { id: "diagnostics", icon: "󰒍", label: I18n.t("cfg_diagnostics"), description: "", source: "../cards/config/DiagnosticsPage.qml" },
-        { id: "about",       icon: "󰛩", label: I18n.t("cfg_about"),       description: "", source: "../cards/config/AboutPage.qml" }
+        { id: "appearance", icon: "󰏘", label: I18n.t("cfg_page_appearance"), description: I18n.t("cfg_page_appearance_desc"), source: "../cards/config/AppearancePage.qml" },
+        { id: "windows",    icon: "󱂬", label: I18n.t("cfg_page_windows"),    description: I18n.t("cfg_page_windows_desc"),    source: "../cards/config/WindowsPage.qml" },
+        { id: "display",    icon: "󰍹", label: I18n.t("cfg_page_display"),    description: I18n.t("cfg_page_display_desc"),    source: "../cards/config/DisplayPage.qml" },
+        { id: "energy",     icon: "󰌪", label: I18n.t("cfg_page_energy"),     description: I18n.t("cfg_page_energy_desc"),     source: "../cards/config/EnergyPage.qml" },
+        { id: "lockboot",   icon: "󰌾", label: I18n.t("cfg_page_lockboot"),   description: I18n.t("cfg_page_lockboot_desc"),   source: "../cards/config/LockBootPage.qml" },
+        { id: "keybinds",   icon: "󰌌", label: I18n.t("cfg_page_keybinds"),   description: I18n.t("cfg_page_keybinds_desc"),   source: "../cards/config/KeybindsPage.qml" },
+        { id: "system",     icon: "󰒓", label: I18n.t("cfg_page_system"),     description: I18n.t("cfg_page_system_desc"),     source: "../cards/config/SystemConfigPage.qml" }
     ]
 
     readonly property string activePageSource: {

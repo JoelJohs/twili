@@ -6,19 +6,19 @@ import "../../../../"
 
 // ============================================================
 // Twili Shell - StylePicker (Wallpaper-Derived Color Styles)
+// 4 columns, primary/secondary/tertiary swatches on surface_container tile fill.
 // Queries `twili theme styles --json` on show / wallpaper / mode change.
-// Applies via `twili theme style <name>`; active state comes from Theme.activeStyle.
 // ============================================================
 
 Rectangle {
     id: root
 
-    implicitHeight: mainCol.implicitHeight + 28
+    Layout.fillWidth: true
+    implicitHeight: mainCol.implicitHeight + 24
     height: implicitHeight
-    radius: 12
-    color: Theme.cardBackground
-    border.color: Theme.islandSurfaceBorder
-    border.width: 1
+    radius: Theme.cornerRadius
+    color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.04)
+    border.width: 0
 
     property var sampleMap: ({})
 
@@ -84,35 +84,23 @@ Rectangle {
         }
     }
 
-    Column {
+    ColumnLayout {
         id: mainCol
         anchors.fill: parent
-        anchors.margins: 14
+        anchors.margins: 12
         spacing: 10
 
-        Column {
-            width: parent.width
-            spacing: 2
-
-            Text {
-                text: I18n.t("style_picker_title")
-                font.family: Theme.fontDisplay
-                font.pixelSize: 12
-                font.bold: true
-                color: Theme.textPrimary
-            }
-
-            Text {
-                text: I18n.t("style_picker_desc")
-                font.family: Theme.fontDisplay
-                font.pixelSize: 11
-                color: Theme.textMuted
-            }
+        Text {
+            text: I18n.t("style_picker_title")
+            font.family: Theme.fontDisplay
+            font.pixelSize: 12
+            font.bold: true
+            color: Theme.accent
         }
 
         GridLayout {
-            width: parent.width
-            columns: 3
+            Layout.fillWidth: true
+            columns: 4
             rowSpacing: 8
             columnSpacing: 8
 
@@ -129,63 +117,45 @@ Rectangle {
                     readonly property var sample: root.sampleMap[styleId] || null
 
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 58
+                    Layout.preferredWidth: 1
+                    Layout.preferredHeight: 74
                     radius: 10
                     activeFocusOnTab: true
                     Accessible.role: Accessible.Button
                     Accessible.name: styleLabel + " — " + styleDesc
 
-                    color: isSelected
-                        ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.20)
-                        : (tileHover.hovered ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.08) : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.04))
-                    border.color: (isSelected || activeFocus) ? Theme.accent : Theme.outlineVariant
+                    color: styleTile.sample ? styleTile.sample.surface_container : Theme.surfaceContainer
+                    border.color: (isSelected || activeFocus) ? Theme.accent : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.10)
                     border.width: (isSelected || activeFocus) ? 2 : 1
-                    Behavior on color { ColorAnimation { duration: 100 } }
 
-                    Keys.onReturnPressed: function(ev) {
-                        root.applyStyle(styleTile.styleId);
-                        ev.accepted = true;
-                    }
-                    Keys.onEnterPressed: function(ev) {
-                        root.applyStyle(styleTile.styleId);
-                        ev.accepted = true;
-                    }
-                    Keys.onSpacePressed: function(ev) {
-                        root.applyStyle(styleTile.styleId);
-                        ev.accepted = true;
-                    }
+                    Keys.onReturnPressed: function(ev) { root.applyStyle(styleTile.styleId); ev.accepted = true; }
+                    Keys.onEnterPressed: function(ev) { root.applyStyle(styleTile.styleId); ev.accepted = true; }
+                    Keys.onSpacePressed: function(ev) { root.applyStyle(styleTile.styleId); ev.accepted = true; }
 
-                    RowLayout {
+                    ColumnLayout {
                         anchors.fill: parent
                         anchors.margins: 10
-                        spacing: 10
+                        spacing: 6
 
-                        // Three swatches (surface_container, primary, secondary)
                         Row {
-                            spacing: -4
+                            spacing: 4
                             Rectangle {
-                                width: 16; height: 16; radius: 8
-                                color: styleTile.sample ? styleTile.sample.surface_container : Theme.surfaceContainer
-                                border.color: Theme.outlineVariant
-                                border.width: 1
-                            }
-                            Rectangle {
-                                width: 16; height: 16; radius: 8
+                                width: 14; height: 14; radius: 7
                                 color: styleTile.sample ? styleTile.sample.primary : Theme.accent
-                                border.color: Theme.outlineVariant
-                                border.width: 1
                             }
                             Rectangle {
-                                width: 16; height: 16; radius: 8
+                                width: 14; height: 14; radius: 7
                                 color: styleTile.sample ? styleTile.sample.secondary : Theme.textSecondary
-                                border.color: Theme.outlineVariant
-                                border.width: 1
+                            }
+                            Rectangle {
+                                width: 14; height: 14; radius: 7
+                                color: styleTile.sample ? styleTile.sample.tertiary : Theme.textMuted
                             }
                         }
 
                         ColumnLayout {
                             Layout.fillWidth: true
-                            spacing: 2
+                            spacing: 1
 
                             Text {
                                 Layout.fillWidth: true
@@ -193,7 +163,7 @@ Rectangle {
                                 font.family: Theme.fontDisplay
                                 font.pixelSize: 12
                                 font.bold: true
-                                color: styleTile.isSelected ? Theme.accent : Theme.textPrimary
+                                color: Theme.textPrimary
                                 elide: Text.ElideRight
                             }
 
@@ -208,7 +178,7 @@ Rectangle {
                         }
                     }
 
-                    HoverHandler { id: tileHover; cursorShape: Qt.PointingHandCursor }
+                    HoverHandler { cursorShape: Qt.PointingHandCursor }
                     MouseArea {
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor
