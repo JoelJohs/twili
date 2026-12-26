@@ -358,7 +358,7 @@ Rectangle {
                             : net;
                     }
                     font.pixelSize: 11
-                    color: (root.wifiOn && root.wifiSSID !== "") ? Theme.active : Qt.rgba(1, 1, 1, 0.45)
+                    color: (root.wifiOn && root.wifiSSID !== "") ? Theme.active : Theme.textMuted
                 }
             }
 
@@ -370,7 +370,7 @@ Rectangle {
                 width: 32
                 height: 32
                 radius: 8
-                color: cfgH.hovered ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.15) : Qt.rgba(1, 1, 1, 0.05)
+                color: cfgH.hovered ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.15) : Theme.itemHover
                 border.color: Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.30)
                 border.width: 1
                 Behavior on color { ColorAnimation { duration: 120 } }
@@ -559,7 +559,7 @@ Rectangle {
                 font.pixelSize: 10
                 font.weight: Font.Bold
                 font.letterSpacing: 1.0
-                color: Qt.rgba(1, 1, 1, 0.40)
+                color: Theme.textSecondary
             }
 
             Item {
@@ -905,8 +905,8 @@ Rectangle {
                     Layout.fillWidth: true
                     implicitHeight: 30
                     radius: 8
-                    color: sH.hovered ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(1, 1, 1, 0.05)
-                    border.color: Qt.rgba(1, 1, 1, 0.15)
+                    color: sH.hovered ? Theme.itemSelected : Theme.itemHover
+                    border.color: Theme.cardBorder
                     border.width: 1
                     Behavior on color { ColorAnimation { duration: 120 } }
 
@@ -1023,7 +1023,7 @@ Rectangle {
                 Rectangle {
                     width: parent.width
                     height: 1
-                    color: Qt.rgba(1, 1, 1, 0.08)
+                    color: Theme.cardBorder
                 }
 
                 // "Off" row
@@ -1034,7 +1034,7 @@ Rectangle {
                     property bool isActive: root.currentFilter === ""
                     color: isActive
                         ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16)
-                        : (offHover.hovered ? Qt.rgba(1, 1, 1, 0.08) : "transparent")
+                        : (offHover.hovered ? Theme.itemHover : "transparent")
 
                     RowLayout {
                         anchors.fill: parent
@@ -1079,7 +1079,7 @@ Rectangle {
                         radius: 5
                         color: isActive
                             ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16)
-                            : (itemHover.hovered ? Qt.rgba(1, 1, 1, 0.08) : "transparent")
+                            : (itemHover.hovered ? Theme.itemHover : "transparent")
 
                         RowLayout {
                             anchors.fill: parent

@@ -109,7 +109,7 @@ PanelWindow {
         return [
             c,
             Qt.lighter(c, 1.35),
-            Qt.tint(c, Qt.rgba(1, 1, 1, 0.4)),
+            Qt.lighter(c, 1.6),
             Qt.darker(c, 1.3),
             Qt.darker(c, 2.2)
         ];
@@ -398,7 +398,7 @@ PanelWindow {
                 gradient: Gradient {
                     orientation: Gradient.Horizontal
                     GradientStop { position: 0.0; color: "transparent" }
-                    GradientStop { position: 0.5; color: Qt.rgba(1.0, 1.0, 1.0, 0.25) }
+                    GradientStop { position: 0.5; color: Theme.cardBorder }
                     GradientStop { position: 1.0; color: "transparent" }
                 }
             }

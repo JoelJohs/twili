@@ -188,7 +188,7 @@ PanelWindow {
                 anchors.leftMargin: Theme.cornerRadius
                 anchors.rightMargin: Theme.cornerRadius
                 height: 1
-                color: Qt.rgba(1, 1, 1, 0.22)
+                color: Theme.cardBorder
             }
 
             // Swallow clicks inside the card

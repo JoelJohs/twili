@@ -182,7 +182,7 @@ PanelWindow {
             anchors.right: parent.right
             height: 1
             radius: Theme.cornerRadius
-            color: Qt.rgba(1.0, 1.0, 1.0, 0.16)
+            color: Theme.cardBorder
         }
 
         scale: root.sessionVisible ? 1.0 : 0.95

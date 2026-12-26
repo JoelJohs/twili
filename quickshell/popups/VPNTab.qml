@@ -287,7 +287,7 @@ Item {
                 // Refresh
                 Rectangle {
                     width: 32; height: 32; radius: 8
-                    color: rfH.hovered ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.15) : Qt.rgba(1,1,1,0.05)
+                    color: rfH.hovered ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.15) : Theme.itemHover
                     border.color: Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.28)
                     border.width: 1
                     Behavior on color { ColorAnimation { duration: 120 } }
@@ -295,7 +295,7 @@ Item {
                     Text {
                         id: rfIcon; anchors.centerIn: parent; text: "󰑐"; font.family: Theme.iconFont; font.pixelSize: 15
                         color: root._loading
-                            ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.4)
+                            ? Theme.textMuted
                             : Theme.active
                         Behavior on color { ColorAnimation { duration: 150 } }
                         RotationAnimator {
@@ -310,7 +310,7 @@ Item {
             }
         }
 
-        Rectangle { width: parent.width; height: 1; color: Qt.rgba(1,1,1,0.07) }
+        Rectangle { width: parent.width; height: 1; color: Theme.cardBorder }
         Item      { width: parent.width; height: 8 }
 
         // Connection list
@@ -354,7 +354,7 @@ Item {
                     Text {
                         id: iLbl; text: "AVAILABLE"
                         font.pixelSize: 9; font.weight: Font.Bold; font.letterSpacing: 1.2
-                        color: Qt.rgba(1,1,1,0.25)
+                        color: Theme.textSecondary
                     }
                 }
 
@@ -372,13 +372,13 @@ Item {
                     visible: !root._loading && root._connections.length === 0
                     Column {
                         anchors.centerIn: parent; spacing: 12
-                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: "󰦝"; font.family: Theme.iconFont; font.pixelSize: 36; color: Theme.textSecondary; opacity: 0.6 }
+                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: "󰦝"; font.family: Theme.iconFont; font.pixelSize: 36; color: Theme.textMuted }
                         Text { anchors.horizontalCenter: parent.horizontalCenter; text: I18n.t("vpn_empty_title"); font.pixelSize: 13; color: Theme.textSecondary }
                         Text { anchors.horizontalCenter: parent.horizontalCenter; text: I18n.t("vpn_empty_hint"); font.pixelSize: 11; color: Theme.textSecondary; horizontalAlignment: Text.AlignHCenter }
                         Rectangle {
                             anchors.horizontalCenter: parent.horizontalCenter
                             width: codeText.implicitWidth + 24; height: 26; radius: 6
-                            color: Qt.rgba(1,1,1,0.05); border.color: Qt.rgba(1,1,1,0.10); border.width: 1
+                            color: Theme.itemHover; border.color: Theme.cardBorder; border.width: 1
                             Text {
                                 id: codeText; anchors.centerIn: parent
                                 text: "nmcli con import type wireguard file <conf>"
@@ -431,10 +431,10 @@ Item {
             id: card; anchors.fill: parent; radius: Theme.cornerRadius
             color: vRow.con.active
                 ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.08)
-                : vHov.hovered ? Qt.rgba(1,1,1,0.04) : "transparent"
+                : vHov.hovered ? Theme.itemHover : "transparent"
             border.color: vRow.con.active
                 ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.22)
-                : Qt.rgba(1,1,1,0.07)
+                : Theme.cardBorder
             border.width: 1
             Behavior on color        { ColorAnimation { duration: 200 } }
             Behavior on border.color { ColorAnimation { duration: 200 } }
@@ -458,7 +458,7 @@ Item {
                     ? Theme.active
                     : vRow.con.busy
                         ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.5)
-                        : Qt.rgba(1,1,1,0.28)
+                        : Theme.textMuted
                 Behavior on color { ColorAnimation { duration: 200 } }
             }
 
@@ -468,7 +468,7 @@ Item {
                 Text {
                     text: vRow.con.name; font.pixelSize: 13
                     font.weight: vRow.con.active ? Font.Medium : Font.Normal
-                    color: vRow.con.active ? Theme.text : Qt.rgba(1,1,1,0.65)
+                    color: vRow.con.active ? Theme.text : Theme.textSecondary
                     width: 160; elide: Text.ElideRight
                 }
                 Text {
@@ -478,7 +478,7 @@ Item {
                         : vRow.con.active ? "Connected" : "Disconnected"
                     color: vRow.con.busy
                         ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.60)
-                        : vRow.con.active ? Theme.active : Qt.rgba(1,1,1,0.32)
+                        : vRow.con.active ? Theme.active : Theme.textMuted
                     Behavior on color { ColorAnimation { duration: 200 } }
                 }
             }
@@ -504,7 +504,7 @@ Item {
                 width: 10; height: 10; radius: 5
                 color: vRow.con.active
                     ? Theme.active
-                    : vHov.hovered ? Qt.rgba(1,1,1,0.35) : Qt.rgba(1,1,1,0.18)
+                    : vHov.hovered ? Theme.textSecondary : Theme.textMuted
                 Behavior on color { ColorAnimation { duration: 200 } }
             }
         }

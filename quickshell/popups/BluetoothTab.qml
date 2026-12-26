@@ -319,10 +319,10 @@ Item {
             anchors.fill: parent; radius: Theme.cornerRadius
             color: dRow.isConnected
                 ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.07)
-                : rowHov.hovered && !dRow.isPaired ? Qt.rgba(1,1,1,0.04) : "transparent"
+                : rowHov.hovered && !dRow.isPaired ? Theme.itemHover : "transparent"
             border.color: dRow.isConnected
                 ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.18)
-                : dRow.isRemovePending ? Qt.rgba(248/255,113/255,113/255,0.22) : Qt.rgba(1,1,1,0.06)
+                : dRow.isRemovePending ? Qt.rgba(248/255,113/255,113/255,0.22) : Theme.itemHover
             border.width: 1
             Behavior on color        { ColorAnimation { duration: 130 } }
             Behavior on border.color { ColorAnimation { duration: 130 } }
@@ -337,7 +337,7 @@ Item {
                 anchors { left: parent.left; leftMargin: 12; verticalCenter: parent.verticalCenter }
                 text: root._glyph(dRow.device.iconType); font.family: Theme.iconFont; font.pixelSize: 18
                 color: dRow.isConnected ? Theme.active
-                    : (dRow.inAction || dRow.inRemove) ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.5) : Qt.rgba(1,1,1,0.32)
+                    : (dRow.inAction || dRow.inRemove) ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.5) : Theme.textMuted
                 Behavior on color { ColorAnimation { duration: 150 } }
             }
 
@@ -347,7 +347,7 @@ Item {
                 Text {
                     text: dRow.device.name; font.pixelSize: 13
                     font.weight: dRow.isConnected ? Font.Medium : Font.Normal
-                    color: dRow.isConnected ? Theme.text : Qt.rgba(1,1,1,0.68)
+                    color: dRow.isConnected ? Theme.text : Theme.textSecondary
                     width: 160; elide: Text.ElideRight
                 }
                 Text {
@@ -379,14 +379,14 @@ Item {
                     visible: dRow.isPaired && !dRow.inAction && !dRow.inRemove
                     anchors.verticalCenter: parent.verticalCenter
                     width: togContent.implicitWidth + 20; height: 28; radius: 14
-                    color: dRow.isConnected ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.14) : togH.hovered ? Qt.rgba(1,1,1,0.09) : Qt.rgba(1,1,1,0.04)
-                    border.color: dRow.isConnected ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.36) : Qt.rgba(1,1,1,0.11)
+                    color: dRow.isConnected ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.14) : togH.hovered ? Theme.itemHover : Theme.itemHover
+                    border.color: dRow.isConnected ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.36) : Theme.cardBorder
                     border.width: 1
                     Behavior on color { ColorAnimation { duration: 120 } }
                     Row {
                         id: togContent; anchors.centerIn: parent; spacing: 7
-                        Rectangle { width: 7; height: 7; radius: 4; anchors.verticalCenter: parent.verticalCenter; color: dRow.isConnected ? Theme.active : Qt.rgba(1,1,1,0.25); Behavior on color { ColorAnimation { duration: 150 } } }
-                        Text { text: dRow.isConnected ? "Connected" : "Connect"; font.pixelSize: 11; font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter; color: dRow.isConnected ? Theme.active : Qt.rgba(1,1,1,0.48); Behavior on color { ColorAnimation { duration: 120 } } }
+                        Rectangle { width: 7; height: 7; radius: 4; anchors.verticalCenter: parent.verticalCenter; color: dRow.isConnected ? Theme.active : Theme.textMuted; Behavior on color { ColorAnimation { duration: 150 } } }
+                        Text { text: dRow.isConnected ? "Connected" : "Connect"; font.pixelSize: 11; font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter; color: dRow.isConnected ? Theme.active : Theme.textSecondary; Behavior on color { ColorAnimation { duration: 120 } } }
                     }
                     HoverHandler { id: togH; cursorShape: Qt.PointingHandCursor }
                     MouseArea { anchors.fill: parent; onClicked: dRow.isConnected ? root._disconnect(dRow.device.mac) : root._connect(dRow.device.mac) }
@@ -397,7 +397,7 @@ Item {
                     visible: dRow.isConnected && !dRow.inAction && !dRow.inRemove
                     width: 28; height: 28; anchors.verticalCenter: parent.verticalCenter
                     Rectangle { anchors.fill: parent; radius: 7; color: sfH.hovered ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.20) : "transparent"; Behavior on color { ColorAnimation { duration: 100 } } }
-                    Text { anchors.centerIn: parent; text: "󰈔"; font.family: Theme.iconFont; font.pixelSize: 13; color: sfH.hovered ? Theme.active : Qt.rgba(1,1,1,0.40); Behavior on color { ColorAnimation { duration: 100 } } }
+                    Text { anchors.centerIn: parent; text: "󰈔"; font.family: Theme.iconFont; font.pixelSize: 13; color: sfH.hovered ? Theme.active : Theme.textMuted; Behavior on color { ColorAnimation { duration: 100 } } }
                     HoverHandler { id: sfH; cursorShape: Qt.PointingHandCursor }
                     MouseArea {
                         anchors.fill: parent
@@ -410,7 +410,7 @@ Item {
                     visible: dRow.isPaired && !dRow.inAction && !dRow.inRemove
                     width: 28; height: 28; anchors.verticalCenter: parent.verticalCenter
                     Rectangle { anchors.fill: parent; radius: 7; color: rmH.hovered ? Qt.rgba(248/255,113/255,113/255,0.20) : dRow.isRemovePending ? Qt.rgba(248/255,113/255,113/255,0.12) : "transparent"; Behavior on color { ColorAnimation { duration: 100 } } }
-                    Text { anchors.centerIn: parent; text: "󰗼"; font.family: Theme.iconFont; font.pixelSize: 13; color: (rmH.hovered || dRow.isRemovePending) ? "#f87171" : Qt.rgba(1,1,1,0.25); Behavior on color { ColorAnimation { duration: 100 } } }
+                    Text { anchors.centerIn: parent; text: "󰗼"; font.family: Theme.iconFont; font.pixelSize: 13; color: (rmH.hovered || dRow.isRemovePending) ? Theme.error : Theme.textMuted; Behavior on color { ColorAnimation { duration: 100 } } }
                     HoverHandler { id: rmH; cursorShape: Qt.PointingHandCursor }
                     MouseArea { anchors.fill: parent; onClicked: { root._pairingMac = ""; root._removeMac = dRow.isRemovePending ? "" : dRow.device.mac } }
                 }
@@ -433,8 +433,8 @@ Item {
 
                     Item {
                         width: 24; height: 28; anchors.verticalCenter: parent?.verticalCenter
-                        Rectangle { anchors.fill: parent; radius: 6; color: pinH.hovered ? Qt.rgba(1,1,1,0.10) : dRow.isPairingOpen ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.12) : Qt.rgba(1,1,1,0.04); border.color: dRow.isPairingOpen ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.30) : Qt.rgba(1,1,1,0.09); border.width: 1; Behavior on color { ColorAnimation { duration: 100 } } }
-                        Text { anchors.centerIn: parent; text: "󰌾"; font.family: Theme.iconFont; font.pixelSize: 12; color: dRow.isPairingOpen ? Theme.active : pinH.hovered ? Qt.rgba(1,1,1,0.7) : Qt.rgba(1,1,1,0.28); Behavior on color { ColorAnimation { duration: 100 } } }
+                        Rectangle { anchors.fill: parent; radius: 6; color: pinH.hovered ? Theme.cardBorder : dRow.isPairingOpen ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.12) : Theme.cardBorder; border.color: dRow.isPairingOpen ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.30) : Theme.cardBorder; border.width: 1; Behavior on color { ColorAnimation { duration: 100 } } }
+                        Text { anchors.centerIn: parent; text: "󰌾"; font.family: Theme.iconFont; font.pixelSize: 12; color: dRow.isPairingOpen ? Theme.active : pinH.hovered ? Theme.textSecondary : Theme.textMuted; Behavior on color { ColorAnimation { duration: 100 } } }
                         HoverHandler { id: pinH; cursorShape: Qt.PointingHandCursor }
                         MouseArea {
                             anchors.fill: parent
@@ -470,14 +470,14 @@ Item {
                     radius: 8; color: Qt.rgba(248/255,113/255,113/255,0.06); border.color: Qt.rgba(248/255,113/255,113/255,0.22); border.width: 1
                     Row {
                         anchors.centerIn: parent; spacing: 12
-                        Text { anchors.verticalCenter: parent.verticalCenter; text: "Remove this device?"; font.pixelSize: 11; color: Qt.rgba(1,1,1,0.5) }
-                        Rectangle { width: 58; height: 24; radius: 6; color: cxH.hovered ? Qt.rgba(1,1,1,0.09) : Qt.rgba(1,1,1,0.04); Behavior on color { ColorAnimation { duration: 80 } }
-                            Text { anchors.centerIn: parent; text: "Cancel"; font.pixelSize: 10; color: Qt.rgba(1,1,1,0.42) }
+                        Text { anchors.verticalCenter: parent.verticalCenter; text: "Remove this device?"; font.pixelSize: 11; color: Theme.textSecondary }
+                        Rectangle { width: 58; height: 24; radius: 6; color: cxH.hovered ? Theme.itemHover : Theme.itemHover; Behavior on color { ColorAnimation { duration: 80 } }
+                            Text { anchors.centerIn: parent; text: "Cancel"; font.pixelSize: 10; color: Theme.textMuted }
                             HoverHandler { id: cxH; cursorShape: Qt.PointingHandCursor }
                             MouseArea { anchors.fill: parent; onClicked: root._removeMac = "" }
                         }
                         Rectangle { width: 64; height: 24; radius: 6; color: rxH.hovered ? Qt.rgba(248/255,113/255,113/255,0.40) : Qt.rgba(248/255,113/255,113/255,0.18); Behavior on color { ColorAnimation { duration: 80 } }
-                            Text { anchors.centerIn: parent; text: "Remove"; font.pixelSize: 10; font.weight: Font.Medium; color: "#f87171" }
+                            Text { anchors.centerIn: parent; text: "Remove"; font.pixelSize: 10; font.weight: Font.Medium; color: Theme.error }
                             HoverHandler { id: rxH; cursorShape: Qt.PointingHandCursor }
                             MouseArea { anchors.fill: parent; onClicked: root._remove(dRow.device.mac) }
                         }
@@ -496,16 +496,16 @@ Item {
                     id: pinCol
                     anchors { left: parent.left; right: parent.right; leftMargin: 8; rightMargin: 8 }
                     spacing: 6
-                    Text { width: parent.width; text: "Legacy PIN pairing — enter the PIN shown on your device"; font.pixelSize: 10; color: Qt.rgba(1,1,1,0.30); wrapMode: Text.WordWrap }
+                    Text { width: parent.width; text: "Legacy PIN pairing — enter the PIN shown on your device"; font.pixelSize: 10; color: Theme.textMuted; wrapMode: Text.WordWrap }
                     Row {
                         width: parent.width; spacing: 8
                         Rectangle {
                             width: parent.width - pairConfBtn.width - parent.spacing; height: 32; radius: 8
-                            color: Qt.rgba(1,1,1,0.06)
-                            border.color: pinInput.activeFocus ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.55) : Qt.rgba(1,1,1,0.12)
+                            color: Theme.itemHover
+                            border.color: pinInput.activeFocus ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.55) : Theme.cardBorder
                             border.width: 1; Behavior on border.color { ColorAnimation { duration: 120 } }
                             Text { anchors { left: parent.left; leftMargin: 10; verticalCenter: parent.verticalCenter }
-                            text: "PIN (optional)…"; font.pixelSize: 12; color: Qt.rgba(1,1,1,0.22); visible: pinInput.text === "" }
+                            text: "PIN (optional)…"; font.pixelSize: 12; color: Theme.textMuted; visible: pinInput.text === "" }
                             TextInput {
                                 id: pinInput
                                 anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
@@ -564,7 +564,7 @@ Item {
                           ? (root._paired.length > 0 ? (root._paired.length + " dispositivos vinculados") : "Sin dispositivos")
                           : "Desactivado"
                     font.pixelSize: 11
-                    color: root._btPowered ? Theme.active : Qt.rgba(1, 1, 1, 0.45)
+                    color: root._btPowered ? Theme.active : Theme.textSecondary
                 }
             }
 
@@ -625,8 +625,8 @@ Item {
             height: 38
             radius: 8
             visible: root._btPowered
-            color: Qt.rgba(1, 1, 1, 0.03)
-            border.color: Qt.rgba(1, 1, 1, 0.08)
+            color: Theme.itemHover
+            border.color: Theme.cardBorder
             border.width: 1
 
             Row {
@@ -642,7 +642,7 @@ Item {
                     text: "󰂯"
                     font.family: Theme.iconFont
                     font.pixelSize: 14
-                    color: root._discoverable ? Theme.active : Qt.rgba(1, 1, 1, 0.40)
+                    color: root._discoverable ? Theme.active : Theme.textMuted
                 }
 
                 Text {
@@ -664,7 +664,7 @@ Item {
             }
         }
 
-        Rectangle { width: parent.width; height: 1; color: Qt.rgba(1,1,1,0.07) }
+        Rectangle { width: parent.width; height: 1; color: Theme.cardBorder }
         Item      { width: parent.width; height: 8 }
 
         // Scan animation strip
@@ -673,7 +673,7 @@ Item {
             Behavior on height { NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
             ScanRings { anchors.centerIn: parent; width: 52; height: 52; centerGlyph: "󰂯"; glyphSize: 14 }
             Text { anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 6 }
-            text: "Scanning for devices…"; font.pixelSize: 10; color: Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.50) }
+            text: "Scanning for devices…"; font.pixelSize: 10; color: Theme.textSecondary }
         }
 
         Flickable {
@@ -697,7 +697,7 @@ Item {
                 Item { width: parent.width; height: 10; visible: root._paired.length > 0 && root._available.length > 0 }
 
                 Item { width: parent.width; height: visible ? aLbl.implicitHeight + 4 : 0; visible: root._available.length > 0
-                    Text { id: aLbl; text: root._scanning ? "DISCOVERED" : "AVAILABLE"; font.pixelSize: 9; font.weight: Font.Bold; font.letterSpacing: 1.2; color: Qt.rgba(1,1,1,0.25) } }
+                    Text { id: aLbl; text: root._scanning ? "DISCOVERED" : "AVAILABLE"; font.pixelSize: 9; font.weight: Font.Bold; font.letterSpacing: 1.2; color: Theme.textMuted } }
 
                 Repeater {
                     model: root._available
@@ -709,9 +709,9 @@ Item {
                     width: parent.width; height: 120
                     visible: !root._scanning && root._allDevices.length === 0 && root._btPowered
                     Column { anchors.centerIn: parent; spacing: 10
-                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: "󰂯"; font.family: Theme.iconFont; font.pixelSize: 32; color: Qt.rgba(1,1,1,0.08) }
-                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: "Sin dispositivos"; font.pixelSize: 12; color: Qt.rgba(1,1,1,0.35) }
-                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: "Pulsa Buscar"; font.pixelSize: 10; color: Qt.rgba(1,1,1,0.22) }
+                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: "󰂯"; font.family: Theme.iconFont; font.pixelSize: 32; color: Theme.textMuted }
+                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: "Sin dispositivos"; font.pixelSize: 12; color: Theme.textMuted }
+                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: "Pulsa Buscar"; font.pixelSize: 10; color: Theme.textMuted }
                     }
                 }
 
@@ -730,8 +730,8 @@ Item {
 
         Column {
             anchors.centerIn: parent; spacing: 16
-            Text { anchors.horizontalCenter: parent.horizontalCenter; text: "󰂲"; font.family: Theme.iconFont; font.pixelSize: 42; color: Qt.rgba(1,1,1,0.12) }
-            Text { anchors.horizontalCenter: parent.horizontalCenter; text: "Bluetooth is off"; font.pixelSize: 14; font.weight: Font.Medium; color: Qt.rgba(1,1,1,0.30) }
+            Text { anchors.horizontalCenter: parent.horizontalCenter; text: "󰂲"; font.family: Theme.iconFont; font.pixelSize: 42; color: Theme.textMuted }
+            Text { anchors.horizontalCenter: parent.horizontalCenter; text: "Bluetooth is off"; font.pixelSize: 14; font.weight: Font.Medium; color: Theme.textMuted }
             Rectangle {
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: enableRow.implicitWidth + 24; height: 34; radius: 17

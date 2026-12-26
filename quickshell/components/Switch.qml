@@ -21,10 +21,10 @@ Item {
         radius: height / 2
         color: root.checked
                ? Theme.active
-               : (hov.hovered ? Qt.rgba(1, 1, 1, 0.16) : Qt.rgba(1, 1, 1, 0.10))
+               : Qt.rgba(Theme.outline.r, Theme.outline.g, Theme.outline.b, hov.hovered ? 0.34 : 0.22)
         border.color: root.checked
                       ? Theme.active
-                      : Qt.rgba(1, 1, 1, 0.20)
+                      : Qt.rgba(Theme.outline.r, Theme.outline.g, Theme.outline.b, 0.55)
         border.width: 1
         opacity: root.enabled ? 1.0 : 0.4
 
@@ -39,7 +39,9 @@ Item {
             radius: height / 2
             anchors.verticalCenter: parent.verticalCenter
             x: root.checked ? (track.width - width - 3) : 3
-            color: root.checked ? Theme.background : Qt.rgba(1, 1, 1, 0.85)
+            color: root.checked
+                   ? Theme.textOnPrimary
+                   : (Theme.isDark ? Qt.lighter(Theme.outline, 1.4) : Qt.darker(Theme.outline, 1.3))
 
             Behavior on x { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
             Behavior on color { ColorAnimation { duration: 140 } }

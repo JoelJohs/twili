@@ -1572,7 +1572,7 @@ PanelWindow {
                                 implicitWidth: 28
                                 implicitHeight: 28
                                 radius: 14
-                                color: prevMiniM.containsMouse ? Qt.rgba(1, 1, 1, 0.15) : "transparent"
+                                color: prevMiniM.containsMouse ? Theme.itemHover : "transparent"
                                 Text {
                                     anchors.centerIn: parent
                                     font.family: root.iconFont
@@ -1593,8 +1593,8 @@ PanelWindow {
                                 implicitWidth: 36
                                 implicitHeight: 36
                                 radius: 18
-                                color: Qt.rgba(1, 1, 1, 0.2)
-                                border.color: Qt.rgba(1, 1, 1, 0.3)
+                                color: Theme.itemHover
+                                border.color: Theme.cardBorder
                                 border.width: 1
 
                                 Text {
@@ -1617,7 +1617,7 @@ PanelWindow {
                                 implicitWidth: 28
                                 implicitHeight: 28
                                 radius: 14
-                                color: nextMiniM.containsMouse ? Qt.rgba(1, 1, 1, 0.15) : "transparent"
+                                color: nextMiniM.containsMouse ? Theme.itemHover : "transparent"
                                 Text {
                                     anchors.centerIn: parent
                                     font.family: root.iconFont
@@ -2521,8 +2521,8 @@ PanelWindow {
                         width: clearNotifRow.implicitWidth + 14
                         height: 24
                         radius: 6
-                        color: clearNotifHov.hovered ? Qt.rgba(248/255, 113/255, 113/255, 0.20) : Qt.rgba(1, 1, 1, 0.05)
-                        border.color: clearNotifHov.hovered ? "#f87171" : Qt.rgba(1, 1, 1, 0.10)
+                        color: clearNotifHov.hovered ? Qt.rgba(Theme.error.r, Theme.error.g, Theme.error.b, 0.20) : Theme.itemHover
+                        border.color: clearNotifHov.hovered ? Theme.error : Theme.cardBorder
                         border.width: 1
 
                         Behavior on color { ColorAnimation { duration: 120 } }
@@ -2537,7 +2537,7 @@ PanelWindow {
                                 text: "󰆴"
                                 font.family: Theme.iconFont
                                 font.pixelSize: 11
-                                color: clearNotifHov.hovered ? "#f87171" : Theme.textSecondary
+                                color: clearNotifHov.hovered ? Theme.error : Theme.textSecondary
                             }
 
                             Text {
@@ -2545,7 +2545,7 @@ PanelWindow {
                                 text: root.notifPanelTab === "notifications" ? "Limpiar todo" : "Vaciar"
                                 font.pixelSize: 10
                                 font.bold: true
-                                color: clearNotifHov.hovered ? "#f87171" : Theme.textSecondary
+                                color: clearNotifHov.hovered ? Theme.error : Theme.textSecondary
                             }
                         }
 
@@ -2567,7 +2567,7 @@ PanelWindow {
                         anchors.right: parent.right
                         anchors.bottom: parent.bottom
                         height: 1
-                        color: Qt.rgba(1, 1, 1, 0.07)
+                        color: Theme.cardBorder
                     }
                 }
 
@@ -2598,7 +2598,7 @@ PanelWindow {
                             text: "󰂛"
                             font.family: Theme.iconFont
                             font.pixelSize: 42
-                            color: Qt.rgba(1, 1, 1, 0.22)
+                            color: Theme.textMuted
                         }
 
                         Text {
@@ -2627,8 +2627,8 @@ PanelWindow {
                             readonly property color urgencyColor: {
                                 if (!modelData || modelData.urgency === undefined) return Theme.accent;
                                 switch (modelData.urgency) {
-                                    case NotificationUrgency.Critical: return "#f87171";
-                                    case NotificationUrgency.Low: return Qt.rgba(1, 1, 1, 0.25);
+                                    case NotificationUrgency.Critical: return Theme.error;
+                                    case NotificationUrgency.Low: return Theme.textMuted;
                                     default: return Theme.accent;
                                 }
                             }
@@ -2636,8 +2636,8 @@ PanelWindow {
                             width: rightNotifListView.width
                             implicitHeight: nCardLayout.implicitHeight + 20
                             radius: 12
-                            color: Qt.rgba(1, 1, 1, 0.04)
-                            border.color: nCardHov.hovered ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(1, 1, 1, 0.07)
+                            color: Theme.itemHover
+                            border.color: nCardHov.hovered ? Theme.accent : Theme.cardBorder
                             border.width: 1
 
                             Behavior on border.color { ColorAnimation { duration: 120 } }
@@ -2694,7 +2694,7 @@ PanelWindow {
                                         Rectangle {
                                             anchors.fill: parent
                                             radius: width / 2
-                                            color: Qt.rgba(1, 1, 1, 0.10)
+                                            color: Theme.itemHover
                                             visible: !nIcon.visible
 
                                             Text {
@@ -2722,14 +2722,14 @@ PanelWindow {
                                         width: 18
                                         height: 18
                                         radius: 9
-                                        color: nDismissHov.hovered ? Qt.rgba(1, 1, 1, 0.12) : "transparent"
+                                        color: nDismissHov.hovered ? Theme.itemHover : "transparent"
 
                                         Text {
                                             anchors.centerIn: parent
                                             text: "󰅖"
                                             font.family: Theme.iconFont
                                             font.pixelSize: 10
-                                            color: nDismissHov.hovered ? "#f87171" : Theme.textMuted
+                                            color: nDismissHov.hovered ? Theme.error : Theme.textMuted
                                         }
 
                                         HoverHandler { id: nDismissHov; cursorShape: Qt.PointingHandCursor }
@@ -2785,7 +2785,7 @@ PanelWindow {
                                 text: "󰅍"
                                 font.family: Theme.iconFont
                                 font.pixelSize: 40
-                                color: Qt.rgba(1, 1, 1, 0.22)
+                                color: Theme.textMuted
                             }
 
                             Text {
@@ -2813,8 +2813,8 @@ PanelWindow {
                                 width: topClipListView.width
                                 implicitHeight: modelData.isImage ? 76 : Math.min(68, clipTxt.implicitHeight + 18)
                                 radius: 10
-                                color: clipRowMouse.containsMouse ? Theme.surfaceHigh : Qt.rgba(1, 1, 1, 0.04)
-                                border.color: clipRowMouse.containsMouse ? Theme.accent : Qt.rgba(1, 1, 1, 0.08)
+                                color: clipRowMouse.containsMouse ? Theme.surfaceHigh : Theme.itemHover
+                                border.color: clipRowMouse.containsMouse ? Theme.accent : Theme.cardBorder
                                 border.width: 1
 
                                 RowLayout {
@@ -2856,7 +2856,7 @@ PanelWindow {
                                             text: "󰅖"
                                             font.family: Theme.iconFont
                                             font.pixelSize: 12
-                                            color: clipDelMouse.containsMouse ? "#f87171" : Theme.textSecondary
+                                            color: clipDelMouse.containsMouse ? Theme.error : Theme.textSecondary
                                         }
 
                                         MouseArea {

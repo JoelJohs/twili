@@ -192,7 +192,7 @@ Rectangle {
                     radius: 10
                     color: cardMouse.containsMouse
                            ? Theme.itemHover
-                           : (isCurrent ? Theme.surfaceContainer : Qt.rgba(1.0, 1.0, 1.0, 0.03))
+                           : (isCurrent ? Theme.surfaceContainer : Theme.itemHover)
                     border.color: isCurrent ? Theme.accent : Theme.islandSurfaceBorder
                     border.width: isCurrent ? 2 : 1
 
@@ -299,7 +299,7 @@ Rectangle {
                                     width: bounds.width
                                     height: bounds.height
                                     radius: 4
-                                    color: winMouse.containsMouse ? Theme.surfaceContainer : Qt.rgba(1.0, 1.0, 1.0, 0.08)
+                                    color: winMouse.containsMouse ? Theme.surfaceContainer : Theme.itemHover
                                     border.color: winMouse.containsMouse ? Theme.accent : Theme.islandSurfaceBorder
                                     border.width: 1
 

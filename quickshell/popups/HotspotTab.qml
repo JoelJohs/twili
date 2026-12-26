@@ -182,7 +182,7 @@ Item {
                 Text {
                     text: root._hotspotActive ? ("Activo • " + root._ssid) : "Compartir conexión Wi-Fi"
                     font.pixelSize: 11
-                    color: root._hotspotActive ? Theme.active : Qt.rgba(1, 1, 1, 0.45)
+                    color: root._hotspotActive ? Theme.active : Theme.textSecondary
                 }
             }
 
@@ -219,10 +219,10 @@ Item {
                     radius: Theme.cornerRadius
                     color: root._hotspotActive
                            ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.10)
-                           : Qt.rgba(1, 1, 1, 0.03)
+                           : Theme.itemHover
                     border.color: root._hotspotActive
                                   ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.35)
-                                  : Qt.rgba(1, 1, 1, 0.08)
+                                  : Theme.itemHover
                     border.width: 1
 
                     Column {
@@ -248,7 +248,7 @@ Item {
                                     text: "󰀃"
                                     font.family: Theme.iconFont
                                     font.pixelSize: 18
-                                    color: root._hotspotActive ? Theme.active : Qt.rgba(1, 1, 1, 0.40)
+                                    color: root._hotspotActive ? Theme.active : Theme.textMuted
                                 }
 
                                 Text {
@@ -272,7 +272,7 @@ Item {
                                 radius: 10
                                 color: root._hotspotActive
                                        ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.20)
-                                       : Qt.rgba(1, 1, 1, 0.06)
+                                       : Theme.itemHover
 
                                 Text {
                                     id: badgeText
@@ -280,7 +280,7 @@ Item {
                                     text: root._hotspotActive ? "EMITIENDO" : "INACTIVO"
                                     font.pixelSize: 9
                                     font.weight: Font.Bold
-                                    color: root._hotspotActive ? Theme.active : Qt.rgba(1, 1, 1, 0.40)
+                                    color: root._hotspotActive ? Theme.active : Theme.textMuted
                                 }
                             }
                         }
@@ -292,13 +292,13 @@ Item {
 
                             Column {
                                 spacing: 2
-                                Text { text: "Nombre de Red:"; font.pixelSize: 10; font.weight: Font.Bold; color: Qt.rgba(1, 1, 1, 0.40) }
+                                Text { text: "Nombre de Red:"; font.pixelSize: 10; font.weight: Font.Bold; color: Theme.textMuted }
                                 Text { text: root._ssid; font.pixelSize: 12; font.weight: Font.Medium; color: Theme.text }
                             }
 
                             Column {
                                 spacing: 2
-                                Text { text: "Dispositivos conectados:"; font.pixelSize: 10; font.weight: Font.Bold; color: Qt.rgba(1, 1, 1, 0.40) }
+                                Text { text: "Dispositivos conectados:"; font.pixelSize: 10; font.weight: Font.Bold; color: Theme.textMuted }
                                 Text { text: root._clients.length + " dispositivos"; font.pixelSize: 12; font.weight: Font.Medium; color: root._hotspotActive ? Theme.active : Theme.text }
                             }
                         }
@@ -310,8 +310,8 @@ Item {
                     width: parent.width
                     height: cfgCol.implicitHeight + 28
                     radius: Theme.cornerRadius
-                    color: Qt.rgba(1, 1, 1, 0.04)
-                    border.color: Qt.rgba(1, 1, 1, 0.08)
+                    color: Theme.itemHover
+                    border.color: Theme.cardBorder
                     border.width: 1
 
                     Column {
@@ -329,7 +329,7 @@ Item {
                             font.pixelSize: 10
                             font.weight: Font.Bold
                             font.letterSpacing: 1.0
-                            color: Qt.rgba(1, 1, 1, 0.40)
+                            color: Theme.textMuted
                         }
 
                         // SSID Input
@@ -341,15 +341,15 @@ Item {
                                 text: "Nombre de Red (SSID)"
                                 font.pixelSize: 11
                                 font.weight: Font.Medium
-                                color: Qt.rgba(1, 1, 1, 0.70)
+                                color: Theme.textSecondary
                             }
 
                             Rectangle {
                                 width: parent.width
                                 height: 34
                                 radius: 8
-                                color: ssidInput.activeFocus ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.10) : Qt.rgba(1, 1, 1, 0.06)
-                                border.color: ssidInput.activeFocus ? Theme.active : Qt.rgba(1, 1, 1, 0.14)
+                                color: ssidInput.activeFocus ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.10) : Theme.itemHover
+                                border.color: ssidInput.activeFocus ? Theme.active : Theme.cardBorder
                                 border.width: 1
 
                                 TextInput {
@@ -380,15 +380,15 @@ Item {
                                 text: "Contraseña (mínimo 8 caracteres WPA2)"
                                 font.pixelSize: 11
                                 font.weight: Font.Medium
-                                color: Qt.rgba(1, 1, 1, 0.70)
+                                color: Theme.textSecondary
                             }
 
                             Rectangle {
                                 width: parent.width
                                 height: 34
                                 radius: 8
-                                color: passInput.activeFocus ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.10) : Qt.rgba(1, 1, 1, 0.06)
-                                border.color: passInput.activeFocus ? Theme.active : Qt.rgba(1, 1, 1, 0.14)
+                                color: passInput.activeFocus ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.10) : Theme.itemHover
+                                border.color: passInput.activeFocus ? Theme.active : Theme.cardBorder
                                 border.width: 1
 
                                 TextInput {
@@ -419,7 +419,7 @@ Item {
                                     text: root._showPass ? "󰈈" : "󰈉"
                                     font.family: Theme.iconFont
                                     font.pixelSize: 14
-                                    color: root._showPass ? Theme.active : Qt.rgba(1, 1, 1, 0.40)
+                                    color: root._showPass ? Theme.active : Theme.textMuted
 
                                     MouseArea {
                                         anchors.fill: parent
@@ -440,8 +440,8 @@ Item {
                                 width: (parent.width - 8) / 2
                                 height: 32
                                 radius: 8
-                                color: root._band === "bg" ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.20) : Qt.rgba(1, 1, 1, 0.05)
-                                border.color: root._band === "bg" ? Theme.active : Qt.rgba(1, 1, 1, 0.12)
+                                color: root._band === "bg" ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.20) : Theme.itemHover
+                                border.color: root._band === "bg" ? Theme.active : Theme.cardBorder
                                 border.width: 1
 
                                 Text {
@@ -449,7 +449,7 @@ Item {
                                     text: "2.4 GHz (Mayor alcance)"
                                     font.pixelSize: 11
                                     font.weight: root._band === "bg" ? Font.Bold : Font.Normal
-                                    color: root._band === "bg" ? Theme.active : Theme.text
+                                    color: Theme.textPrimary
                                 }
 
                                 MouseArea {
@@ -466,8 +466,8 @@ Item {
                                 width: (parent.width - 8) / 2
                                 height: 32
                                 radius: 8
-                                color: root._band === "a" ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.20) : Qt.rgba(1, 1, 1, 0.05)
-                                border.color: root._band === "a" ? Theme.active : Qt.rgba(1, 1, 1, 0.12)
+                                color: root._band === "a" ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.20) : Theme.itemHover
+                                border.color: root._band === "a" ? Theme.active : Theme.cardBorder
                                 border.width: 1
 
                                 Text {
@@ -531,7 +531,7 @@ Item {
                         font.pixelSize: 10
                         font.weight: Font.Bold
                         font.letterSpacing: 1.0
-                        color: Qt.rgba(1, 1, 1, 0.40)
+                        color: Theme.textMuted
                     }
 
                     Repeater {
@@ -541,8 +541,8 @@ Item {
                             width: parent.width
                             height: 42
                             radius: 8
-                            color: Qt.rgba(1, 1, 1, 0.04)
-                            border.color: Qt.rgba(1, 1, 1, 0.08)
+                            color: Theme.itemHover
+                            border.color: Theme.cardBorder
                             border.width: 1
 
                             Row {
@@ -576,7 +576,7 @@ Item {
                                     Text {
                                         text: modelData.mac
                                         font.pixelSize: 10
-                                        color: Qt.rgba(1, 1, 1, 0.40)
+                                        color: Theme.textMuted
                                     }
                                 }
                             }

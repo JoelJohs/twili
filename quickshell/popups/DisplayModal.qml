@@ -204,7 +204,7 @@ PanelWindow {
             anchors.leftMargin: Theme.cornerRadius
             anchors.rightMargin: Theme.cornerRadius
             height: 1
-            color: Qt.rgba(1, 1, 1, 0.14)
+            color: Theme.cardBorder
         }
 
         Keys.onPressed: event => {

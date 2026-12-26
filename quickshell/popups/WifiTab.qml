@@ -316,7 +316,7 @@ Item {
                             }
                             return false;
                         }
-                        color: lit ? Theme.active : Qt.rgba(1, 1, 1, 0.20)
+                        color: lit ? Theme.active : Theme.itemHover
                         Behavior on color { ColorAnimation { duration: 150 } }
                     }
                 }
@@ -354,7 +354,7 @@ Item {
                           ? (root._current ? ("Conectado a " + root._current.ssid) : "Sin conexión")
                           : "Desactivado"
                     font.pixelSize: 11
-                    color: root._current ? Theme.active : Qt.rgba(1, 1, 1, 0.45)
+                    color: root._current ? Theme.active : Theme.textSecondary
                 }
             }
 
@@ -370,7 +370,7 @@ Item {
                     width: 32
                     height: 32
                     radius: 8
-                    color: rfH.hovered ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.15) : Qt.rgba(1, 1, 1, 0.05)
+                    color: rfH.hovered ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.15) : Theme.itemHover
                     border.color: Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.30)
                     border.width: 1
                     Behavior on color { ColorAnimation { duration: 120 } }
@@ -499,28 +499,28 @@ Item {
                             // IP
                             Row {
                                 spacing: 6
-                                Text { text: "IP:"; font.pixelSize: 10; font.weight: Font.Bold; color: Qt.rgba(1, 1, 1, 0.40) }
+                                Text { text: "IP:"; font.pixelSize: 10; font.weight: Font.Bold; color: Theme.textMuted }
                                 Text { text: root._ip; font.pixelSize: 10; font.weight: Font.Medium; color: Theme.text }
                             }
 
                             // Gateway
                             Row {
                                 spacing: 6
-                                Text { text: "Gateway:"; font.pixelSize: 10; font.weight: Font.Bold; color: Qt.rgba(1, 1, 1, 0.40) }
+                                Text { text: "Gateway:"; font.pixelSize: 10; font.weight: Font.Bold; color: Theme.textMuted }
                                 Text { text: root._gw; font.pixelSize: 10; font.weight: Font.Medium; color: Theme.text }
                             }
 
                             // DNS
                             Row {
                                 spacing: 6
-                                Text { text: "DNS:"; font.pixelSize: 10; font.weight: Font.Bold; color: Qt.rgba(1, 1, 1, 0.40) }
+                                Text { text: "DNS:"; font.pixelSize: 10; font.weight: Font.Bold; color: Theme.textMuted }
                                 Text { text: root._dns; font.pixelSize: 10; font.weight: Font.Medium; color: Theme.text }
                             }
 
                             // Banda / Freq
                             Row {
                                 spacing: 6
-                                Text { text: "Enlace:"; font.pixelSize: 10; font.weight: Font.Bold; color: Qt.rgba(1, 1, 1, 0.40) }
+                                Text { text: "Enlace:"; font.pixelSize: 10; font.weight: Font.Bold; color: Theme.textMuted }
                                 Text { text: root._freqRate; font.pixelSize: 10; font.weight: Font.Medium; color: Theme.text }
                             }
                         }
@@ -535,8 +535,8 @@ Item {
                                 width: (parent.width - 8) / 2
                                 height: 30
                                 radius: 8
-                                color: disH.hovered ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(1, 1, 1, 0.05)
-                                border.color: Qt.rgba(1, 1, 1, 0.15)
+                                color: disH.hovered ? Theme.itemHover : Theme.itemHover
+                                border.color: Theme.cardBorder
                                 border.width: 1
 
                                 Row {
@@ -564,8 +564,8 @@ Item {
                                 Row {
                                     anchors.centerIn: parent
                                     spacing: 6
-                                    Text { text: "󰗼"; font.family: Theme.iconFont; font.pixelSize: 12; color: "#f87171"; anchors.verticalCenter: parent.verticalCenter }
-                                    Text { text: "Olvidar red"; font.pixelSize: 11; font.weight: Font.Medium; color: "#f87171"; anchors.verticalCenter: parent.verticalCenter }
+                                    Text { text: "󰗼"; font.family: Theme.iconFont; font.pixelSize: 12; color: Theme.error; anchors.verticalCenter: parent.verticalCenter }
+                                    Text { text: "Olvidar red"; font.pixelSize: 11; font.weight: Font.Medium; color: Theme.error; anchors.verticalCenter: parent.verticalCenter }
                                 }
 
                                 HoverHandler { id: fgtH; cursorShape: Qt.PointingHandCursor }
@@ -591,7 +591,7 @@ Item {
                         font.pixelSize: 10
                         font.weight: Font.Bold
                         font.letterSpacing: 1.0
-                        color: Qt.rgba(1, 1, 1, 0.40)
+                        color: Theme.textMuted
                     }
                 }
 
@@ -609,8 +609,8 @@ Item {
                         width: contentCol.width
                         height: isExpanded ? 98 : 46
                         radius: 10
-                        color: cardHov.hovered ? Qt.rgba(1, 1, 1, 0.06) : Qt.rgba(1, 1, 1, 0.03)
-                        border.color: isExpanded ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.40) : Qt.rgba(1, 1, 1, 0.08)
+                        color: cardHov.hovered ? Theme.itemHover : Theme.itemHover
+                        border.color: isExpanded ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.40) : Theme.cardBorder
                         border.width: 1
                         clip: true
 
@@ -652,7 +652,7 @@ Item {
                                     text: "󰌾"
                                     font.family: Theme.iconFont
                                     font.pixelSize: 12
-                                    color: Qt.rgba(1, 1, 1, 0.35)
+                                    color: Theme.textMuted
                                 }
                             }
 
@@ -714,8 +714,8 @@ Item {
                                     width: parent.width - 150
                                     height: 32
                                     radius: 7
-                                    color: passInput.activeFocus ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.10) : Qt.rgba(1, 1, 1, 0.06)
-                                    border.color: passInput.activeFocus ? Theme.active : Qt.rgba(1, 1, 1, 0.15)
+                                    color: passInput.activeFocus ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.10) : Theme.itemHover
+                                    border.color: passInput.activeFocus ? Theme.active : Theme.cardBorder
                                     border.width: 1
 
                                     TextInput {
@@ -745,7 +745,7 @@ Item {
                                         text: availCard._showPass ? "󰈈" : "󰈉"
                                         font.family: Theme.iconFont
                                         font.pixelSize: 13
-                                        color: availCard._showPass ? Theme.active : Qt.rgba(1, 1, 1, 0.40)
+                                        color: availCard._showPass ? Theme.active : Theme.textMuted
 
                                         MouseArea {
                                             anchors.fill: parent
@@ -784,13 +784,13 @@ Item {
                                     width: 60
                                     height: 32
                                     radius: 7
-                                    color: Qt.rgba(1, 1, 1, 0.08)
+                                    color: Theme.itemHover
 
                                     Text {
                                         anchors.centerIn: parent
                                         text: "Cancelar"
                                         font.pixelSize: 11
-                                        color: Qt.rgba(1, 1, 1, 0.65)
+                                        color: Theme.textSecondary
                                     }
 
                                     MouseArea {
@@ -833,7 +833,7 @@ Item {
                 text: "󰤭"
                 font.family: Theme.iconFont
                 font.pixelSize: 48
-                color: Qt.rgba(1, 1, 1, 0.15)
+                color: Theme.textMuted
             }
 
             Text {
@@ -841,7 +841,7 @@ Item {
                 text: "Wi-Fi Desactivado"
                 font.pixelSize: 15
                 font.weight: Font.Medium
-                color: Qt.rgba(1, 1, 1, 0.40)
+                color: Theme.textMuted
             }
 
             Rectangle {

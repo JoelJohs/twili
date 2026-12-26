@@ -215,8 +215,8 @@ Item {
                 width: parent.width
                 height: volCol.implicitHeight + 24
                 radius: Theme.cornerRadius
-                color: Qt.rgba(1, 1, 1, 0.04)
-                border.color: Qt.rgba(1, 1, 1, 0.08)
+                color: Theme.itemHover
+                border.color: Theme.cardBorder
                 border.width: 1
 
                 ColumnLayout {
@@ -382,8 +382,8 @@ Item {
                 width: parent.width
                 height: micCol.implicitHeight + 24
                 radius: Theme.cornerRadius
-                color: Qt.rgba(1, 1, 1, 0.04)
-                border.color: Qt.rgba(1, 1, 1, 0.08)
+                color: Theme.itemHover
+                border.color: Theme.cardBorder
                 border.width: 1
 
                 ColumnLayout {
@@ -540,8 +540,8 @@ Item {
                 width: parent.width
                 height: appsCol.implicitHeight + 24
                 radius: Theme.cornerRadius
-                color: Qt.rgba(1, 1, 1, 0.04)
-                border.color: Qt.rgba(1, 1, 1, 0.08)
+                color: Theme.itemHover
+                border.color: Theme.cardBorder
                 border.width: 1
 
                 ColumnLayout {
@@ -645,8 +645,8 @@ Item {
                 width: parent.width
                 height: brightCol.implicitHeight + 24
                 radius: Theme.cornerRadius
-                color: Qt.rgba(1, 1, 1, 0.04)
-                border.color: Qt.rgba(1, 1, 1, 0.08)
+                color: Theme.itemHover
+                border.color: Theme.cardBorder
                 border.width: 1
 
                 ColumnLayout {

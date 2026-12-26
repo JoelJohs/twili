@@ -68,8 +68,8 @@ Item {
                     width: 34
                     height: 34
                     radius: 8
-                    color: rfH.hovered ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(1, 1, 1, 0.03)
-                    border.color: Qt.rgba(1, 1, 1, 0.10)
+                    color: rfH.hovered ? Theme.itemHover : Theme.itemHover
+                    border.color: Theme.cardBorder
                     border.width: 1
                     Behavior on color { ColorAnimation { duration: 100 } }
 
@@ -78,7 +78,7 @@ Item {
                         text: "󰑐"
                         font.family: Theme.iconFont
                         font.pixelSize: 14
-                        color: rfH.hovered ? Theme.active : Qt.rgba(1, 1, 1, 0.40)
+                        color: rfH.hovered ? Theme.active : Theme.textMuted
                         Behavior on color { ColorAnimation { duration: 100 } }
                     }
 
@@ -103,10 +103,10 @@ Item {
             radius: Theme.cornerRadius
             color: root.isCharging
                    ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.12)
-                   : Qt.rgba(1, 1, 1, 0.04)
+                   : Theme.itemHover
             border.color: root.isCharging
                           ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.35)
-                          : Qt.rgba(1, 1, 1, 0.08)
+                          : Theme.itemHover
             border.width: 1
 
             Item {
@@ -126,7 +126,7 @@ Item {
                         text: BatteryService.getBatteryIcon(root.pct, root.isCharging)
                         font.family: Theme.iconFont
                         font.pixelSize: 36
-                        color: root.isCharging ? Theme.active : (root.pct <= 20 ? "#f87171" : Theme.text)
+                        color: root.isCharging ? Theme.active : (root.pct <= 20 ? Theme.error : Theme.text)
                     }
 
                     // Details Column
@@ -152,7 +152,7 @@ Item {
                                 radius: 10
                                 color: root.isCharging
                                        ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.22)
-                                       : Qt.rgba(1, 1, 1, 0.07)
+                                       : Theme.itemHover
 
                                 Text {
                                     id: stateText
@@ -162,7 +162,7 @@ Item {
                                           : (root.pct >= 99 ? "Completa" : "En Descarga")
                                     font.pixelSize: 10
                                     font.weight: Font.Medium
-                                    color: root.isCharging ? Theme.active : Qt.rgba(1, 1, 1, 0.65)
+                                    color: Theme.textPrimary
                                 }
                             }
                         }
@@ -170,7 +170,7 @@ Item {
                         Text {
                             text: root.isCare ? "Modo Cuidado Activo (Tope 80%)" : "Carga Completa (Hasta 100%)"
                             font.pixelSize: 11
-                            color: Qt.rgba(1, 1, 1, 0.45)
+                            color: Theme.textSecondary
                         }
                     }
                 }
@@ -195,7 +195,7 @@ Item {
                         anchors.right: parent.right
                         text: root.isCharging ? "Entrada" : "Consumo"
                         font.pixelSize: 10
-                        color: Qt.rgba(1, 1, 1, 0.40)
+                        color: Theme.textMuted
                     }
                 }
             }
@@ -212,8 +212,8 @@ Item {
                 width: (parent.width - 10) / 2
                 height: parent.height
                 radius: 12
-                color: Qt.rgba(1, 1, 1, 0.04)
-                border.color: Qt.rgba(1, 1, 1, 0.08)
+                color: Theme.itemHover
+                border.color: Theme.cardBorder
                 border.width: 1
 
                 Row {
@@ -225,7 +225,7 @@ Item {
                         text: "󰂑"
                         font.family: Theme.iconFont
                         font.pixelSize: 24
-                        color: root.health >= 80 ? Theme.active : (root.health >= 50 ? "#fbbf24" : "#f87171")
+                        color: root.health >= 80 ? Theme.active : (root.health >= 50 ? (Theme.isDark ? "#fbbf24" : "#9a5b00") : Theme.error)
                     }
 
                     Column {
@@ -242,7 +242,7 @@ Item {
                         Text {
                             text: "Salud Batería"
                             font.pixelSize: 10
-                            color: Qt.rgba(1, 1, 1, 0.45)
+                            color: Theme.textSecondary
                         }
                     }
                 }
@@ -253,8 +253,8 @@ Item {
                 width: (parent.width - 10) / 2
                 height: parent.height
                 radius: 12
-                color: Qt.rgba(1, 1, 1, 0.04)
-                border.color: Qt.rgba(1, 1, 1, 0.08)
+                color: Theme.itemHover
+                border.color: Theme.cardBorder
                 border.width: 1
 
                 Row {
@@ -285,7 +285,7 @@ Item {
                         Text {
                             text: root.isCharging ? "Hasta 80%/100%" : "Duración Est."
                             font.pixelSize: 10
-                            color: Qt.rgba(1, 1, 1, 0.45)
+                            color: Theme.textSecondary
                         }
                     }
                 }
@@ -299,10 +299,10 @@ Item {
             radius: Theme.cornerRadius
             color: root.isCare
                    ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.08)
-                   : Qt.rgba(1, 1, 1, 0.03)
+                   : Theme.itemHover
             border.color: root.isCare
                           ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.30)
-                          : Qt.rgba(1, 1, 1, 0.08)
+                          : Theme.itemHover
             border.width: 1
 
             Column {
@@ -347,10 +347,10 @@ Item {
                         radius: 10
                         color: root.isCare
                                ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.20)
-                               : Qt.rgba(1, 1, 1, 0.07)
+                               : Theme.itemHover
                         border.color: root.isCare
                                       ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.40)
-                                      : Qt.rgba(1, 1, 1, 0.12)
+                                      : Theme.itemHover
                         border.width: 1
 
                         Text {
@@ -359,7 +359,7 @@ Item {
                             text: root.isCare ? "PROTEGIDO 80%" : "ESTÁNDAR 100%"
                             font.pixelSize: 9
                             font.weight: Font.Bold
-                            color: root.isCare ? Theme.active : Qt.rgba(1, 1, 1, 0.50)
+                            color: root.isCare ? Theme.active : Theme.textSecondary
                         }
                     }
                 }
@@ -370,7 +370,7 @@ Item {
                           ? "Carga limitada al 80%."
                           : "Carga completa hasta el 100%."
                     font.pixelSize: 11
-                    color: Qt.rgba(1, 1, 1, 0.55)
+                    color: Theme.textSecondary
                     wrapMode: Text.WordWrap
                 }
 
@@ -434,8 +434,8 @@ Item {
             width: parent.width
             height: thermalCol.implicitHeight + 24
             radius: Theme.cornerRadius
-            color: Qt.rgba(1, 1, 1, 0.04)
-            border.color: Qt.rgba(1, 1, 1, 0.08)
+            color: Theme.itemHover
+            border.color: Theme.cardBorder
             border.width: 1
 
             ColumnLayout {
@@ -470,7 +470,7 @@ Item {
                                 ? (ConfigService.hasPerformanceProfile ? "AC: Turbo · Batería: Equilibrado" : "AC: Equilibrado · Batería: Ahorro")
                                 : "Manual"
                             font.pixelSize: 10
-                            color: Qt.rgba(1, 1, 1, 0.55)
+                            color: Theme.textSecondary
                             elide: Text.ElideRight
                         }
                     }
@@ -481,8 +481,8 @@ Item {
                         radius: 11
                         color: ConfigService.autoPowerProfile
                             ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.20)
-                            : Qt.rgba(1, 1, 1, 0.06)
-                        border.color: ConfigService.autoPowerProfile ? Theme.active : Qt.rgba(1, 1, 1, 0.12)
+                            : Theme.itemHover
+                        border.color: ConfigService.autoPowerProfile ? Theme.active : Theme.cardBorder
                         border.width: 1
 
                         Text {
@@ -491,7 +491,7 @@ Item {
                             text: "Auto AC"
                             font.pixelSize: 10
                             font.weight: Font.Bold
-                            color: ConfigService.autoPowerProfile ? Theme.active : Qt.rgba(1, 1, 1, 0.60)
+                            color: ConfigService.autoPowerProfile ? Theme.active : Theme.textSecondary
                         }
 
                         MouseArea {
@@ -526,8 +526,8 @@ Item {
                             radius: 8
                             color: pwrSeg.active
                                 ? Theme.active
-                                : (pwrSegMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.10) : Qt.rgba(1, 1, 1, 0.04))
-                            border.color: pwrSeg.active ? Theme.active : Qt.rgba(1, 1, 1, 0.10)
+                                : (pwrSegMouse.containsMouse ? Theme.itemHover : Theme.itemHover)
+                            border.color: pwrSeg.active ? Theme.active : Theme.cardBorder
                             border.width: 1
 
                             Text {
