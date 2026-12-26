@@ -52,7 +52,8 @@ Item {
 
                     SelectRow {
                         objectName: "lockscreen_preset"
-                        label: I18n.lang === "es" ? "Estilo del reloj y controles" : "Clock & controls layout"
+                        label: I18n.lang === "es" ? "Estilo de la pantalla de bloqueo" : "Lock screen style"
+                        description: I18n.lang === "es" ? "Se ve la próxima vez que bloquees" : "Shown the next time you lock"
                         currentValue: ConfigService.lockscreenPreset
                         options: [
                             { value: "notch-frame",     label: I18n.lang === "es" ? "Muesca" : "Notch",         icon: "󰍹" },

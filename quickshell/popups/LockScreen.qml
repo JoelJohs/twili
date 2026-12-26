@@ -45,6 +45,12 @@ Scope {
     readonly property string hoursStr: String(nowDate.getHours()).padStart(2, "0")
     readonly property string minsStr: String(nowDate.getMinutes()).padStart(2, "0")
     readonly property string dateStr: {
+        if (I18n.lang === "en") {
+            const daysEn = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+            const monthsEn = ["January", "February", "March", "April", "May", "June",
+                              "July", "August", "September", "October", "November", "December"];
+            return daysEn[nowDate.getDay()] + ", " + monthsEn[nowDate.getMonth()] + " " + nowDate.getDate() + ", " + nowDate.getFullYear();
+        }
         const days = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
         const months = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
                         "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
@@ -101,7 +107,7 @@ Scope {
         } else if (!pam.start()) {
             root.authenticating = false;
             root.dividerState = "error";
-            root.errorMessage = "Error al iniciar PAM";
+            root.errorMessage = I18n.t("lock_pam_start_error");
             root._pendingPassword = "";
             dividerResetTimer.restart();
         }
@@ -198,7 +204,7 @@ Scope {
                 root.errorMessage = "";
                 root.dividerState = "idle";
             } else {
-                root.errorMessage = pam.message !== "" ? pam.message : "Contraseña incorrecta";
+                root.errorMessage = pam.message !== "" ? pam.message : I18n.t("lock_wrong_password");
                 root.passwordText = "";
                 root.dividerState = "error";
                 dividerResetTimer.restart();
@@ -209,7 +215,7 @@ Scope {
         onError: err => {
             root.authenticating = false;
             root._pendingPassword = "";
-            root.errorMessage = "Error PAM: " + PamError.toString(err);
+            root.errorMessage = I18n.t("lock_pam_error") + ": " + PamError.toString(err);
             root.dividerState = "error";
             dividerResetTimer.restart();
             root.shakeRequested();

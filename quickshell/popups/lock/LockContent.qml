@@ -7,15 +7,17 @@ import "../../components"
 import "../../services"
 
 // ============================================================
-// Twili LockContent — Standalone Lock Screen UI (Zero FBOs)
-// Can be hosted inside WlSessionLockSurface or a regular Window for testing.
+// Twili LockContent — 4-Style Lock Screen UI (Zero FBOs)
+// Styles: side-card (default/fallback), notch-frame, caelestia-bento, minimal-center.
+// Single shared password field across all styles; always visible and focused.
 // ============================================================
 
 Rectangle {
     id: surfaceRoot
-    color: Theme.background
+    color: "#0e0e14"
 
     property bool locked: true
+    property string preset: ConfigService.lockscreenPreset
     property string userName: Quickshell.env("USER") || ""
     property string cacheDir: Quickshell.env("XDG_CACHE_HOME") || ((Quickshell.env("HOME") || "") ? ((Quickshell.env("HOME") || "") + "/.cache") : "")
     property string lockWallpaperPath: cacheDir ? ("file://" + cacheDir + "/twili/lock_wallpaper_blurred.png") : ""
@@ -39,10 +41,105 @@ Rectangle {
 
     property string hoursStr: String(new Date().getHours()).padStart(2, "0")
     property string minsStr: String(new Date().getMinutes()).padStart(2, "0")
-    property string dateStr: ""
+    property string dateStr: {
+        const d = new Date();
+        if (I18n.lang === "en") {
+            const daysEn = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+            const monthsEn = ["January", "February", "March", "April", "May", "June",
+                              "July", "August", "September", "October", "November", "December"];
+            return daysEn[d.getDay()] + ", " + monthsEn[d.getMonth()] + " " + d.getDate() + ", " + d.getFullYear();
+        }
+        const days = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
+        const months = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
+                        "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
+        return days[d.getDay()] + ", " + d.getDate() + " de " + months[d.getMonth()] + " " + d.getFullYear();
+    }
 
     property var activePlayer: null
     property bool isPlaying: false
+
+    // Unknown or invalid preset always falls back safely to side-card
+    readonly property string activePreset: {
+        const p = surfaceRoot.preset || "side-card";
+        if (p === "notch-frame" || p === "caelestia-bento" || p === "minimal-center" || p === "side-card") return p;
+        return "side-card";
+    }
+
+    readonly property bool hasMedia: activePlayer !== null && ((activePlayer.trackTitle || "") !== "" || isPlaying)
+
+    // Lighten accent when needed so minutes and icons always reach >= 4.5:1 on dark lock panels
+    readonly property color lockAccent: {
+        function lin(c) { return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
+        function lum(r, g, b) { return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b); }
+        var r = Theme.accent.r, g = Theme.accent.g, b = Theme.accent.b;
+        for (var i = 0; i < 12 && lum(r, g, b) < 0.28; i++) {
+            r = r + (1.0 - r) * 0.18;
+            g = g + (1.0 - g) * 0.18;
+            b = b + (1.0 - b) * 0.18;
+        }
+        return Qt.rgba(r, g, b, 1.0);
+    }
+
+    readonly property color lockError: {
+        function lin(c) { return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
+        function lum(r, g, b) { return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b); }
+        var r = Theme.error.r, g = Theme.error.g, b = Theme.error.b;
+        for (var i = 0; i < 12 && lum(r, g, b) < 0.26; i++) {
+            r = r + (1.0 - r) * 0.20;
+            g = g + (1.0 - g) * 0.20;
+            b = b + (1.0 - b) * 0.20;
+        }
+        return Qt.rgba(r, g, b, 1.0);
+    }
+
+    readonly property string telemetryText: {
+        const parts = [];
+        if (BatteryService.hasBattery) parts.push((BatteryService.isCharging ? "⚡" : "") + BatteryService.batteryPercent + "%");
+        parts.push(NotificationService.count + " " + (NotificationService.count === 1 ? I18n.t("lock_notif_one") : I18n.t("lock_notif_many")));
+        if (surfaceRoot.kbLayout !== "") parts.push(surfaceRoot.kbLayout);
+        return parts.join(" · ");
+    }
+
+    // Two-step confirmation for Reboot & Shutdown (3s timeout); Suspend stays direct
+    property string confirmPowerId: ""
+    Timer {
+        id: confirmPowerTimer
+        interval: 3000
+        repeat: false
+        onTriggered: surfaceRoot.confirmPowerId = ""
+    }
+
+    function handlePowerClick(kind: string, cmd: var): void {
+        if (kind === "suspend") {
+            surfaceRoot.confirmPowerId = "";
+            Quickshell.execDetached(cmd);
+            return;
+        }
+        if (surfaceRoot.confirmPowerId === kind) {
+            surfaceRoot.confirmPowerId = "";
+            confirmPowerTimer.stop();
+            Quickshell.execDetached(cmd);
+        } else {
+            surfaceRoot.confirmPowerId = kind;
+            confirmPowerTimer.restart();
+        }
+    }
+
+    // Minimalist style pointer-reveal state (no loop animations)
+    property bool pointerActive: false
+    Timer {
+        id: pointerHideTimer
+        interval: 4000
+        repeat: false
+        onTriggered: surfaceRoot.pointerActive = false
+    }
+
+    // One-shot 220ms entrance (opacity + 8px vertical offset)
+    property bool _entered: false
+    Component.onCompleted: {
+        surfaceRoot._entered = true;
+        surfaceRoot.focusPassword();
+    }
 
     readonly property alias passwordInput: pwdField
 
@@ -58,11 +155,223 @@ Rectangle {
         Qt.callLater(function() { pwdField.forceActiveFocus(); });
     }
 
-    // 1. Sharp Base Wallpaper (~62% right side visible clean)
+    onActivePresetChanged: surfaceRoot.focusPassword()
+
+    // ── Reusable Subcomponents ──────────────────────────────────
+    component PowerBar: Row {
+        id: pBar
+        property int buttonSize: 36
+        property int itemSpacing: 22
+        property bool showLabels: true
+        spacing: itemSpacing
+
+        Repeater {
+            model: [
+                { id: "suspend", labelKey: "lock_suspend",  cmd: ["systemctl", "suspend"] },
+                { id: "reboot",  labelKey: "lock_reboot",   cmd: ["systemctl", "reboot"] },
+                { id: "power",   labelKey: "lock_poweroff", cmd: ["systemctl", "poweroff"] }
+            ]
+
+            delegate: Column {
+                id: pwrItem
+                required property var modelData
+                readonly property bool isConfirming: surfaceRoot.confirmPowerId === modelData.id
+                spacing: 5
+
+                Rectangle {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    width: pBar.buttonSize
+                    height: pBar.buttonSize
+                    radius: pBar.buttonSize / 2
+                    color: pwrItem.isConfirming
+                        ? Qt.rgba(surfaceRoot.lockError.r, surfaceRoot.lockError.g, surfaceRoot.lockError.b, 0.24)
+                        : (pwrMouse.containsMouse
+                            ? Qt.rgba(surfaceRoot.lockAccent.r, surfaceRoot.lockAccent.g, surfaceRoot.lockAccent.b, 0.22)
+                            : Qt.rgba(0, 0, 0, 0.26))
+                    border.width: pwrItem.isConfirming ? 1.5 : 1
+                    border.color: pwrItem.isConfirming
+                        ? surfaceRoot.lockError
+                        : (pwrMouse.containsMouse ? surfaceRoot.lockAccent : Qt.rgba(0.96, 0.96, 0.98, 0.35))
+
+                    Canvas {
+                        anchors.centerIn: parent
+                        width: 18
+                        height: 18
+                        property color strokeCol: pwrItem.isConfirming
+                            ? surfaceRoot.lockError
+                            : (pwrMouse.containsMouse ? surfaceRoot.lockAccent : "#f4f4f8")
+                        onStrokeColChanged: requestPaint()
+                        onPaint: {
+                            const ctx = getContext("2d");
+                            ctx.clearRect(0, 0, width, height);
+                            ctx.strokeStyle = strokeCol;
+                            ctx.lineWidth = 1.7;
+                            ctx.lineCap = "round";
+                            const kind = pwrItem.modelData.id;
+                            if (kind === "suspend") {
+                                ctx.beginPath();
+                                ctx.arc(9.5, 9, 5.5, 0.35 * Math.PI, 1.65 * Math.PI);
+                                ctx.stroke();
+                            } else if (kind === "reboot") {
+                                ctx.beginPath();
+                                ctx.arc(9, 9, 5.5, 0.25 * Math.PI, 1.85 * Math.PI);
+                                ctx.stroke();
+                                ctx.beginPath();
+                                ctx.moveTo(13.5, 3.5);
+                                ctx.lineTo(14.5, 6.5);
+                                ctx.lineTo(11.5, 6.5);
+                                ctx.stroke();
+                            } else {
+                                ctx.beginPath();
+                                ctx.arc(9, 9.5, 5.5, -0.32 * Math.PI, 1.32 * Math.PI);
+                                ctx.stroke();
+                                ctx.beginPath();
+                                ctx.moveTo(9, 3);
+                                ctx.lineTo(9, 8.5);
+                                ctx.stroke();
+                            }
+                        }
+                    }
+
+                    MouseArea {
+                        id: pwrMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: surfaceRoot.handlePowerClick(pwrItem.modelData.id, pwrItem.modelData.cmd)
+                    }
+                }
+
+                Text {
+                    visible: pBar.showLabels
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    text: pwrItem.isConfirming ? I18n.t("lock_confirm") : I18n.t(pwrItem.modelData.labelKey)
+                    font.family: Theme.fontDisplay
+                    font.pixelSize: 10
+                    font.bold: pwrItem.isConfirming
+                    color: pwrItem.isConfirming ? surfaceRoot.lockError : "#dcdce6"
+                }
+            }
+        }
+    }
+
+    component MediaStrip: Column {
+        id: mStrip
+        property int artSize: 40
+        spacing: 8
+
+        RowLayout {
+            width: parent.width
+            spacing: 10
+
+            Rectangle {
+                Layout.preferredWidth: mStrip.artSize
+                Layout.preferredHeight: mStrip.artSize
+                radius: 8
+                color: Qt.rgba(0.96, 0.96, 0.98, 0.08)
+                clip: true
+
+                Image {
+                    anchors.fill: parent
+                    source: (surfaceRoot.activePlayer && surfaceRoot.activePlayer.trackArtUrl) ? surfaceRoot.activePlayer.trackArtUrl : ""
+                    fillMode: Image.PreserveAspectCrop
+                    asynchronous: true
+                }
+            }
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 1
+                Text {
+                    Layout.fillWidth: true
+                    text: (surfaceRoot.activePlayer && surfaceRoot.activePlayer.trackTitle) ? surfaceRoot.activePlayer.trackTitle : ""
+                    font.family: Theme.fontDisplay
+                    font.pixelSize: 12
+                    font.bold: true
+                    color: "#f4f4f8"
+                    elide: Text.ElideRight
+                }
+                Text {
+                    Layout.fillWidth: true
+                    text: (surfaceRoot.activePlayer && surfaceRoot.activePlayer.trackArtist) ? surfaceRoot.activePlayer.trackArtist : ""
+                    font.family: Theme.fontDisplay
+                    font.pixelSize: 11
+                    color: "#dcdce6"
+                    elide: Text.ElideRight
+                }
+            }
+
+            RowLayout {
+                spacing: 8
+                Text {
+                    text: "⏮"
+                    font.pixelSize: 13
+                    color: "#dcdce6"
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: if (surfaceRoot.activePlayer && surfaceRoot.activePlayer.canGoPrevious) surfaceRoot.activePlayer.previous()
+                    }
+                }
+                Text {
+                    text: surfaceRoot.isPlaying ? "⏸" : "▶"
+                    font.pixelSize: 14
+                    color: surfaceRoot.lockAccent
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: if (surfaceRoot.activePlayer && surfaceRoot.activePlayer.canTogglePlaying) surfaceRoot.activePlayer.togglePlaying()
+                    }
+                }
+                Text {
+                    text: "⏭"
+                    font.pixelSize: 13
+                    color: "#dcdce6"
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: if (surfaceRoot.activePlayer && surfaceRoot.activePlayer.canGoNext) surfaceRoot.activePlayer.next()
+                    }
+                }
+            }
+        }
+
+        Rectangle {
+            width: parent.width
+            height: 2
+            radius: 1
+            color: Qt.rgba(0.96, 0.96, 0.98, 0.16)
+
+            Rectangle {
+                height: parent.height
+                radius: 1
+                color: surfaceRoot.lockAccent
+                width: {
+                    if (!surfaceRoot.activePlayer || !surfaceRoot.activePlayer.length || surfaceRoot.activePlayer.length <= 0) return 0;
+                    const ratio = Math.max(0, Math.min(1, (surfaceRoot.activePlayer.position || 0) / surfaceRoot.activePlayer.length));
+                    return parent.width * ratio;
+                }
+            }
+        }
+    }
+
+    component StatusFeedback: Text {
+        visible: surfaceRoot.capsLockOn || surfaceRoot.errorMessage !== ""
+        horizontalAlignment: Text.AlignHCenter
+        text: surfaceRoot.errorMessage !== "" ? surfaceRoot.errorMessage : I18n.t("lock_caps_lock")
+        font.family: Theme.fontDisplay
+        font.pixelSize: 11
+        font.bold: surfaceRoot.errorMessage !== ""
+        color: surfaceRoot.errorMessage !== "" ? surfaceRoot.lockError : surfaceRoot.lockAccent
+    }
+
+    // ── Background Layers ───────────────────────────────────────
+    // Sharp wallpaper (used by side-card right side & notch-frame fullscreen)
     Image {
         id: sharpBg
         property int fallbackStep: 0
         anchors.fill: parent
+        visible: surfaceRoot.activePreset === "side-card" || surfaceRoot.activePreset === "notch-frame"
         source: {
             if (fallbackStep === 0) return surfaceRoot.sharpWallpaperPath;
             if (fallbackStep === 1 && surfaceRoot.cacheDir) return "file://" + surfaceRoot.cacheDir + "/twili/lock_wallpaper.png";
@@ -76,11 +385,21 @@ Rectangle {
         }
     }
 
-    // Live wallpaper (video / gif) on the right side when locked
+    // Pre-blurred wallpaper fullscreen (used by caelestia-bento & minimal-center)
+    Image {
+        anchors.fill: parent
+        visible: surfaceRoot.activePreset === "caelestia-bento" || surfaceRoot.activePreset === "minimal-center"
+        source: surfaceRoot.lockWallpaperPath
+        fillMode: Image.PreserveAspectCrop
+        asynchronous: false
+        cache: false
+    }
+
+    // Live wallpaper (video / gif) when sharp background is shown
     AnimatedImage {
         anchors.fill: parent
-        visible: surfaceRoot.isGifWallpaper
-        playing: surfaceRoot.locked && surfaceRoot.isGifWallpaper
+        visible: (surfaceRoot.activePreset === "side-card" || surfaceRoot.activePreset === "notch-frame") && surfaceRoot.isGifWallpaper
+        playing: surfaceRoot.locked && visible
         source: surfaceRoot.isGifWallpaper ? ("file://" + Theme.wallpaperPath) : ""
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
@@ -88,7 +407,7 @@ Rectangle {
 
     Loader {
         anchors.fill: parent
-        active: surfaceRoot.locked && surfaceRoot.isVideoWallpaper
+        active: surfaceRoot.locked && surfaceRoot.isVideoWallpaper && (surfaceRoot.activePreset === "side-card" || surfaceRoot.activePreset === "notch-frame")
         sourceComponent: Component {
             Item {
                 Component.onCompleted: {
@@ -101,78 +420,747 @@ Rectangle {
         }
     }
 
-    // 2. Left Frosted Split Panel (~38%) with pixel-aligned pre-blurred crop
+    // Dark scrim for blurred fullscreen styles
+    Rectangle {
+        anchors.fill: parent
+        visible: surfaceRoot.activePreset === "caelestia-bento" || surfaceRoot.activePreset === "minimal-center"
+        color: "#0e0e14"
+        opacity: surfaceRoot.activePreset === "minimal-center" ? 0.50 : 0.42
+    }
+
+    // Pointer activity detector for Minimalista reveal
+    MouseArea {
+        anchors.fill: parent
+        enabled: surfaceRoot.activePreset === "minimal-center"
+        hoverEnabled: true
+        acceptedButtons: Qt.NoButton
+        onPositionChanged: {
+            surfaceRoot.pointerActive = true;
+            pointerHideTimer.restart();
+        }
+    }
+
+    // ── Animated Content Wrapper (220ms opacity + 8px offset) ───
     Item {
-        id: leftPanel
-        width: Math.max(400, parent.width * 0.38)
-        height: parent.height
-        clip: true
-
-        Image {
-            x: 0
-            y: 0
-            width: surfaceRoot.width
-            height: surfaceRoot.height
-            source: surfaceRoot.lockWallpaperPath
-            fillMode: Image.PreserveAspectCrop
-            asynchronous: false
-            cache: false
+        id: contentStage
+        anchors.fill: parent
+        opacity: surfaceRoot._entered ? 1.0 : 0.0
+        transform: Translate {
+            y: surfaceRoot._entered ? 0 : 8
+            Behavior on y { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
         }
+        Behavior on opacity { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
 
-        Rectangle {
-            anchors.fill: parent
-            color: "#0e0e14"
-            opacity: 0.46
-        }
-
-        Rectangle {
-            width: 1
+        // ========================================================
+        // STYLE 1: LATERAL (side-card) — Default & Fallback
+        // ========================================================
+        Item {
+            id: sideCardLayout
+            visible: surfaceRoot.activePreset === "side-card"
+            width: Math.max(400, parent.width * 0.38)
             height: parent.height
-            anchors.right: parent.right
-            color: surfaceRoot.dividerState === "error"
-                ? Theme.error
-                : (surfaceRoot.dividerState === "auth" ? Theme.accent : Qt.rgba(0.96, 0.96, 0.98, 0.14))
-            Behavior on color { ColorAnimation { duration: 150 } }
+            clip: true
+
+            Image {
+                x: 0
+                y: 0
+                width: surfaceRoot.width
+                height: surfaceRoot.height
+                source: surfaceRoot.lockWallpaperPath
+                fillMode: Image.PreserveAspectCrop
+                asynchronous: false
+                cache: false
+            }
+
+            Rectangle {
+                anchors.fill: parent
+                color: "#0e0e14"
+                opacity: 0.46
+            }
+
+            Rectangle {
+                width: 1
+                height: parent.height
+                anchors.right: parent.right
+                color: surfaceRoot.dividerState === "error"
+                    ? surfaceRoot.lockError
+                    : (surfaceRoot.dividerState === "auth" ? surfaceRoot.lockAccent : Qt.rgba(0.96, 0.96, 0.98, 0.14))
+                Behavior on color { ColorAnimation { duration: 150 } }
+            }
+
+            Column {
+                anchors.centerIn: parent
+                width: Math.min(340, parent.width * 0.82)
+                spacing: 22
+
+                Column {
+                    width: parent.width
+                    spacing: 6
+
+                    Row {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        spacing: 4
+
+                        Text {
+                            anchors.baseline: sideMinsText.baseline
+                            text: surfaceRoot.hoursStr
+                            font.family: Theme.fontMono
+                            font.pixelSize: 80
+                            font.bold: true
+                            color: "#f4f4f8"
+                        }
+                        Text {
+                            anchors.baseline: sideMinsText.baseline
+                            text: ":"
+                            font.family: Theme.fontMono
+                            font.pixelSize: 72
+                            font.weight: Font.Light
+                            color: "#c8c8d4"
+                        }
+                        Text {
+                            id: sideMinsText
+                            text: surfaceRoot.minsStr
+                            font.family: Theme.fontMono
+                            font.pixelSize: 80
+                            font.weight: Font.Light
+                            color: surfaceRoot.lockAccent
+                        }
+                    }
+
+                    Text {
+                        width: parent.width
+                        horizontalAlignment: Text.AlignHCenter
+                        text: surfaceRoot.dateStr
+                        font.family: Theme.fontDisplay
+                        font.pixelSize: 13
+                        color: "#dcdce6"
+                    }
+
+                    Text {
+                        visible: surfaceRoot.weatherTemp !== ""
+                        width: parent.width
+                        horizontalAlignment: Text.AlignHCenter
+                        text: surfaceRoot.weatherTemp + (surfaceRoot.weatherCond ? (" · " + surfaceRoot.weatherCond) : "")
+                        font.family: Theme.fontDisplay
+                        font.pixelSize: 12
+                        color: "#f0f0f6"
+                    }
+                }
+
+                Column {
+                    width: parent.width
+                    spacing: 12
+
+                    Avatar {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        size: 64
+                        borderWidth: 1.5
+                        borderColor: surfaceRoot.lockAccent
+                        fallbackText: surfaceRoot.userName.slice(0, 1).toUpperCase()
+                        fallbackBg: Qt.rgba(surfaceRoot.lockAccent.r, surfaceRoot.lockAccent.g, surfaceRoot.lockAccent.b, 0.22)
+                    }
+
+                    Text {
+                        width: parent.width
+                        horizontalAlignment: Text.AlignHCenter
+                        text: surfaceRoot.userName
+                        font.family: Theme.fontDisplay
+                        font.pixelSize: 16
+                        font.weight: Font.DemiBold
+                        color: "#f4f4f8"
+                    }
+
+                    Item {
+                        id: sidePwdSlot
+                        width: parent.width
+                        height: 40
+                    }
+
+                    StatusFeedback { width: parent.width }
+                }
+
+                MediaStrip {
+                    visible: surfaceRoot.hasMedia
+                    width: parent.width
+                }
+
+                Text {
+                    width: parent.width
+                    horizontalAlignment: Text.AlignHCenter
+                    font.family: Theme.fontMono
+                    font.pixelSize: 11
+                    color: "#dcdce6"
+                    text: surfaceRoot.telemetryText
+                }
+
+                PowerBar {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                }
+            }
         }
 
-        // 3. Pure Floating Split-Glass Column (explicit horizontalCenter so nothing drifts)
+        // ========================================================
+        // STYLE 2: MUESCA (notch-frame) — Twili Signature
+        // ========================================================
+        Item {
+            id: notchFrameLayout
+            visible: surfaceRoot.activePreset === "notch-frame"
+            anchors.fill: parent
+
+            // Top Notch (flush with top edge: clock, date, weather)
+            Item {
+                id: topNotchWrap
+                anchors.top: parent.top
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: Math.min(540, parent.width * 0.44)
+                height: topNotchCol.implicitHeight + 34
+
+                Canvas {
+                    anchors.fill: parent
+                    onPaint: {
+                        const ctx = getContext("2d");
+                        ctx.clearRect(0, 0, width, height);
+                        const r = 24;
+                        const ear = 22;
+                        ctx.fillStyle = "rgba(16, 16, 22, 0.86)";
+                        ctx.beginPath();
+                        ctx.moveTo(0, 0);
+                        ctx.quadraticCurveTo(ear, 0, ear, ear);
+                        ctx.lineTo(ear, height - r);
+                        ctx.quadraticCurveTo(ear, height, ear + r, height);
+                        ctx.lineTo(width - ear - r, height);
+                        ctx.quadraticCurveTo(width - ear, height, width - ear, height - r);
+                        ctx.lineTo(width - ear, ear);
+                        ctx.quadraticCurveTo(width - ear, 0, width, 0);
+                        ctx.closePath();
+                        ctx.fill();
+                    }
+                }
+
+                Column {
+                    id: topNotchCol
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    anchors.top: parent.top
+                    anchors.topMargin: 12
+                    width: parent.width - 72
+                    spacing: 4
+
+                    Row {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        spacing: 4
+
+                        Text {
+                            anchors.baseline: notchMins.baseline
+                            text: surfaceRoot.hoursStr
+                            font.family: Theme.fontMono
+                            font.pixelSize: 64
+                            font.bold: true
+                            color: "#f4f4f8"
+                        }
+                        Text {
+                            anchors.baseline: notchMins.baseline
+                            text: ":"
+                            font.family: Theme.fontMono
+                            font.pixelSize: 56
+                            font.weight: Font.Light
+                            color: "#c8c8d4"
+                        }
+                        Text {
+                            id: notchMins
+                            text: surfaceRoot.minsStr
+                            font.family: Theme.fontMono
+                            font.pixelSize: 64
+                            font.weight: Font.Light
+                            color: surfaceRoot.lockAccent
+                        }
+                    }
+
+                    Text {
+                        width: parent.width
+                        horizontalAlignment: Text.AlignHCenter
+                        text: surfaceRoot.dateStr + (surfaceRoot.weatherTemp !== "" ? ("  ·  " + surfaceRoot.weatherTemp + (surfaceRoot.weatherCond ? (" " + surfaceRoot.weatherCond) : "")) : "")
+                        font.family: Theme.fontDisplay
+                        font.pixelSize: 12
+                        color: "#dcdce6"
+                        elide: Text.ElideRight
+                    }
+                }
+            }
+
+            // Bottom Notch (flush with bottom edge: avatar, username, password, power)
+            Item {
+                id: bottomNotchWrap
+                anchors.bottom: parent.bottom
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: Math.min(460, parent.width * 0.40)
+                height: bottomNotchCol.implicitHeight + 32
+
+                Canvas {
+                    anchors.fill: parent
+                    onPaint: {
+                        const ctx = getContext("2d");
+                        ctx.clearRect(0, 0, width, height);
+                        const r = 24;
+                        const ear = 22;
+                        ctx.fillStyle = "rgba(16, 16, 22, 0.88)";
+                        ctx.beginPath();
+                        ctx.moveTo(0, height);
+                        ctx.quadraticCurveTo(ear, height, ear, height - ear);
+                        ctx.lineTo(ear, r);
+                        ctx.quadraticCurveTo(ear, 0, ear + r, 0);
+                        ctx.lineTo(width - ear - r, 0);
+                        ctx.quadraticCurveTo(width - ear, 0, width - ear, r);
+                        ctx.lineTo(width - ear, height - ear);
+                        ctx.quadraticCurveTo(width - ear, height, width, height);
+                        ctx.closePath();
+                        ctx.fill();
+                    }
+                }
+
+                Column {
+                    id: bottomNotchCol
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    anchors.bottom: parent.bottom
+                    anchors.bottomMargin: 14
+                    width: parent.width - 84
+                    spacing: 10
+
+                    Row {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        spacing: 12
+
+                        Avatar {
+                            size: 48
+                            borderWidth: 1.5
+                            borderColor: surfaceRoot.lockAccent
+                            fallbackText: surfaceRoot.userName.slice(0, 1).toUpperCase()
+                            fallbackBg: Qt.rgba(surfaceRoot.lockAccent.r, surfaceRoot.lockAccent.g, surfaceRoot.lockAccent.b, 0.22)
+                        }
+
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: surfaceRoot.userName
+                            font.family: Theme.fontDisplay
+                            font.pixelSize: 16
+                            font.weight: Font.DemiBold
+                            color: "#f4f4f8"
+                        }
+                    }
+
+                    Item {
+                        id: notchPwdSlot
+                        width: parent.width
+                        height: 40
+                    }
+
+                    StatusFeedback { width: parent.width }
+
+                    PowerBar {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        buttonSize: 32
+                        itemSpacing: 20
+                    }
+                }
+            }
+
+            // Bottom-left discrete music pill
+            Rectangle {
+                visible: surfaceRoot.hasMedia
+                anchors.left: parent.left
+                anchors.bottom: parent.bottom
+                anchors.margins: 24
+                width: 290
+                height: notchMedia.implicitHeight + 22
+                radius: 16
+                color: Qt.rgba(0.06, 0.06, 0.09, 0.80)
+                border.width: 1
+                border.color: Qt.rgba(0.96, 0.96, 0.98, 0.14)
+
+                MediaStrip {
+                    id: notchMedia
+                    anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; margins: 12 }
+                    artSize: 36
+                }
+            }
+
+            // Bottom-right discrete status pill
+            Rectangle {
+                anchors.right: parent.right
+                anchors.bottom: parent.bottom
+                anchors.margins: 24
+                width: notchStatusTxt.implicitWidth + 28
+                height: 36
+                radius: 18
+                color: Qt.rgba(0.06, 0.06, 0.09, 0.80)
+                border.width: 1
+                border.color: Qt.rgba(0.96, 0.96, 0.98, 0.14)
+
+                Text {
+                    id: notchStatusTxt
+                    anchors.centerIn: parent
+                    font.family: Theme.fontMono
+                    font.pixelSize: 11
+                    color: "#e8e8f0"
+                    text: surfaceRoot.telemetryText
+                }
+            }
+        }
+
+        // ========================================================
+        // STYLE 3: COMPLETO (caelestia-bento) — 3-Column Bento
+        // ========================================================
         Column {
+            id: bentoLayout
+            visible: surfaceRoot.activePreset === "caelestia-bento"
             anchors.centerIn: parent
-            width: Math.min(340, parent.width * 0.82)
+            width: Math.min(1040, parent.width * 0.86)
             spacing: 22
 
-            // Hero Clock + Date + Weather (floating)
+            Rectangle {
+                width: parent.width
+                height: 360
+                radius: 22
+                color: Qt.rgba(0.07, 0.07, 0.10, 0.80)
+                border.width: 1
+                border.color: surfaceRoot.dividerState === "error"
+                    ? surfaceRoot.lockError
+                    : Qt.rgba(0.96, 0.96, 0.98, 0.14)
+
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.margins: 24
+                    spacing: 20
+
+                    // Column 1: Weather + Status
+                    Rectangle {
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        Layout.preferredWidth: 1
+                        radius: 16
+                        color: Qt.rgba(0.96, 0.96, 0.98, 0.05)
+                        border.width: 1
+                        border.color: Qt.rgba(0.96, 0.96, 0.98, 0.08)
+
+                        ColumnLayout {
+                            anchors.fill: parent
+                            anchors.margins: 18
+                            spacing: 14
+
+                            Text {
+                                text: I18n.t("lock_weather_label")
+                                font.family: Theme.fontDisplay
+                                font.pixelSize: 11
+                                font.bold: true
+                                color: surfaceRoot.lockAccent
+                            }
+
+                            ColumnLayout {
+                                spacing: 4
+                                Text {
+                                    text: surfaceRoot.weatherTemp !== "" ? surfaceRoot.weatherTemp : "--"
+                                    font.family: Theme.fontMono
+                                    font.pixelSize: 38
+                                    font.bold: true
+                                    color: "#f4f4f8"
+                                }
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: surfaceRoot.weatherCond !== "" ? surfaceRoot.weatherCond : "—"
+                                    font.family: Theme.fontDisplay
+                                    font.pixelSize: 13
+                                    color: "#dcdce6"
+                                    elide: Text.ElideRight
+                                }
+                            }
+
+                            Item { Layout.fillHeight: true }
+
+                            Rectangle {
+                                Layout.fillWidth: true
+                                height: 1
+                                color: Qt.rgba(0.96, 0.96, 0.98, 0.10)
+                            }
+
+                            Text {
+                                text: I18n.t("lock_status_label")
+                                font.family: Theme.fontDisplay
+                                font.pixelSize: 11
+                                font.bold: true
+                                color: surfaceRoot.lockAccent
+                            }
+
+                            Text {
+                                Layout.fillWidth: true
+                                font.family: Theme.fontMono
+                                font.pixelSize: 12
+                                color: "#e8e8f0"
+                                text: surfaceRoot.telemetryText
+                                wrapMode: Text.WordWrap
+                            }
+                        }
+                    }
+
+                    // Column 2: Clock, Avatar, Username, Password
+                    Column {
+                        Layout.fillWidth: true
+                        Layout.preferredWidth: 1.35
+                        Layout.alignment: Qt.AlignVCenter
+                        spacing: 12
+
+                        Row {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            spacing: 4
+
+                            Text {
+                                anchors.baseline: bentoMins.baseline
+                                text: surfaceRoot.hoursStr
+                                font.family: Theme.fontMono
+                                font.pixelSize: 66
+                                font.bold: true
+                                color: "#f4f4f8"
+                            }
+                            Text {
+                                anchors.baseline: bentoMins.baseline
+                                text: ":"
+                                font.family: Theme.fontMono
+                                font.pixelSize: 58
+                                font.weight: Font.Light
+                                color: "#c8c8d4"
+                            }
+                            Text {
+                                id: bentoMins
+                                text: surfaceRoot.minsStr
+                                font.family: Theme.fontMono
+                                font.pixelSize: 66
+                                font.weight: Font.Light
+                                color: surfaceRoot.lockAccent
+                            }
+                        }
+
+                        Text {
+                            width: parent.width
+                            horizontalAlignment: Text.AlignHCenter
+                            text: surfaceRoot.dateStr
+                            font.family: Theme.fontDisplay
+                            font.pixelSize: 12
+                            color: "#dcdce6"
+                        }
+
+                        Avatar {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            size: 62
+                            borderWidth: 1.5
+                            borderColor: surfaceRoot.lockAccent
+                            fallbackText: surfaceRoot.userName.slice(0, 1).toUpperCase()
+                            fallbackBg: Qt.rgba(surfaceRoot.lockAccent.r, surfaceRoot.lockAccent.g, surfaceRoot.lockAccent.b, 0.22)
+                        }
+
+                        Text {
+                            width: parent.width
+                            horizontalAlignment: Text.AlignHCenter
+                            text: surfaceRoot.userName
+                            font.family: Theme.fontDisplay
+                            font.pixelSize: 15
+                            font.weight: Font.DemiBold
+                            color: "#f4f4f8"
+                        }
+
+                        Item {
+                            id: bentoPwdSlot
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            width: Math.min(310, parent.width)
+                            height: 40
+                        }
+
+                        StatusFeedback { width: parent.width }
+                    }
+
+                    // Column 3: Music with large cover art
+                    Rectangle {
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        Layout.preferredWidth: 1
+                        radius: 16
+                        color: Qt.rgba(0.96, 0.96, 0.98, 0.05)
+                        border.width: 1
+                        border.color: Qt.rgba(0.96, 0.96, 0.98, 0.08)
+
+                        ColumnLayout {
+                            anchors.fill: parent
+                            anchors.margins: 18
+                            spacing: 12
+
+                            Text {
+                                text: I18n.t("lock_music_label")
+                                font.family: Theme.fontDisplay
+                                font.pixelSize: 11
+                                font.bold: true
+                                color: surfaceRoot.lockAccent
+                            }
+
+                            Item {
+                                visible: !surfaceRoot.hasMedia
+                                Layout.fillWidth: true
+                                Layout.fillHeight: true
+
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: I18n.t("lock_no_media")
+                                    font.family: Theme.fontDisplay
+                                    font.pixelSize: 12
+                                    color: "#b8b8c6"
+                                }
+                            }
+
+                            ColumnLayout {
+                                visible: surfaceRoot.hasMedia
+                                Layout.fillWidth: true
+                                Layout.fillHeight: true
+                                spacing: 10
+
+                                Rectangle {
+                                    Layout.alignment: Qt.AlignHCenter
+                                    Layout.preferredWidth: 112
+                                    Layout.preferredHeight: 112
+                                    radius: 14
+                                    color: Qt.rgba(0.96, 0.96, 0.98, 0.08)
+                                    clip: true
+
+                                    Image {
+                                        anchors.fill: parent
+                                        source: (surfaceRoot.activePlayer && surfaceRoot.activePlayer.trackArtUrl) ? surfaceRoot.activePlayer.trackArtUrl : ""
+                                        fillMode: Image.PreserveAspectCrop
+                                        asynchronous: true
+                                    }
+                                }
+
+                                Text {
+                                    Layout.fillWidth: true
+                                    horizontalAlignment: Text.AlignHCenter
+                                    text: (surfaceRoot.activePlayer && surfaceRoot.activePlayer.trackTitle) ? surfaceRoot.activePlayer.trackTitle : ""
+                                    font.family: Theme.fontDisplay
+                                    font.pixelSize: 13
+                                    font.bold: true
+                                    color: "#f4f4f8"
+                                    elide: Text.ElideRight
+                                }
+
+                                Text {
+                                    Layout.fillWidth: true
+                                    horizontalAlignment: Text.AlignHCenter
+                                    text: (surfaceRoot.activePlayer && surfaceRoot.activePlayer.trackArtist) ? surfaceRoot.activePlayer.trackArtist : ""
+                                    font.family: Theme.fontDisplay
+                                    font.pixelSize: 11
+                                    color: "#dcdce6"
+                                    elide: Text.ElideRight
+                                }
+
+                                RowLayout {
+                                    Layout.alignment: Qt.AlignHCenter
+                                    spacing: 18
+
+                                    Text {
+                                        text: "⏮"
+                                        font.pixelSize: 16
+                                        color: "#dcdce6"
+                                        MouseArea {
+                                            anchors.fill: parent
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: if (surfaceRoot.activePlayer && surfaceRoot.activePlayer.canGoPrevious) surfaceRoot.activePlayer.previous()
+                                        }
+                                    }
+                                    Text {
+                                        text: surfaceRoot.isPlaying ? "⏸" : "▶"
+                                        font.pixelSize: 18
+                                        color: surfaceRoot.lockAccent
+                                        MouseArea {
+                                            anchors.fill: parent
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: if (surfaceRoot.activePlayer && surfaceRoot.activePlayer.canTogglePlaying) surfaceRoot.activePlayer.togglePlaying()
+                                        }
+                                    }
+                                    Text {
+                                        text: "⏭"
+                                        font.pixelSize: 16
+                                        color: "#dcdce6"
+                                        MouseArea {
+                                            anchors.fill: parent
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: if (surfaceRoot.activePlayer && surfaceRoot.activePlayer.canGoNext) surfaceRoot.activePlayer.next()
+                                        }
+                                    }
+                                }
+
+                                Rectangle {
+                                    Layout.fillWidth: true
+                                    height: 3
+                                    radius: 1.5
+                                    color: Qt.rgba(0.96, 0.96, 0.98, 0.16)
+
+                                    Rectangle {
+                                        height: parent.height
+                                        radius: 1.5
+                                        color: surfaceRoot.lockAccent
+                                        width: {
+                                            if (!surfaceRoot.activePlayer || !surfaceRoot.activePlayer.length || surfaceRoot.activePlayer.length <= 0) return 0;
+                                            const ratio = Math.max(0, Math.min(1, (surfaceRoot.activePlayer.position || 0) / surfaceRoot.activePlayer.length));
+                                            return parent.width * ratio;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            PowerBar {
+                anchors.horizontalCenter: parent.horizontalCenter
+                itemSpacing: 32
+            }
+        }
+
+        // ========================================================
+        // STYLE 4: MINIMALISTA (minimal-center)
+        // ========================================================
+        Column {
+            id: minimalLayout
+            visible: surfaceRoot.activePreset === "minimal-center"
+            anchors.centerIn: parent
+            width: Math.min(440, parent.width * 0.7)
+            spacing: 18
+
             Column {
                 width: parent.width
                 spacing: 6
 
                 Row {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    spacing: 4
+                    spacing: 6
 
                     Text {
-                        anchors.baseline: minsText.baseline
+                        anchors.baseline: minMins.baseline
                         text: surfaceRoot.hoursStr
                         font.family: Theme.fontMono
-                        font.pixelSize: 80
+                        font.pixelSize: 112
                         font.bold: true
                         color: "#f4f4f8"
                     }
                     Text {
-                        anchors.baseline: minsText.baseline
+                        anchors.baseline: minMins.baseline
                         text: ":"
                         font.family: Theme.fontMono
-                        font.pixelSize: 72
+                        font.pixelSize: 98
                         font.weight: Font.Light
                         color: "#c8c8d4"
                     }
                     Text {
-                        id: minsText
+                        id: minMins
                         text: surfaceRoot.minsStr
                         font.family: Theme.fontMono
-                        font.pixelSize: 80
+                        font.pixelSize: 112
                         font.weight: Font.Light
-                        color: Theme.accent
+                        color: surfaceRoot.lockAccent
                     }
                 }
 
@@ -181,316 +1169,104 @@ Rectangle {
                     horizontalAlignment: Text.AlignHCenter
                     text: surfaceRoot.dateStr
                     font.family: Theme.fontDisplay
-                    font.pixelSize: 13
+                    font.pixelSize: 15
                     color: "#dcdce6"
                 }
-
-                Text {
-                    visible: surfaceRoot.weatherTemp !== ""
-                    width: parent.width
-                    horizontalAlignment: Text.AlignHCenter
-                    text: surfaceRoot.weatherTemp + (surfaceRoot.weatherCond ? (" · " + surfaceRoot.weatherCond) : "")
-                    font.family: Theme.fontDisplay
-                    font.pixelSize: 12
-                    color: "#f0f0f6"
-                }
             }
 
-            // Identity + Minimalist PAM Input (floating)
-            Column {
-                id: authBlock
-                width: parent.width
-                spacing: 12
-
-                property real shakeOffset: 0
-                transform: Translate { x: authBlock.shakeOffset }
-
-                SequentialAnimation {
-                    id: shakeAnim
-                    NumberAnimation { target: authBlock; property: "shakeOffset"; to: -8; duration: 30 }
-                    NumberAnimation { target: authBlock; property: "shakeOffset"; to: 8; duration: 30 }
-                    NumberAnimation { target: authBlock; property: "shakeOffset"; to: -5; duration: 30 }
-                    NumberAnimation { target: authBlock; property: "shakeOffset"; to: 0; duration: 30 }
-                }
-
-                // 64x64 circular avatar
-                Avatar {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    size: 64
-                    borderWidth: 1.5
-                    fallbackText: surfaceRoot.userName.slice(0, 1).toUpperCase()
-                    fallbackBg: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.22)
-                }
-
-                Text {
-                    width: parent.width
-                    horizontalAlignment: Text.AlignHCenter
-                    text: surfaceRoot.userName
-                    font.family: Theme.fontDisplay
-                    font.pixelSize: 16
-                    font.weight: Font.DemiBold
-                    color: "#f4f4f8"
-                }
-
-                // Translucent password pill (centered dots, no placeholder noise)
-                Rectangle {
-                    width: parent.width
-                    height: 40
-                    radius: 20
-                    color: Qt.rgba(0, 0, 0, 0.28)
-                    border.width: 1.5
-                    border.color: surfaceRoot.errorMessage !== ""
-                        ? Theme.error
-                        : (pwdField.text.length > 0 ? Theme.accent : Qt.rgba(0.96, 0.96, 0.98, 0.30))
-
-                    TextInput {
-                        id: pwdField
-                        objectName: "lock_password_input"
-                        anchors.fill: parent
-                        anchors.leftMargin: 16
-                        anchors.rightMargin: 16
-                        horizontalAlignment: TextInput.AlignHCenter
-                        verticalAlignment: TextInput.AlignVCenter
-                        echoMode: TextInput.Password
-                        text: surfaceRoot.passwordText
-                        font.family: Theme.fontDisplay
-                        font.pixelSize: 14
-                        color: "#f4f4f8"
-                        clip: true
-                        focus: true
-                        enabled: !surfaceRoot.authenticating
-                        onTextEdited: surfaceRoot.passwordEdited(text)
-                        onAccepted: surfaceRoot.passwordSubmitted()
-                        Keys.onPressed: event => {
-                            if (event.key === Qt.Key_CapsLock) {
-                                surfaceRoot.capsLockToggled();
-                            }
-                        }
-
-                        Connections {
-                            target: surfaceRoot
-                            function onPasswordTextChanged(): void {
-                                if (pwdField.text !== surfaceRoot.passwordText) {
-                                    pwdField.text = surfaceRoot.passwordText;
-                                }
-                            }
-                        }
-
-                        Component.onCompleted: Qt.callLater(function() { pwdField.forceActiveFocus(); })
-                    }
-                }
-
-                Text {
-                    visible: surfaceRoot.capsLockOn || surfaceRoot.errorMessage !== ""
-                    width: parent.width
-                    horizontalAlignment: Text.AlignHCenter
-                    text: surfaceRoot.errorMessage !== "" ? surfaceRoot.errorMessage : "Caps Lock activo"
-                    font.family: Theme.fontDisplay
-                    font.pixelSize: 11
-                    color: surfaceRoot.errorMessage !== "" ? Theme.error : Theme.accent
-                }
-            }
-
-            // Compact Floating MPRIS Media (no box)
-            Column {
-                visible: surfaceRoot.activePlayer !== null && ((surfaceRoot.activePlayer.trackTitle || "") !== "" || surfaceRoot.isPlaying)
-                width: parent.width
-                spacing: 8
-
-                RowLayout {
-                    width: parent.width
-                    spacing: 10
-
-                    Rectangle {
-                        Layout.preferredWidth: 40
-                        Layout.preferredHeight: 40
-                        radius: 8
-                        color: Qt.rgba(0.96, 0.96, 0.98, 0.08)
-                        clip: true
-
-                        Image {
-                            anchors.fill: parent
-                            source: (surfaceRoot.activePlayer && surfaceRoot.activePlayer.trackArtUrl) ? surfaceRoot.activePlayer.trackArtUrl : ""
-                            fillMode: Image.PreserveAspectCrop
-                            asynchronous: true
-                        }
-                    }
-
-                    ColumnLayout {
-                        Layout.fillWidth: true
-                        spacing: 1
-                        Text {
-                            Layout.fillWidth: true
-                            text: (surfaceRoot.activePlayer && surfaceRoot.activePlayer.trackTitle) ? surfaceRoot.activePlayer.trackTitle : ""
-                            font.family: Theme.fontDisplay
-                            font.pixelSize: 12
-                            font.bold: true
-                            color: "#f4f4f8"
-                            elide: Text.ElideRight
-                        }
-                        Text {
-                            Layout.fillWidth: true
-                            text: (surfaceRoot.activePlayer && surfaceRoot.activePlayer.trackArtist) ? surfaceRoot.activePlayer.trackArtist : ""
-                            font.family: Theme.fontDisplay
-                            font.pixelSize: 11
-                            color: "#dcdce6"
-                            elide: Text.ElideRight
-                        }
-                    }
-
-                    RowLayout {
-                        spacing: 8
-                        Text {
-                            text: "⏮"
-                            font.pixelSize: 13
-                            color: "#dcdce6"
-                            MouseArea {
-                                anchors.fill: parent
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: if (surfaceRoot.activePlayer && surfaceRoot.activePlayer.canGoPrevious) surfaceRoot.activePlayer.previous()
-                            }
-                        }
-                        Text {
-                            text: surfaceRoot.isPlaying ? "⏸" : "▶"
-                            font.pixelSize: 14
-                            color: Theme.accent
-                            MouseArea {
-                                anchors.fill: parent
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: if (surfaceRoot.activePlayer && surfaceRoot.activePlayer.canTogglePlaying) surfaceRoot.activePlayer.togglePlaying()
-                            }
-                        }
-                        Text {
-                            text: "⏭"
-                            font.pixelSize: 13
-                            color: "#dcdce6"
-                            MouseArea {
-                                anchors.fill: parent
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: if (surfaceRoot.activePlayer && surfaceRoot.activePlayer.canGoNext) surfaceRoot.activePlayer.next()
-                            }
-                        }
-                    }
-                }
-
-                Rectangle {
-                    width: parent.width
-                    height: 2
-                    radius: 1
-                    color: Qt.rgba(0.96, 0.96, 0.98, 0.14)
-
-                    Rectangle {
-                        height: parent.height
-                        radius: 1
-                        color: Theme.accent
-                        width: {
-                            if (!surfaceRoot.activePlayer || !surfaceRoot.activePlayer.length || surfaceRoot.activePlayer.length <= 0) return 0;
-                            const ratio = Math.max(0, Math.min(1, (surfaceRoot.activePlayer.position || 0) / surfaceRoot.activePlayer.length));
-                            return parent.width * ratio;
-                        }
-                    }
-                }
-            }
-
-            // Single-line telemetry (no box)
-            Text {
-                width: parent.width
-                horizontalAlignment: Text.AlignHCenter
-                font.family: Theme.fontMono
-                font.pixelSize: 11
-                color: "#dcdce6"
-                text: {
-                    const parts = [];
-                    if (BatteryService.hasBattery) parts.push((BatteryService.isCharging ? "⚡" : "") + BatteryService.batteryPercent + "%");
-                    parts.push(NotificationService.count + (NotificationService.count === 1 ? " notif" : " notifs"));
-                    if (surfaceRoot.kbLayout !== "") parts.push(surfaceRoot.kbLayout);
-                    return parts.join(" · ");
-                }
-            }
-
-            // Bottom Power Controls (Suspend, Reboot, Shutdown)
-            Row {
+            // Avatar revealed on pointer move
+            Avatar {
                 anchors.horizontalCenter: parent.horizontalCenter
-                spacing: 24
+                size: 56
+                borderWidth: 1.5
+                borderColor: surfaceRoot.lockAccent
+                fallbackText: surfaceRoot.userName.slice(0, 1).toUpperCase()
+                fallbackBg: Qt.rgba(surfaceRoot.lockAccent.r, surfaceRoot.lockAccent.g, surfaceRoot.lockAccent.b, 0.22)
+                opacity: surfaceRoot.pointerActive ? 1.0 : 0.0
+                Behavior on opacity { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+            }
 
-                Repeater {
-                    model: [
-                        { id: "suspend", label: "Suspender", cmd: ["systemctl", "suspend"] },
-                        { id: "reboot",  label: "Reiniciar", cmd: ["systemctl", "reboot"] },
-                        { id: "power",   label: "Apagar",    cmd: ["systemctl", "poweroff"] }
-                    ]
+            Item {
+                id: minPwdSlot
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: Math.min(310, parent.width)
+                height: 40
+            }
 
-                    delegate: Column {
-                        id: pwrItem
-                        required property var modelData
-                        spacing: 5
+            StatusFeedback { width: parent.width }
 
-                        Rectangle {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            width: 36
-                            height: 36
-                            radius: 18
-                            color: pwrMouse.containsMouse ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.22) : Qt.rgba(0, 0, 0, 0.22)
-                            border.width: 1
-                            border.color: pwrMouse.containsMouse ? Theme.accent : Qt.rgba(0.96, 0.96, 0.98, 0.35)
+            // Power buttons revealed on pointer move
+            PowerBar {
+                anchors.horizontalCenter: parent.horizontalCenter
+                opacity: surfaceRoot.pointerActive ? 1.0 : 0.0
+                enabled: surfaceRoot.pointerActive
+                Behavior on opacity { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+            }
+        }
+    }
 
-                            Canvas {
-                                anchors.centerIn: parent
-                                width: 18
-                                height: 18
-                                property color strokeCol: pwrMouse.containsMouse ? Theme.accent : "#f4f4f8"
-                                onStrokeColChanged: requestPaint()
-                                onPaint: {
-                                    const ctx = getContext("2d");
-                                    ctx.clearRect(0, 0, width, height);
-                                    ctx.strokeStyle = strokeCol;
-                                    ctx.lineWidth = 1.7;
-                                    ctx.lineCap = "round";
-                                    const kind = pwrItem.modelData.id;
-                                    if (kind === "suspend") {
-                                        ctx.beginPath();
-                                        ctx.arc(9.5, 9, 5.5, 0.35 * Math.PI, 1.65 * Math.PI);
-                                        ctx.stroke();
-                                    } else if (kind === "reboot") {
-                                        ctx.beginPath();
-                                        ctx.arc(9, 9, 5.5, 0.25 * Math.PI, 1.85 * Math.PI);
-                                        ctx.stroke();
-                                        ctx.beginPath();
-                                        ctx.moveTo(13.5, 3.5);
-                                        ctx.lineTo(14.5, 6.5);
-                                        ctx.lineTo(11.5, 6.5);
-                                        ctx.stroke();
-                                    } else {
-                                        ctx.beginPath();
-                                        ctx.arc(9, 9.5, 5.5, -0.32 * Math.PI, 1.32 * Math.PI);
-                                        ctx.stroke();
-                                        ctx.beginPath();
-                                        ctx.moveTo(9, 3);
-                                        ctx.lineTo(9, 8.5);
-                                        ctx.stroke();
-                                    }
-                                }
-                            }
+    // ── Single Shared Password Field (reparented into active style's slot) ──
+    Rectangle {
+        id: pwdPill
+        parent: {
+            if (surfaceRoot.activePreset === "notch-frame") return notchPwdSlot;
+            if (surfaceRoot.activePreset === "caelestia-bento") return bentoPwdSlot;
+            if (surfaceRoot.activePreset === "minimal-center") return minPwdSlot;
+            return sidePwdSlot;
+        }
+        anchors.fill: parent
+        radius: 20
+        color: Qt.rgba(0, 0, 0, 0.32)
+        border.width: 1.5
+        border.color: surfaceRoot.errorMessage !== ""
+            ? surfaceRoot.lockError
+            : (pwdField.text.length > 0 ? surfaceRoot.lockAccent : Qt.rgba(0.96, 0.96, 0.98, 0.34))
 
-                            MouseArea {
-                                id: pwrMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: Quickshell.execDetached(pwrItem.modelData.cmd)
-                            }
-                        }
+        property real shakeOffset: 0
+        transform: Translate { x: pwdPill.shakeOffset }
 
-                        Text {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            text: pwrItem.modelData.label
-                            font.family: Theme.fontDisplay
-                            font.pixelSize: 10
-                            color: "#dcdce6"
-                        }
+        SequentialAnimation {
+            id: shakeAnim
+            NumberAnimation { target: pwdPill; property: "shakeOffset"; to: -8; duration: 30 }
+            NumberAnimation { target: pwdPill; property: "shakeOffset"; to: 8; duration: 30 }
+            NumberAnimation { target: pwdPill; property: "shakeOffset"; to: -5; duration: 30 }
+            NumberAnimation { target: pwdPill; property: "shakeOffset"; to: 0; duration: 30 }
+        }
+
+        TextInput {
+            id: pwdField
+            objectName: "lock_password_input"
+            anchors.fill: parent
+            anchors.leftMargin: 16
+            anchors.rightMargin: 16
+            horizontalAlignment: TextInput.AlignHCenter
+            verticalAlignment: TextInput.AlignVCenter
+            echoMode: TextInput.Password
+            text: surfaceRoot.passwordText
+            font.family: Theme.fontDisplay
+            font.pixelSize: 14
+            color: "#f4f4f8"
+            clip: true
+            focus: true
+            enabled: !surfaceRoot.authenticating
+            onTextEdited: surfaceRoot.passwordEdited(text)
+            onAccepted: surfaceRoot.passwordSubmitted()
+            Keys.onPressed: event => {
+                if (event.key === Qt.Key_CapsLock) {
+                    surfaceRoot.capsLockToggled();
+                }
+            }
+
+            Connections {
+                target: surfaceRoot
+                function onPasswordTextChanged(): void {
+                    if (pwdField.text !== surfaceRoot.passwordText) {
+                        pwdField.text = surfaceRoot.passwordText;
                     }
                 }
             }
+
+            Component.onCompleted: Qt.callLater(function() { pwdField.forceActiveFocus(); })
         }
     }
 }
