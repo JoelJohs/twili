@@ -127,11 +127,20 @@ PanelWindow {
     Connections {
         target: ConfigService
         function onFocusModeActiveChanged() {
-            if (!ConfigService.focusModeActive) {
+            if (ConfigService.focusModeActive) {
+                root.dismissTrackToast();
+            } else {
                 focusGraceTimer.stop();
                 root.focusGraceActive = false;
                 root.focusHovered = false;
             }
+        }
+    }
+
+    Connections {
+        target: ShellState
+        function onDndChanged() {
+            if (ShellState.dnd) root.dismissTrackToast();
         }
     }
 
@@ -484,6 +493,56 @@ PanelWindow {
     property bool _lastOsdMuted: false
     property int _lastOsdBright: -1
 
+    // ── In-Notch Track Change Toast (5.2) ────────────────────
+    property bool isTrackToastActive: false
+    property string _lastAnnouncedTrackKey: ""
+
+    function _currentTrackKey(): string {
+        var t = (root.trackTitle || "").trim();
+        var a = (root.trackArtist || "").trim();
+        return (t === "" && a === "") ? "" : (t + "\n" + a);
+    }
+
+    function dismissTrackToast(): void {
+        trackSettleTimer.stop();
+        trackToastDismissTimer.stop();
+        root.isTrackToastActive = false;
+    }
+
+    function _scheduleTrackToast(): void {
+        if (!root._osdArmed || !root.isMusicPlaying) return;
+        if (root.isDashboardOpen || root.isMiniPlayerOpen || root.isOsdActive) return;
+        if (ShellState.dnd || ConfigService.focusModeActive || !root._isFocusedMonitor) return;
+        trackSettleTimer.restart();
+    }
+
+    onTrackTitleChanged: root._scheduleTrackToast()
+    onTrackArtistChanged: root._scheduleTrackToast()
+    onArtUrlChanged: root._scheduleTrackToast()
+
+    Timer {
+        id: trackSettleTimer
+        interval: 260
+        repeat: false
+        onTriggered: {
+            if (!root._osdArmed || !root.isMusicPlaying) return;
+            if (root.isDashboardOpen || root.isMiniPlayerOpen || root.isOsdActive) return;
+            if (ShellState.dnd || ConfigService.focusModeActive || !root._isFocusedMonitor) return;
+            var key = root._currentTrackKey();
+            if (key === "" || key === root._lastAnnouncedTrackKey) return;
+            root._lastAnnouncedTrackKey = key;
+            root.isTrackToastActive = true;
+            trackToastDismissTimer.restart();
+        }
+    }
+
+    Timer {
+        id: trackToastDismissTimer
+        interval: 2500
+        repeat: false
+        onTriggered: root.isTrackToastActive = false
+    }
+
     Timer {
         id: osdArmTimer
         interval: 1200
@@ -493,6 +552,7 @@ PanelWindow {
             root._lastOsdVol = Math.round(AudioService.volume * 100);
             root._lastOsdMuted = AudioService.muted;
             root._lastOsdBright = BrightnessService.brightnessPercent;
+            root._lastAnnouncedTrackKey = root._currentTrackKey();
             root._osdArmed = true;
         }
     }
@@ -506,6 +566,7 @@ PanelWindow {
 
     function triggerCenterOsd(type: string, val: int, muted: bool): void {
         if (!root._isFocusedMonitor || root.isDashboardOpen || root.isMiniPlayerOpen) return;
+        root.dismissTrackToast();
         root.osdType = type;
         var maxLimit = (type === "volume") ? 150 : 100;
         root.osdValue = Math.max(0, Math.min(maxLimit, val));
@@ -518,6 +579,7 @@ PanelWindow {
         if (root.isDashboardOpen) {
             osdDismissTimer.stop();
             root.isOsdActive = false;
+            root.dismissTrackToast();
         }
     }
 
@@ -525,6 +587,7 @@ PanelWindow {
         if (root.isMiniPlayerOpen) {
             osdDismissTimer.stop();
             root.isOsdActive = false;
+            root.dismissTrackToast();
         }
     }
 
@@ -563,10 +626,12 @@ PanelWindow {
             ? 380
             : (root.isOsdActive
                 ? 320
-                : Math.max(
-                    200,
-                    Math.min(480, centerRow.implicitWidth + Theme.notchPadding * 2)
-                )))
+                : (root.isTrackToastActive
+                    ? 360
+                    : Math.max(
+                        200,
+                        Math.min(480, centerRow.implicitWidth + Theme.notchPadding * 2)
+                    ))))
 
     property int cHeight: root.isDashboardOpen
         ? Theme.dashboardHeight
@@ -1163,7 +1228,7 @@ PanelWindow {
                     anchors.horizontalCenter: parent.horizontalCenter
                     height: Theme.notchHeight
                     spacing: 6
-                    opacity: (root.isDashboardOpen || root.isOsdActive) ? 0.0 : 1.0
+                    opacity: (root.isDashboardOpen || root.isOsdActive || root.isTrackToastActive) ? 0.0 : 1.0
                     visible: opacity > 0.01
                     Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
 
@@ -1506,6 +1571,92 @@ PanelWindow {
                             ? Theme.textSecondary
                             : ((root.osdType === "volume" && root.osdValue > 100) ? Theme.error : Theme.textPrimary)
                         text: root.osdMuted ? I18n.t("osd_muted") : (root.osdValue + "%")
+                    }
+                }
+
+                // ── 1c. IN-NOTCH TRACK CHANGE TOAST (5.2) ──
+                Item {
+                    id: centerTrackToast
+                    objectName: "center_track_toast"
+                    anchors.top: parent.top
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    height: Theme.notchHeight
+                    opacity: (root.isTrackToastActive && !root.isOsdActive && !root.isDashboardOpen && !root.isMiniPlayerOpen) ? 1.0 : 0.0
+                    visible: opacity > 0.01
+                    Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: 12
+                        anchors.rightMargin: 14
+                        spacing: 9
+
+                        Rectangle {
+                            Layout.alignment: Qt.AlignVCenter
+                            width: 24
+                            height: 24
+                            radius: 6
+                            color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.18)
+                            border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.35)
+                            border.width: 1
+                            clip: true
+
+                            Image {
+                                id: toastArtImg
+                                anchors.fill: parent
+                                source: root.artUrl
+                                fillMode: Image.PreserveAspectCrop
+                                asynchronous: true
+                                visible: status === Image.Ready && root.artUrl.length > 0
+                            }
+
+                            Text {
+                                anchors.centerIn: parent
+                                visible: !toastArtImg.visible
+                                font.family: root.iconFont
+                                font.pixelSize: 12
+                                color: Theme.accent
+                                text: "󰝚"
+                            }
+                        }
+
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            Layout.alignment: Qt.AlignVCenter
+                            spacing: 0
+
+                            Text {
+                                Layout.fillWidth: true
+                                text: root.trackTitle !== "" ? root.trackTitle : root.trackArtist
+                                font.family: Theme.fontDisplay
+                                font.pixelSize: 12
+                                font.bold: true
+                                color: Theme.textPrimary
+                                elide: Text.ElideRight
+                                maximumLineCount: 1
+                            }
+
+                            Text {
+                                Layout.fillWidth: true
+                                visible: root.trackArtist !== "" && root.trackTitle !== ""
+                                text: root.trackArtist
+                                font.family: Theme.fontDisplay
+                                font.pixelSize: 10
+                                color: Theme.textSecondary
+                                elide: Text.ElideRight
+                                maximumLineCount: 1
+                            }
+                        }
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            root.dismissTrackToast();
+                            Popups.open("miniplayer", root._screenName);
+                        }
                     }
                 }
 
