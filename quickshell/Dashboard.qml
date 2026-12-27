@@ -87,10 +87,60 @@ PanelWindow {
         }
     }
 
+    readonly property var _tabOrder: ["home", "system", "apps", "config"]
+
+    function cycleTab(delta: int): void {
+        var idx = root._tabOrder.indexOf(root.activeTab);
+        if (idx < 0) idx = 0;
+        root.activeTab = root._tabOrder[(idx + delta + root._tabOrder.length) % root._tabOrder.length];
+    }
+
     Shortcut {
         enabled: root.isOpen
         sequence: "Escape"
         onActivated: root.close()
+    }
+
+    Shortcut {
+        enabled: root.isOpen
+        sequence: "Ctrl+Tab"
+        onActivated: root.cycleTab(1)
+    }
+
+    Shortcut {
+        enabled: root.isOpen
+        sequence: "Ctrl+Shift+Tab"
+        onActivated: root.cycleTab(-1)
+    }
+
+    Shortcut {
+        enabled: root.isOpen
+        sequence: "Ctrl+Backtab"
+        onActivated: root.cycleTab(-1)
+    }
+
+    Shortcut {
+        enabled: root.isOpen
+        sequence: "Ctrl+1"
+        onActivated: root.activeTab = "home"
+    }
+
+    Shortcut {
+        enabled: root.isOpen
+        sequence: "Ctrl+2"
+        onActivated: root.activeTab = "system"
+    }
+
+    Shortcut {
+        enabled: root.isOpen
+        sequence: "Ctrl+3"
+        onActivated: root.activeTab = "apps"
+    }
+
+    Shortcut {
+        enabled: root.isOpen
+        sequence: "Ctrl+4"
+        onActivated: root.activeTab = "config"
     }
 
     property string activeTab: "home" // "home" | "system" | "apps" | "config"

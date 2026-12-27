@@ -191,8 +191,34 @@ PanelWindow {
         root.close();
     }
 
+    function selectCurrentWallpaper(): void {
+        var list = root.filteredWallpapers || [];
+        if (list.length === 0) return;
+        var cur = Theme.wallpaperPath || "";
+        var idx = 0;
+        for (var i = 0; i < list.length; i++) {
+            if (list[i] && list[i].path === cur) { idx = i; break; }
+        }
+        root.selectWallpaper(list[idx]);
+        Qt.callLater(function() { carouselList.positionViewAtIndex(idx, ListView.Center); });
+    }
+
+    function moveSelection(delta: int): void {
+        var list = root.filteredWallpapers || [];
+        if (list.length === 0) return;
+        var cur = -1;
+        for (var i = 0; i < list.length; i++) {
+            if (list[i] && list[i].path === root.selectedPath) { cur = i; break; }
+        }
+        var next = (cur < 0) ? 0 : Math.max(0, Math.min(list.length - 1, cur + delta));
+        root.selectWallpaper(list[next]);
+        carouselList.positionViewAtIndex(next, ListView.Contain);
+    }
+
     onIsOpenChanged: {
-        if (!root.isOpen) {
+        if (root.isOpen) {
+            root.selectCurrentWallpaper();
+        } else {
             root.selectedItem = null;
             root.selectedPath = "";
             root.typeFilter = "live";
@@ -214,19 +240,27 @@ PanelWindow {
     }
 
     Shortcut {
-        enabled: root.isOpen
+        enabled: root.isOpen && !whInput.activeFocus
         sequence: "Left"
-        onActivated: {
-            carouselList.contentX = Math.max(0, carouselList.contentX - 260);
-        }
+        onActivated: root.moveSelection(-1)
     }
 
     Shortcut {
-        enabled: root.isOpen
+        enabled: root.isOpen && !whInput.activeFocus
         sequence: "Right"
-        onActivated: {
-            carouselList.contentX = Math.min(carouselList.contentWidth - carouselList.width, carouselList.contentX + 260);
-        }
+        onActivated: root.moveSelection(1)
+    }
+
+    Shortcut {
+        enabled: root.isOpen && !whInput.activeFocus
+        sequence: "Return"
+        onActivated: root.applySelected()
+    }
+
+    Shortcut {
+        enabled: root.isOpen && !whInput.activeFocus
+        sequence: "Enter"
+        onActivated: root.applySelected()
     }
 
     property bool transitionActive: false
@@ -555,6 +589,8 @@ PanelWindow {
                                         font.family: Theme.fontDisplay
                                         font.pixelSize: 12
                                         color: Theme.textPrimary
+                                        Accessible.role: Accessible.EditableText
+                                        Accessible.name: I18n.lang === "es" ? "Buscar fondos" : "Search wallpapers"
                                         clip: true
                                         onAccepted: root.searchWallhaven(text)
 

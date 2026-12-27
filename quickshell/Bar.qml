@@ -2948,13 +2948,154 @@ PanelWindow {
 
                     // ── Tab 2: Portapapeles (ClipboardService) ────
                     Item {
+                        id: clipTabRoot
                         anchors.fill: parent
                         visible: root.notifPanelTab === "clipboard"
+
+                        property string query: ""
+                        property int selectedIndex: 0
+                        readonly property var filteredItems: {
+                            var src = ClipboardService.items || [];
+                            var q = query.trim().toLowerCase();
+                            if (!q) return src;
+                            var out = [];
+                            for (var i = 0; i < src.length; i++) {
+                                var it = src[i];
+                                if (!it) continue;
+                                var hay = it.isImage ? "imagen image" : String(it.text || "").toLowerCase();
+                                if (hay.indexOf(q) !== -1) out.push(it);
+                            }
+                            return out;
+                        }
+
+                        function _focusClipSearch(): void {
+                            clipTabRoot.query = "";
+                            clipSearchInput.text = "";
+                            clipTabRoot.selectedIndex = 0;
+                            Qt.callLater(function() { clipSearchInput.forceActiveFocus(); });
+                        }
+
+                        onVisibleChanged: {
+                            if (visible && root.isNotificationsOpen) _focusClipSearch();
+                        }
+
+                        Connections {
+                            target: root
+                            function onIsNotificationsOpenChanged() {
+                                if (root.isNotificationsOpen && root.notifPanelTab === "clipboard") {
+                                    clipTabRoot._focusClipSearch();
+                                }
+                            }
+                        }
+
+                        // Buscador de portapapeles
+                        Rectangle {
+                            id: clipSearchBox
+                            anchors { top: parent.top; left: parent.left; right: parent.right }
+                            height: 32
+                            radius: 10
+                            color: Theme.itemHover
+                            border.color: clipSearchInput.activeFocus ? Theme.accent : Theme.cardBorder
+                            border.width: 1
+
+                            RowLayout {
+                                anchors { fill: parent; leftMargin: 10; rightMargin: 8 }
+                                spacing: 6
+
+                                Text {
+                                    text: "󰍉"
+                                    font.family: Theme.iconFont
+                                    font.pixelSize: 12
+                                    color: clipSearchInput.activeFocus ? Theme.accent : Theme.textMuted
+                                }
+
+                                Item {
+                                    Layout.fillWidth: true
+                                    Layout.fillHeight: true
+
+                                    Text {
+                                        anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter }
+                                        visible: clipSearchInput.text === ""
+                                        text: I18n.lang === "es" ? "Buscar en portapapeles…" : "Search clipboard…"
+                                        font.family: Theme.fontDisplay
+                                        font.pixelSize: 11
+                                        color: Theme.textMuted
+                                        elide: Text.ElideRight
+                                    }
+
+                                    TextInput {
+                                        id: clipSearchInput
+                                        anchors.fill: parent
+                                        verticalAlignment: TextInput.AlignVCenter
+                                        font.family: Theme.fontDisplay
+                                        font.pixelSize: 11
+                                        color: Theme.textPrimary
+                                        clip: true
+                                        Accessible.role: Accessible.EditableText
+                                        Accessible.name: I18n.lang === "es" ? "Buscar en portapapeles" : "Search clipboard"
+
+                                        onTextChanged: {
+                                            clipTabRoot.query = text;
+                                            clipTabRoot.selectedIndex = 0;
+                                        }
+
+                                        Keys.onDownPressed: function(ev) {
+                                            var n = clipTabRoot.filteredItems.length;
+                                            if (n > 0) {
+                                                clipTabRoot.selectedIndex = Math.min(n - 1, clipTabRoot.selectedIndex + 1);
+                                                topClipListView.positionViewAtIndex(clipTabRoot.selectedIndex, ListView.Contain);
+                                            }
+                                            ev.accepted = true;
+                                        }
+
+                                        Keys.onUpPressed: function(ev) {
+                                            var n = clipTabRoot.filteredItems.length;
+                                            if (n > 0) {
+                                                clipTabRoot.selectedIndex = Math.max(0, clipTabRoot.selectedIndex - 1);
+                                                topClipListView.positionViewAtIndex(clipTabRoot.selectedIndex, ListView.Contain);
+                                            }
+                                            ev.accepted = true;
+                                        }
+
+                                        Keys.onReturnPressed: function(ev) {
+                                            var list = clipTabRoot.filteredItems;
+                                            if (list.length > 0 && clipTabRoot.selectedIndex < list.length) {
+                                                ClipboardService.copyItem(list[clipTabRoot.selectedIndex].raw);
+                                                root.closeNotifications();
+                                            }
+                                            ev.accepted = true;
+                                        }
+
+                                        Keys.onEnterPressed: function(ev) {
+                                            var list = clipTabRoot.filteredItems;
+                                            if (list.length > 0 && clipTabRoot.selectedIndex < list.length) {
+                                                ClipboardService.copyItem(list[clipTabRoot.selectedIndex].raw);
+                                                root.closeNotifications();
+                                            }
+                                            ev.accepted = true;
+                                        }
+
+                                        Keys.onDeletePressed: function(ev) {
+                                            if (text !== "") {
+                                                ev.accepted = false;
+                                                return;
+                                            }
+                                            var list = clipTabRoot.filteredItems;
+                                            if (list.length > 0 && clipTabRoot.selectedIndex < list.length) {
+                                                ClipboardService.deleteItem(list[clipTabRoot.selectedIndex].raw);
+                                                clipTabRoot.selectedIndex = Math.max(0, Math.min(list.length - 2, clipTabRoot.selectedIndex));
+                                            }
+                                            ev.accepted = true;
+                                        }
+                                    }
+                                }
+                            }
+                        }
 
                         Column {
                             anchors.centerIn: parent
                             spacing: 10
-                            visible: ClipboardService.items.length === 0
+                            visible: clipTabRoot.filteredItems.length === 0
 
                             Text {
                                 anchors.horizontalCenter: parent.horizontalCenter
@@ -2966,7 +3107,9 @@ PanelWindow {
 
                             Text {
                                 anchors.horizontalCenter: parent.horizontalCenter
-                                text: "Portapapeles vacío"
+                                text: clipTabRoot.query.trim() !== ""
+                                    ? (I18n.lang === "es" ? "Sin coincidencias" : "No matches")
+                                    : (I18n.lang === "es" ? "Portapapeles vacío" : "Clipboard empty")
                                 font.pixelSize: 14
                                 font.bold: true
                                 color: Theme.textPrimary
@@ -2975,22 +3118,31 @@ PanelWindow {
 
                         ListView {
                             id: topClipListView
-                            anchors.fill: parent
-                            visible: ClipboardService.items.length > 0
+                            anchors {
+                                top: clipSearchBox.bottom
+                                topMargin: 8
+                                left: parent.left
+                                right: parent.right
+                                bottom: parent.bottom
+                            }
+                            visible: clipTabRoot.filteredItems.length > 0
                             clip: true
                             spacing: 6
-                            model: ClipboardService.items
+                            model: clipTabRoot.filteredItems
 
                             delegate: Rectangle {
                                 id: clipCard
                                 required property var modelData
                                 required property int index
+                                readonly property bool isSelected: index === clipTabRoot.selectedIndex
 
                                 width: topClipListView.width
                                 implicitHeight: modelData.isImage ? 76 : Math.min(68, clipTxt.implicitHeight + 18)
                                 radius: 10
-                                color: clipRowMouse.containsMouse ? Theme.surfaceHigh : Theme.itemHover
-                                border.color: clipRowMouse.containsMouse ? Theme.accent : Theme.cardBorder
+                                color: isSelected
+                                    ? Theme.itemSelected
+                                    : (clipRowMouse.containsMouse ? Theme.surfaceHigh : Theme.itemHover)
+                                border.color: (isSelected || clipRowMouse.containsMouse) ? Theme.accent : Theme.cardBorder
                                 border.width: 1
 
                                 RowLayout {
