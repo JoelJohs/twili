@@ -5,6 +5,8 @@ import Quickshell
 import Quickshell.Widgets
 import Quickshell.Io
 import "../../../"
+import "../../../services"
+import "../../"
 
 // ============================================================
 // Twili Shell - AppsView (Two-View App Explorer)
@@ -22,16 +24,71 @@ Item {
 
     // ── State ─────────────────────────────────────────────────────────────────
     property var    favorites: ["kitty.desktop", "zen.desktop", "visual-studio-code.desktop"]
+    property var    usage: ({}) // { "app.desktop": { count: N, lastUsed: epochMs } }
+    property string _stateDir: ""
     property string _filePath: ""
     property string searchQuery: ""
     property int    selectedCategoryIndex: 0
     property int    selectedIndex: 0
 
+    readonly property bool isActionMode: root.searchQuery.trim().startsWith(">")
     readonly property bool isSearching: root.searchQuery.trim() !== ""
     readonly property string activeCategoryId: {
         var c = root.categoriesList[root.selectedCategoryIndex]
         return c ? c.id : "all"
     }
+
+    // ── Quick Actions (>command) — closed dispatch, never interpolates user input ──
+    readonly property var quickActions: [
+        {
+            isAction: true,
+            id: "light",
+            iconGlyph: "󰖙",
+            aliases: ["claro", "light"],
+            name: I18n.lang === "es" ? "Tema claro" : "Light theme",
+            comment: ">claro · >light"
+        },
+        {
+            isAction: true,
+            id: "dark",
+            iconGlyph: "󰖔",
+            aliases: ["oscuro", "dark"],
+            name: I18n.lang === "es" ? "Tema oscuro" : "Dark theme",
+            comment: ">oscuro · >dark"
+        },
+        {
+            isAction: true,
+            id: "wallpaper",
+            iconGlyph: "󰸉",
+            aliases: ["fondo", "wallpaper"],
+            name: I18n.lang === "es" ? "Cambiar fondo" : "Change wallpaper",
+            comment: ">fondo · >wallpaper"
+        },
+        {
+            isAction: true,
+            id: "screenshot",
+            iconGlyph: "󰄀",
+            aliases: ["captura", "screenshot"],
+            name: I18n.lang === "es" ? "Capturar pantalla" : "Take screenshot",
+            comment: ">captura · >screenshot"
+        },
+        {
+            isAction: true,
+            id: "settings",
+            iconGlyph: "󰒓",
+            aliases: ["ajustes", "settings"],
+            name: I18n.lang === "es" ? "Abrir ajustes" : "Open settings",
+            comment: ">ajustes · >settings"
+        },
+        {
+            isAction: true,
+            id: "lock",
+            iconGlyph: "󰌾",
+            aliases: ["bloquear", "lock"],
+            name: I18n.lang === "es" ? "Bloquear pantalla" : "Lock screen",
+            comment: ">bloquear · >lock"
+        }
+    ]
 
     // ── Categories definition ─────────────────────────────────────────────────
     readonly property var categoriesList: [
@@ -67,14 +124,52 @@ Item {
         root.updateFilteredApps()
     }
 
+    function _desktopId(app) {
+        if (!app || !app.id) return ""
+        return app.id.endsWith(".desktop") ? app.id : (app.id + ".desktop")
+    }
+
+    function usageStats(app) {
+        if (!app || !app.id || !root.usage) return { count: 0, lastUsed: 0 }
+        var id = root._desktopId(app)
+        var rec = root.usage[id] || root.usage[app.id]
+        if (!rec || typeof rec !== "object") return { count: 0, lastUsed: 0 }
+        return {
+            count: (typeof rec.count === "number" && rec.count > 0) ? rec.count : 0,
+            lastUsed: (typeof rec.lastUsed === "number" && rec.lastUsed > 0) ? rec.lastUsed : 0
+        }
+    }
+
+    function compareUsage(a, b) {
+        var ua = root.usageStats(a)
+        var ub = root.usageStats(b)
+        if (ub.count !== ua.count) return ub.count - ua.count
+        if (ub.lastUsed !== ua.lastUsed) return ub.lastUsed - ua.lastUsed
+        return (a.name || "").localeCompare(b.name || "")
+    }
+
+    function recordUsage(app) {
+        var id = root._desktopId(app)
+        if (id === "") return
+        var next = {}
+        var cur = root.usage || {}
+        for (var k in cur) next[k] = cur[k]
+        var prev = next[id]
+        var prevCount = (prev && typeof prev.count === "number" && prev.count > 0) ? prev.count : 0
+        next[id] = { count: prevCount + 1, lastUsed: Date.now() }
+        root.usage = next
+        root._saveState()
+        root.updateFilteredApps()
+    }
+
     function isFavorite(app) {
-        if (!app || !app.id) return false
-        var id = app.id.endsWith(".desktop") ? app.id : (app.id + ".desktop")
+        if (!app || !app.id || app.isAction) return false
+        var id = root._desktopId(app)
         return root.favorites.indexOf(id) !== -1 || root.favorites.indexOf(app.id) !== -1
     }
 
     function toggleFavorite(app) {
-        if (!app || !app.id) return
+        if (!app || !app.id || app.isAction) return
         var targetId = app.id
         var id = app.id.endsWith(".desktop") ? app.id : (app.id + ".desktop")
         var list = root.favorites.slice()
@@ -125,9 +220,32 @@ Item {
     }
 
     function updateFilteredApps() {
-        var q = root.searchQuery.trim().toLowerCase()
+        var rawQ = root.searchQuery.trim()
+        var q = rawQ.toLowerCase()
 
-        if (q === "") {
+        if (rawQ.startsWith(">")) {
+            var aq = rawQ.slice(1).trim().toLowerCase()
+            var matchedActions = []
+            for (var ai = 0; ai < root.quickActions.length; ai++) {
+                var act = root.quickActions[ai]
+                if (aq === "") {
+                    matchedActions.push({ act: act, rank: 100 - ai })
+                    continue
+                }
+                var best = -1
+                for (var ki = 0; ki < act.aliases.length; ki++) {
+                    var al = act.aliases[ki]
+                    if (al === aq) best = Math.max(best, 300)
+                    else if (al.startsWith(aq)) best = Math.max(best, 200)
+                    else if (al.indexOf(aq) !== -1) best = Math.max(best, 100)
+                }
+                var nm = (act.name || "").toLowerCase()
+                if (nm.indexOf(aq) !== -1) best = Math.max(best, 80)
+                if (best > 0) matchedActions.push({ act: act, rank: best })
+            }
+            matchedActions.sort(function(x, y) { return y.rank - x.rank })
+            root.filteredApps = matchedActions.map(function(m) { return m.act })
+        } else if (q === "") {
             var cat = root.categoriesList[root.selectedCategoryIndex]
             var catId = cat ? cat.id : "all"
             var out = []
@@ -136,6 +254,7 @@ Item {
                     out.push(root.validApps[i])
                 }
             }
+            out.sort(root.compareUsage)
             root.filteredApps = out
         } else {
             var scored = []
@@ -183,7 +302,10 @@ Item {
                     scored.push({ app: a, score: score })
                 }
             }
-            scored.sort(function(x, y) { return y.score - x.score })
+            scored.sort(function(x, y) {
+                if (y.score !== x.score) return y.score - x.score
+                return root.compareUsage(x.app, y.app)
+            })
             root.filteredApps = scored.map(function(s) { return s.app })
         }
 
@@ -260,19 +382,45 @@ Item {
     }
 
     // ── Boot & Persistence ────────────────────────────────────────────────────
-    Process {
-        command: ["bash", "-c", "echo $HOME"]
-        running: true
-        stdout: SplitParser {
-            onRead: function(line) {
-                var h = line.trim()
-                if (h === "") return
-                root._filePath = h + "/.local/state/twili/app_launcher.json"
-                loadProc.command = ["cat", root._filePath]
-                loadProc.running = false
-                loadProc.running = true
-            }
+    Component.onCompleted: {
+        var xdgState = Quickshell.env("XDG_STATE_HOME") || ""
+        var home = Quickshell.env("HOME") || ""
+        var base = xdgState !== "" ? xdgState : (home !== "" ? (home + "/.local/state") : "")
+        if (base !== "") {
+            root._stateDir = base + "/twili"
+            root._filePath = root._stateDir + "/app_launcher.json"
+            loadProc.command = ["cat", root._filePath]
+            loadProc.running = false
+            loadProc.running = true
         }
+        root.updateValidApps()
+    }
+
+    function _parseLauncherState(rawText) {
+        if (!rawText || rawText.trim() === "") return
+        try {
+            var obj = JSON.parse(rawText)
+            if (Array.isArray(obj)) {
+                root.favorites = obj.filter(function(x) { return typeof x === "string" })
+                return
+            }
+            if (!obj || typeof obj !== "object") return
+            if (obj.favorites && Array.isArray(obj.favorites)) {
+                root.favorites = obj.favorites.filter(function(x) { return typeof x === "string" })
+            }
+            if (obj.usage && typeof obj.usage === "object" && !Array.isArray(obj.usage)) {
+                var cleanUsage = {}
+                for (var k in obj.usage) {
+                    var rec = obj.usage[k]
+                    if (rec && typeof rec === "object") {
+                        var c = (typeof rec.count === "number" && isFinite(rec.count) && rec.count > 0) ? Math.floor(rec.count) : 0
+                        var t = (typeof rec.lastUsed === "number" && isFinite(rec.lastUsed) && rec.lastUsed > 0) ? rec.lastUsed : 0
+                        if (c > 0) cleanUsage[k] = { count: c, lastUsed: t }
+                    }
+                }
+                root.usage = cleanUsage
+            }
+        } catch(e) {}
     }
 
     Process {
@@ -282,10 +430,7 @@ Item {
         stdout: StdioCollector {
             id: loadBuf
             onStreamFinished: {
-                try {
-                    var obj = JSON.parse(loadBuf.text)
-                    if (obj.favorites && Array.isArray(obj.favorites)) root.favorites = obj.favorites
-                } catch(e) {}
+                root._parseLauncherState(loadBuf.text)
                 root.updateValidApps()
                 if (root.active && root.selectedCategoryIndex === 0 && root.countForCategory("favorites") === 0) {
                     root.selectedCategoryIndex = 1
@@ -295,22 +440,57 @@ Item {
     }
 
     function _saveState() {
-        if (_filePath === "") return
-        var s = JSON.stringify({ favorites: root.favorites }, null, 2)
+        if (root._filePath === "" || root._stateDir === "") return
+        var payload = JSON.stringify({ favorites: root.favorites, usage: root.usage }, null, 2)
+        var favPayload = JSON.stringify(root.favorites)
         saveProc.command = [
             "bash", "-c",
-            "mkdir -p \"$HOME/.local/state/twili\" && " +
-            "printf '%s' '" + s.replace(/'/g, "'\\''") + "' > '" + _filePath + ".tmp' && mv -f '" + _filePath + ".tmp' '" + _filePath + "' && " +
-            "printf '%s' '" + JSON.stringify(root.favorites).replace(/'/g, "'\\''") + "' > \"$HOME/.local/state/twili/launcher_favorites.json\""
+            "mkdir -p \"$1\" && printf '%s' \"$2\" > \"$3.tmp\" && mv -f \"$3.tmp\" \"$3\" && printf '%s' \"$4\" > \"$1/launcher_favorites.json\"",
+            "_", root._stateDir, payload, root._filePath, favPayload
         ]
         saveProc.running = false
         saveProc.running = true
     }
     Process { id: saveProc; command: []; running: false }
 
+    function executeAction(action) {
+        if (!action || !action.isAction) return
+        switch (action.id) {
+        case "light":
+            ConfigService.setColorScheme("light")
+            Popups.close("dashboard")
+            break
+        case "dark":
+            ConfigService.setColorScheme("dark")
+            Popups.close("dashboard")
+            break
+        case "wallpaper":
+            Popups.close("dashboard")
+            WallpaperService.open()
+            break
+        case "screenshot":
+            Popups.open("capture")
+            break
+        case "settings":
+            Popups.openDashboard("config", false)
+            break
+        case "lock":
+            Popups.close("dashboard")
+            Quickshell.execDetached(["quickshell", "ipc", "call", "lock", "lock"])
+            break
+        default:
+            return
+        }
+    }
+
     function launchApp(app) {
         if (!app) return
-        var desktopId = app.id.endsWith(".desktop") ? app.id : (app.id + ".desktop")
+        if (app.isAction) {
+            root.executeAction(app)
+            return
+        }
+        var desktopId = root._desktopId(app)
+        root.recordUsage(app)
         try {
             if (app.runInTerminal) {
                 Quickshell.execDetached(["uwsm", "app", "-T", "--", desktopId])
@@ -719,7 +899,26 @@ Item {
                                     anchors { fill: parent; leftMargin: 14; rightMargin: 14 }
                                     spacing: 12
 
+                                    Rectangle {
+                                        visible: Boolean(listRow.modelData.isAction)
+                                        Layout.preferredWidth: 34
+                                        Layout.preferredHeight: 34
+                                        radius: 10
+                                        color: listRow.isSelected
+                                            ? Qt.rgba(Theme.textOnPrimary.r, Theme.textOnPrimary.g, Theme.textOnPrimary.b, 0.18)
+                                            : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.18)
+
+                                        Text {
+                                            anchors.centerIn: parent
+                                            text: listRow.modelData.iconGlyph || ">"
+                                            font.family: Theme.iconFont
+                                            font.pixelSize: 16
+                                            color: listRow.isSelected ? Theme.textOnPrimary : Theme.accent
+                                        }
+                                    }
+
                                     IconImage {
+                                        visible: !Boolean(listRow.modelData.isAction)
                                         Layout.preferredWidth: 34
                                         Layout.preferredHeight: 34
                                         source: Quickshell.iconPath(listRow.modelData.icon || "", "application-x-executable")
