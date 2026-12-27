@@ -6,7 +6,7 @@ import QtCore
 
 // ============================================================
 // Twili Split-Screen SDDM Theme (Pure Qt6, Zero FBOs)
-// Sugar Candy-inspired split layout with pre-rendered blur
+// Visual twin of LockContent's "Lateral" (side-card) style.
 // ============================================================
 
 Rectangle {
@@ -37,19 +37,28 @@ Rectangle {
         return s;
     }
 
-    readonly property color bgColor: safeColor(cfg("BackgroundColor", ""), "#131318")
-    readonly property color surfaceColor: safeColor(cfg("SurfaceColor", ""), "#211e24")
-    readonly property color textColor: safeColor(cfg("TextColor", ""), "#e4e1e9")
-    readonly property color subtextColor: safeColor(cfg("SubtextColor", ""), "#c7c5d0")
-    readonly property color accentColor: safeColor(cfg("AccentColor", ""), "#bcc3ff")
-    readonly property color onAccentColor: safeColor(cfg("OnAccentColor", ""), "#242b61")
-    readonly property color borderColor: safeColor(cfg("BorderColor", ""), "#46464f")
-    readonly property color errorColor: safeColor(cfg("ErrorColor", ""), "#ffb4ab")
+    function liftForDarkPanel(col, minLum) {
+        function lin(c) { return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
+        function lum(r, g, b) { return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b); }
+        var r = col.r, g = col.g, b = col.b;
+        for (var i = 0; i < 12 && lum(r, g, b) < minLum; i++) {
+            r = r + (1.0 - r) * 0.18;
+            g = g + (1.0 - g) * 0.18;
+            b = b + (1.0 - b) * 0.18;
+        }
+        return Qt.rgba(r, g, b, 1.0);
+    }
+
+    readonly property bool isEs: Qt.locale().name.toLowerCase().startsWith("es")
+
+    readonly property color bgColor: safeColor(cfg("BackgroundColor", ""), "#0e0e14")
+    readonly property color rawAccent: safeColor(cfg("AccentColor", ""), "#bcc3ff")
+    readonly property color rawError: safeColor(cfg("ErrorColor", ""), "#ffb4ab")
+    readonly property color accentColor: liftForDarkPanel(rawAccent, 0.28)
+    readonly property color errorColor: liftForDarkPanel(rawError, 0.26)
+    readonly property color accentTextColor: "#14141c"
     readonly property string fontUI: cfg("FontFamily", "sans-serif")
     readonly property string fontMono: cfg("MonoFontFamily", "monospace")
-    readonly property string greetingText: cfg("GreetingText", "Bienvenido")
-    readonly property string hourFormat: cfg("HourFormat", "HH:mm")
-    readonly property string dateFormat: cfg("DateFormat", "dddd, d 'de' MMMM")
 
     readonly property string bgSource: fileUrl(cfg("Background", "background.png"))
     readonly property string bgFallback: fileUrl(cfg("BackgroundFallback", "background.png"))
@@ -63,6 +72,7 @@ Rectangle {
     property int userIndex: (typeof userModel !== "undefined" && userModel && userModel.lastIndex >= 0) ? userModel.lastIndex : 0
     property string errorMessage: ""
     property bool showPassword: false
+    property bool editingUser: false
 
     readonly property string defaultUserName: {
         if (typeof userModel !== "undefined" && userModel) {
@@ -73,6 +83,13 @@ Rectangle {
             if (userModel.lastUser) return userModel.lastUser;
         }
         return "";
+    }
+
+    property string activeUserName: defaultUserName
+    onDefaultUserNameChanged: {
+        if (!root.editingUser || root.activeUserName === "") {
+            root.activeUserName = root.defaultUserName;
+        }
     }
 
     readonly property string currentSessionName: {
@@ -88,11 +105,25 @@ Rectangle {
     readonly property bool canPowerOff: (typeof sddm !== "undefined" && sddm && sddm.canPowerOff !== undefined) ? sddm.canPowerOff : true
 
     property date nowDate: new Date()
+    readonly property string hoursStr: String(nowDate.getHours()).padStart(2, "0")
+    readonly property string minsStr: String(nowDate.getMinutes()).padStart(2, "0")
+    readonly property string dateStr: {
+        if (!root.isEs) {
+            const daysEn = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+            const monthsEn = ["January", "February", "March", "April", "May", "June",
+                              "July", "August", "September", "October", "November", "December"];
+            return daysEn[nowDate.getDay()] + ", " + monthsEn[nowDate.getMonth()] + " " + nowDate.getDate() + ", " + nowDate.getFullYear();
+        }
+        const days = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
+        const months = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
+                        "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
+        return days[nowDate.getDay()] + ", " + nowDate.getDate() + " de " + months[nowDate.getMonth()] + " " + nowDate.getFullYear();
+    }
 
     function cycleUser() {
         if (typeof userModel !== "undefined" && userModel && userModel.count > 1) {
             root.userIndex = (root.userIndex + 1) % userModel.count;
-            userInput.text = root.defaultUserName;
+            root.activeUserName = root.defaultUserName;
         }
     }
 
@@ -103,14 +134,15 @@ Rectangle {
     }
 
     function submitLogin() {
-        const uname = userInput.text.trim();
+        const uname = root.activeUserName.trim();
         if (uname.length === 0) {
-            root.errorMessage = "Enter username";
+            root.errorMessage = root.isEs ? "Introduce el usuario" : "Enter username";
+            root.editingUser = true;
             userInput.forceActiveFocus();
             return;
         }
         if (pwdInput.text.length === 0) {
-            root.errorMessage = "Enter password";
+            root.errorMessage = root.isEs ? "Introduce la contraseña" : "Enter password";
             pwdInput.forceActiveFocus();
             return;
         }
@@ -130,13 +162,13 @@ Rectangle {
     Connections {
         target: typeof sddm !== "undefined" ? sddm : null
         function onLoginFailed() {
-            root.errorMessage = "Login failed!";
+            root.errorMessage = root.isEs ? "Contraseña incorrecta" : "Incorrect password";
             pwdInput.text = "";
             pwdInput.forceActiveFocus();
         }
     }
 
-    // 1. Sharp Base Wallpaper (100% screen; clean on the ~62% right side)
+    // 1. Sharp Base Wallpaper (~62% right side visible clean)
     Image {
         id: sharpBg
         property int step: 0
@@ -168,12 +200,14 @@ Rectangle {
         }
     }
 
-    // 2. Left Split Panel (pre-rendered blurred crop aligned pixel-for-pixel)
+    // 2. Left Frosted Split Panel (~38%, twin of LockContent Lateral)
     Item {
         id: leftPanel
-        width: Math.max(380, parent.width * 0.38)
+        width: Math.max(400, Math.min(560, parent.width * 0.38))
         height: parent.height
         clip: true
+
+        readonly property bool compactH: height < 820
 
         Image {
             id: blurredBg
@@ -196,70 +230,85 @@ Rectangle {
             }
         }
 
+        // Dark tint ensures >= 4.5:1 contrast for all text even over pure white wallpapers
         Rectangle {
             anchors.fill: parent
-            color: root.surfaceColor
-            opacity: 0.42
+            color: "#0e0e14"
+            opacity: 0.64
         }
 
         Rectangle {
             width: 1
             height: parent.height
             anchors.right: parent.right
-            color: Qt.rgba(1, 1, 1, 0.12)
+            color: root.errorMessage !== "" ? root.errorColor : Qt.rgba(0.96, 0.96, 0.98, 0.16)
         }
 
-        // Vertically balanced content column
-        Item {
-            anchors.fill: parent
-            anchors.margins: 28
+        // Hero group: Clock + Date + Avatar + Username + Password Pill
+        Column {
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.verticalCenter: parent.verticalCenter
+            anchors.verticalCenterOffset: leftPanel.compactH ? -68 : -84
+            width: Math.min(340, parent.width * 0.80)
+            spacing: leftPanel.compactH ? 24 : 36
 
-            ColumnLayout {
-                anchors.centerIn: parent
-                width: Math.min(320, parent.width * 0.78)
-                spacing: 14
+            // Clock + Date (identical typography & proportions to LockContent Lateral)
+            Column {
+                width: parent.width
+                spacing: 6
 
-                // Header: Greeting, Digital Clock, Date
-                ColumnLayout {
-                    Layout.fillWidth: true
+                Row {
+                    anchors.horizontalCenter: parent.horizontalCenter
                     spacing: 4
 
                     Text {
-                        Layout.alignment: Qt.AlignHCenter
-                        text: root.greetingText
-                        color: root.textColor
-                        font.family: root.fontUI
-                        font.pixelSize: 30
-                        font.weight: Font.Medium
-                    }
-
-                    Text {
-                        Layout.alignment: Qt.AlignHCenter
-                        text: Qt.formatDateTime(root.nowDate, root.hourFormat)
-                        color: root.textColor
+                        anchors.baseline: sddmMinsText.baseline
+                        text: root.hoursStr
                         font.family: root.fontMono
-                        font.pixelSize: 52
+                        font.pixelSize: leftPanel.compactH ? 76 : 94
                         font.bold: true
+                        color: "#f4f4f8"
                     }
-
                     Text {
-                        Layout.alignment: Qt.AlignHCenter
-                        text: Qt.formatDateTime(root.nowDate, root.dateFormat)
-                        color: root.subtextColor
-                        font.family: root.fontUI
-                        font.pixelSize: 14
+                        anchors.baseline: sddmMinsText.baseline
+                        text: ":"
+                        font.family: root.fontMono
+                        font.pixelSize: leftPanel.compactH ? 68 : 84
+                        font.weight: Font.Light
+                        color: "#d0d0dc"
+                    }
+                    Text {
+                        id: sddmMinsText
+                        text: root.minsStr
+                        font.family: root.fontMono
+                        font.pixelSize: leftPanel.compactH ? 76 : 94
+                        font.weight: Font.Light
+                        color: root.accentColor
                     }
                 }
 
-                Item { Layout.preferredHeight: 10 }
+                Text {
+                    width: parent.width
+                    horizontalAlignment: Text.AlignHCenter
+                    text: root.dateStr
+                    font.family: root.fontUI
+                    font.pixelSize: 14
+                    color: "#e4e4ee"
+                }
+            }
+
+            // Identity + Password Pill
+            Column {
+                width: parent.width
+                spacing: 12
 
                 // Circular user avatar (collapsed with zero gap when avatar.png is absent)
                 Item {
                     id: sddmAvatarBox
                     objectName: "sddm_avatar"
-                    Layout.alignment: Qt.AlignHCenter
-                    Layout.preferredWidth: 72
-                    Layout.preferredHeight: 72
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    width: leftPanel.compactH ? 60 : 72
+                    height: leftPanel.compactH ? 60 : 72
                     clip: true
                     visible: sddmAvatarImg.status === Image.Ready
 
@@ -267,7 +316,6 @@ Rectangle {
                         id: sddmAvatarImg
                         opacity: 0.001
                         source: root.avatarSource
-                        // Pre-scale via Qt's smooth area filter (2x target) to avoid Canvas aliasing
                         sourceSize: Qt.size(144, 144)
                         smooth: true
                         mipmap: true
@@ -299,307 +347,334 @@ Rectangle {
                     }
                 }
 
-                // Username Pill
-                Rectangle {
-                    Layout.fillWidth: true
-                    height: 44
-                    radius: height / 2
-                    color: Qt.rgba(root.bgColor.r, root.bgColor.g, root.bgColor.b, 0.55)
-                    border.width: userInput.activeFocus ? 2 : 1
-                    border.color: userInput.activeFocus ? root.accentColor : Qt.rgba(root.subtextColor.r, root.subtextColor.g, root.subtextColor.b, 0.45)
+                // Username: plain text by default; click to edit another username
+                Item {
+                    width: parent.width
+                    height: 30
 
-                    RowLayout {
-                        anchors.fill: parent
-                        anchors.leftMargin: 14
-                        anchors.rightMargin: 14
-                        spacing: 10
+                    Text {
+                        visible: !root.editingUser && root.activeUserName !== ""
+                        anchors.centerIn: parent
+                        width: parent.width
+                        horizontalAlignment: Text.AlignHCenter
+                        text: root.activeUserName
+                        font.family: root.fontUI
+                        font.pixelSize: 17
+                        font.weight: Font.DemiBold
+                        color: userHover.hovered ? root.accentColor : "#f4f4f8"
+                        elide: Text.ElideRight
 
-                        Canvas {
-                            width: 16
-                            height: 16
-                            onPaint: {
-                                const ctx = getContext("2d");
-                                ctx.clearRect(0, 0, width, height);
-                                ctx.strokeStyle = root.subtextColor;
-                                ctx.lineWidth = 1.6;
-                                ctx.beginPath();
-                                ctx.arc(8, 5.2, 3, 0, Math.PI * 2);
-                                ctx.stroke();
-                                ctx.beginPath();
-                                ctx.arc(8, 14.5, 5.2, Math.PI * 1.15, Math.PI * 1.85);
-                                ctx.stroke();
-                            }
-                            MouseArea {
-                                anchors.fill: parent
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: root.cycleUser()
+                        HoverHandler { id: userHover; cursorShape: Qt.PointingHandCursor }
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                root.editingUser = true;
+                                userInput.forceActiveFocus();
+                                userInput.selectAll();
                             }
                         }
+                    }
+
+                    Rectangle {
+                        visible: root.editingUser || root.activeUserName === ""
+                        anchors.centerIn: parent
+                        width: Math.min(220, parent.width)
+                        height: 30
+                        radius: 15
+                        color: Qt.rgba(0, 0, 0, 0.32)
+                        border.width: 1
+                        border.color: userInput.activeFocus ? root.accentColor : Qt.rgba(0.96, 0.96, 0.98, 0.30)
 
                         TextInput {
                             id: userInput
-                            Layout.fillWidth: true
-                            text: root.defaultUserName
-                            color: root.textColor
+                            anchors.fill: parent
+                            anchors.leftMargin: 12
+                            anchors.rightMargin: 12
+                            horizontalAlignment: TextInput.AlignHCenter
+                            verticalAlignment: TextInput.AlignVCenter
+                            text: root.activeUserName
+                            color: "#f4f4f8"
                             font.family: root.fontUI
                             font.pixelSize: 14
                             clip: true
-                            verticalAlignment: TextInput.AlignVCenter
+                            onTextEdited: root.activeUserName = text
                             KeyNavigation.tab: pwdInput
-                            Keys.onReturnPressed: pwdInput.forceActiveFocus()
-                            Keys.onEnterPressed: pwdInput.forceActiveFocus()
+                            Keys.onReturnPressed: {
+                                root.editingUser = false;
+                                pwdInput.forceActiveFocus();
+                            }
+                            Keys.onEnterPressed: {
+                                root.editingUser = false;
+                                pwdInput.forceActiveFocus();
+                            }
+                            Keys.onEscapePressed: {
+                                root.editingUser = false;
+                                pwdInput.forceActiveFocus();
+                            }
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: root.isEs ? "Usuario" : "Username"
+                                color: "#c8c8d4"
+                                font: parent.font
+                                visible: userInput.text.length === 0
+                            }
                         }
                     }
                 }
 
-                // Password Pill
+                // Password Pill with inline eye toggle (left) and submit arrow (right)
                 Rectangle {
-                    Layout.fillWidth: true
+                    width: parent.width
                     height: 44
-                    radius: height / 2
-                    color: Qt.rgba(root.bgColor.r, root.bgColor.g, root.bgColor.b, 0.55)
-                    border.width: pwdInput.activeFocus ? 2 : 1
-                    border.color: pwdInput.activeFocus ? root.accentColor : Qt.rgba(root.subtextColor.r, root.subtextColor.g, root.subtextColor.b, 0.45)
+                    radius: 22
+                    color: Qt.rgba(0, 0, 0, 0.34)
+                    border.width: 1.5
+                    border.color: root.errorMessage !== ""
+                        ? root.errorColor
+                        : (pwdInput.activeFocus || pwdInput.text.length > 0 ? root.accentColor : Qt.rgba(0.96, 0.96, 0.98, 0.34))
 
                     RowLayout {
                         anchors.fill: parent
-                        anchors.leftMargin: 14
-                        anchors.rightMargin: 14
-                        spacing: 10
+                        anchors.leftMargin: 12
+                        anchors.rightMargin: 6
+                        spacing: 6
 
-                        Canvas {
-                            width: 16
-                            height: 16
-                            onPaint: {
-                                const ctx = getContext("2d");
-                                ctx.clearRect(0, 0, width, height);
-                                ctx.strokeStyle = root.subtextColor;
-                                ctx.lineWidth = 1.6;
-                                ctx.beginPath();
-                                ctx.arc(8, 5.5, 3, Math.PI, 0);
-                                ctx.stroke();
-                                ctx.strokeRect(3.5, 7, 9, 6.5);
+                        // Inline eye toggle for password visibility
+                        Item {
+                            Layout.preferredWidth: 28
+                            Layout.preferredHeight: 28
+
+                            Canvas {
+                                anchors.centerIn: parent
+                                width: 18
+                                height: 18
+                                property bool shown: root.showPassword
+                                property color strokeCol: eyeMouse.containsMouse || root.showPassword ? root.accentColor : "#d8d8e4"
+                                onShownChanged: requestPaint()
+                                onStrokeColChanged: requestPaint()
+                                onPaint: {
+                                    const ctx = getContext("2d");
+                                    ctx.clearRect(0, 0, width, height);
+                                    ctx.strokeStyle = strokeCol;
+                                    ctx.lineWidth = 1.5;
+                                    ctx.lineCap = "round";
+                                    ctx.beginPath();
+                                    ctx.moveTo(2, 9);
+                                    ctx.quadraticCurveTo(9, 3, 16, 9);
+                                    ctx.quadraticCurveTo(9, 15, 2, 9);
+                                    ctx.stroke();
+                                    ctx.beginPath();
+                                    ctx.arc(9, 9, 2.3, 0, Math.PI * 2);
+                                    ctx.stroke();
+                                    if (!shown) {
+                                        ctx.beginPath();
+                                        ctx.moveTo(3, 15);
+                                        ctx.lineTo(15, 3);
+                                        ctx.stroke();
+                                    }
+                                }
+                            }
+
+                            MouseArea {
+                                id: eyeMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: root.showPassword = !root.showPassword
                             }
                         }
 
                         TextInput {
                             id: pwdInput
+                            objectName: "sddm_password_input"
                             Layout.fillWidth: true
+                            Layout.fillHeight: true
                             focus: true
                             echoMode: root.showPassword ? TextInput.Normal : TextInput.Password
-                            color: root.textColor
+                            color: "#f4f4f8"
                             font.family: root.fontUI
                             font.pixelSize: 14
                             clip: true
+                            horizontalAlignment: TextInput.AlignHCenter
                             verticalAlignment: TextInput.AlignVCenter
                             KeyNavigation.tab: userInput
                             Keys.onReturnPressed: root.submitLogin()
                             Keys.onEnterPressed: root.submitLogin()
 
                             Text {
-                                anchors.verticalCenter: parent.verticalCenter
-                                text: "Password"
-                                color: root.subtextColor
-                                opacity: 0.65
+                                anchors.centerIn: parent
+                                text: root.isEs ? "Contraseña" : "Password"
+                                color: "#c8c8d4"
                                 font: parent.font
                                 visible: pwdInput.text.length === 0
+                            }
+                        }
+
+                        // Submit arrow button replacing the old "Login" button
+                        Rectangle {
+                            Layout.preferredWidth: 32
+                            Layout.preferredHeight: 32
+                            radius: 16
+                            color: submitMouse.pressed ? Qt.darker(root.accentColor, 1.15) : root.accentColor
+
+                            Canvas {
+                                anchors.centerIn: parent
+                                width: 16
+                                height: 16
+                                onPaint: {
+                                    const ctx = getContext("2d");
+                                    ctx.clearRect(0, 0, width, height);
+                                    ctx.strokeStyle = root.accentTextColor;
+                                    ctx.lineWidth = 2.0;
+                                    ctx.lineCap = "round";
+                                    ctx.lineJoin = "round";
+                                    ctx.beginPath();
+                                    ctx.moveTo(3, 8);
+                                    ctx.lineTo(12.5, 8);
+                                    ctx.moveTo(8.5, 4);
+                                    ctx.lineTo(12.5, 8);
+                                    ctx.lineTo(8.5, 12);
+                                    ctx.stroke();
+                                }
+                            }
+
+                            MouseArea {
+                                id: submitMouse
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: root.submitLogin()
                             }
                         }
                     }
                 }
 
-                // Show Password Toggle
-                RowLayout {
-                    Layout.fillWidth: true
-                    Layout.leftMargin: 6
-                    spacing: 8
-
-                    Rectangle {
-                        width: 16
-                        height: 16
-                        radius: 4
-                        color: root.showPassword ? root.accentColor : "transparent"
-                        border.width: 1.5
-                        border.color: root.showPassword ? root.accentColor : root.subtextColor
-
-                        Text {
-                            anchors.centerIn: parent
-                            visible: root.showPassword
-                            text: "✓"
-                            color: root.onAccentColor
-                            font.pixelSize: 11
-                            font.bold: true
-                        }
-                    }
-
-                    Text {
-                        text: "Show Password"
-                        color: root.subtextColor
-                        font.family: root.fontUI
-                        font.pixelSize: 12
-                    }
-
-                    MouseArea {
-                        Layout.fillWidth: true
-                        height: 18
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: root.showPassword = !root.showPassword
-                    }
-
-                    // Bind click to the whole row
-                    TapHandler {
-                        onTapped: root.showPassword = !root.showPassword
-                    }
-                }
-
-                // Error status
+                // Error feedback
                 Text {
-                    Layout.alignment: Qt.AlignHCenter
                     visible: root.errorMessage.length > 0
+                    width: parent.width
+                    horizontalAlignment: Text.AlignHCenter
                     text: root.errorMessage
                     color: root.errorColor
                     font.family: root.fontUI
                     font.pixelSize: 12
                     font.bold: true
                 }
+            }
+        }
 
-                // Login Pill Button
-                Rectangle {
-                    id: loginBtn
-                    Layout.fillWidth: true
-                    height: 44
-                    radius: height / 2
-                    color: root.accentColor
-                    opacity: loginMouse.pressed ? 0.8 : (loginMouse.containsMouse ? 0.92 : 1.0)
-                    scale: loginMouse.pressed ? 0.985 : 1.0
+        // Footer group anchored to bottom: small session selector + power buttons
+        Column {
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: leftPanel.compactH ? 22 : 34
+            width: Math.min(340, parent.width * 0.80)
+            spacing: leftPanel.compactH ? 14 : 18
 
-                    Behavior on opacity { NumberAnimation { duration: 110 } }
-                    Behavior on scale { NumberAnimation { duration: 110 } }
+            Text {
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: (root.isEs ? "Sesión: " : "Session: ") + root.currentSessionName
+                color: sessionMouse.containsMouse ? root.accentColor : "#e4e4ee"
+                font.family: root.fontMono
+                font.pixelSize: 12
 
-                    Text {
-                        anchors.centerIn: parent
-                        text: "Login"
-                        color: root.onAccentColor
-                        font.family: root.fontUI
-                        font.pixelSize: 14
-                        font.bold: true
-                    }
-
-                    MouseArea {
-                        id: loginMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: root.submitLogin()
-                    }
+                MouseArea {
+                    id: sessionMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.cycleSession()
                 }
+            }
 
-                // Session Selector
-                Text {
-                    Layout.alignment: Qt.AlignHCenter
-                    text: "Session: " + root.currentSessionName
-                    color: sessionMouse.containsMouse ? root.accentColor : root.subtextColor
-                    font.family: root.fontUI
-                    font.pixelSize: 12
+            Row {
+                anchors.horizontalCenter: parent.horizontalCenter
+                spacing: 26
 
-                    MouseArea {
-                        id: sessionMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: root.cycleSession()
-                    }
-                }
+                Repeater {
+                    model: [
+                        { id: "suspend", label: root.isEs ? "Suspender" : "Suspend",  enabled: root.canSuspend },
+                        { id: "reboot",  label: root.isEs ? "Reiniciar" : "Reboot",   enabled: root.canReboot },
+                        { id: "power",   label: root.isEs ? "Apagar"    : "Power off", enabled: root.canPowerOff }
+                    ]
 
-                Item { Layout.preferredHeight: 14 }
+                    Column {
+                        id: pwrCol
+                        required property var modelData
+                        spacing: 5
+                        opacity: pwrCol.modelData.enabled ? 1.0 : 0.4
 
-                // Bottom Power Controls (Suspend, Reboot, Shutdown)
-                RowLayout {
-                    Layout.alignment: Qt.AlignHCenter
-                    spacing: 26
+                        Rectangle {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            width: 38
+                            height: 38
+                            radius: 19
+                            color: pwrMouse.containsMouse
+                                ? Qt.rgba(root.accentColor.r, root.accentColor.g, root.accentColor.b, 0.22)
+                                : Qt.rgba(0, 0, 0, 0.26)
+                            border.width: 1
+                            border.color: pwrMouse.containsMouse ? root.accentColor : Qt.rgba(0.96, 0.96, 0.98, 0.35)
 
-                    Repeater {
-                        model: [
-                            { id: "suspend", label: "Suspend", enabled: root.canSuspend },
-                            { id: "reboot", label: "Reboot", enabled: root.canReboot },
-                            { id: "power", label: "Shutdown", enabled: root.canPowerOff }
-                        ]
-
-                        ColumnLayout {
-                            id: pwrCol
-                            required property var modelData
-                            spacing: 6
-                            opacity: pwrCol.modelData.enabled ? 1.0 : 0.4
-
-                            Rectangle {
-                                Layout.alignment: Qt.AlignHCenter
-                                width: 38
-                                height: 38
-                                radius: 19
-                                color: pwrMouse.containsMouse ? Qt.rgba(root.accentColor.r, root.accentColor.g, root.accentColor.b, 0.16) : "transparent"
-                                border.width: 1
-                                border.color: pwrMouse.containsMouse ? root.accentColor : root.subtextColor
-
-                                Canvas {
-                                    anchors.centerIn: parent
-                                    width: 18
-                                    height: 18
-                                    property color strokeCol: pwrMouse.containsMouse ? root.accentColor : root.textColor
-                                    onStrokeColChanged: requestPaint()
-                                    onPaint: {
-                                        const ctx = getContext("2d");
-                                        ctx.clearRect(0, 0, width, height);
-                                        ctx.strokeStyle = strokeCol;
-                                        ctx.lineWidth = 1.7;
-                                        ctx.lineCap = "round";
-                                        const kind = pwrCol.modelData.id;
-                                        if (kind === "suspend") {
-                                            ctx.beginPath();
-                                            ctx.arc(9.5, 9, 5.5, 0.35 * Math.PI, 1.65 * Math.PI);
-                                            ctx.stroke();
-                                        } else if (kind === "reboot") {
-                                            ctx.beginPath();
-                                            ctx.arc(9, 9, 5.5, 0.25 * Math.PI, 1.85 * Math.PI);
-                                            ctx.stroke();
-                                            ctx.beginPath();
-                                            ctx.moveTo(13.5, 3.5);
-                                            ctx.lineTo(14.5, 6.5);
-                                            ctx.lineTo(11.5, 6.5);
-                                            ctx.stroke();
-                                        } else {
-                                            ctx.beginPath();
-                                            ctx.arc(9, 9.5, 5.5, -0.32 * Math.PI, 1.32 * Math.PI);
-                                            ctx.stroke();
-                                            ctx.beginPath();
-                                            ctx.moveTo(9, 3);
-                                            ctx.lineTo(9, 8.5);
-                                            ctx.stroke();
-                                        }
-                                    }
-                                }
-
-                                MouseArea {
-                                    id: pwrMouse
-                                    anchors.fill: parent
-                                    enabled: pwrCol.modelData.enabled
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: {
-                                        if (typeof sddm === "undefined" || !sddm) return;
-                                        if (pwrCol.modelData.id === "suspend" && sddm.suspend) sddm.suspend();
-                                        else if (pwrCol.modelData.id === "reboot" && sddm.reboot) sddm.reboot();
-                                        else if (pwrCol.modelData.id === "power" && sddm.powerOff) sddm.powerOff();
+                            Canvas {
+                                anchors.centerIn: parent
+                                width: 18
+                                height: 18
+                                property color strokeCol: pwrMouse.containsMouse ? root.accentColor : "#f4f4f8"
+                                onStrokeColChanged: requestPaint()
+                                onPaint: {
+                                    const ctx = getContext("2d");
+                                    ctx.clearRect(0, 0, width, height);
+                                    ctx.strokeStyle = strokeCol;
+                                    ctx.lineWidth = 1.7;
+                                    ctx.lineCap = "round";
+                                    const kind = pwrCol.modelData.id;
+                                    if (kind === "suspend") {
+                                        ctx.beginPath();
+                                        ctx.arc(9.5, 9, 5.5, 0.35 * Math.PI, 1.65 * Math.PI);
+                                        ctx.stroke();
+                                    } else if (kind === "reboot") {
+                                        ctx.beginPath();
+                                        ctx.arc(9, 9, 5.5, 0.25 * Math.PI, 1.85 * Math.PI);
+                                        ctx.stroke();
+                                        ctx.beginPath();
+                                        ctx.moveTo(13.5, 3.5);
+                                        ctx.lineTo(14.5, 6.5);
+                                        ctx.lineTo(11.5, 6.5);
+                                        ctx.stroke();
+                                    } else {
+                                        ctx.beginPath();
+                                        ctx.arc(9, 9.5, 5.5, -0.32 * Math.PI, 1.32 * Math.PI);
+                                        ctx.stroke();
+                                        ctx.beginPath();
+                                        ctx.moveTo(9, 3);
+                                        ctx.lineTo(9, 8.5);
+                                        ctx.stroke();
                                     }
                                 }
                             }
 
-                            Text {
-                                Layout.alignment: Qt.AlignHCenter
-                                text: pwrCol.modelData.label
-                                color: root.subtextColor
-                                font.family: root.fontUI
-                                font.pixelSize: 11
+                            MouseArea {
+                                id: pwrMouse
+                                anchors.fill: parent
+                                enabled: pwrCol.modelData.enabled
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    if (typeof sddm === "undefined" || !sddm) return;
+                                    if (pwrCol.modelData.id === "suspend" && sddm.suspend) sddm.suspend();
+                                    else if (pwrCol.modelData.id === "reboot" && sddm.reboot) sddm.reboot();
+                                    else if (pwrCol.modelData.id === "power" && sddm.powerOff) sddm.powerOff();
+                                }
                             }
+                        }
+
+                        Text {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            text: pwrCol.modelData.label
+                            color: "#e4e4ee"
+                            font.family: root.fontUI
+                            font.pixelSize: 12
                         }
                     }
                 }
@@ -607,5 +682,5 @@ Rectangle {
         }
     }
 
-    Component.onCompleted: pwdInput.forceActiveFocus()
+    Component.onCompleted: Qt.callLater(function() { pwdInput.forceActiveFocus(); })
 }
