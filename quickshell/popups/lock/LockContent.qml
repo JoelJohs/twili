@@ -499,7 +499,7 @@ Rectangle {
             Rectangle {
                 anchors.fill: parent
                 color: "#0e0e14"
-                opacity: 0.62
+                opacity: 0.64
             }
 
             Rectangle {
