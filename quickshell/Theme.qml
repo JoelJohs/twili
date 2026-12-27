@@ -17,25 +17,46 @@ QtObject {
     // ── Default fallback palette (Material M3 dark) ──────────
     // Note: Property names MUST NOT start with 'on' (e.g. onPrimary)
     // because QML reserves 'on<Name>' for signal handlers.
+    // First theme load snaps immediately; subsequent changes animate smoothly over 400ms.
+    property bool _themeLoaded: false
+    property color _targetSurface: "#151218"
+
     property color background: "#131318"
+    Behavior on background { enabled: root._themeLoaded; ColorAnimation { duration: 400; easing.type: Easing.OutCubic } }
     // HCT Surface Elevation Hierarchy
     property color surface: "#151218"
+    Behavior on surface { enabled: root._themeLoaded; ColorAnimation { duration: 400; easing.type: Easing.OutCubic } }
     property color surfaceDim: "#151218"
+    Behavior on surfaceDim { enabled: root._themeLoaded; ColorAnimation { duration: 400; easing.type: Easing.OutCubic } }
     property color surfaceBright: "#3b383e"
+    Behavior on surfaceBright { enabled: root._themeLoaded; ColorAnimation { duration: 400; easing.type: Easing.OutCubic } }
     property color surfaceLowest: "#0f0d13"
+    Behavior on surfaceLowest { enabled: root._themeLoaded; ColorAnimation { duration: 400; easing.type: Easing.OutCubic } }
     property color surfaceLow: "#1d1a20"
+    Behavior on surfaceLow { enabled: root._themeLoaded; ColorAnimation { duration: 400; easing.type: Easing.OutCubic } }
     property color surfaceContainer: "#211e24"
+    Behavior on surfaceContainer { enabled: root._themeLoaded; ColorAnimation { duration: 400; easing.type: Easing.OutCubic } }
     property color surfaceHigh: "#2c292f"
+    Behavior on surfaceHigh { enabled: root._themeLoaded; ColorAnimation { duration: 400; easing.type: Easing.OutCubic } }
     property color surfaceHighest: "#36333a"
+    Behavior on surfaceHighest { enabled: root._themeLoaded; ColorAnimation { duration: 400; easing.type: Easing.OutCubic } }
     property color surfaceVariant: "#49454f"
+    Behavior on surfaceVariant { enabled: root._themeLoaded; ColorAnimation { duration: 400; easing.type: Easing.OutCubic } }
 
     property color primary: "#bcc3ff"
+    Behavior on primary { enabled: root._themeLoaded; ColorAnimation { duration: 400; easing.type: Easing.OutCubic } }
     property color textOnPrimary: "#242b61"
+    Behavior on textOnPrimary { enabled: root._themeLoaded; ColorAnimation { duration: 400; easing.type: Easing.OutCubic } }
     property color textOnSurface: "#e4e1e9"
+    Behavior on textOnSurface { enabled: root._themeLoaded; ColorAnimation { duration: 400; easing.type: Easing.OutCubic } }
     property color textOnSurfaceVariant: "#c7c5d0"
+    Behavior on textOnSurfaceVariant { enabled: root._themeLoaded; ColorAnimation { duration: 400; easing.type: Easing.OutCubic } }
     property color outline: "#90909a"
+    Behavior on outline { enabled: root._themeLoaded; ColorAnimation { duration: 400; easing.type: Easing.OutCubic } }
     property color outlineVariant: "#46464f"
+    Behavior on outlineVariant { enabled: root._themeLoaded; ColorAnimation { duration: 400; easing.type: Easing.OutCubic } }
     property color error: "#ffb4ab"
+    Behavior on error { enabled: root._themeLoaded; ColorAnimation { duration: 400; easing.type: Easing.OutCubic } }
 
     // ── Liquid Crystal Decoupled Engines (Shell vs Terminal) ──
     // 1. Twili Shell Engine (Canvas, Notch Geometry & Scrim)
@@ -57,8 +78,9 @@ QtObject {
     property alias crystalIntensity: root.shellCrystalIntensity
 
     // ── Semantic Dynamic Island tokens (WCAG AA/AAA guaranteed) ──────────
+    // Derived from un-animated _targetSurface so isDark flips once per mode change
     readonly property bool isDark: {
-        var lum = 0.2126 * root.surface.r + 0.7152 * root.surface.g + 0.0722 * root.surface.b;
+        var lum = 0.2126 * root._targetSurface.r + 0.7152 * root._targetSurface.g + 0.0722 * root._targetSurface.b;
         return lum < 0.5;
     }
 
@@ -268,7 +290,6 @@ QtObject {
         watchChanges: true
         onLoaded: {
             root.parseTheme(themeFile.text());
-            root.applyTerminalLiquid();
         }
         onFileChanged: reload()
     }
@@ -284,25 +305,29 @@ QtObject {
             if (data.wallpaper_path) root.wallpaperPath = data.wallpaper_path;
 
             var c = data.colors || {};
-            if (c.background) root.background = c.background;
-            if (c.surface) root.surface = c.surface;
-            if (c.surface_dim) root.surfaceDim = c.surface_dim;
-            if (c.surface_bright) root.surfaceBright = c.surface_bright;
-            if (c.surface_container_lowest) root.surfaceLowest = c.surface_container_lowest;
-            if (c.surface_container_low) root.surfaceLow = c.surface_container_low;
-            if (c.surface_container) root.surfaceContainer = c.surface_container;
-            if (c.surface_container_high) root.surfaceHigh = c.surface_container_high;
-            if (c.surface_container_highest) root.surfaceHighest = c.surface_container_highest;
-            if (c.surface_variant) root.surfaceVariant = c.surface_variant;
-            if (c.primary) root.primary = c.primary;
-            if (c.on_primary) root.textOnPrimary = c.on_primary;
-            if (c.on_surface) root.textOnSurface = c.on_surface;
-            if (c.on_surface_variant) root.textOnSurfaceVariant = c.on_surface_variant;
-            if (c.outline) root.outline = c.outline;
-            if (c.outline_variant) root.outlineVariant = c.outline_variant;
-            if (c.error) root.error = c.error;
+            if (c.surface) root._targetSurface = c.surface;
+            if (c.background && root.background != Qt.color(c.background)) root.background = c.background;
+            if (c.surface && root.surface != Qt.color(c.surface)) root.surface = c.surface;
+            if (c.surface_dim && root.surfaceDim != Qt.color(c.surface_dim)) root.surfaceDim = c.surface_dim;
+            if (c.surface_bright && root.surfaceBright != Qt.color(c.surface_bright)) root.surfaceBright = c.surface_bright;
+            if (c.surface_container_lowest && root.surfaceLowest != Qt.color(c.surface_container_lowest)) root.surfaceLowest = c.surface_container_lowest;
+            if (c.surface_container_low && root.surfaceLow != Qt.color(c.surface_container_low)) root.surfaceLow = c.surface_container_low;
+            if (c.surface_container && root.surfaceContainer != Qt.color(c.surface_container)) root.surfaceContainer = c.surface_container;
+            if (c.surface_container_high && root.surfaceHigh != Qt.color(c.surface_container_high)) root.surfaceHigh = c.surface_container_high;
+            if (c.surface_container_highest && root.surfaceHighest != Qt.color(c.surface_container_highest)) root.surfaceHighest = c.surface_container_highest;
+            if (c.surface_variant && root.surfaceVariant != Qt.color(c.surface_variant)) root.surfaceVariant = c.surface_variant;
+            if (c.primary && root.primary != Qt.color(c.primary)) root.primary = c.primary;
+            if (c.on_primary && root.textOnPrimary != Qt.color(c.on_primary)) root.textOnPrimary = c.on_primary;
+            if (c.on_surface && root.textOnSurface != Qt.color(c.on_surface)) root.textOnSurface = c.on_surface;
+            if (c.on_surface_variant && root.textOnSurfaceVariant != Qt.color(c.on_surface_variant)) root.textOnSurfaceVariant = c.on_surface_variant;
+            if (c.outline && root.outline != Qt.color(c.outline)) root.outline = c.outline;
+            if (c.outline_variant && root.outlineVariant != Qt.color(c.outline_variant)) root.outlineVariant = c.outline_variant;
+            if (c.error && root.error != Qt.color(c.error)) root.error = c.error;
 
-            root.applyTerminalLiquid();
+            if (!root._themeLoaded) {
+                root._themeLoaded = true;
+                root.applyTerminalLiquid();
+            }
         } catch (e) {
             console.warn("Theme.qml: Error parsing current.json:", e);
         }
