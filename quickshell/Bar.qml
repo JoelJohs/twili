@@ -676,14 +676,23 @@ PanelWindow {
             // Si un menú de la muesca derecha está abierto, ignorar para evitar superponer el alert.
             if (root.isControlCenterOpen || root.isNotificationsOpen) return;
 
+            // Un aviso normal nunca tapa un banner crítico activo; otro crítico sí lo sustituye.
+            if (root.hasActiveBanner && root._isCriticalNotif(root.currentNotif) && !root._isCriticalNotif(n)) return;
+
             root.currentNotif = n;
             root._startBannerTimers(n);
+        }
+        function onListChanged() {
+            if (root.currentNotif && NotificationService.list.indexOf(root.currentNotif) === -1) {
+                root.dismissBanner();
+            }
         }
     }
 
     function showBanner(n) {
         if (ShellState.dnd && !root._isCriticalNotif(n)) return;
         if (root.isControlCenterOpen || root.isNotificationsOpen) return;
+        if (root.hasActiveBanner && root._isCriticalNotif(root.currentNotif) && !root._isCriticalNotif(n)) return;
         root.currentNotif = n;
         root._startBannerTimers(n);
     }
