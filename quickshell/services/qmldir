@@ -1,3 +1,4 @@
 singleton ConfigService 1.0 ConfigService.qml
 singleton WallpaperService 1.0 WallpaperService.qml
 singleton CaptureService 1.0 CaptureService.qml
+singleton KeybindsService 1.0 KeybindsService.qml

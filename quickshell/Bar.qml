@@ -116,6 +116,7 @@ PanelWindow {
 
     onAnyPopupOpenChanged: {
         if (anyPopupOpen) {
+            barTooltip.hide();
             focusGraceTimer.stop();
             root.focusGraceActive = false;
         } else if (ConfigService.focusModeActive && !root.focusHovered) {
@@ -145,6 +146,7 @@ PanelWindow {
     }
 
     function closeAllSurfaces(): void {
+        barTooltip.hide();
         root.activeTrayMenuHandle = null;
         root.trayMenuStack = [];
         if (morphOverlay) morphOverlay.close();
@@ -210,6 +212,12 @@ PanelWindow {
             anchors.fill: parent
             onClicked: root.closeAllSurfaces()
         }
+    }
+
+    // ── Single Reusable Hover Tooltip (3.4) ──────────────────
+    BarTooltip {
+        id: barTooltip
+        z: 250
     }
 
     // ── SystemTray Context Menu (QsMenuOpener, immune to LayerShell xdg_popup bugs) ──
@@ -949,6 +957,9 @@ PanelWindow {
                                 anchors.fill: parent
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
+                                onEntered: barTooltip.show(launcherPill, I18n.lang === "es" ? "Menú de sesión" : "Session menu", KeybindsService.shortcutForId("shell_session"))
+                                onExited: barTooltip.hide()
+                                onPressed: barTooltip.hide()
                                 onClicked: root.toggleSessionMenu()
                             }
                         }
@@ -1049,7 +1060,7 @@ PanelWindow {
 
                             Repeater {
                                 model: 9
-                                delegate: Rectangle {
+                                delegate: Item {
                                     id: dot
                                     property int wsIndex: index + 1
                                     property var ws: Hyprland.workspaces ? Hyprland.workspaces.values.find(w => w.id === dot.wsIndex) : null
@@ -1057,27 +1068,40 @@ PanelWindow {
                                     property bool isOccupied: ws !== null && ws !== undefined
                                     property bool isUrgent: ws !== null && ws !== undefined && ws.urgent
 
-                                    height: 10
-                                    radius: 5
+                                    height: 24
                                     width: isActive ? 24 : 10
-
-                                    color: {
-                                        if (isActive) return Theme.accent;
-                                        if (isUrgent) return Theme.error;
-                                        if (isOccupied) return Theme.textPrimary;
-                                        return Qt.rgba(Theme.textMuted.r, Theme.textMuted.g, Theme.textMuted.b, 0.35);
-                                    }
 
                                     Behavior on width {
                                         NumberAnimation { duration: 200; easing.type: Easing.OutBack }
                                     }
-                                    Behavior on color {
-                                        ColorAnimation { duration: 150 }
+
+                                    Rectangle {
+                                        anchors.centerIn: parent
+                                        width: parent.width
+                                        height: 10
+                                        radius: 5
+
+                                        color: {
+                                            if (dot.isActive) return Theme.accent;
+                                            if (dot.isUrgent) return Theme.error;
+                                            if (dot.isOccupied) return Theme.textPrimary;
+                                            return Qt.rgba(Theme.textMuted.r, Theme.textMuted.g, Theme.textMuted.b, 0.35);
+                                        }
+
+                                        Behavior on color {
+                                            ColorAnimation { duration: 150 }
+                                        }
                                     }
 
+                                    // 24px minimum hit area without altering dot visual size
                                     MouseArea {
-                                        anchors.fill: parent
+                                        objectName: "ws_dot_hit_" + dot.wsIndex
+                                        anchors.centerIn: parent
+                                        width: Math.max(24, parent.width)
+                                        height: 24
+                                        acceptedButtons: Qt.LeftButton
                                         cursorShape: Qt.PointingHandCursor
+                                        onPressed: barTooltip.hide()
                                         onClicked: {
                                             if (Hyprland.usingLua) {
                                                 Hyprland.dispatch('hl.dsp.focus({ workspace = "' + dot.wsIndex + '" })');
@@ -1096,6 +1120,9 @@ PanelWindow {
                             hoverEnabled: true
                             acceptedButtons: Qt.RightButton
                             cursorShape: Qt.PointingHandCursor
+                            onEntered: barTooltip.show(wsPill, I18n.lang === "es" ? "Espacios · Clic der. vista · Rueda cambiar" : "Workspaces · Right-click view · Scroll switch", "")
+                            onExited: barTooltip.hide()
+                            onPressed: barTooltip.hide()
                             onClicked: {
                                 if (morphOverlay) {
                                     morphOverlay.open("workspace", wsPill, 380, 400);
@@ -1156,6 +1183,13 @@ PanelWindow {
                                 anchors.fill: parent
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
+                                onEntered: {
+                                    if (!root.isScratchpadActive) {
+                                        barTooltip.show(scratchpadPill, "Scratchpad", KeybindsService.shortcutForId("ws_special"));
+                                    }
+                                }
+                                onExited: barTooltip.hide()
+                                onPressed: barTooltip.hide()
                                 onClicked: {
                                     if (Hyprland.usingLua) {
                                         Hyprland.dispatch('hl.dsp.workspace.toggle_special()');
@@ -1190,6 +1224,9 @@ PanelWindow {
                                 anchors.fill: parent
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
+                                onEntered: barTooltip.show(overviewPill, I18n.lang === "es" ? "Vista de ventanas" : "Window overview", KeybindsService.shortcutForId("shell_overview"))
+                                onExited: barTooltip.hide()
+                                onPressed: barTooltip.hide()
                                 onClicked: Popups.toggle("overview")
                             }
                         }
@@ -1327,8 +1364,12 @@ PanelWindow {
 
                         MouseArea {
                             anchors.fill: parent
+                            hoverEnabled: true
                             acceptedButtons: Qt.LeftButton | Qt.RightButton
                             cursorShape: Qt.PointingHandCursor
+                            onEntered: barTooltip.show(musicIslandItem, I18n.lang === "es" ? "Clic der. reproductor" : "Right-click player", "")
+                            onExited: barTooltip.hide()
+                            onPressed: barTooltip.hide()
                             onClicked: mouse => {
                                 if (mouse.button === Qt.RightButton) {
                                     Popups.toggle("miniplayer", root._screenName);
@@ -2023,6 +2064,9 @@ PanelWindow {
                                 anchors.fill: parent
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
+                                onEntered: barTooltip.show(connPill, I18n.lang === "es" ? "Controles rápidos" : "Quick settings", KeybindsService.shortcutForId("shell_quicksettings"))
+                                onExited: barTooltip.hide()
+                                onPressed: barTooltip.hide()
                                 onClicked: root.toggleControlCenter("wifi")
                             }
                         }
@@ -2069,6 +2113,9 @@ PanelWindow {
                                 hoverEnabled: true
                                 acceptedButtons: Qt.LeftButton | Qt.RightButton
                                 cursorShape: Qt.PointingHandCursor
+                                onEntered: barTooltip.show(audioPill, I18n.lang === "es" ? "Audio · Clic der. silenciar · Rueda volumen" : "Audio · Right-click mute · Scroll volume", "")
+                                onExited: barTooltip.hide()
+                                onPressed: barTooltip.hide()
                                 onClicked: mouse => {
                                     if (mouse.button === Qt.RightButton) {
                                         AudioService.toggleMute();
@@ -2153,6 +2200,9 @@ PanelWindow {
                                 anchors.fill: parent
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
+                                onEntered: barTooltip.show(focusModePill, I18n.lang === "es" ? "Modo enfoque" : "Focus mode", KeybindsService.shortcutForId("shell_focus"))
+                                onExited: barTooltip.hide()
+                                onPressed: barTooltip.hide()
                                 onClicked: ConfigService.toggleFocusMode()
                             }
                         }
@@ -2304,6 +2354,9 @@ PanelWindow {
                                         anchors.fill: parent
                                         hoverEnabled: true
                                         cursorShape: Qt.PointingHandCursor
+                                        onEntered: barTooltip.show(trayToggleArea, I18n.lang === "es" ? "Bandeja del sistema" : "System tray", "")
+                                        onExited: barTooltip.hide()
+                                        onPressed: barTooltip.hide()
                                         onClicked: trayPill.trayExpanded = !trayPill.trayExpanded
                                     }
                                 }
@@ -2345,6 +2398,9 @@ PanelWindow {
                                 anchors.fill: parent
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
+                                onEntered: barTooltip.show(notifPill, I18n.lang === "es" ? "Notificaciones" : "Notifications", "")
+                                onExited: barTooltip.hide()
+                                onPressed: barTooltip.hide()
                                 onClicked: root.toggleNotifications()
                             }
                         }
