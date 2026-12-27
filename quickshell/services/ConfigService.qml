@@ -796,7 +796,7 @@ Singleton {
             property real shaderIntensity: 0.75
             property string uiFontFamily: "sans-serif"
             property string monoFontFamily: "monospace"
-            property string lockscreenPreset: "notch-frame"
+            property string lockscreenPreset: "side-card"
             property string sddmWallpaperPath: ""
             property bool dndEnabled: false
         }

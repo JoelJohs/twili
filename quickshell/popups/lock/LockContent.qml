@@ -134,10 +134,18 @@ Rectangle {
         onTriggered: surfaceRoot.pointerActive = false
     }
 
-    // One-shot 220ms entrance (opacity + 8px vertical offset)
+    // One-shot entrance (panel slides 24px in 350ms, then content fades in); 180ms exit on unlock
     property bool _entered: false
+    property bool _contentEntered: false
+    Timer {
+        id: contentRevealTimer
+        interval: 120
+        repeat: false
+        onTriggered: surfaceRoot._contentEntered = true
+    }
     Component.onCompleted: {
         surfaceRoot._entered = true;
+        contentRevealTimer.start();
         surfaceRoot.focusPassword();
     }
 
@@ -247,9 +255,9 @@ Rectangle {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: pwrItem.isConfirming ? I18n.t("lock_confirm") : I18n.t(pwrItem.modelData.labelKey)
                     font.family: Theme.fontDisplay
-                    font.pixelSize: 10
+                    font.pixelSize: 12
                     font.bold: pwrItem.isConfirming
-                    color: pwrItem.isConfirming ? surfaceRoot.lockError : "#dcdce6"
+                    color: pwrItem.isConfirming ? surfaceRoot.lockError : "#e4e4ee"
                 }
             }
         }
@@ -286,7 +294,7 @@ Rectangle {
                     Layout.fillWidth: true
                     text: (surfaceRoot.activePlayer && surfaceRoot.activePlayer.trackTitle) ? surfaceRoot.activePlayer.trackTitle : ""
                     font.family: Theme.fontDisplay
-                    font.pixelSize: 12
+                    font.pixelSize: 13
                     font.bold: true
                     color: "#f4f4f8"
                     elide: Text.ElideRight
@@ -295,7 +303,7 @@ Rectangle {
                     Layout.fillWidth: true
                     text: (surfaceRoot.activePlayer && surfaceRoot.activePlayer.trackArtist) ? surfaceRoot.activePlayer.trackArtist : ""
                     font.family: Theme.fontDisplay
-                    font.pixelSize: 11
+                    font.pixelSize: 12
                     color: "#dcdce6"
                     elide: Text.ElideRight
                 }
@@ -360,7 +368,7 @@ Rectangle {
         horizontalAlignment: Text.AlignHCenter
         text: surfaceRoot.errorMessage !== "" ? surfaceRoot.errorMessage : I18n.t("lock_caps_lock")
         font.family: Theme.fontDisplay
-        font.pixelSize: 11
+        font.pixelSize: 12
         font.bold: surfaceRoot.errorMessage !== ""
         color: surfaceRoot.errorMessage !== "" ? surfaceRoot.lockError : surfaceRoot.lockAccent
     }
@@ -453,13 +461,28 @@ Rectangle {
 
         // ========================================================
         // STYLE 1: LATERAL (side-card) — Default & Fallback
+        // Improved hierarchy: hero clock + identity centered, footer at bottom,
+        // 350ms 24px slide-in, 180ms slide-out on unlock, >= 12px typography.
         // ========================================================
         Item {
             id: sideCardLayout
             visible: surfaceRoot.activePreset === "side-card"
-            width: Math.max(400, parent.width * 0.38)
+            width: Math.max(400, Math.min(560, parent.width * 0.38))
             height: parent.height
             clip: true
+
+            readonly property bool compactH: height < 820
+            opacity: surfaceRoot.locked ? 1.0 : 0.0
+            transform: Translate {
+                x: (surfaceRoot._entered && surfaceRoot.locked) ? 0 : -24
+                Behavior on x {
+                    NumberAnimation {
+                        duration: surfaceRoot.locked ? 350 : 180
+                        easing.type: surfaceRoot.locked ? Easing.OutCubic : Easing.InCubic
+                    }
+                }
+            }
+            Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.InCubic } }
 
             Image {
                 x: 0
@@ -472,10 +495,11 @@ Rectangle {
                 cache: false
             }
 
+            // Dark tint guarantees >= 4.5:1 text contrast even over pure white wallpapers
             Rectangle {
                 anchors.fill: parent
                 color: "#0e0e14"
-                opacity: 0.46
+                opacity: 0.62
             }
 
             Rectangle {
@@ -484,117 +508,138 @@ Rectangle {
                 anchors.right: parent.right
                 color: surfaceRoot.dividerState === "error"
                     ? surfaceRoot.lockError
-                    : (surfaceRoot.dividerState === "auth" ? surfaceRoot.lockAccent : Qt.rgba(0.96, 0.96, 0.98, 0.14))
+                    : (surfaceRoot.dividerState === "auth" ? surfaceRoot.lockAccent : Qt.rgba(0.96, 0.96, 0.98, 0.16))
                 Behavior on color { ColorAnimation { duration: 150 } }
             }
 
-            Column {
-                anchors.centerIn: parent
-                width: Math.min(340, parent.width * 0.82)
-                spacing: 22
+            // Inner content fades in right after the panel slides in
+            Item {
+                anchors.fill: parent
+                opacity: surfaceRoot._contentEntered ? 1.0 : 0.0
+                Behavior on opacity { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
 
+                // Hero group: Clock + Date + Weather + Identity & Password
                 Column {
-                    width: parent.width
-                    spacing: 6
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    anchors.verticalCenter: parent.verticalCenter
+                    anchors.verticalCenterOffset: sideCardLayout.compactH ? -68 : -84
+                    width: Math.min(340, parent.width * 0.80)
+                    spacing: sideCardLayout.compactH ? 24 : 36
 
-                    Row {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        spacing: 4
+                    Column {
+                        width: parent.width
+                        spacing: 6
+
+                        Row {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            spacing: 4
+
+                            Text {
+                                anchors.baseline: sideMinsText.baseline
+                                text: surfaceRoot.hoursStr
+                                font.family: Theme.fontMono
+                                font.pixelSize: sideCardLayout.compactH ? 76 : 94
+                                font.bold: true
+                                color: "#f4f4f8"
+                            }
+                            Text {
+                                anchors.baseline: sideMinsText.baseline
+                                text: ":"
+                                font.family: Theme.fontMono
+                                font.pixelSize: sideCardLayout.compactH ? 68 : 84
+                                font.weight: Font.Light
+                                color: "#d0d0dc"
+                            }
+                            Text {
+                                id: sideMinsText
+                                text: surfaceRoot.minsStr
+                                font.family: Theme.fontMono
+                                font.pixelSize: sideCardLayout.compactH ? 76 : 94
+                                font.weight: Font.Light
+                                color: surfaceRoot.lockAccent
+                            }
+                        }
 
                         Text {
-                            anchors.baseline: sideMinsText.baseline
-                            text: surfaceRoot.hoursStr
-                            font.family: Theme.fontMono
-                            font.pixelSize: 80
-                            font.bold: true
+                            width: parent.width
+                            horizontalAlignment: Text.AlignHCenter
+                            text: surfaceRoot.dateStr
+                            font.family: Theme.fontDisplay
+                            font.pixelSize: 14
+                            color: "#e4e4ee"
+                        }
+
+                        Text {
+                            visible: surfaceRoot.weatherTemp !== ""
+                            width: parent.width
+                            horizontalAlignment: Text.AlignHCenter
+                            text: surfaceRoot.weatherTemp + (surfaceRoot.weatherCond ? (" · " + surfaceRoot.weatherCond) : "")
+                            font.family: Theme.fontDisplay
+                            font.pixelSize: 13
+                            color: "#f0f0f6"
+                        }
+                    }
+
+                    Column {
+                        width: parent.width
+                        spacing: 12
+
+                        Avatar {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            size: sideCardLayout.compactH ? 60 : 72
+                            borderWidth: 1.5
+                            borderColor: surfaceRoot.lockAccent
+                            fallbackText: surfaceRoot.userName.slice(0, 1).toUpperCase()
+                            fallbackBg: Qt.rgba(surfaceRoot.lockAccent.r, surfaceRoot.lockAccent.g, surfaceRoot.lockAccent.b, 0.22)
+                        }
+
+                        Text {
+                            width: parent.width
+                            horizontalAlignment: Text.AlignHCenter
+                            text: surfaceRoot.userName
+                            font.family: Theme.fontDisplay
+                            font.pixelSize: 17
+                            font.weight: Font.DemiBold
                             color: "#f4f4f8"
                         }
-                        Text {
-                            anchors.baseline: sideMinsText.baseline
-                            text: ":"
-                            font.family: Theme.fontMono
-                            font.pixelSize: 72
-                            font.weight: Font.Light
-                            color: "#c8c8d4"
-                        }
-                        Text {
-                            id: sideMinsText
-                            text: surfaceRoot.minsStr
-                            font.family: Theme.fontMono
-                            font.pixelSize: 80
-                            font.weight: Font.Light
-                            color: surfaceRoot.lockAccent
-                        }
-                    }
 
-                    Text {
-                        width: parent.width
-                        horizontalAlignment: Text.AlignHCenter
-                        text: surfaceRoot.dateStr
-                        font.family: Theme.fontDisplay
-                        font.pixelSize: 13
-                        color: "#dcdce6"
-                    }
+                        Item {
+                            id: sidePwdSlot
+                            width: parent.width
+                            height: 44
+                        }
 
-                    Text {
-                        visible: surfaceRoot.weatherTemp !== ""
-                        width: parent.width
-                        horizontalAlignment: Text.AlignHCenter
-                        text: surfaceRoot.weatherTemp + (surfaceRoot.weatherCond ? (" · " + surfaceRoot.weatherCond) : "")
-                        font.family: Theme.fontDisplay
-                        font.pixelSize: 12
-                        color: "#f0f0f6"
+                        StatusFeedback { width: parent.width }
                     }
                 }
 
+                // Footer group anchored to bottom: Music, Telemetry, Power buttons
                 Column {
-                    width: parent.width
-                    spacing: 12
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    anchors.bottom: parent.bottom
+                    anchors.bottomMargin: sideCardLayout.compactH ? 22 : 34
+                    width: Math.min(340, parent.width * 0.80)
+                    spacing: sideCardLayout.compactH ? 14 : 18
 
-                    Avatar {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        size: 64
-                        borderWidth: 1.5
-                        borderColor: surfaceRoot.lockAccent
-                        fallbackText: surfaceRoot.userName.slice(0, 1).toUpperCase()
-                        fallbackBg: Qt.rgba(surfaceRoot.lockAccent.r, surfaceRoot.lockAccent.g, surfaceRoot.lockAccent.b, 0.22)
+                    MediaStrip {
+                        visible: surfaceRoot.hasMedia
+                        width: parent.width
                     }
 
                     Text {
                         width: parent.width
                         horizontalAlignment: Text.AlignHCenter
-                        text: surfaceRoot.userName
-                        font.family: Theme.fontDisplay
-                        font.pixelSize: 16
-                        font.weight: Font.DemiBold
-                        color: "#f4f4f8"
+                        font.family: Theme.fontMono
+                        font.pixelSize: 12
+                        color: "#e4e4ee"
+                        text: surfaceRoot.telemetryText
                     }
 
-                    Item {
-                        id: sidePwdSlot
-                        width: parent.width
-                        height: 40
+                    PowerBar {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        buttonSize: 38
+                        itemSpacing: 26
                     }
-
-                    StatusFeedback { width: parent.width }
-                }
-
-                MediaStrip {
-                    visible: surfaceRoot.hasMedia
-                    width: parent.width
-                }
-
-                Text {
-                    width: parent.width
-                    horizontalAlignment: Text.AlignHCenter
-                    font.family: Theme.fontMono
-                    font.pixelSize: 11
-                    color: "#dcdce6"
-                    text: surfaceRoot.telemetryText
-                }
-
-                PowerBar {
-                    anchors.horizontalCenter: parent.horizontalCenter
                 }
             }
         }
