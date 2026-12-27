@@ -423,7 +423,7 @@ Item {
                         enabled: Theme.shellLiquidEnabled && Theme.isDark
                         label: I18n.lang === "es" ? "Opacidad de la barra" : "Bar opacity"
                         description: !Theme.isDark
-                            ? (I18n.lang === "es" ? "En claro se usa al menos 95 % para que se lea" : "Light mode uses at least 95% for legibility")
+                            ? (I18n.lang === "es" ? "En claro se usa al menos 92 % para que se lea" : "Light mode uses at least 92% for legibility")
                             : ""
                         value: Math.round(Theme.shellLiquidOpacity * 100)
                         from: 45; to: 100; stepSize: 1; suffix: "%"
@@ -452,7 +452,7 @@ Item {
                         enabled: Theme.terminalLiquidEnabled && Theme.isDark
                         label: I18n.lang === "es" ? "Opacidad de la terminal" : "Terminal opacity"
                         description: !Theme.isDark
-                            ? (I18n.lang === "es" ? "En claro la terminal es opaca para que se lea" : "Light mode keeps the terminal opaque for legibility")
+                            ? (I18n.lang === "es" ? "En claro se usa al menos 92 % para que se lea" : "Light mode uses at least 92% for legibility")
                             : ""
                         value: Math.round(Theme.terminalLiquidOpacity * 100)
                         from: 70; to: 100; stepSize: 1; suffix: "%"

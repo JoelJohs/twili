@@ -101,8 +101,8 @@ QtObject {
         if (!root.shellLiquidEnabled) {
             return Qt.rgba(base.r, base.g, base.b, 1.0);
         }
-        // Light mode keeps >= 95% opacity so dark wallpapers do not wash out text contrast
-        var alpha = root.isDark ? root.shellLiquidOpacity : Math.max(0.95, root.shellLiquidOpacity);
+        // Light mode keeps >= 92% opacity for frosted glass legibility over dark wallpapers
+        var alpha = root.isDark ? root.shellLiquidOpacity : Math.max(0.92, root.shellLiquidOpacity);
         return Qt.rgba(base.r, base.g, base.b, alpha);
     }
 
@@ -110,7 +110,10 @@ QtObject {
         if (!root.shellLiquidEnabled) {
             return isDark ? Qt.rgba(1.0, 1.0, 1.0, 0.08) : Qt.rgba(0.0, 0.0, 0.0, 0.08);
         }
-        return isDark ? Qt.rgba(1.0, 1.0, 1.0, root.shellCrystalIntensity) : Qt.rgba(0.0, 0.0, 0.0, root.shellCrystalIntensity);
+        // White crystal edge in light mode so glass reads as frosted glass; surface tint separates on white
+        return isDark
+            ? Qt.rgba(1.0, 1.0, 1.0, root.shellCrystalIntensity)
+            : Qt.rgba(1.0, 1.0, 1.0, Math.min(0.88, 0.45 + root.shellCrystalIntensity));
     }
 
     readonly property color textPrimary: root.textOnSurface
@@ -355,10 +358,18 @@ QtObject {
         var globalCmd = "hl.config({ decoration = { active_opacity = 1.0, inactive_opacity = 1.0, blur = { enabled = true, vibrancy = 0.60 } } })";
         Quickshell.execDetached(["hyprctl", "repl", globalCmd]);
 
-        // 2. Window rule targeting specifically Kitty terminal (always 1.00/1.00 in light mode)
-        var useLiquid = root.terminalLiquidEnabled && root.isDark;
-        var activeOp = useLiquid ? root.terminalLiquidOpacity : 1.0;
-        var inactiveOp = useLiquid ? Math.max(0.60, Math.round((root.terminalLiquidOpacity - 0.08) * 100) / 100) : 1.0;
+        // 2. Window rule targeting specifically Kitty terminal (>= 0.92 active/inactive in light mode)
+        var activeOp = 1.0;
+        var inactiveOp = 1.0;
+        if (root.terminalLiquidEnabled) {
+            if (root.isDark) {
+                activeOp = root.terminalLiquidOpacity;
+                inactiveOp = Math.max(0.60, Math.round((root.terminalLiquidOpacity - 0.08) * 100) / 100);
+            } else {
+                activeOp = Math.max(0.92, root.terminalLiquidOpacity);
+                inactiveOp = activeOp;
+            }
+        }
         var ruleCmd = "hl.window_rule({ match = { class = '^(kitty)$' }, opacity = '" + activeOp.toFixed(2) + " " + inactiveOp.toFixed(2) + "' })";
         Quickshell.execDetached(["hyprctl", "repl", ruleCmd]);
     }
