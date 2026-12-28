@@ -191,7 +191,7 @@ PanelWindow {
                 Text {
                     text: I18n.lang === "es" ? "Selector de glifos" : "Glyph picker"
                     color: Theme.textPrimary
-                    font.pixelSize: 13
+                    font.pixelSize: Theme.fsBody
                     font.bold: true
                 }
 
@@ -200,7 +200,7 @@ PanelWindow {
                 Text {
                     text: root.activeList.length + " glifos"
                     color: Theme.textMuted
-                    font.pixelSize: 10
+                    font.pixelSize: Theme.fsCaption
                 }
             }
 
@@ -272,7 +272,7 @@ PanelWindow {
                         id: glyphSearchInput
                         Layout.fillWidth: true
                         color: Theme.textPrimary
-                        font.pixelSize: 12
+                        font.pixelSize: Theme.fsLabel
                         selectByMouse: true
                         focus: true
                         clip: true
@@ -283,7 +283,7 @@ PanelWindow {
                             visible: !glyphSearchInput.text && !glyphSearchInput.inputMethodComposing
                             text: I18n.lang === "es" ? "Buscar por categoría, nombre o palabra clave (ES/EN)..." : "Search by category, name or keyword (ES/EN)..."
                             color: Theme.textMuted
-                            font.pixelSize: 12
+                            font.pixelSize: Theme.fsLabel
                         }
 
                         onTextChanged: {
@@ -361,7 +361,7 @@ PanelWindow {
                                 Layout.maximumWidth: 60
                                 text: glyphCell.modelData.name
                                 color: Theme.textMuted
-                                font.pixelSize: 8
+                                font.pixelSize: Theme.fsCaption
                                 elide: Text.ElideRight
                                 horizontalAlignment: Text.AlignHCenter
                             }
@@ -384,7 +384,7 @@ PanelWindow {
                         visible: root.activeList.length === 0
                         text: I18n.lang === "es" ? "Sin glifos coincidentes" : "No matching glyphs"
                         color: Theme.textMuted
-                        font.pixelSize: 12
+                        font.pixelSize: Theme.fsLabel
                     }
                 }
             }

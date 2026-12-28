@@ -48,7 +48,7 @@ Rectangle {
 
             Text {
                 text: "‹"
-                font.pixelSize: 18
+                font.pixelSize: Theme.fsHeading
                 font.bold: true
                 color: prevMouse.containsMouse ? Theme.accent : Theme.textMuted
                 MouseArea {
@@ -65,14 +65,14 @@ Rectangle {
                 horizontalAlignment: Text.AlignHCenter
                 text: I18n.formatDate(new Date(root.viewYear, root.viewMonth, 1), "MMMM yyyy").toUpperCase()
                 font.family: Theme.fontDisplay
-                font.pixelSize: 11
+                font.pixelSize: Theme.fsCaption
                 font.bold: true
                 color: Theme.accent
             }
 
             Text {
                 text: "›"
-                font.pixelSize: 18
+                font.pixelSize: Theme.fsHeading
                 font.bold: true
                 color: nextMouse.containsMouse ? Theme.accent : Theme.textMuted
                 MouseArea {
@@ -98,7 +98,7 @@ Rectangle {
                     horizontalAlignment: Text.AlignHCenter
                     text: modelData
                     font.family: Theme.fontDisplay
-                    font.pixelSize: 10
+                    font.pixelSize: Theme.fsCaption
                     font.bold: true
                     color: Theme.textMuted
                 }
@@ -149,7 +149,7 @@ Rectangle {
                         anchors.centerIn: parent
                         text: parent.displayDay
                         font.family: Theme.fontMono
-                        font.pixelSize: 10
+                        font.pixelSize: Theme.fsCaption
                         font.bold: parent.isToday
                         color: parent.isToday ? Theme.textOnPrimary : (parent.isCurrentMonthDay ? Theme.textPrimary : Qt.rgba(Theme.textMuted.r, Theme.textMuted.g, Theme.textMuted.b, 0.4))
                     }

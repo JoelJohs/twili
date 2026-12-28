@@ -125,7 +125,7 @@ Item {
                         Text {
                             text: I18n.t("cfg_page_appearance")
                             font.family: Theme.fontDisplay
-                            font.pixelSize: 20
+                            font.pixelSize: Theme.fsHeading
                             font.bold: true
                             color: Theme.textPrimary
                         }
@@ -134,7 +134,7 @@ Item {
                             Layout.fillWidth: true
                             text: root.wallpaperName
                             font.family: Theme.fontDisplay
-                            font.pixelSize: 12
+                            font.pixelSize: Theme.fsLabel
                             color: Theme.textSecondary
                             elide: Text.ElideRight
                         }
@@ -191,7 +191,7 @@ Item {
                                             anchors.centerIn: parent
                                             text: modePill.modelData.label
                                             font.family: Theme.fontDisplay
-                                            font.pixelSize: 11
+                                            font.pixelSize: Theme.fsCaption
                                             font.bold: modePill.isSel
                                             color: modePill.isSel ? Theme.textOnPrimary : Theme.textPrimary
                                         }
@@ -215,7 +215,7 @@ Item {
                                 ? I18n.t("palette_dark_only_notice")
                                 : I18n.t("palette_light_only_notice")
                             font.family: Theme.fontDisplay
-                            font.pixelSize: 11
+                            font.pixelSize: Theme.fsCaption
                             color: Theme.textSecondary
                         }
                     }
@@ -256,7 +256,7 @@ Item {
                         Layout.leftMargin: 10
                         text: I18n.lang === "es" ? "Perfil" : "Profile"
                         font.family: Theme.fontDisplay
-                        font.pixelSize: 12
+                        font.pixelSize: Theme.fsLabel
                         font.bold: true
                         color: Theme.accent
                     }
@@ -282,7 +282,7 @@ Item {
                                 Layout.fillWidth: true
                                 text: I18n.lang === "es" ? "Foto de perfil" : "Profile photo"
                                 font.family: Theme.fontDisplay
-                                font.pixelSize: 12
+                                font.pixelSize: Theme.fsLabel
                                 font.bold: true
                                 color: Theme.textPrimary
                                 elide: Text.ElideRight
@@ -294,7 +294,7 @@ Item {
                                     ? ConfigService.avatarPath.split("/").pop()
                                     : (I18n.lang === "es" ? "Usa ~/.face por defecto" : "Uses ~/.face by default")
                                 font.family: Theme.fontDisplay
-                                font.pixelSize: 11
+                                font.pixelSize: Theme.fsCaption
                                 color: Theme.textMuted
                                 elide: Text.ElideRight
                             }
@@ -323,7 +323,7 @@ Item {
                                 anchors.centerIn: parent
                                 text: I18n.lang === "es" ? "Cambiar foto" : "Change photo"
                                 font.family: Theme.fontDisplay
-                                font.pixelSize: 11
+                                font.pixelSize: Theme.fsCaption
                                 font.bold: true
                                 color: Theme.textPrimary
                             }
@@ -365,7 +365,7 @@ Item {
                                 anchors.centerIn: parent
                                 text: I18n.lang === "es" ? "Quitar" : "Remove"
                                 font.family: Theme.fontDisplay
-                                font.pixelSize: 11
+                                font.pixelSize: Theme.fsCaption
                                 font.bold: true
                                 color: Theme.textSecondary
                             }
@@ -405,7 +405,7 @@ Item {
                         Layout.bottomMargin: 4
                         text: I18n.lang === "es" ? "Transparencia y cristal" : "Transparency & glass"
                         font.family: Theme.fontDisplay
-                        font.pixelSize: 12
+                        font.pixelSize: Theme.fsLabel
                         font.bold: true
                         color: Theme.accent
                     }
@@ -478,7 +478,7 @@ Item {
                         Layout.bottomMargin: 4
                         text: I18n.lang === "es" ? "Letras" : "Fonts"
                         font.family: Theme.fontDisplay
-                        font.pixelSize: 12
+                        font.pixelSize: Theme.fsLabel
                         font.bold: true
                         color: Theme.accent
                     }
@@ -530,7 +530,7 @@ Item {
                                     anchors { fill: parent; leftMargin: 8; rightMargin: 8 }
                                     verticalAlignment: TextInput.AlignVCenter
                                     font.family: Theme.fontDisplay
-                                    font.pixelSize: 11
+                                    font.pixelSize: Theme.fsCaption
                                     color: Theme.textPrimary
                                     text: root.fontSearch
                                     onTextChanged: root.fontSearch = text.trim().toLowerCase()
@@ -560,7 +560,7 @@ Item {
                                         anchors { left: parent.left; right: parent.right; leftMargin: 8; rightMargin: 8; verticalCenter: parent.verticalCenter }
                                         text: fRow.modelData
                                         font.family: fRow.modelData
-                                        font.pixelSize: 11
+                                        font.pixelSize: Theme.fsCaption
                                         color: fRow.isSel ? Theme.textOnPrimary : Theme.textPrimary
                                         elide: Text.ElideRight
                                     }

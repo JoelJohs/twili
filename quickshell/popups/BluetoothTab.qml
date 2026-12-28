@@ -345,7 +345,7 @@ Item {
                 anchors { left: parent.left; leftMargin: 44; verticalCenter: parent.verticalCenter }
                 spacing: 3
                 Text {
-                    text: dRow.device.name; font.pixelSize: 13
+                    text: dRow.device.name; font.pixelSize: Theme.fsBody
                     font.weight: dRow.isConnected ? Font.Medium : Font.Normal
                     color: dRow.isConnected ? Theme.text : Theme.textSecondary
                     width: 160; elide: Text.ElideRight
@@ -357,7 +357,7 @@ Item {
                         : dRow.inAction
                             ? (I18n.lang === "es" ? "Conectando…" : "Working…")
                             : (I18n.lang === "es" ? "Conectado" : "Connected")
-                    font.pixelSize: 10
+                    font.pixelSize: Theme.fsCaption
                     color: (dRow.inAction || dRow.inRemove) ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.55) : Theme.active
                 }
             }
@@ -369,7 +369,7 @@ Item {
                 // Spinner
                 Text {
                     visible: dRow.inAction || dRow.inRemove
-                    text: "○"; font.pixelSize: 15; color: Theme.active
+                    text: "○"; font.pixelSize: Theme.fsTitle; color: Theme.active
                     anchors.verticalCenter: parent.verticalCenter
                     SequentialAnimation on opacity {
                         running: dRow.inAction || dRow.inRemove; loops: Animation.Infinite
@@ -390,7 +390,7 @@ Item {
                     Row {
                         id: togContent; anchors.centerIn: parent; spacing: 7
                         Rectangle { width: 7; height: 7; radius: 4; anchors.verticalCenter: parent.verticalCenter; color: dRow.isConnected ? Theme.active : Theme.textMuted; Behavior on color { ColorAnimation { duration: 150 } } }
-                        Text { text: dRow.isConnected ? (I18n.lang === "es" ? "Conectado" : "Connected") : (I18n.lang === "es" ? "Conectar" : "Connect"); font.pixelSize: 11; font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter; color: dRow.isConnected ? Theme.active : Theme.textSecondary; Behavior on color { ColorAnimation { duration: 120 } } }
+                        Text { text: dRow.isConnected ? (I18n.lang === "es" ? "Conectado" : "Connected") : (I18n.lang === "es" ? "Conectar" : "Connect"); font.pixelSize: Theme.fsCaption; font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter; color: dRow.isConnected ? Theme.active : Theme.textSecondary; Behavior on color { ColorAnimation { duration: 120 } } }
                     }
                     HoverHandler { id: togH; cursorShape: Qt.PointingHandCursor }
                     MouseArea { anchors.fill: parent; onClicked: dRow.isConnected ? root._disconnect(dRow.device.mac) : root._connect(dRow.device.mac) }
@@ -435,7 +435,7 @@ Item {
                         color: pairH.hovered ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.22) : Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.09)
                         border.color: Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.35); border.width: 1
                         Behavior on color { ColorAnimation { duration: 100 } }
-                        Text { id: pairLbl; anchors.centerIn: parent; text: I18n.lang === "es" ? "Emparejar" : "Pair"; font.pixelSize: 11; font.weight: Font.Medium; color: Theme.active }
+                        Text { id: pairLbl; anchors.centerIn: parent; text: I18n.lang === "es" ? "Emparejar" : "Pair"; font.pixelSize: Theme.fsCaption; font.weight: Font.Medium; color: Theme.active }
                         HoverHandler { id: pairH; cursorShape: Qt.PointingHandCursor }
                         MouseArea { anchors.fill: parent; onClicked: { root._removeMac = ""; root._pairingMac = ""; root._pair(dRow.device.mac, "") } }
                     }
@@ -479,14 +479,14 @@ Item {
                     radius: 8; color: Qt.rgba(248/255,113/255,113/255,0.06); border.color: Qt.rgba(248/255,113/255,113/255,0.22); border.width: 1
                     Row {
                         anchors.centerIn: parent; spacing: 10
-                        Text { anchors.verticalCenter: parent.verticalCenter; text: I18n.lang === "es" ? "¿Quitar este dispositivo?" : "Remove this device?"; font.pixelSize: 11; color: Theme.textSecondary }
+                        Text { anchors.verticalCenter: parent.verticalCenter; text: I18n.lang === "es" ? "¿Quitar este dispositivo?" : "Remove this device?"; font.pixelSize: Theme.fsCaption; color: Theme.textSecondary }
                         Rectangle { width: cxLbl.implicitWidth + 16; height: 24; radius: 6; color: cxH.hovered ? Theme.itemSelected : Theme.itemHover; Behavior on color { ColorAnimation { duration: 80 } }
-                            Text { id: cxLbl; anchors.centerIn: parent; text: I18n.lang === "es" ? "Cancelar" : "Cancel"; font.pixelSize: 10; color: Theme.textMuted }
+                            Text { id: cxLbl; anchors.centerIn: parent; text: I18n.lang === "es" ? "Cancelar" : "Cancel"; font.pixelSize: Theme.fsCaption; color: Theme.textMuted }
                             HoverHandler { id: cxH; cursorShape: Qt.PointingHandCursor }
                             MouseArea { anchors.fill: parent; onClicked: root._removeMac = "" }
                         }
                         Rectangle { width: rxLbl.implicitWidth + 16; height: 24; radius: 6; color: rxH.hovered ? Qt.rgba(248/255,113/255,113/255,0.40) : Qt.rgba(248/255,113/255,113/255,0.18); Behavior on color { ColorAnimation { duration: 80 } }
-                            Text { id: rxLbl; anchors.centerIn: parent; text: I18n.lang === "es" ? "Quitar" : "Remove"; font.pixelSize: 10; font.weight: Font.Medium; color: Theme.error }
+                            Text { id: rxLbl; anchors.centerIn: parent; text: I18n.lang === "es" ? "Quitar" : "Remove"; font.pixelSize: Theme.fsCaption; font.weight: Font.Medium; color: Theme.error }
                             HoverHandler { id: rxH; cursorShape: Qt.PointingHandCursor }
                             MouseArea { anchors.fill: parent; onClicked: root._remove(dRow.device.mac) }
                         }
@@ -505,7 +505,7 @@ Item {
                     id: pinCol
                     anchors { left: parent.left; right: parent.right; leftMargin: 8; rightMargin: 8 }
                     spacing: 6
-                    Text { width: parent.width; text: I18n.lang === "es" ? "Emparejamiento por PIN — introduce el PIN que muestra tu dispositivo" : "Legacy PIN pairing — enter the PIN shown on your device"; font.pixelSize: 10; color: Theme.textMuted; wrapMode: Text.WordWrap }
+                    Text { width: parent.width; text: I18n.lang === "es" ? "Emparejamiento por PIN — introduce el PIN que muestra tu dispositivo" : "Legacy PIN pairing — enter the PIN shown on your device"; font.pixelSize: Theme.fsCaption; color: Theme.textMuted; wrapMode: Text.WordWrap }
                     Row {
                         width: parent.width; spacing: 8
                         Rectangle {
@@ -514,12 +514,12 @@ Item {
                             border.color: pinInput.activeFocus ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.55) : Theme.cardBorder
                             border.width: 1; Behavior on border.color { ColorAnimation { duration: 120 } }
                             Text { anchors { left: parent.left; leftMargin: 10; verticalCenter: parent.verticalCenter }
-                            text: I18n.lang === "es" ? "PIN (opcional)…" : "PIN (optional)…"; font.pixelSize: 12; color: Theme.textMuted; visible: pinInput.text === "" }
+                            text: I18n.lang === "es" ? "PIN (opcional)…" : "PIN (optional)…"; font.pixelSize: Theme.fsLabel; color: Theme.textMuted; visible: pinInput.text === "" }
                             TextInput {
                                 id: pinInput
                                 anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
                                 verticalAlignment: TextInput.AlignVCenter; color: Theme.text
-                                font.pixelSize: 12; font.family: "JetBrains Mono"
+                                font.pixelSize: Theme.fsLabel; font.family: "JetBrains Mono"
                                 inputMethodHints: Qt.ImhDigitsOnly; maximumLength: 8
                                 selectionColor: Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.35); clip: true
                                 Keys.onReturnPressed: root._pair(dRow.device.mac, text)
@@ -530,7 +530,7 @@ Item {
                             color: pcH.hovered ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.30) : Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.14)
                             border.color: Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.42); border.width: 1
                             Behavior on color { ColorAnimation { duration: 100 } }
-                            Text { id: pairConfLbl; anchors.centerIn: parent; text: I18n.lang === "es" ? "Emparejar" : "Pair"; font.pixelSize: 11; font.weight: Font.Medium; color: Theme.active }
+                            Text { id: pairConfLbl; anchors.centerIn: parent; text: I18n.lang === "es" ? "Emparejar" : "Pair"; font.pixelSize: Theme.fsCaption; font.weight: Font.Medium; color: Theme.active }
                             HoverHandler { id: pcH; cursorShape: Qt.PointingHandCursor }
                             MouseArea { anchors.fill: parent; onClicked: root._pair(dRow.device.mac, pinInput.text) }
                         }
@@ -563,7 +563,7 @@ Item {
 
                 Text {
                     text: "Bluetooth"
-                    font.pixelSize: 16
+                    font.pixelSize: Theme.fsTitle
                     font.weight: Font.Bold
                     color: Theme.text
                 }
@@ -574,7 +574,7 @@ Item {
                               ? (root._paired.length + (I18n.lang === "es" ? " dispositivos vinculados" : " paired devices"))
                               : (I18n.lang === "es" ? "Sin dispositivos" : "No devices"))
                           : (I18n.lang === "es" ? "Desactivado" : "Off")
-                    font.pixelSize: 11
+                    font.pixelSize: Theme.fsCaption
                     color: root._btPowered ? Theme.active : Theme.textSecondary
                 }
             }
@@ -614,7 +614,7 @@ Item {
                             text: root._scanning
                                 ? (I18n.lang === "es" ? "Buscando…" : "Scanning…")
                                 : (I18n.lang === "es" ? "Buscar" : "Scan")
-                            font.pixelSize: 11
+                            font.pixelSize: Theme.fsCaption
                             font.weight: Font.Medium
                             color: Theme.active
                         }
@@ -661,7 +661,7 @@ Item {
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
                     text: I18n.lang === "es" ? "Visible para otros dispositivos" : "Visible to other devices"
-                    font.pixelSize: 12
+                    font.pixelSize: Theme.fsLabel
                     color: Theme.text
                 }
             }
@@ -686,7 +686,7 @@ Item {
             Behavior on height { NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
             ScanRings { anchors.centerIn: parent; width: 52; height: 52; centerGlyph: "󰂯"; glyphSize: 14 }
             Text { anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 6 }
-            text: I18n.lang === "es" ? "Buscando dispositivos…" : "Scanning for devices…"; font.pixelSize: 10; color: Theme.textSecondary }
+            text: I18n.lang === "es" ? "Buscando dispositivos…" : "Scanning for devices…"; font.pixelSize: Theme.fsCaption; color: Theme.textSecondary }
         }
 
         Flickable {
@@ -700,7 +700,7 @@ Item {
                 id: devCol; width: parent.width; height: implicitHeight; spacing: 4
 
                 Item { width: parent.width; height: visible ? pLbl.implicitHeight + 4 : 0; visible: root._paired.length > 0
-                    Text { id: pLbl; text: I18n.lang === "es" ? "VINCULADOS" : "PAIRED"; font.pixelSize: 9; font.weight: Font.Bold; font.letterSpacing: 1.2; color: Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.5) } }
+                    Text { id: pLbl; text: I18n.lang === "es" ? "VINCULADOS" : "PAIRED"; font.pixelSize: Theme.fsCaption; font.weight: Font.Bold; font.letterSpacing: 1.2; color: Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.5) } }
 
                 Repeater {
                     model: root._paired
@@ -710,7 +710,7 @@ Item {
                 Item { width: parent.width; height: 10; visible: root._paired.length > 0 && root._available.length > 0 }
 
                 Item { width: parent.width; height: visible ? aLbl.implicitHeight + 4 : 0; visible: root._available.length > 0
-                    Text { id: aLbl; text: root._scanning ? (I18n.lang === "es" ? "ENCONTRADOS" : "DISCOVERED") : (I18n.lang === "es" ? "DISPONIBLES" : "AVAILABLE"); font.pixelSize: 9; font.weight: Font.Bold; font.letterSpacing: 1.2; color: Theme.textMuted } }
+                    Text { id: aLbl; text: root._scanning ? (I18n.lang === "es" ? "ENCONTRADOS" : "DISCOVERED") : (I18n.lang === "es" ? "DISPONIBLES" : "AVAILABLE"); font.pixelSize: Theme.fsCaption; font.weight: Font.Bold; font.letterSpacing: 1.2; color: Theme.textMuted } }
 
                 Repeater {
                     model: root._available
@@ -723,8 +723,8 @@ Item {
                     visible: !root._scanning && root._allDevices.length === 0 && root._btPowered
                     Column { anchors.centerIn: parent; spacing: 10
                         Text { anchors.horizontalCenter: parent.horizontalCenter; text: "󰂯"; font.family: Theme.iconFont; font.pixelSize: 32; color: Theme.textMuted }
-                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: I18n.lang === "es" ? "Sin dispositivos" : "No devices"; font.pixelSize: 12; color: Theme.textMuted }
-                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: I18n.lang === "es" ? "Pulsa Buscar" : "Press Scan"; font.pixelSize: 10; color: Theme.textMuted }
+                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: I18n.lang === "es" ? "Sin dispositivos" : "No devices"; font.pixelSize: Theme.fsLabel; color: Theme.textMuted }
+                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: I18n.lang === "es" ? "Pulsa Buscar" : "Press Scan"; font.pixelSize: Theme.fsCaption; color: Theme.textMuted }
                     }
                 }
 
@@ -744,7 +744,7 @@ Item {
         Column {
             anchors.centerIn: parent; spacing: 16
             Text { anchors.horizontalCenter: parent.horizontalCenter; text: "󰂲"; font.family: Theme.iconFont; font.pixelSize: 42; color: Theme.textMuted }
-            Text { anchors.horizontalCenter: parent.horizontalCenter; text: I18n.lang === "es" ? "Bluetooth desactivado" : "Bluetooth is off"; font.pixelSize: 14; font.weight: Font.Medium; color: Theme.textMuted }
+            Text { anchors.horizontalCenter: parent.horizontalCenter; text: I18n.lang === "es" ? "Bluetooth desactivado" : "Bluetooth is off"; font.pixelSize: Theme.fsTitle; font.weight: Font.Medium; color: Theme.textMuted }
             Rectangle {
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: enableRow.implicitWidth + 24; height: 34; radius: 17
@@ -753,7 +753,7 @@ Item {
                 Behavior on color { ColorAnimation { duration: 120 } }
                 Row { id: enableRow; anchors.centerIn: parent; spacing: 8
                     Text { anchors.verticalCenter: parent.verticalCenter; text: "󰂯"; font.family: Theme.iconFont; font.pixelSize: 14; color: Theme.active }
-                    Text { anchors.verticalCenter: parent.verticalCenter; text: I18n.lang === "es" ? "Activar Bluetooth" : "Enable Bluetooth"; font.pixelSize: 12; font.weight: Font.Medium; color: Theme.active }
+                    Text { anchors.verticalCenter: parent.verticalCenter; text: I18n.lang === "es" ? "Activar Bluetooth" : "Enable Bluetooth"; font.pixelSize: Theme.fsLabel; font.weight: Font.Medium; color: Theme.active }
                 }
                 HoverHandler { id: enableH; cursorShape: Qt.PointingHandCursor }
                 MouseArea { anchors.fill: parent; onClicked: root._setPower(true) }

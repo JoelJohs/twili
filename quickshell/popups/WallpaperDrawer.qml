@@ -470,7 +470,7 @@ PanelWindow {
                                 text: I18n.lang === "es" ? "Fondos" : "Wallpapers"
                                 color: Theme.textPrimary
                                 font.family: Theme.fontDisplay
-                                font.pixelSize: 15
+                                font.pixelSize: Theme.fsTitle
                                 font.bold: true
                             }
                         }
@@ -489,7 +489,7 @@ PanelWindow {
                                 text: root.filteredWallpapers.length + (I18n.lang === "es" ? " fondos" : " wallpapers")
                                 color: Theme.textSecondary
                                 font.family: Theme.fontMono
-                                font.pixelSize: 11
+                                font.pixelSize: Theme.fsCaption
                             }
                         }
 
@@ -508,7 +508,7 @@ PanelWindow {
                                 anchors.centerIn: parent
                                 text: "✕"
                                 color: Theme.textSecondary
-                                font.pixelSize: 12
+                                font.pixelSize: Theme.fsLabel
                             }
 
                             HoverHandler {
@@ -559,7 +559,7 @@ PanelWindow {
                                             anchors.centerIn: parent
                                             text: whSubBtn.modelData.label
                                             font.family: Theme.fontDisplay
-                                            font.pixelSize: 12
+                                            font.pixelSize: Theme.fsLabel
                                             font.bold: whSubBtn.sel
                                             color: whSubBtn.sel ? Theme.primary : Theme.textSecondary
                                         }
@@ -587,7 +587,7 @@ PanelWindow {
                                         anchors.rightMargin: 10
                                         verticalAlignment: TextInput.AlignVCenter
                                         font.family: Theme.fontDisplay
-                                        font.pixelSize: 12
+                                        font.pixelSize: Theme.fsLabel
                                         color: Theme.textPrimary
                                         Accessible.role: Accessible.EditableText
                                         Accessible.name: I18n.lang === "es" ? "Buscar fondos" : "Search wallpapers"
@@ -602,7 +602,7 @@ PanelWindow {
                                                 ? "Buscar en Wallhaven (ej. cyberpunk, minimal, anime)..."
                                                 : "Search Wallhaven (e.g. cyberpunk, minimal, anime)..."
                                             font.family: Theme.fontDisplay
-                                            font.pixelSize: 12
+                                            font.pixelSize: Theme.fsLabel
                                             color: Theme.textSecondary
                                         }
                                     }
@@ -621,7 +621,7 @@ PanelWindow {
                                             ? (I18n.lang === "es" ? "Buscando…" : "Searching…")
                                             : (I18n.lang === "es" ? "Buscar" : "Search")
                                         font.family: Theme.fontDisplay
-                                        font.pixelSize: 12
+                                        font.pixelSize: Theme.fsLabel
                                         font.bold: true
                                         color: Theme.textOnPrimary
                                     }
@@ -660,7 +660,7 @@ PanelWindow {
                                             anchors.centerIn: parent
                                             text: "#" + tagChip.modelData
                                             font.family: Theme.fontDisplay
-                                            font.pixelSize: 11
+                                            font.pixelSize: Theme.fsCaption
                                             color: Theme.textSecondary
                                         }
                                         MouseArea {
@@ -739,14 +739,14 @@ PanelWindow {
                                             Text {
                                                 text: whCard.modelData.resolution || ""
                                                 font.family: Theme.fontMono
-                                                font.pixelSize: 10
+                                                font.pixelSize: Theme.fsCaption
                                                 color: Theme.textSecondary
                                                 Layout.fillWidth: true
                                             }
                                             Text {
                                                 text: root.whDownloadingId === whCard.modelData.id ? "Descargando..." : "Descargar"
                                                 font.family: Theme.fontDisplay
-                                                font.pixelSize: 10
+                                                font.pixelSize: Theme.fsCaption
                                                 font.bold: true
                                                 color: Theme.accent
                                             }
@@ -947,7 +947,7 @@ PanelWindow {
                                         Text {
                                             text: filterBtn.modelData.label
                                             font.family: Theme.fontDisplay
-                                            font.pixelSize: 12
+                                            font.pixelSize: Theme.fsLabel
                                             font.bold: filterBtn.isSelected
                                             color: filterBtn.isSelected ? Theme.primary : Theme.textSecondary
                                         }
@@ -996,7 +996,7 @@ PanelWindow {
                                 Text {
                                     text: "Matugen:"
                                     font.family: Theme.fontDisplay
-                                    font.pixelSize: 11
+                                    font.pixelSize: Theme.fsCaption
                                     font.bold: true
                                     color: Theme.textSecondary
                                 }
@@ -1022,7 +1022,7 @@ PanelWindow {
                                 Text {
                                     text: root.activePaletteLabel
                                     font.family: Theme.fontMono
-                                    font.pixelSize: 10
+                                    font.pixelSize: Theme.fsCaption
                                     color: Theme.textMuted
                                 }
                             }
@@ -1044,7 +1044,7 @@ PanelWindow {
                                 text: I18n.lang === "es" ? "Usar en inicio" : "Use on login"
                                 color: Theme.textPrimary
                                 font.family: Theme.fontDisplay
-                                font.pixelSize: 11
+                                font.pixelSize: Theme.fsCaption
                                 font.bold: true
                             }
 
@@ -1070,7 +1070,7 @@ PanelWindow {
 
                                 Text {
                                     text: "✔"
-                                    font.pixelSize: 11
+                                    font.pixelSize: Theme.fsCaption
                                     color: Theme.textOnPrimary
                                 }
 
@@ -1078,7 +1078,7 @@ PanelWindow {
                                     text: I18n.lang === "es" ? "Aplicar" : "Apply"
                                     color: Theme.textOnPrimary
                                     font.family: Theme.fontDisplay
-                                    font.pixelSize: 12
+                                    font.pixelSize: Theme.fsLabel
                                     font.bold: true
                                 }
                             }

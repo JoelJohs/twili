@@ -272,21 +272,21 @@ PanelWindow {
                 Text {
                     text: root.userHost
                     font.family: Theme.fontDisplay
-                    font.pixelSize: 13
+                    font.pixelSize: Theme.fsBody
                     font.weight: Font.DemiBold
                     color: Theme.textPrimary
                 }
 
                 Text {
                     text: "•"
-                    font.pixelSize: 12
+                    font.pixelSize: Theme.fsLabel
                     color: Theme.textSecondary
                 }
 
                 Text {
                     text: I18n.t("session_uptime") + ": " + root.uptimeString
                     font.family: Theme.fontMono
-                    font.pixelSize: 12
+                    font.pixelSize: Theme.fsLabel
                     color: Theme.textSecondary
                 }
 
@@ -304,7 +304,7 @@ PanelWindow {
                         anchors.centerIn: parent
                         text: "✕"
                         font.family: Theme.fontDisplay
-                        font.pixelSize: 12
+                        font.pixelSize: Theme.fsLabel
                         color: Theme.textSecondary
                     }
 
@@ -386,7 +386,7 @@ PanelWindow {
                                 Layout.alignment: Qt.AlignHCenter
                                 text: actionCard.modelData.label
                                 font.family: Theme.fontDisplay
-                                font.pixelSize: 11
+                                font.pixelSize: Theme.fsCaption
                                 font.weight: Font.DemiBold
                                 color: actionCard.isPending ? Theme.error : Theme.textPrimary
                             }
@@ -407,7 +407,7 @@ PanelWindow {
                                     anchors.centerIn: parent
                                     text: actionCard.modelData.key
                                     font.family: Theme.fontMono
-                                    font.pixelSize: 10
+                                    font.pixelSize: Theme.fsCaption
                                     font.weight: Font.Bold
                                     color: actionCard.isPending
                                         ? Theme.textOnPrimary
@@ -463,7 +463,7 @@ PanelWindow {
                             ? I18n.t("session_confirm")
                             : I18n.t("session_nav_hint")
                         font.family: Theme.fontDisplay
-                        font.pixelSize: 11
+                        font.pixelSize: Theme.fsCaption
                         font.weight: root.pendingConfirmId !== "" ? Font.Bold : Font.Normal
                         color: root.pendingConfirmId !== "" ? Theme.error : Theme.textSecondary
                     }

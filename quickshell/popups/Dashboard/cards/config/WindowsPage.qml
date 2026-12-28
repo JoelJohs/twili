@@ -41,7 +41,7 @@ Item {
                         Layout.bottomMargin: 4
                         text: I18n.lang === "es" ? "Márgenes y bordes" : "Gaps & borders"
                         font.family: Theme.fontDisplay
-                        font.pixelSize: 12
+                        font.pixelSize: Theme.fsLabel
                         font.bold: true
                         color: Theme.accent
                     }
@@ -129,7 +129,7 @@ Item {
                         Layout.bottomMargin: 4
                         text: I18n.lang === "es" ? "Modo Enfoque" : "Focus Mode"
                         font.family: Theme.fontDisplay
-                        font.pixelSize: 12
+                        font.pixelSize: Theme.fsLabel
                         font.bold: true
                         color: Theme.accent
                     }

@@ -82,7 +82,7 @@ Rectangle {
                 Layout.fillWidth: true
                 text: root.label
                 font.family: Theme.fontDisplay
-                font.pixelSize: 12
+                font.pixelSize: Theme.fsLabel
                 font.weight: Font.Medium
                 color: Theme.textPrimary
                 elide: Text.ElideRight
@@ -93,7 +93,7 @@ Rectangle {
                 Layout.fillWidth: true
                 text: root.description
                 font.family: Theme.fontDisplay
-                font.pixelSize: 11
+                font.pixelSize: Theme.fsCaption
                 color: Theme.textMuted
                 wrapMode: Text.WordWrap
             }

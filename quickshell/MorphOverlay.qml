@@ -323,7 +323,7 @@ Item {
                 }
                 Text {
                     font.family: Theme.fontMono
-                    font.pixelSize: 11
+                    font.pixelSize: Theme.fsCaption
                     font.bold: true
                     color: Theme.textPrimary
                     text: Math.round(AudioService.volume * 100) + "%"
@@ -364,7 +364,7 @@ Item {
                 }
                 Text {
                     font.family: Theme.fontMono
-                    font.pixelSize: 11
+                    font.pixelSize: Theme.fsCaption
                     font.bold: true
                     color: Theme.textPrimary
                     text: BatteryService.batteryPercent + "%"
@@ -385,7 +385,7 @@ Item {
                 }
 
                 Text {
-                    font.pixelSize: 11
+                    font.pixelSize: Theme.fsCaption
                     font.bold: true
                     color: Theme.accent
                     text: I18n.lang === "es" ? "Espacio" : "Workspace"

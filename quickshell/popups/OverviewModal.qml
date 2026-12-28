@@ -345,7 +345,7 @@ PanelWindow {
                 Text {
                     text: I18n.lang === "es" ? "Vista de ventanas" : "Window overview"
                     font.family: Theme.fontDisplay
-                    font.pixelSize: 15
+                    font.pixelSize: Theme.fsTitle
                     font.bold: true
                     color: Theme.textPrimary
                 }
@@ -355,7 +355,7 @@ PanelWindow {
                 Text {
                     text: I18n.lang === "es" ? "1-9 · Tab/Flechas · Enter · Esc" : "1-9 · Tab/Arrows · Enter · Esc"
                     font.family: Theme.fontMono
-                    font.pixelSize: 10
+                    font.pixelSize: Theme.fsCaption
                     color: Theme.textSecondary
                 }
 
@@ -370,7 +370,7 @@ PanelWindow {
                     Text {
                         anchors.centerIn: parent
                         text: "✕"
-                        font.pixelSize: 10
+                        font.pixelSize: Theme.fsCaption
                         color: closeMouse.containsMouse ? Theme.textPrimary : Theme.textSecondary
                     }
 
@@ -435,7 +435,7 @@ PanelWindow {
                                         anchors.centerIn: parent
                                         text: (I18n.lang === "es" ? "Espacio " : "Workspace ") + wsCell.modelData.wsId
                                         font.family: Theme.fontDisplay
-                                        font.pixelSize: 10
+                                        font.pixelSize: Theme.fsCaption
                                         font.bold: true
                                         color: wsCell.modelData.isActive ? Theme.textOnPrimary : Theme.textPrimary
                                     }
@@ -446,7 +446,7 @@ PanelWindow {
                                         ? "Vacío"
                                         : (wsCell.modelData.windows.length + (wsCell.modelData.windows.length === 1 ? " ventana" : " ventanas"))
                                     font.family: Theme.fontDisplay
-                                    font.pixelSize: 10
+                                    font.pixelSize: Theme.fsCaption
                                     color: Theme.textSecondary
                                 }
 
@@ -464,7 +464,7 @@ PanelWindow {
                                     visible: wsCell.modelData.isEmpty
                                     text: "+"
                                     font.family: Theme.fontDisplay
-                                    font.pixelSize: 22
+                                    font.pixelSize: Theme.fsHeading
                                     color: Theme.textSecondary
                                     opacity: 0.45
                                 }
@@ -524,7 +524,7 @@ PanelWindow {
                                                 text: winCard.modelData.appClass
                                                 font.family: Theme.fontDisplay
                                                 font.weight: Font.DemiBold
-                                                font.pixelSize: 10
+                                                font.pixelSize: Theme.fsCaption
                                                 color: Theme.textPrimary
                                                 elide: Text.ElideRight
                                             }
@@ -535,7 +535,7 @@ PanelWindow {
                                                 horizontalAlignment: Text.AlignHCenter
                                                 text: winCard.modelData.title
                                                 font.family: Theme.fontDisplay
-                                                font.pixelSize: 9
+                                                font.pixelSize: Theme.fsCaption
                                                 color: Theme.textSecondary
                                                 elide: Text.ElideRight
                                             }
@@ -559,7 +559,7 @@ PanelWindow {
                                                 anchors.centerIn: parent
                                                 text: winCard.modelData.isMinimized ? "MIN" : "FLT"
                                                 font.family: Theme.fontMono
-                                                font.pixelSize: 8
+                                                font.pixelSize: Theme.fsCaption
                                                 color: Theme.accent
                                             }
                                         }

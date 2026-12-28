@@ -175,7 +175,7 @@ Item {
                 Layout.fillWidth: true
                 text: dpr.label
                 font.family: Theme.fontDisplay
-                font.pixelSize: 11
+                font.pixelSize: Theme.fsCaption
                 font.bold: dpr.active
                 color: dpr.active ? Theme.textPrimary : Theme.textSecondary
                 elide: Text.ElideRight
@@ -267,7 +267,7 @@ Item {
                                 Layout.fillWidth: true
                                 text: I18n.t("audio_volume")
                                 font.family: Theme.fontDisplay
-                                font.pixelSize: 13
+                                font.pixelSize: Theme.fsBody
                                 font.bold: true
                                 color: Theme.textPrimary
                             }
@@ -291,7 +291,7 @@ Item {
                                         Layout.fillWidth: true
                                         text: root.deviceLabel(root.activeSink, I18n.t("audio_no_output"))
                                         font.family: Theme.fontDisplay
-                                        font.pixelSize: 11
+                                        font.pixelSize: Theme.fsCaption
                                         color: sinkToggleHov.hovered ? Theme.accent : Theme.textSecondary
                                         elide: Text.ElideRight
                                     }
@@ -318,7 +318,7 @@ Item {
                         Text {
                             text: root.sinkMuted ? I18n.t("audio_muted") : (root.volPct + "%")
                             font.family: Theme.fontDisplay
-                            font.pixelSize: 13
+                            font.pixelSize: Theme.fsBody
                             font.bold: true
                             color: root.sinkMuted ? Theme.error : (root.volPct > 100 ? Theme.error : Theme.accent)
                         }
@@ -373,7 +373,7 @@ Item {
                 leftPadding: 8
                 text: "󰍭  " + I18n.t("audio_no_mic")
                 font.family: Theme.fontDisplay
-                font.pixelSize: 11
+                font.pixelSize: Theme.fsCaption
                 color: Theme.textMuted
             }
 
@@ -434,7 +434,7 @@ Item {
                                 Layout.fillWidth: true
                                 text: I18n.t("audio_mic")
                                 font.family: Theme.fontDisplay
-                                font.pixelSize: 13
+                                font.pixelSize: Theme.fsBody
                                 font.bold: true
                                 color: Theme.textPrimary
                             }
@@ -457,7 +457,7 @@ Item {
                                         Layout.fillWidth: true
                                         text: root.deviceLabel(root.activeSource, I18n.t("audio_no_mic"))
                                         font.family: Theme.fontDisplay
-                                        font.pixelSize: 11
+                                        font.pixelSize: Theme.fsCaption
                                         color: micToggleHov.hovered ? Theme.accent : Theme.textSecondary
                                         elide: Text.ElideRight
                                     }
@@ -484,7 +484,7 @@ Item {
                         Text {
                             text: root.micMuted ? I18n.t("audio_muted") : (root.micPct + "%")
                             font.family: Theme.fontDisplay
-                            font.pixelSize: 13
+                            font.pixelSize: Theme.fsBody
                             font.bold: true
                             color: root.micMuted ? Theme.error : Theme.accent
                         }
@@ -531,7 +531,7 @@ Item {
                 leftPadding: 8
                 text: "󰾝  " + I18n.t("audio_no_apps")
                 font.family: Theme.fontDisplay
-                font.pixelSize: 11
+                font.pixelSize: Theme.fsCaption
                 color: Theme.textMuted
             }
 
@@ -552,7 +552,7 @@ Item {
                     Text {
                         text: I18n.t("audio_apps")
                         font.family: Theme.fontDisplay
-                        font.pixelSize: 12
+                        font.pixelSize: Theme.fsLabel
                         font.bold: true
                         color: Theme.accent
                     }
@@ -611,7 +611,7 @@ Item {
                                     Layout.fillWidth: true
                                     text: appItem.modelData.name || "App"
                                     font.family: Theme.fontDisplay
-                                    font.pixelSize: 12
+                                    font.pixelSize: Theme.fsLabel
                                     font.bold: true
                                     color: Theme.textPrimary
                                     elide: Text.ElideRight
@@ -620,7 +620,7 @@ Item {
                                 Text {
                                     text: appItem.appMuted ? I18n.t("audio_muted") : (Math.round(appItem.appVol * 100) + "%")
                                     font.family: Theme.fontDisplay
-                                    font.pixelSize: 11
+                                    font.pixelSize: Theme.fsCaption
                                     font.bold: true
                                     color: appItem.appMuted ? Theme.error : Theme.textSecondary
                                 }
@@ -679,7 +679,7 @@ Item {
                             Layout.fillWidth: true
                             text: I18n.t("brightness")
                             font.family: Theme.fontDisplay
-                            font.pixelSize: 13
+                            font.pixelSize: Theme.fsBody
                             font.bold: true
                             color: Theme.textPrimary
                         }
@@ -687,7 +687,7 @@ Item {
                         Text {
                             text: root.brightPct + "%"
                             font.family: Theme.fontDisplay
-                            font.pixelSize: 13
+                            font.pixelSize: Theme.fsBody
                             font.bold: true
                             color: Theme.accent
                         }

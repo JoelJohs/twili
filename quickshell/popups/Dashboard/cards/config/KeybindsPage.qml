@@ -103,7 +103,7 @@ Item {
                 Text {
                     text: I18n.t("cfg_keybinds")
                     font.family: Theme.fontDisplay
-                    font.pixelSize: 14
+                    font.pixelSize: Theme.fsTitle
                     font.bold: true
                     color: Theme.textPrimary
                 }
@@ -111,7 +111,7 @@ Item {
                 Text {
                     text: I18n.t("keybinds_subtitle")
                     font.family: Theme.fontDisplay
-                    font.pixelSize: 11
+                    font.pixelSize: Theme.fsCaption
                     color: Theme.textSecondary
                 }
             }
@@ -132,7 +132,7 @@ Item {
                 Text {
                     text: I18n.t("execute_hint")
                     font.family: Theme.fontDisplay
-                    font.pixelSize: 10
+                    font.pixelSize: Theme.fsCaption
                     color: Theme.textSecondary
                     anchors.verticalCenter: parent.verticalCenter
                 }
@@ -168,7 +168,7 @@ Item {
                     Layout.fillWidth: true
                     Layout.preferredHeight: 24
                     font.family: Theme.fontDisplay
-                    font.pixelSize: 12
+                    font.pixelSize: Theme.fsLabel
                     color: Theme.textPrimary
                     clip: true
                     selectByMouse: true
@@ -180,7 +180,7 @@ Item {
                         visible: !searchInput.text && !searchInput.activeFocus
                         text: I18n.t("search_keybinds_placeholder")
                         font.family: Theme.fontDisplay
-                        font.pixelSize: 12
+                        font.pixelSize: Theme.fsLabel
                         color: Theme.textSecondary
                         opacity: 0.6
                         verticalAlignment: Text.AlignVCenter
@@ -198,7 +198,7 @@ Item {
                     Text {
                         anchors.centerIn: parent
                         text: "✕"
-                        font.pixelSize: 11
+                        font.pixelSize: Theme.fsCaption
                         color: Theme.textSecondary
                     }
 
@@ -225,7 +225,7 @@ Item {
                         anchors.centerIn: parent
                         text: root.totalFilteredCount + " / " + root.allBinds.length
                         font.family: Theme.fontMono
-                        font.pixelSize: 10
+                        font.pixelSize: Theme.fsCaption
                         font.bold: true
                         color: Theme.accent
                     }
@@ -276,7 +276,7 @@ Item {
                         Text {
                             text: catPill.modelData.label
                             font.family: Theme.fontDisplay
-                            font.pixelSize: 11
+                            font.pixelSize: Theme.fsCaption
                             font.bold: catPill.isSelected
                             color: catPill.isSelected ? Theme.accent : Theme.textPrimary
                             opacity: catPill.isSelected ? 1.0 : (catPillMouse.containsMouse ? 1.0 : 0.8)
@@ -345,7 +345,7 @@ Item {
                     Text {
                         Layout.alignment: Qt.AlignHCenter
                         font.family: Theme.fontDisplay
-                        font.pixelSize: 12
+                        font.pixelSize: Theme.fsLabel
                         color: Theme.textSecondary
                         text: I18n.t("no_keybinds_found")
                     }
@@ -409,7 +409,7 @@ Item {
                             Text {
                                 text: bentoCard.modelData.label
                                 font.family: Theme.fontDisplay
-                                font.pixelSize: 13
+                                font.pixelSize: Theme.fsBody
                                 font.bold: true
                                 color: Theme.textPrimary
                             }
@@ -429,7 +429,7 @@ Item {
                                     anchors.centerIn: parent
                                     text: bentoCard.matchingBinds.length + " " + I18n.t("keybinds_count")
                                     font.family: Theme.fontDisplay
-                                    font.pixelSize: 10
+                                    font.pixelSize: Theme.fsCaption
                                     font.bold: true
                                     color: Theme.accent
                                 }
@@ -495,7 +495,7 @@ Item {
                                                 Text {
                                                     text: bindRow.modelData.name
                                                     font.family: Theme.fontDisplay
-                                                    font.pixelSize: 12
+                                                    font.pixelSize: Theme.fsLabel
                                                     font.bold: true
                                                     color: rowMouse.containsMouse ? Theme.accent : Theme.textPrimary
                                                     elide: Text.ElideRight
@@ -514,7 +514,7 @@ Item {
                                             Text {
                                                 text: bindRow.modelData.desc
                                                 font.family: Theme.fontDisplay
-                                                font.pixelSize: 10
+                                                font.pixelSize: Theme.fsCaption
                                                 color: Theme.textSecondary
                                                 elide: Text.ElideRight
                                                 Layout.fillWidth: true
@@ -539,7 +539,7 @@ Item {
                                                         visible: chipDelegate.index > 0
                                                         text: "+"
                                                         font.family: Theme.fontMono
-                                                        font.pixelSize: 10
+                                                        font.pixelSize: Theme.fsCaption
                                                         font.bold: true
                                                         color: Theme.textSecondary
                                                         opacity: 0.6
@@ -558,7 +558,7 @@ Item {
                                                             anchors.centerIn: parent
                                                             text: KeybindsService.formatKeyName(chipDelegate.modelData)
                                                             font.family: Theme.fontMono
-                                                            font.pixelSize: 10
+                                                            font.pixelSize: Theme.fsCaption
                                                             font.bold: true
                                                             color: Theme.accent
                                                         }

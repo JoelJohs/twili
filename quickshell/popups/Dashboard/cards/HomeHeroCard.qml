@@ -256,7 +256,7 @@ ClippingRectangle {
             Text {
                 text: I18n.formatDate(root.currentTime, "dddd d 'de' MMMM")
                 font.family: Theme.fontDisplay
-                font.pixelSize: 11
+                font.pixelSize: Theme.fsCaption
                 color: Theme.textSecondary
             }
         }
@@ -359,7 +359,7 @@ ClippingRectangle {
         Text {
             text: I18n.formatDate(root.currentTime, "dddd d 'de' MMMM")
             font.family: Theme.fontDisplay
-            font.pixelSize: 14
+            font.pixelSize: Theme.fsTitle
             font.weight: Font.Medium
             color: Theme.textPrimary
         }
@@ -412,7 +412,7 @@ ClippingRectangle {
                             anchors.centerIn: parent
                             text: presetBtn.modelData.label
                             font.family: Theme.fontMono
-                            font.pixelSize: 11
+                            font.pixelSize: Theme.fsCaption
                             font.bold: true
                             color: Theme.accent
                         }
@@ -438,7 +438,7 @@ ClippingRectangle {
                         anchors.centerIn: parent
                         text: TimerService.isTimerRunning ? I18n.t("action_pause") : I18n.t("action_start")
                         font.family: Theme.fontDisplay
-                        font.pixelSize: 12
+                        font.pixelSize: Theme.fsLabel
                         font.bold: true
                         color: Theme.textOnPrimary
                     }
@@ -461,7 +461,7 @@ ClippingRectangle {
                         anchors.centerIn: parent
                         text: I18n.t("action_reset")
                         font.family: Theme.fontDisplay
-                        font.pixelSize: 12
+                        font.pixelSize: Theme.fsLabel
                         font.bold: true
                         color: Theme.textPrimary
                     }
@@ -485,7 +485,7 @@ ClippingRectangle {
                 Text {
                     text: I18n.t("alarms_title") + " (" + TimerService.alarms.length + ")"
                     font.family: Theme.fontDisplay
-                    font.pixelSize: 13
+                    font.pixelSize: Theme.fsBody
                     font.bold: true
                     color: Theme.textPrimary
                 }
@@ -498,7 +498,7 @@ ClippingRectangle {
                     Text {
                         anchors.centerIn: parent
                         text: "+"
-                        font.pixelSize: 16
+                        font.pixelSize: Theme.fsTitle
                         font.bold: true
                         color: Theme.accent
                     }
@@ -539,7 +539,7 @@ ClippingRectangle {
                         Text {
                             text: almRow.modelData.time
                             font.family: Theme.fontMono
-                            font.pixelSize: 12
+                            font.pixelSize: Theme.fsLabel
                             font.bold: true
                             color: almRow.modelData.enabled ? Theme.textPrimary : Theme.textMuted
                         }
@@ -547,7 +547,7 @@ ClippingRectangle {
                         Text {
                             text: almRow.modelData.label
                             font.family: Theme.fontDisplay
-                            font.pixelSize: 11
+                            font.pixelSize: Theme.fsCaption
                             color: Theme.textSecondary
                             Layout.fillWidth: true
                             elide: Text.ElideRight
@@ -573,7 +573,7 @@ ClippingRectangle {
 
                         Text {
                             text: "✕"
-                            font.pixelSize: 11
+                            font.pixelSize: Theme.fsCaption
                             color: delM.containsMouse ? Theme.error : Theme.textSecondary
                             MouseArea {
                                 id: delM
@@ -617,7 +617,7 @@ ClippingRectangle {
                         anchors.centerIn: parent
                         text: TimerService.isStopwatchRunning ? I18n.t("action_pause") : I18n.t("action_start")
                         font.family: Theme.fontDisplay
-                        font.pixelSize: 12
+                        font.pixelSize: Theme.fsLabel
                         font.bold: true
                         color: Theme.textOnPrimary
                     }
@@ -640,7 +640,7 @@ ClippingRectangle {
                         anchors.centerIn: parent
                         text: I18n.t("action_reset")
                         font.family: Theme.fontDisplay
-                        font.pixelSize: 12
+                        font.pixelSize: Theme.fsLabel
                         font.bold: true
                         color: Theme.textPrimary
                     }
@@ -706,7 +706,7 @@ ClippingRectangle {
                         Layout.fillWidth: true
                         text: lyricRow.modelData.text || "♪"
                         font.family: Theme.fontDisplay
-                        font.pixelSize: 12
+                        font.pixelSize: Theme.fsLabel
                         font.bold: lyricRow.isActive
                         color: lyricRow.isActive ? Theme.textPrimary : Theme.textSecondary
                         opacity: lyricRow.isActive ? 1.0 : 0.60
@@ -741,7 +741,7 @@ ClippingRectangle {
                 width: parent.width
                 text: root.plainLyrics
                 font.family: Theme.fontDisplay
-                font.pixelSize: 12
+                font.pixelSize: Theme.fsLabel
                 color: Theme.textSecondary
                 wrapMode: Text.WordWrap
                 lineHeight: 1.3
@@ -755,7 +755,7 @@ ClippingRectangle {
                 ? (I18n.lang === "es" ? "Buscando letras..." : "Searching lyrics...")
                 : (I18n.lang === "es" ? "Sin letras disponibles" : "No lyrics available")
             font.family: Theme.fontDisplay
-            font.pixelSize: 12
+            font.pixelSize: Theme.fsLabel
             color: Theme.textSecondary
         }
     }
@@ -816,7 +816,7 @@ ClippingRectangle {
                 Layout.fillWidth: true
                 text: root.trackTitle
                 font.family: Theme.fontDisplay
-                font.pixelSize: 17
+                font.pixelSize: Theme.fsHeading
                 font.bold: true
                 color: Theme.textPrimary
                 elide: Text.ElideRight
@@ -826,7 +826,7 @@ ClippingRectangle {
                 Layout.fillWidth: true
                 text: root.trackArtist
                 font.family: Theme.fontDisplay
-                font.pixelSize: 12
+                font.pixelSize: Theme.fsLabel
                 color: Theme.textSecondary
                 elide: Text.ElideRight
             }
@@ -887,7 +887,7 @@ ClippingRectangle {
                 Layout.fillWidth: true
                 text: root.trackTitle
                 font.family: Theme.fontDisplay
-                font.pixelSize: 13
+                font.pixelSize: Theme.fsBody
                 font.weight: Font.Medium
                 color: Theme.textPrimary
                 elide: Text.ElideRight
@@ -964,7 +964,7 @@ ClippingRectangle {
                 visible: root.isPlaying
                 text: root.formatTime(root.trackPosition) + " / " + root.formatTime(root.trackLength)
                 font.family: Theme.fontMono
-                font.pixelSize: 11
+                font.pixelSize: Theme.fsCaption
                 color: Theme.textSecondary
             }
 

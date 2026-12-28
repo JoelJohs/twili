@@ -349,7 +349,7 @@ Rectangle {
 
                 Text {
                     text: I18n.t("quick_tab")
-                    font.pixelSize: 16
+                    font.pixelSize: Theme.fsTitle
                     font.weight: Font.Bold
                     color: Theme.text
                 }
@@ -363,7 +363,7 @@ Rectangle {
                             ? (net + " · " + BatteryService.batteryPercent + " %")
                             : net;
                     }
-                    font.pixelSize: 11
+                    font.pixelSize: Theme.fsCaption
                     color: (root.wifiOn && root.wifiSSID !== "") ? Theme.active : Theme.textMuted
                 }
             }
@@ -478,7 +478,7 @@ Rectangle {
                         readonly property int volPct: Math.round(AudioService.volume * 100)
                         text: AudioService.muted ? I18n.t("osd_muted") : (volPct + " %")
                         font.family: Theme.fontMono
-                        font.pixelSize: 11
+                        font.pixelSize: Theme.fsCaption
                         font.bold: true
                         Layout.minimumWidth: 44
                         horizontalAlignment: Text.AlignRight
@@ -543,7 +543,7 @@ Rectangle {
                         visible: root.embeddedInNotch
                         text: BrightnessService.brightnessPercent + " %"
                         font.family: Theme.fontMono
-                        font.pixelSize: 11
+                        font.pixelSize: Theme.fsCaption
                         font.bold: true
                         Layout.minimumWidth: 44
                         horizontalAlignment: Text.AlignRight
@@ -562,7 +562,7 @@ Rectangle {
                 anchors.left: parent.left
                 anchors.verticalCenter: parent.verticalCenter
                 text: I18n.lang === "es" ? "CONTROLES" : "CONTROLS"
-                font.pixelSize: 10
+                font.pixelSize: Theme.fsCaption
                 font.weight: Font.Bold
                 font.letterSpacing: 1.0
                 color: Theme.textSecondary
@@ -583,7 +583,7 @@ Rectangle {
                         text: root.showMore
                             ? (I18n.lang === "es" ? "Menos" : "Less")
                             : (I18n.lang === "es" ? "Más" : "More")
-                        font.pixelSize: 11
+                        font.pixelSize: Theme.fsCaption
                         font.weight: Font.Medium
                         color: moreHover.hovered ? Theme.active : Theme.textSecondary
                         anchors.verticalCenter: parent.verticalCenter
@@ -591,7 +591,7 @@ Rectangle {
 
                     Text {
                         text: root.showMore ? "▴" : "▾"
-                        font.pixelSize: 11
+                        font.pixelSize: Theme.fsCaption
                         color: moreHover.hovered ? Theme.active : Theme.textSecondary
                         anchors.verticalCenter: parent.verticalCenter
                     }
@@ -697,7 +697,7 @@ Rectangle {
                             Text {
                                 text: btn.label
                                 font.family: Theme.fontDisplay
-                                font.pixelSize: 11
+                                font.pixelSize: Theme.fsCaption
                                 font.bold: true
                                 color: btn.isLit ? Theme.textOnPrimary : Theme.textSecondary
                                 width: parent.width
@@ -708,7 +708,7 @@ Rectangle {
                             Text {
                                 visible: btn.sublabel !== ""
                                 text: btn.sublabel
-                                font.pixelSize: 8
+                                font.pixelSize: Theme.fsCaption
                                 font.family: Theme.fontMono
                                 color: btn.isLit ? Theme.textOnPrimary : Theme.textMuted
                                 opacity: btn.isLit ? 0.85 : 1.0
@@ -928,7 +928,7 @@ Rectangle {
                         }
                         Text {
                             text: sessBtn.modelData.label
-                            font.pixelSize: 11
+                            font.pixelSize: Theme.fsCaption
                             font.weight: Font.Medium
                             color: Theme.text
                             anchors.verticalCenter: parent.verticalCenter
@@ -1009,14 +1009,14 @@ Rectangle {
                     Text {
                         text: I18n.t("screen_shader")
                         font.family: Theme.fontDisplay
-                        font.pixelSize: 8
+                        font.pixelSize: Theme.fsCaption
                         font.bold: true
                         color: Theme.accent
                     }
                     Item { Layout.fillWidth: true }
                     Text {
                         text: "✕"
-                        font.pixelSize: 10
+                        font.pixelSize: Theme.fsCaption
                         color: Theme.textMuted
                         MouseArea {
                             anchors.fill: parent
@@ -1050,14 +1050,14 @@ Rectangle {
 
                         Text {
                             text: parent.parent.isActive ? "●" : "○"
-                            font.pixelSize: 9
+                            font.pixelSize: Theme.fsCaption
                             color: parent.parent.isActive ? Theme.accent : Theme.textMuted
                         }
 
                         Text {
                             text: I18n.t("off")
                             font.family: Theme.fontDisplay
-                            font.pixelSize: 11
+                            font.pixelSize: Theme.fsCaption
                             font.bold: parent.parent.isActive
                             color: parent.parent.isActive ? Theme.accent : Theme.textPrimary
                             Layout.fillWidth: true
@@ -1095,14 +1095,14 @@ Rectangle {
 
                             Text {
                                 text: parent.parent.isActive ? "●" : "○"
-                                font.pixelSize: 9
+                                font.pixelSize: Theme.fsCaption
                                 color: parent.parent.isActive ? Theme.accent : Theme.textMuted
                             }
 
                             Text {
                                 text: parent.parent.modelData
                                 font.family: Theme.fontDisplay
-                                font.pixelSize: 11
+                                font.pixelSize: Theme.fsCaption
                                 font.bold: parent.parent.isActive
                                 color: parent.parent.isActive ? Theme.accent : Theme.textPrimary
                                 Layout.fillWidth: true
@@ -1130,14 +1130,14 @@ Rectangle {
                         Text {
                             text: I18n.t("intensity")
                             font.family: Theme.fontDisplay
-                            font.pixelSize: 10
+                            font.pixelSize: Theme.fsCaption
                             color: Theme.textSecondary
                             Layout.fillWidth: true
                         }
                         Text {
                             text: Math.round(ConfigService.shaderIntensity * 100) + "%"
                             font.family: Theme.fontMono
-                            font.pixelSize: 10
+                            font.pixelSize: Theme.fsCaption
                             color: Theme.accent
                         }
                     }

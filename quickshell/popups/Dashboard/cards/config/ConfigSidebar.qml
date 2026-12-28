@@ -78,7 +78,7 @@ Item {
                         visible: searchInput.text === ""
                         text: I18n.t("cfg_search_placeholder")
                         font.family: Theme.fontDisplay
-                        font.pixelSize: 11
+                        font.pixelSize: Theme.fsCaption
                         color: Theme.textMuted
                         elide: Text.ElideRight
                     }
@@ -88,7 +88,7 @@ Item {
                         anchors.fill: parent
                         verticalAlignment: TextInput.AlignVCenter
                         font.family: Theme.fontDisplay
-                        font.pixelSize: 11
+                        font.pixelSize: Theme.fsCaption
                         color: Theme.textPrimary
                         clip: true
                         selectionColor: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.35)
@@ -143,7 +143,7 @@ Item {
                     visible: searchInput.text !== ""
                     text: "✕"
                     font.family: Theme.fontDisplay
-                    font.pixelSize: 11
+                    font.pixelSize: Theme.fsCaption
                     color: Theme.textSecondary
                     MouseArea {
                         anchors.fill: parent
@@ -169,7 +169,7 @@ Item {
                 anchors { top: parent.top; left: parent.left; right: parent.right; topMargin: 16; leftMargin: 8; rightMargin: 8 }
                 text: I18n.t("cfg_search_empty")
                 font.family: Theme.fontDisplay
-                font.pixelSize: 11
+                font.pixelSize: Theme.fsCaption
                 color: Theme.textMuted
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.WordWrap
@@ -215,7 +215,7 @@ Item {
                                     Layout.fillWidth: true
                                     text: resItem.modelData.label
                                     font.family: Theme.fontDisplay
-                                    font.pixelSize: 11
+                                    font.pixelSize: Theme.fsCaption
                                     font.bold: true
                                     color: resItem.isSel ? Theme.textOnPrimary : Theme.textPrimary
                                     elide: Text.ElideRight
@@ -225,7 +225,7 @@ Item {
                                     Layout.fillWidth: true
                                     text: resItem.modelData.pageLabel
                                     font.family: Theme.fontDisplay
-                                    font.pixelSize: 11
+                                    font.pixelSize: Theme.fsCaption
                                     color: resItem.isSel
                                         ? Qt.rgba(Theme.textOnPrimary.r, Theme.textOnPrimary.g, Theme.textOnPrimary.b, 0.80)
                                         : Theme.textMuted
@@ -303,7 +303,7 @@ Item {
                                         Layout.fillWidth: true
                                         text: pageItem.modelData.label
                                         font.family: Theme.fontDisplay
-                                        font.pixelSize: 12
+                                        font.pixelSize: Theme.fsLabel
                                         font.bold: true
                                         color: pageItem.isSelected ? Theme.textOnPrimary : Theme.textPrimary
                                         elide: Text.ElideRight
@@ -314,7 +314,7 @@ Item {
                                         Layout.fillWidth: true
                                         text: pageItem.modelData.description || ""
                                         font.family: Theme.fontDisplay
-                                        font.pixelSize: 11
+                                        font.pixelSize: Theme.fsCaption
                                         color: pageItem.isSelected
                                             ? Qt.rgba(Theme.textOnPrimary.r, Theme.textOnPrimary.g, Theme.textOnPrimary.b, 0.80)
                                             : Theme.textMuted

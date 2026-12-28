@@ -41,7 +41,7 @@ Item {
                         Layout.bottomMargin: 4
                         text: I18n.lang === "es" ? "Energía y batería" : "Power & battery"
                         font.family: Theme.fontDisplay
-                        font.pixelSize: 12
+                        font.pixelSize: Theme.fsLabel
                         font.bold: true
                         color: Theme.accent
                     }
@@ -106,7 +106,7 @@ Item {
                         Layout.bottomMargin: 4
                         text: I18n.lang === "es" ? "Inactividad y suspensión" : "Idle & sleep"
                         font.family: Theme.fontDisplay
-                        font.pixelSize: 12
+                        font.pixelSize: Theme.fsLabel
                         font.bold: true
                         color: Theme.accent
                     }

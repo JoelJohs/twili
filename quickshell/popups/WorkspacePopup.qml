@@ -133,7 +133,7 @@ Rectangle {
                 Text {
                     text: I18n.lang === "es" ? "Espacios de trabajo" : "Workspaces"
                     font.family: Theme.fontDisplay
-                    font.pixelSize: 13
+                    font.pixelSize: Theme.fsBody
                     font.bold: true
                     color: Theme.textPrimary
                 }
@@ -154,7 +154,7 @@ Rectangle {
                         text: root.totalWindows + (I18n.lang === "es"
                             ? (root.totalWindows === 1 ? " ventana" : " ventanas")
                             : (root.totalWindows === 1 ? " window" : " windows"))
-                        font.pixelSize: 10
+                        font.pixelSize: Theme.fsCaption
                         color: Theme.textSecondary
                     }
                 }
@@ -226,15 +226,15 @@ Rectangle {
 
                             Text {
                                 text: (I18n.lang === "es" ? "Espacio " : "Workspace ") + wsCard.wsId
-                                font.pixelSize: 11
+                                font.pixelSize: Theme.fsCaption
                                 font.bold: true
                                 color: wsCard.isCurrent ? Theme.textPrimary : Theme.textSecondary
                             }
 
                             Rectangle {
                                 visible: wsCard.isCurrent
-                                implicitHeight: 14
-                                implicitWidth: actTxt.implicitWidth + 8
+                                implicitHeight: 18
+                                implicitWidth: actTxt.implicitWidth + 10
                                 radius: 4
                                 color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.2)
 
@@ -242,7 +242,7 @@ Rectangle {
                                     id: actTxt
                                     anchors.centerIn: parent
                                     text: I18n.lang === "es" ? "Activo" : "Active"
-                                    font.pixelSize: 9
+                                    font.pixelSize: Theme.fsCaption
                                     font.bold: true
                                     color: Theme.accent
                                 }
@@ -252,7 +252,7 @@ Rectangle {
 
                             Text {
                                 text: wsCard.winList.length + (wsCard.winList.length === 1 ? " app" : " apps")
-                                font.pixelSize: 10
+                                font.pixelSize: Theme.fsCaption
                                 color: Theme.textMuted
                             }
                         }
@@ -283,7 +283,7 @@ Rectangle {
 
                                 Text {
                                     text: I18n.lang === "es" ? "Espacio disponible" : "Empty workspace"
-                                    font.pixelSize: 10
+                                    font.pixelSize: Theme.fsCaption
                                     color: Theme.textMuted
                                 }
                             }
@@ -322,7 +322,7 @@ Rectangle {
                                                 var c = modelData.lastIpcObject ? modelData.lastIpcObject.class : "";
                                                 return Theme.cleanAppName(c, modelData.title, "");
                                             }
-                                            font.pixelSize: 9
+                                            font.pixelSize: Theme.fsCaption
                                             color: Theme.textPrimary
                                             elide: Text.ElideRight
                                             Layout.maximumWidth: Math.max(10, winBox.width - 24)

@@ -84,7 +84,7 @@ Rectangle {
             anchors.verticalCenter: parent.verticalCenter
             text: root.label
             font.family: Theme.fontDisplay
-            font.pixelSize: 11
+            font.pixelSize: Theme.fsCaption
             font.weight: Font.Medium
             color: Theme.textPrimary
         }
@@ -94,7 +94,7 @@ Rectangle {
             anchors.verticalCenter: parent.verticalCenter
             text: "·"
             font.family: Theme.fontDisplay
-            font.pixelSize: 11
+            font.pixelSize: Theme.fsCaption
             color: Theme.textMuted
         }
 
@@ -103,7 +103,7 @@ Rectangle {
             anchors.verticalCenter: parent.verticalCenter
             text: root.shortcut
             font.family: Theme.fontMono
-            font.pixelSize: 11
+            font.pixelSize: Theme.fsCaption
             font.weight: Font.DemiBold
             color: Theme.accent
         }

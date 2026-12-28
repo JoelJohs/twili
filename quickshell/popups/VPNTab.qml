@@ -281,7 +281,7 @@ Item {
 
             Text {
                 anchors { left: parent.left; leftMargin: 2; verticalCenter: parent.verticalCenter }
-                text: "VPN"; font.pixelSize: 15; font.weight: Font.Bold; color: Theme.text
+                text: "VPN"; font.pixelSize: Theme.fsTitle; font.weight: Font.Bold; color: Theme.text
             }
 
             Row {
@@ -332,7 +332,7 @@ Item {
                     visible: root._connections.some(function(c) { return c.active })
                     Text {
                         id: aLbl; text: I18n.lang === "es" ? "ACTIVA" : "ACTIVE"
-                        font.pixelSize: 9; font.weight: Font.Bold; font.letterSpacing: 1.2
+                        font.pixelSize: Theme.fsCaption; font.weight: Font.Bold; font.letterSpacing: 1.2
                         color: Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.5)
                     }
                 }
@@ -357,7 +357,7 @@ Item {
                     visible: root._connections.some(function(c) { return !c.active })
                     Text {
                         id: iLbl; text: I18n.lang === "es" ? "DISPONIBLES" : "AVAILABLE"
-                        font.pixelSize: 9; font.weight: Font.Bold; font.letterSpacing: 1.2
+                        font.pixelSize: Theme.fsCaption; font.weight: Font.Bold; font.letterSpacing: 1.2
                         color: Theme.textSecondary
                     }
                 }
@@ -377,8 +377,8 @@ Item {
                     Column {
                         anchors.centerIn: parent; spacing: 12
                         Text { anchors.horizontalCenter: parent.horizontalCenter; text: "󰦝"; font.family: Theme.iconFont; font.pixelSize: 36; color: Theme.textMuted }
-                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: I18n.t("vpn_empty_title"); font.pixelSize: 13; color: Theme.textSecondary }
-                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: I18n.t("vpn_empty_hint"); font.pixelSize: 11; color: Theme.textSecondary; horizontalAlignment: Text.AlignHCenter }
+                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: I18n.t("vpn_empty_title"); font.pixelSize: Theme.fsBody; color: Theme.textSecondary }
+                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: I18n.t("vpn_empty_hint"); font.pixelSize: Theme.fsCaption; color: Theme.textSecondary; horizontalAlignment: Text.AlignHCenter }
                         Rectangle {
                             anchors.horizontalCenter: parent.horizontalCenter
                             width: codeText.implicitWidth + 24; height: 26; radius: 6
@@ -386,7 +386,7 @@ Item {
                             Text {
                                 id: codeText; anchors.centerIn: parent
                                 text: "nmcli con import type wireguard file <conf>"
-                                font.pixelSize: 11; font.family: Theme.fontMono
+                                font.pixelSize: Theme.fsCaption; font.family: Theme.fontMono
                                 color: Theme.textSecondary
                             }
                         }
@@ -401,7 +401,7 @@ Item {
                         anchors.centerIn: parent; spacing: 8
                         Text {
                             anchors.horizontalCenter: parent.horizontalCenter
-                            text: "○"; font.pixelSize: 20; color: Theme.active
+                            text: "○"; font.pixelSize: Theme.fsHeading; color: Theme.active
                             SequentialAnimation on opacity {
                                 running: root._loading && root._connections.length === 0
                                 loops:   Animation.Infinite
@@ -409,7 +409,7 @@ Item {
                                 NumberAnimation { to: 1.0;  duration: 550 }
                             }
                         }
-                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: I18n.t("vpn_loading"); font.pixelSize: 11; color: Theme.textSecondary }
+                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: I18n.t("vpn_loading"); font.pixelSize: Theme.fsCaption; color: Theme.textSecondary }
                     }
                 }
 
@@ -470,13 +470,13 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter; spacing: 4
 
                 Text {
-                    text: vRow.con.name; font.pixelSize: 13
+                    text: vRow.con.name; font.pixelSize: Theme.fsBody
                     font.weight: vRow.con.active ? Font.Medium : Font.Normal
                     color: vRow.con.active ? Theme.text : Theme.textSecondary
                     width: 160; elide: Text.ElideRight
                 }
                 Text {
-                    font.pixelSize: 10
+                    font.pixelSize: Theme.fsCaption
                     text: vRow.con.busy
                         ? (vRow.con.active
                             ? (I18n.lang === "es" ? "Desconectando…" : "Disconnecting…")
@@ -499,7 +499,7 @@ Item {
 
             Text {
                 anchors.centerIn: parent; visible: vRow.con.busy
-                text: "○"; font.pixelSize: 16; color: Theme.active
+                text: "○"; font.pixelSize: Theme.fsTitle; color: Theme.active
                 SequentialAnimation on opacity {
                     running: vRow.con.busy; loops: Animation.Infinite
                     NumberAnimation { to: 0.15; duration: 450 }

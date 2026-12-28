@@ -156,7 +156,7 @@ Item {
                         Layout.bottomMargin: 4
                         text: I18n.t("language")
                         font.family: Theme.fontDisplay
-                        font.pixelSize: 12
+                        font.pixelSize: Theme.fsLabel
                         font.bold: true
                         color: Theme.accent
                     }
@@ -190,7 +190,7 @@ Item {
                         Layout.leftMargin: 10
                         text: I18n.lang === "es" ? "Espacio y limpieza" : "Storage & cleanup"
                         font.family: Theme.fontDisplay
-                        font.pixelSize: 12
+                        font.pixelSize: Theme.fsLabel
                         font.bold: true
                         color: Theme.accent
                     }
@@ -204,20 +204,20 @@ Item {
 
                         RowLayout {
                             Layout.fillWidth: true
-                            Text { text: I18n.t("storage_root_label"); font.family: Theme.fontDisplay; font.pixelSize: 11; color: Theme.textSecondary; Layout.fillWidth: true }
-                            Text { text: ConfigService.diskRootUsage + " (" + ConfigService.diskRootPercent + " %)"; font.family: Theme.fontDisplay; font.pixelSize: 11; font.bold: true; color: Theme.textPrimary }
+                            Text { text: I18n.t("storage_root_label"); font.family: Theme.fontDisplay; font.pixelSize: Theme.fsCaption; color: Theme.textSecondary; Layout.fillWidth: true }
+                            Text { text: ConfigService.diskRootUsage + " (" + ConfigService.diskRootPercent + " %)"; font.family: Theme.fontDisplay; font.pixelSize: Theme.fsCaption; font.bold: true; color: Theme.textPrimary }
                         }
 
                         RowLayout {
                             Layout.fillWidth: true
-                            Text { text: I18n.t("storage_home_label"); font.family: Theme.fontDisplay; font.pixelSize: 11; color: Theme.textSecondary; Layout.fillWidth: true }
-                            Text { text: ConfigService.diskHomeUsage + " (" + ConfigService.diskHomePercent + " %)"; font.family: Theme.fontDisplay; font.pixelSize: 11; font.bold: true; color: Theme.textPrimary }
+                            Text { text: I18n.t("storage_home_label"); font.family: Theme.fontDisplay; font.pixelSize: Theme.fsCaption; color: Theme.textSecondary; Layout.fillWidth: true }
+                            Text { text: ConfigService.diskHomeUsage + " (" + ConfigService.diskHomePercent + " %)"; font.family: Theme.fontDisplay; font.pixelSize: Theme.fsCaption; font.bold: true; color: Theme.textPrimary }
                         }
 
                         RowLayout {
                             Layout.fillWidth: true
-                            Text { text: I18n.lang === "es" ? "Estado de Twili" : "Twili state"; font.family: Theme.fontDisplay; font.pixelSize: 11; color: Theme.textSecondary; Layout.fillWidth: true }
-                            Text { text: ConfigService.twiliStateSize; font.family: Theme.fontDisplay; font.pixelSize: 11; font.bold: true; color: Theme.textPrimary }
+                            Text { text: I18n.lang === "es" ? "Estado de Twili" : "Twili state"; font.family: Theme.fontDisplay; font.pixelSize: Theme.fsCaption; color: Theme.textSecondary; Layout.fillWidth: true }
+                            Text { text: ConfigService.twiliStateSize; font.family: Theme.fontDisplay; font.pixelSize: Theme.fsCaption; font.bold: true; color: Theme.textPrimary }
                         }
                     }
 
@@ -279,7 +279,7 @@ Item {
                         Layout.bottomMargin: 4
                         text: I18n.lang === "es" ? "Mantenimiento" : "Maintenance"
                         font.family: Theme.fontDisplay
-                        font.pixelSize: 12
+                        font.pixelSize: Theme.fsLabel
                         font.bold: true
                         color: Theme.accent
                     }
@@ -402,7 +402,7 @@ Item {
                                 Layout.fillWidth: true
                                 text: root.doctorSummary
                                 font.family: Theme.fontDisplay
-                                font.pixelSize: 12
+                                font.pixelSize: Theme.fsLabel
                                 font.bold: true
                                 color: root.doctorOk ? Theme.accent : Theme.error
                                 wrapMode: Text.WordWrap
@@ -414,7 +414,7 @@ Item {
                             Layout.fillWidth: true
                             text: root.doctorDetails
                             font.family: Theme.fontDisplay
-                            font.pixelSize: 11
+                            font.pixelSize: Theme.fsCaption
                             color: Theme.textSecondary
                             wrapMode: Text.WordWrap
                         }
@@ -447,7 +447,7 @@ Item {
                         Layout.leftMargin: 10
                         text: I18n.t("cfg_about")
                         font.family: Theme.fontDisplay
-                        font.pixelSize: 12
+                        font.pixelSize: Theme.fsLabel
                         font.bold: true
                         color: Theme.accent
                     }
@@ -472,9 +472,9 @@ Item {
                                 required property var modelData
                                 Layout.fillWidth: true
                                 spacing: 8
-                                Text { text: modelData.k; font.family: Theme.fontDisplay; font.pixelSize: 11; color: Theme.textSecondary }
+                                Text { text: modelData.k; font.family: Theme.fontDisplay; font.pixelSize: Theme.fsCaption; color: Theme.textSecondary }
                                 Item { Layout.fillWidth: true }
-                                Text { text: modelData.v; font.family: Theme.fontDisplay; font.pixelSize: 11; font.bold: true; color: Theme.textPrimary; elide: Text.ElideRight; Layout.maximumWidth: 360 }
+                                Text { text: modelData.v; font.family: Theme.fontDisplay; font.pixelSize: Theme.fsCaption; font.bold: true; color: Theme.textPrimary; elide: Text.ElideRight; Layout.maximumWidth: 360 }
                             }
                         }
                     }
@@ -495,7 +495,7 @@ Item {
                             ? "Inspirado en Brain_Shell, end4-pC, Caelestia y Noctalia."
                             : "Inspired by Brain_Shell, end4-pC, Caelestia & Noctalia."
                         font.family: Theme.fontDisplay
-                        font.pixelSize: 11
+                        font.pixelSize: Theme.fsCaption
                         color: Theme.textMuted
                         wrapMode: Text.WordWrap
                     }

@@ -564,7 +564,7 @@ Item {
                             text: I18n.t("apps_search_placeholder")
                             color: Theme.textMuted
                             font.family: Theme.fontDisplay
-                            font.pixelSize: 13
+                            font.pixelSize: Theme.fsBody
                         }
 
                         TextInput {
@@ -573,7 +573,7 @@ Item {
                             verticalAlignment: TextInput.AlignVCenter
                             color: Theme.textPrimary
                             font.family: Theme.fontDisplay
-                            font.pixelSize: 13
+                            font.pixelSize: Theme.fsBody
                             clip: true
                             selectionColor: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.35)
                             Accessible.role: Accessible.EditableText
@@ -663,7 +663,7 @@ Item {
                             anchors.centerIn: parent
                             text: "✕"
                             font.family: Theme.fontDisplay
-                            font.pixelSize: 11
+                            font.pixelSize: Theme.fsCaption
                             color: Theme.textSecondary
                         }
 
@@ -732,7 +732,7 @@ Item {
                                     text: catRow.modelData.label
                                     color: catRow.isSelected ? Theme.textOnPrimary : Theme.textPrimary
                                     font.family: Theme.fontDisplay
-                                    font.pixelSize: 12
+                                    font.pixelSize: Theme.fsLabel
                                     font.weight: catRow.isSelected ? Font.Bold : Font.Normal
                                     elide: Text.ElideRight
                                 }
@@ -741,7 +741,7 @@ Item {
                                     text: root.countForCategory(catRow.modelData.id)
                                     color: catRow.isSelected ? Theme.textOnPrimary : Theme.textMuted
                                     font.family: Theme.fontDisplay
-                                    font.pixelSize: 11
+                                    font.pixelSize: Theme.fsCaption
                                 }
                             }
 
@@ -773,7 +773,7 @@ Item {
                         : I18n.t("no_apps_found")
                     color: Theme.textMuted
                     font.family: Theme.fontDisplay
-                    font.pixelSize: 13
+                    font.pixelSize: Theme.fsBody
                 }
 
                 Flickable {
@@ -844,7 +844,7 @@ Item {
                                         text: gridTile.modelData.name || ""
                                         color: Theme.textPrimary
                                         font.family: Theme.fontDisplay
-                                        font.pixelSize: 12
+                                        font.pixelSize: Theme.fsLabel
                                         maximumLineCount: 1
                                         elide: Text.ElideRight
                                     }
@@ -933,7 +933,7 @@ Item {
                                             text: listRow.modelData.name || ""
                                             color: listRow.isSelected ? Theme.textOnPrimary : Theme.textPrimary
                                             font.family: Theme.fontDisplay
-                                            font.pixelSize: 13
+                                            font.pixelSize: Theme.fsBody
                                             font.weight: Font.Bold
                                             maximumLineCount: 1
                                             elide: Text.ElideRight
@@ -947,7 +947,7 @@ Item {
                                                 ? Qt.rgba(Theme.textOnPrimary.r, Theme.textOnPrimary.g, Theme.textOnPrimary.b, 0.80)
                                                 : Theme.textSecondary
                                             font.family: Theme.fontDisplay
-                                            font.pixelSize: 11
+                                            font.pixelSize: Theme.fsCaption
                                             maximumLineCount: 1
                                             elide: Text.ElideRight
                                         }
@@ -974,7 +974,7 @@ Item {
                                             text: "Enter ↵"
                                             color: Theme.textOnPrimary
                                             font.family: Theme.fontDisplay
-                                            font.pixelSize: 11
+                                            font.pixelSize: Theme.fsCaption
                                             font.weight: Font.Medium
                                         }
                                     }
@@ -1022,7 +1022,7 @@ Item {
                         anchors.centerIn: parent
                         text: keyText
                         font.family: Theme.fontDisplay
-                        font.pixelSize: 11
+                        font.pixelSize: Theme.fsCaption
                         color: Theme.textSecondary
                     }
                 }
@@ -1031,7 +1031,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     text: labelText
                     font.family: Theme.fontDisplay
-                    font.pixelSize: 11
+                    font.pixelSize: Theme.fsCaption
                     color: Theme.textMuted
                 }
             }

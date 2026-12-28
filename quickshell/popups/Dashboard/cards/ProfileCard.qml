@@ -88,7 +88,7 @@ Rectangle {
                 Layout.fillWidth: true
                 text: root.username
                 font.family: Theme.fontDisplay
-                font.pixelSize: 14
+                font.pixelSize: Theme.fsTitle
                 font.bold: true
                 color: Theme.textPrimary
                 elide: Text.ElideRight
@@ -106,7 +106,7 @@ Rectangle {
                 Text {
                     text: "Hyprland"
                     font.family: Theme.fontDisplay
-                    font.pixelSize: 11
+                    font.pixelSize: Theme.fsCaption
                     color: Theme.textSecondary
                 }
             }
@@ -126,7 +126,7 @@ Rectangle {
                 Text {
                     text: root.uptimeStr
                     font.family: Theme.fontMono
-                    font.pixelSize: 10
+                    font.pixelSize: Theme.fsCaption
                     color: Theme.accent
                 }
             }

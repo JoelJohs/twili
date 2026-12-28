@@ -46,7 +46,7 @@ Item {
                         Layout.bottomMargin: 4
                         text: I18n.lang === "es" ? "Monitores" : "Displays"
                         font.family: Theme.fontDisplay
-                        font.pixelSize: 12
+                        font.pixelSize: Theme.fsLabel
                         font.bold: true
                         color: Theme.accent
                     }
@@ -84,7 +84,7 @@ Item {
                         Layout.bottomMargin: 4
                         text: I18n.t("night_light_label")
                         font.family: Theme.fontDisplay
-                        font.pixelSize: 12
+                        font.pixelSize: Theme.fsLabel
                         font.bold: true
                         color: Theme.accent
                     }
@@ -132,7 +132,7 @@ Item {
                         Layout.bottomMargin: 4
                         text: I18n.lang === "es" ? "Filtro de pantalla" : "Screen filter"
                         font.family: Theme.fontDisplay
-                        font.pixelSize: 12
+                        font.pixelSize: Theme.fsLabel
                         font.bold: true
                         color: Theme.accent
                     }

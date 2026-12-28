@@ -45,7 +45,7 @@ Item {
                         Layout.bottomMargin: 4
                         text: I18n.lang === "es" ? "Pantalla de bloqueo" : "Lock screen"
                         font.family: Theme.fontDisplay
-                        font.pixelSize: 12
+                        font.pixelSize: Theme.fsLabel
                         font.bold: true
                         color: Theme.accent
                     }
@@ -82,7 +82,7 @@ Item {
                         Layout.leftMargin: 10
                         text: I18n.lang === "es" ? "Pantalla de inicio de sesión" : "Login screen"
                         font.family: Theme.fontDisplay
-                        font.pixelSize: 12
+                        font.pixelSize: Theme.fsLabel
                         font.bold: true
                         color: Theme.accent
                     }
@@ -121,7 +121,7 @@ Item {
                                 Layout.fillWidth: true
                                 text: I18n.lang === "es" ? "Fondo de inicio de sesión" : "Login wallpaper"
                                 font.family: Theme.fontDisplay
-                                font.pixelSize: 12
+                                font.pixelSize: Theme.fsLabel
                                 font.weight: Font.Medium
                                 color: Theme.textPrimary
                             }
@@ -132,7 +132,7 @@ Item {
                                     ? ConfigService.sddmWallpaperPath.split("/").pop()
                                     : (I18n.lang === "es" ? "Usa el fondo actual del escritorio" : "Follows current desktop wallpaper")
                                 font.family: Theme.fontDisplay
-                                font.pixelSize: 11
+                                font.pixelSize: Theme.fsCaption
                                 color: Theme.textMuted
                                 elide: Text.ElideRight
                             }
@@ -183,7 +183,7 @@ Item {
                                     anchors { left: parent.left; right: parent.right; leftMargin: 8; rightMargin: 8; verticalCenter: parent.verticalCenter }
                                     text: wpRow.modelData.name || (wpRow.modelData.path || "").split("/").pop()
                                     font.family: Theme.fontDisplay
-                                    font.pixelSize: 11
+                                    font.pixelSize: Theme.fsCaption
                                     color: wpRow.isSel ? Theme.textOnPrimary : Theme.textPrimary
                                     elide: Text.ElideRight
                                 }

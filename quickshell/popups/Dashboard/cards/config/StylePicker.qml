@@ -172,7 +172,7 @@ Rectangle {
                     Layout.fillWidth: true
                     text: tile.tileLabel
                     font.family: Theme.fontDisplay
-                    font.pixelSize: 12
+                    font.pixelSize: Theme.fsLabel
                     font.bold: true
                     color: tile.tileTextPrimary
                     elide: Text.ElideRight
@@ -183,7 +183,7 @@ Rectangle {
                     Layout.fillWidth: true
                     text: tile.tileDesc
                     font.family: Theme.fontDisplay
-                    font.pixelSize: 11
+                    font.pixelSize: Theme.fsCaption
                     color: tile.tileTextMuted
                     elide: Text.ElideRight
                 }
@@ -212,7 +212,7 @@ Rectangle {
             Text {
                 text: I18n.t("style_section_wallpaper")
                 font.family: Theme.fontDisplay
-                font.pixelSize: 12
+                font.pixelSize: Theme.fsLabel
                 font.bold: true
                 color: Theme.accent
             }
@@ -251,7 +251,7 @@ Rectangle {
             Text {
                 text: I18n.t("style_section_palettes")
                 font.family: Theme.fontDisplay
-                font.pixelSize: 12
+                font.pixelSize: Theme.fsLabel
                 font.bold: true
                 color: Theme.accent
             }

@@ -260,7 +260,7 @@ PanelWindow {
                     verticalAlignment: Text.AlignVCenter
                     text: I18n.lang === "es" ? "← Atrás" : "← Back"
                     font.family: Theme.fontDisplay
-                    font.pixelSize: 12
+                    font.pixelSize: Theme.fsLabel
                     font.bold: true
                     color: Theme.accent
                 }
@@ -309,7 +309,7 @@ PanelWindow {
                             verticalAlignment: Text.AlignVCenter
                             text: menuEntryItem.modelData.text || ""
                             font.family: Theme.fontDisplay
-                            font.pixelSize: 12
+                            font.pixelSize: Theme.fsLabel
                             color: menuEntryItem.modelData.enabled ? Theme.textPrimary : Theme.textMuted
                             elide: Text.ElideRight
                         }
@@ -320,7 +320,7 @@ PanelWindow {
                             anchors.rightMargin: 10
                             anchors.verticalCenter: parent.verticalCenter
                             text: "›"
-                            font.pixelSize: 14
+                            font.pixelSize: Theme.fsTitle
                             color: Theme.textSecondary
                         }
 
@@ -1046,7 +1046,7 @@ PanelWindow {
                             Text {
                                 text: wsPill.specialLabel
                                 font.family: Theme.fontDisplay
-                                font.pixelSize: 11
+                                font.pixelSize: Theme.fsCaption
                                 font.bold: true
                                 color: Theme.buttonActiveText
                             }
@@ -1172,7 +1172,7 @@ PanelWindow {
                             Text {
                                 visible: root.isScratchpadActive
                                 text: "Scratchpad"
-                                font.pixelSize: 10
+                                font.pixelSize: Theme.fsCaption
                                 font.bold: true
                                 color: root.isScratchpadActive ? Theme.buttonActiveText : Theme.textPrimary
                             }
@@ -1354,7 +1354,7 @@ PanelWindow {
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: (root.trackTitle !== "" ? root.trackTitle : "Playing") + (root.trackArtist !== "" ? " • " + root.trackArtist : "")
                                 font.family: Theme.fontDisplay
-                                font.pixelSize: 11
+                                font.pixelSize: Theme.fsCaption
                                 font.bold: true
                                 color: Theme.textPrimary
                                 elide: Text.ElideRight
@@ -1440,7 +1440,7 @@ PanelWindow {
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: root.cleanFocusedAppName
                                     font.family: Theme.fontDisplay
-                                    font.pixelSize: 13
+                                    font.pixelSize: Theme.fsBody
                                     font.weight: Font.Medium
                                     color: Theme.text
                                 }
@@ -1480,7 +1480,7 @@ PanelWindow {
                                         anchors.verticalCenter: parent.verticalCenter
                                         text: root.cpuUsage
                                         font.family: Theme.fontMono
-                                        font.pixelSize: 12
+                                        font.pixelSize: Theme.fsLabel
                                         font.weight: Font.Medium
                                         color: Theme.textSecondary
                                     }
@@ -1501,7 +1501,7 @@ PanelWindow {
                                         anchors.verticalCenter: parent.verticalCenter
                                         text: root.ramUsage
                                         font.family: Theme.fontMono
-                                        font.pixelSize: 12
+                                        font.pixelSize: Theme.fsLabel
                                         font.weight: Font.Medium
                                         color: Theme.textSecondary
                                     }
@@ -1522,7 +1522,7 @@ PanelWindow {
                                         anchors.verticalCenter: parent.verticalCenter
                                         text: root.cpuTemp
                                         font.family: Theme.fontMono
-                                        font.pixelSize: 12
+                                        font.pixelSize: Theme.fsLabel
                                         font.weight: Font.Medium
                                         color: Theme.textSecondary
                                     }
@@ -1597,14 +1597,14 @@ PanelWindow {
                     TextMetrics {
                         id: osdPctMetrics
                         font.family: Theme.fontMono
-                        font.pixelSize: 12
+                        font.pixelSize: Theme.fsLabel
                         font.bold: true
                         text: "100%"
                     }
 
                     Text {
                         font.family: Theme.fontMono
-                        font.pixelSize: 12
+                        font.pixelSize: Theme.fsLabel
                         font.bold: true
                         Layout.minimumWidth: osdPctMetrics.advanceWidth
                         horizontalAlignment: Text.AlignRight
@@ -1671,7 +1671,7 @@ PanelWindow {
                                 Layout.fillWidth: true
                                 text: root.trackTitle !== "" ? root.trackTitle : root.trackArtist
                                 font.family: Theme.fontDisplay
-                                font.pixelSize: 12
+                                font.pixelSize: Theme.fsLabel
                                 font.bold: true
                                 color: Theme.textPrimary
                                 elide: Text.ElideRight
@@ -1683,7 +1683,7 @@ PanelWindow {
                                 visible: root.trackArtist !== "" && root.trackTitle !== ""
                                 text: root.trackArtist
                                 font.family: Theme.fontDisplay
-                                font.pixelSize: 10
+                                font.pixelSize: Theme.fsCaption
                                 color: Theme.textSecondary
                                 elide: Text.ElideRight
                                 maximumLineCount: 1
@@ -1753,7 +1753,7 @@ PanelWindow {
                                 horizontalAlignment: Text.AlignHCenter
                                 text: root.trackTitle || I18n.t("no_media")
                                 font.family: Theme.fontDisplay
-                                font.pixelSize: 13
+                                font.pixelSize: Theme.fsBody
                                 font.bold: true
                                 color: Theme.textPrimary
                                 elide: Text.ElideRight
@@ -1764,7 +1764,7 @@ PanelWindow {
                                 horizontalAlignment: Text.AlignHCenter
                                 text: root.trackArtist || I18n.t("play_media_hint")
                                 font.family: Theme.fontDisplay
-                                font.pixelSize: 10
+                                font.pixelSize: Theme.fsCaption
                                 color: Theme.textSecondary
                                 elide: Text.ElideRight
                             }
@@ -1850,7 +1850,7 @@ PanelWindow {
                             Text {
                                 text: root.formatTime(root.trackPosition)
                                 font.family: Theme.fontMono
-                                font.pixelSize: 9
+                                font.pixelSize: Theme.fsCaption
                                 color: Theme.textMuted
                             }
 
@@ -1885,7 +1885,7 @@ PanelWindow {
                             Text {
                                 text: root.formatTime(root.trackLength)
                                 font.family: Theme.fontMono
-                                font.pixelSize: 9
+                                font.pixelSize: Theme.fsCaption
                                 color: Theme.textMuted
                             }
                         }
@@ -1955,7 +1955,7 @@ PanelWindow {
                                     anchors.centerIn: parent
                                     text: root.cleanNotificationAppName(root.currentNotif?.appName).charAt(0).toUpperCase()
                                     color: Theme.accent
-                                    font.pixelSize: 9
+                                    font.pixelSize: Theme.fsCaption
                                     font.bold: true
                                 }
                             }
@@ -1965,7 +1965,7 @@ PanelWindow {
                             anchors.verticalCenter: parent.verticalCenter
                             text: root.cleanNotificationAppName(root.currentNotif?.appName)
                             font.family: Theme.fontDisplay
-                            font.pixelSize: 11
+                            font.pixelSize: Theme.fsCaption
                             font.bold: true
                             color: Theme.textSecondary
                             width: Math.min(implicitWidth, 110)
@@ -2006,7 +2006,7 @@ PanelWindow {
                                 Text {
                                     text: CaptureService.elapsedText
                                     font.family: Theme.fontDisplay
-                                    font.pixelSize: 11
+                                    font.pixelSize: Theme.fsCaption
                                     font.weight: Font.DemiBold
                                     color: recStopMouse.containsMouse ? Theme.textOnPrimary : Theme.textPrimary
                                 }
@@ -2014,7 +2014,7 @@ PanelWindow {
                                 Text {
                                     text: I18n.lang === "es" ? "󰓛 Detener" : "󰓛 Stop"
                                     font.family: Theme.fontDisplay
-                                    font.pixelSize: 11
+                                    font.pixelSize: Theme.fsCaption
                                     font.weight: Font.DemiBold
                                     color: recStopMouse.containsMouse ? Theme.textOnPrimary : Theme.error
                                 }
@@ -2101,7 +2101,7 @@ PanelWindow {
                                 Text {
                                     text: AudioService.muted ? I18n.t("osd_muted") : (Math.round(AudioService.volume * 100) + "%")
                                     font.family: Theme.fontMono
-                                    font.pixelSize: 11
+                                    font.pixelSize: Theme.fsCaption
                                     font.bold: true
                                     color: AudioService.muted ? Theme.textSecondary : Theme.textPrimary
                                 }
@@ -2154,7 +2154,7 @@ PanelWindow {
                                 Text {
                                     text: BatteryService.batteryPercent + "%"
                                     color: Theme.textPrimary
-                                    font.pixelSize: 11
+                                    font.pixelSize: Theme.fsCaption
                                     font.bold: true
                                 }
 
@@ -2223,7 +2223,7 @@ PanelWindow {
                                 font.family: Theme.fontDisplay
                                 font.weight: Font.DemiBold
                                 font.bold: true
-                                font.pixelSize: 13
+                                font.pixelSize: Theme.fsBody
                                 color: Theme.textPrimary
                             }
 
@@ -2343,7 +2343,7 @@ PanelWindow {
                                     Text {
                                         anchors.centerIn: parent
                                         font.family: Theme.fontDisplay
-                                        font.pixelSize: 13
+                                        font.pixelSize: Theme.fsBody
                                         font.bold: true
                                         color: trayToggleArea.containsMouse ? Theme.textPrimary : Theme.textSecondary
                                         text: trayPill.trayExpanded ? "–" : "+"
@@ -2388,7 +2388,7 @@ PanelWindow {
                                     visible: NotificationService.count > 0
                                     text: NotificationService.count.toString()
                                     color: Theme.accent
-                                    font.pixelSize: 11
+                                    font.pixelSize: Theme.fsCaption
                                     font.bold: true
                                 }
                             }
@@ -2457,7 +2457,7 @@ PanelWindow {
                             Layout.fillWidth: true
                             text: root.currentNotif?.summary ?? ""
                             font.family: Theme.fontDisplay
-                            font.pixelSize: 12
+                            font.pixelSize: Theme.fsLabel
                             font.bold: true
                             color: root._isCriticalNotif(root.currentNotif) ? Theme.error : Theme.textPrimary
                             elide: Text.ElideRight
@@ -2491,7 +2491,7 @@ PanelWindow {
                     Text {
                         width: parent.width
                         text: root.currentNotif?.body ?? ""
-                        font.pixelSize: 11
+                        font.pixelSize: Theme.fsCaption
                         color: Theme.textSecondary
                         elide: Text.ElideRight
                         maximumLineCount: 2
@@ -2523,7 +2523,7 @@ PanelWindow {
                                     anchors.centerIn: parent
                                     text: bActBtn.modelData.text || ""
                                     font.family: Theme.fontDisplay
-                                    font.pixelSize: 10
+                                    font.pixelSize: Theme.fsCaption
                                     font.bold: true
                                     color: Theme.textPrimary
                                 }
@@ -2727,7 +2727,7 @@ PanelWindow {
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: I18n.lang === "es" ? "Notificaciones" : "Notifications"
                                     font.family: Theme.fontDisplay
-                                    font.pixelSize: 12
+                                    font.pixelSize: Theme.fsLabel
                                     font.weight: root.notifPanelTab === "notifications" ? Font.DemiBold : Font.Medium
                                     color: root.notifPanelTab === "notifications" ? Theme.textPrimary : Theme.textSecondary
                                 }
@@ -2735,16 +2735,16 @@ PanelWindow {
                                 Rectangle {
                                     anchors.verticalCenter: parent.verticalCenter
                                     visible: NotificationService.count > 0
-                                    width: Math.max(16, notifCountTxt.implicitWidth + 6)
-                                    height: 16
-                                    radius: 8
+                                    width: Math.max(18, notifCountTxt.implicitWidth + 8)
+                                    height: 18
+                                    radius: 9
                                     color: Theme.accent
 
                                     Text {
                                         id: notifCountTxt
                                         anchors.centerIn: parent
                                         text: NotificationService.count.toString()
-                                        font.pixelSize: 9
+                                        font.pixelSize: Theme.fsCaption
                                         font.bold: true
                                         color: Theme.textOnPrimary
                                     }
@@ -2775,7 +2775,7 @@ PanelWindow {
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: I18n.lang === "es" ? "Portapapeles" : "Clipboard"
                                     font.family: Theme.fontDisplay
-                                    font.pixelSize: 12
+                                    font.pixelSize: Theme.fsLabel
                                     font.weight: root.notifPanelTab === "clipboard" ? Font.DemiBold : Font.Medium
                                     color: root.notifPanelTab === "clipboard" ? Theme.textPrimary : Theme.textSecondary
                                 }
@@ -2783,16 +2783,16 @@ PanelWindow {
                                 Rectangle {
                                     anchors.verticalCenter: parent.verticalCenter
                                     visible: ClipboardService.items.length > 0
-                                    width: Math.max(16, clipCountTxt.implicitWidth + 6)
-                                    height: 16
-                                    radius: 8
+                                    width: Math.max(18, clipCountTxt.implicitWidth + 8)
+                                    height: 18
+                                    radius: 9
                                     color: Theme.surfaceContainer
 
                                     Text {
                                         id: clipCountTxt
                                         anchors.centerIn: parent
                                         text: ClipboardService.items.length.toString()
-                                        font.pixelSize: 9
+                                        font.pixelSize: Theme.fsCaption
                                         font.bold: true
                                         color: Theme.textSecondary
                                     }
@@ -2844,7 +2844,7 @@ PanelWindow {
                                 text: root.notifPanelTab === "notifications"
                                     ? (I18n.lang === "es" ? "Limpiar todo" : "Clear all")
                                     : (I18n.lang === "es" ? "Vaciar" : "Wipe")
-                                font.pixelSize: 10
+                                font.pixelSize: Theme.fsCaption
                                 font.bold: true
                                 color: clearNotifHov.hovered ? Theme.error : Theme.textSecondary
                             }
@@ -2905,7 +2905,7 @@ PanelWindow {
                         Text {
                             anchors.horizontalCenter: parent.horizontalCenter
                             text: I18n.lang === "es" ? "Sin notificaciones" : "No notifications"
-                            font.pixelSize: 13
+                            font.pixelSize: Theme.fsBody
                             font.bold: true
                             color: Theme.textPrimary
                         }
@@ -2960,7 +2960,7 @@ PanelWindow {
                                             anchors.centerIn: parent
                                             text: (appGroup.modelData.appName || "T").charAt(0).toUpperCase()
                                             color: Theme.textPrimary
-                                            font.pixelSize: 9
+                                            font.pixelSize: Theme.fsCaption
                                             font.bold: true
                                         }
                                     }
@@ -2969,7 +2969,7 @@ PanelWindow {
                                 Text {
                                     text: appGroup.modelData.appName
                                     font.family: Theme.fontDisplay
-                                    font.pixelSize: 11
+                                    font.pixelSize: Theme.fsCaption
                                     font.bold: true
                                     color: Theme.textSecondary
                                     Layout.fillWidth: true
@@ -2980,7 +2980,7 @@ PanelWindow {
                                     visible: appGroup.modelData.items.length > 1
                                     text: appGroup.modelData.items.length
                                     font.family: Theme.fontMono
-                                    font.pixelSize: 10
+                                    font.pixelSize: Theme.fsCaption
                                     font.bold: true
                                     color: Theme.accent
                                 }
@@ -3053,7 +3053,7 @@ PanelWindow {
                                                 Layout.fillWidth: true
                                                 text: nCard.modelData?.summary ?? ""
                                                 font.family: Theme.fontDisplay
-                                                font.pixelSize: 12
+                                                font.pixelSize: Theme.fsLabel
                                                 font.bold: true
                                                 color: Theme.textPrimary
                                                 elide: Text.ElideRight
@@ -3066,7 +3066,7 @@ PanelWindow {
                                                 visible: text !== ""
                                                 text: NotificationService.timeFor(nCard.modelData)
                                                 font.family: Theme.fontMono
-                                                font.pixelSize: 10
+                                                font.pixelSize: Theme.fsCaption
                                                 color: Theme.textMuted
                                             }
 
@@ -3096,7 +3096,7 @@ PanelWindow {
                                         Text {
                                             Layout.fillWidth: true
                                             text: nCard.modelData?.body ?? ""
-                                            font.pixelSize: 11
+                                            font.pixelSize: Theme.fsCaption
                                             color: Theme.textSecondary
                                             elide: Text.ElideRight
                                             maximumLineCount: 3
@@ -3129,7 +3129,7 @@ PanelWindow {
                                                         anchors.centerIn: parent
                                                         text: lActBtn.modelData.text || ""
                                                         font.family: Theme.fontDisplay
-                                                        font.pixelSize: 10
+                                                        font.pixelSize: Theme.fsCaption
                                                         font.bold: true
                                                         color: Theme.textPrimary
                                                     }
@@ -3227,7 +3227,7 @@ PanelWindow {
                                         visible: clipSearchInput.text === ""
                                         text: I18n.lang === "es" ? "Buscar en portapapeles…" : "Search clipboard…"
                                         font.family: Theme.fontDisplay
-                                        font.pixelSize: 11
+                                        font.pixelSize: Theme.fsCaption
                                         color: Theme.textMuted
                                         elide: Text.ElideRight
                                     }
@@ -3237,7 +3237,7 @@ PanelWindow {
                                         anchors.fill: parent
                                         verticalAlignment: TextInput.AlignVCenter
                                         font.family: Theme.fontDisplay
-                                        font.pixelSize: 11
+                                        font.pixelSize: Theme.fsCaption
                                         color: Theme.textPrimary
                                         clip: true
                                         Accessible.role: Accessible.EditableText
@@ -3319,7 +3319,7 @@ PanelWindow {
                                 text: clipTabRoot.query.trim() !== ""
                                     ? (I18n.lang === "es" ? "Sin coincidencias" : "No matches")
                                     : (I18n.lang === "es" ? "Portapapeles vacío" : "Clipboard empty")
-                                font.pixelSize: 14
+                                font.pixelSize: Theme.fsTitle
                                 font.bold: true
                                 color: Theme.textPrimary
                             }
@@ -3375,7 +3375,7 @@ PanelWindow {
                                         Layout.fillWidth: true
                                         text: clipCard.modelData.isImage ? "Imagen copiada" : clipCard.modelData.text
                                         font.family: Theme.fontDisplay
-                                        font.pixelSize: 11
+                                        font.pixelSize: Theme.fsCaption
                                         color: Theme.textPrimary
                                         wrapMode: Text.Wrap
                                         maximumLineCount: 2

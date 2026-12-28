@@ -125,7 +125,7 @@ Item {
                 text: I18n.lang === "es" ? "▶ VÍDEO" : "▶ VIDEO"
                 color: "#ffffff"
                 font.family: Theme.fontDisplay
-                font.pixelSize: 10
+                font.pixelSize: Theme.fsCaption
                 font.bold: true
             }
         }
@@ -164,7 +164,7 @@ Item {
                     text: (root.modelData && root.modelData.name) ? root.modelData.name : ""
                     color: Theme.textPrimary
                     font.family: Theme.fontDisplay
-                    font.pixelSize: 12
+                    font.pixelSize: Theme.fsLabel
                     font.weight: Font.DemiBold
                     elide: Text.ElideRight
                 }
@@ -188,7 +188,7 @@ Item {
                         text: isVid ? "▶ VIDEO" : "󰋩 FOTO"
                         color: isVid ? Theme.accent : Theme.textSecondary
                         font.family: Theme.fontMono
-                        font.pixelSize: 10
+                        font.pixelSize: Theme.fsCaption
                         font.bold: isVid
                     }
 
@@ -200,7 +200,7 @@ Item {
                         }
                         color: Theme.textSecondary
                         font.family: Theme.fontMono
-                        font.pixelSize: 10
+                        font.pixelSize: Theme.fsCaption
                     }
 
                     // Scheme
@@ -209,7 +209,7 @@ Item {
                         text: (root.modelData && root.modelData.suggestedScheme) ? root.modelData.suggestedScheme.replace("scheme-", "") : ""
                         color: Theme.accent
                         font.family: Theme.fontMono
-                        font.pixelSize: 10
+                        font.pixelSize: Theme.fsCaption
                         elide: Text.ElideRight
                     }
                 }

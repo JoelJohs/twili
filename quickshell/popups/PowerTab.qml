@@ -51,7 +51,7 @@ Item {
                     verticalCenter: parent.verticalCenter
                 }
                 text: I18n.lang === "es" ? "Energía y Batería" : "Power & Battery"
-                font.pixelSize: 16
+                font.pixelSize: Theme.fsTitle
                 font.weight: Font.Bold
                 color: Theme.text
             }
@@ -139,7 +139,7 @@ Item {
 
                             Text {
                                 text: root.pct + "%"
-                                font.pixelSize: 22
+                                font.pixelSize: Theme.fsHeading
                                 font.weight: Font.Bold
                                 color: Theme.text
                             }
@@ -160,7 +160,7 @@ Item {
                                     text: root.isCharging
                                           ? (I18n.lang === "es" ? "Cargando" : "Charging")
                                           : (root.pct >= 99 ? (I18n.lang === "es" ? "Completa" : "Full") : (I18n.lang === "es" ? "En descarga" : "Discharging"))
-                                    font.pixelSize: 10
+                                    font.pixelSize: Theme.fsCaption
                                     font.weight: Font.Medium
                                     color: Theme.textPrimary
                                 }
@@ -171,7 +171,7 @@ Item {
                             text: root.isCare
                                 ? (I18n.lang === "es" ? "Modo cuidado activo (tope 80 %)" : "Battery care active (80% cap)")
                                 : (I18n.lang === "es" ? "Carga completa (hasta 100 %)" : "Full charge (up to 100%)")
-                            font.pixelSize: 11
+                            font.pixelSize: Theme.fsCaption
                             color: Theme.textSecondary
                         }
                     }
@@ -188,7 +188,7 @@ Item {
                     Text {
                         anchors.right: parent.right
                         text: root.watts > 0 ? (root.watts.toFixed(1) + " W") : "—"
-                        font.pixelSize: 16
+                        font.pixelSize: Theme.fsTitle
                         font.weight: Font.Bold
                         color: root.isCharging ? Theme.active : Theme.text
                     }
@@ -198,7 +198,7 @@ Item {
                         text: root.isCharging
                             ? (I18n.lang === "es" ? "Entrada" : "Input")
                             : (I18n.lang === "es" ? "Consumo" : "Draw")
-                        font.pixelSize: 10
+                        font.pixelSize: Theme.fsCaption
                         color: Theme.textMuted
                     }
                 }
@@ -238,14 +238,14 @@ Item {
 
                         Text {
                             text: root.health > 0 ? (root.health + "%") : "—"
-                            font.pixelSize: 15
+                            font.pixelSize: Theme.fsTitle
                             font.weight: Font.Bold
                             color: Theme.text
                         }
 
                         Text {
                             text: I18n.lang === "es" ? "Salud batería" : "Battery health"
-                            font.pixelSize: 10
+                            font.pixelSize: Theme.fsCaption
                             color: Theme.textSecondary
                         }
                     }
@@ -281,7 +281,7 @@ Item {
                             text: root.isCharging
                                   ? BatteryService.formatDuration(BatteryService.timeToFull)
                                   : BatteryService.formatDuration(BatteryService.timeToEmpty)
-                            font.pixelSize: 13
+                            font.pixelSize: Theme.fsBody
                             font.weight: Font.Bold
                             color: Theme.text
                         }
@@ -290,7 +290,7 @@ Item {
                             text: root.isCharging
                                 ? (I18n.lang === "es" ? "Hasta 80 %/100 %" : "Until 80%/100%")
                                 : (I18n.lang === "es" ? "Duración est." : "Est. runtime")
-                            font.pixelSize: 10
+                            font.pixelSize: Theme.fsCaption
                             color: Theme.textSecondary
                         }
                     }
@@ -336,7 +336,7 @@ Item {
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
                             text: I18n.lang === "es" ? "Modo cuidado (límite 80 %)" : "Battery care (80% limit)"
-                            font.pixelSize: 12
+                            font.pixelSize: Theme.fsLabel
                             font.weight: Font.Bold
                             color: Theme.text
                         }
@@ -365,7 +365,7 @@ Item {
                             text: root.isCare
                                 ? (I18n.lang === "es" ? "PROTEGIDO 80%" : "PROTECTED 80%")
                                 : (I18n.lang === "es" ? "ESTÁNDAR 100%" : "STANDARD 100%")
-                            font.pixelSize: 9
+                            font.pixelSize: Theme.fsCaption
                             font.weight: Font.Bold
                             color: root.isCare ? Theme.textPrimary : Theme.textSecondary
                         }
@@ -377,7 +377,7 @@ Item {
                     text: root.isCare
                           ? (I18n.lang === "es" ? "Carga limitada al 80 %." : "Charging limited to 80%.")
                           : (I18n.lang === "es" ? "Carga completa hasta el 100 %." : "Full charge up to 100%.")
-                    font.pixelSize: 11
+                    font.pixelSize: Theme.fsCaption
                     color: Theme.textSecondary
                     wrapMode: Text.WordWrap
                 }
@@ -413,7 +413,7 @@ Item {
                                   : (root.isCare
                                       ? (I18n.lang === "es" ? "Cargar al 100 % (desactivar límite)" : "Charge to 100% (disable limit)")
                                       : (I18n.lang === "es" ? "Activar modo cuidado (límite 80 %)" : "Enable battery care (80% limit)"))
-                            font.pixelSize: 11
+                            font.pixelSize: Theme.fsCaption
                             font.weight: Font.Medium
                             color: Theme.textPrimary
                         }
@@ -471,7 +471,7 @@ Item {
                             text: ConfigService.gamerModeActive
                                 ? (I18n.lang === "es" ? "Perfil (Gamer)" : "Profile (Gamer)")
                                 : (I18n.lang === "es" ? "Perfil de energía" : "Power profile")
-                            font.pixelSize: 12
+                            font.pixelSize: Theme.fsLabel
                             font.weight: Font.Bold
                             color: ConfigService.gamerModeActive ? Theme.accent : Theme.text
                         }
@@ -483,7 +483,7 @@ Item {
                                     ? (I18n.lang === "es" ? "AC: Turbo · Batería: Equilibrado" : "AC: Turbo · Battery: Balanced")
                                     : (I18n.lang === "es" ? "AC: Equilibrado · Batería: Ahorro" : "AC: Balanced · Battery: Saver"))
                                 : "Manual"
-                            font.pixelSize: 10
+                            font.pixelSize: Theme.fsCaption
                             color: Theme.textSecondary
                             elide: Text.ElideRight
                         }
@@ -503,7 +503,7 @@ Item {
                             id: autoAcLbl
                             anchors.centerIn: parent
                             text: "Auto AC"
-                            font.pixelSize: 10
+                            font.pixelSize: Theme.fsCaption
                             font.weight: Font.Bold
                             color: ConfigService.autoPowerProfile ? Theme.active : Theme.textSecondary
                         }
@@ -547,7 +547,7 @@ Item {
                             Text {
                                 anchors.centerIn: parent
                                 text: pwrSeg.modelData.label
-                                font.pixelSize: 11
+                                font.pixelSize: Theme.fsCaption
                                 font.bold: pwrSeg.active
                                 color: pwrSeg.active ? Theme.textOnPrimary : Theme.text
                             }

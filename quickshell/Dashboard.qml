@@ -348,7 +348,7 @@ PanelWindow {
                                     Text {
                                         text: tabBtn.modelData.label
                                         font.family: Theme.fontDisplay
-                                        font.pixelSize: 11
+                                        font.pixelSize: Theme.fsCaption
                                         font.bold: tabBtn.isSelected
                                         color: tabBtn.isSelected ? Theme.accent : Theme.text
                                         opacity: tabBtn.isSelected ? 1.0 : (tabMouse.containsMouse ? 1.0 : 0.85)

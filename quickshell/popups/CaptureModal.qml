@@ -231,7 +231,7 @@ PanelWindow {
                         Layout.fillWidth: true
                         text: I18n.lang === "es" ? "Captura y grabación" : "Capture & Recording"
                         font.family: Theme.fontDisplay
-                        font.pixelSize: 15
+                        font.pixelSize: Theme.fsTitle
                         font.weight: Font.DemiBold
                         color: Theme.textPrimary
                     }
@@ -289,7 +289,7 @@ PanelWindow {
                             Layout.fillWidth: true
                             text: (I18n.lang === "es" ? "Grabación en curso · " : "Recording active · ") + CaptureService.elapsedText
                             font.family: Theme.fontDisplay
-                            font.pixelSize: 12
+                            font.pixelSize: Theme.fsLabel
                             font.weight: Font.DemiBold
                             color: Theme.textPrimary
                         }
@@ -307,7 +307,7 @@ PanelWindow {
                                 anchors.centerIn: parent
                                 text: I18n.lang === "es" ? "󰓛 Detener" : "󰓛 Stop"
                                 font.family: Theme.fontDisplay
-                                font.pixelSize: 11
+                                font.pixelSize: Theme.fsCaption
                                 font.weight: Font.DemiBold
                                 color: stopBtnMouse.containsMouse ? Theme.textOnPrimary : Theme.error
                             }
@@ -330,7 +330,7 @@ PanelWindow {
                 Text {
                     text: I18n.lang === "es" ? "CAPTURA" : "CAPTURE"
                     font.family: Theme.fontDisplay
-                    font.pixelSize: 10
+                    font.pixelSize: Theme.fsCaption
                     font.weight: Font.Bold
                     font.letterSpacing: 0.8
                     color: Theme.textSecondary
@@ -390,7 +390,7 @@ PanelWindow {
                                             anchors.centerIn: parent
                                             text: modelData.keyHint
                                             font.family: Theme.fontDisplay
-                                            font.pixelSize: 10
+                                            font.pixelSize: Theme.fsCaption
                                             font.weight: Font.DemiBold
                                             color: Theme.textSecondary
                                         }
@@ -403,7 +403,7 @@ PanelWindow {
                                     Layout.fillWidth: true
                                     text: modelData.label
                                     font.family: Theme.fontDisplay
-                                    font.pixelSize: 12
+                                    font.pixelSize: Theme.fsLabel
                                     font.weight: Font.DemiBold
                                     color: Theme.textPrimary
                                     elide: Text.ElideRight
@@ -413,7 +413,7 @@ PanelWindow {
                                     Layout.fillWidth: true
                                     text: modelData.sub
                                     font.family: Theme.fontDisplay
-                                    font.pixelSize: 10
+                                    font.pixelSize: Theme.fsCaption
                                     color: modelData.enabled ? Theme.textSecondary : Theme.error
                                     elide: Text.ElideRight
                                 }
@@ -440,7 +440,7 @@ PanelWindow {
                         Layout.fillWidth: true
                         text: I18n.lang === "es" ? "GRABACIÓN" : "RECORDING"
                         font.family: Theme.fontDisplay
-                        font.pixelSize: 10
+                        font.pixelSize: Theme.fsCaption
                         font.weight: Font.Bold
                         font.letterSpacing: 0.8
                         color: Theme.textSecondary
@@ -471,7 +471,7 @@ PanelWindow {
                             Text {
                                 text: I18n.lang === "es" ? "Audio del sistema" : "System audio"
                                 font.family: Theme.fontDisplay
-                                font.pixelSize: 11
+                                font.pixelSize: Theme.fsCaption
                                 font.weight: Font.Medium
                                 color: CaptureService.includeSystemAudio ? Theme.textOnPrimary : Theme.textSecondary
                             }
@@ -530,7 +530,7 @@ PanelWindow {
                                         Layout.fillWidth: true
                                         text: modelData.label
                                         font.family: Theme.fontDisplay
-                                        font.pixelSize: 12
+                                        font.pixelSize: Theme.fsLabel
                                         font.weight: Font.DemiBold
                                         color: Theme.textPrimary
                                         elide: Text.ElideRight
@@ -540,7 +540,7 @@ PanelWindow {
                                         Layout.fillWidth: true
                                         text: modelData.sub
                                         font.family: Theme.fontDisplay
-                                        font.pixelSize: 10
+                                        font.pixelSize: Theme.fsCaption
                                         color: CaptureService.hasWfRecorder ? Theme.textSecondary : Theme.error
                                         elide: Text.ElideRight
                                     }
@@ -558,7 +558,7 @@ PanelWindow {
                                         anchors.centerIn: parent
                                         text: modelData.keyHint
                                         font.family: Theme.fontDisplay
-                                        font.pixelSize: 10
+                                        font.pixelSize: Theme.fsCaption
                                         font.weight: Font.DemiBold
                                         color: Theme.textSecondary
                                     }

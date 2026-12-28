@@ -248,7 +248,7 @@ PanelWindow {
                 Text {
                     text: I18n.lang === "es" ? "Proyección de Pantallas" : "Display Projection"
                     font.family: Theme.fontDisplay
-                    font.pixelSize: 15
+                    font.pixelSize: Theme.fsTitle
                     font.bold: true
                     color: Theme.textPrimary
                 }
@@ -275,7 +275,7 @@ PanelWindow {
                             return base + "  •  " + (I18n.lang === "es" ? "Sin externa" : "No external");
                         }
                         font.family: Theme.fontMono
-                        font.pixelSize: 10
+                        font.pixelSize: Theme.fsCaption
                         color: root.monitorInfo.hasExternal ? Theme.accent : Theme.textSecondary
                     }
                 }
@@ -329,7 +329,7 @@ PanelWindow {
                                         anchors.centerIn: parent
                                         text: modeCard.modelData.keyHint
                                         font.family: Theme.fontMono
-                                        font.pixelSize: 9
+                                        font.pixelSize: Theme.fsCaption
                                         font.bold: true
                                         color: modeCard.isActive ? Theme.textOnPrimary : Theme.textSecondary
                                     }
@@ -351,7 +351,7 @@ PanelWindow {
                                 horizontalAlignment: Text.AlignHCenter
                                 text: modeCard.modelData.label
                                 font.family: Theme.fontDisplay
-                                font.pixelSize: 11
+                                font.pixelSize: Theme.fsCaption
                                 font.bold: true
                                 color: Theme.textPrimary
                                 elide: Text.ElideRight
@@ -363,7 +363,7 @@ PanelWindow {
                                 visible: modeCard.isUnavailable
                                 text: I18n.lang === "es" ? "Sin pantalla externa" : "No external display"
                                 font.family: Theme.fontDisplay
-                                font.pixelSize: 9
+                                font.pixelSize: Theme.fsCaption
                                 color: Theme.textSecondary
                                 elide: Text.ElideRight
                             }

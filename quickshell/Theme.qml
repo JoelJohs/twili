@@ -188,6 +188,13 @@ QtObject {
     readonly property string fontIcons: "Symbols Nerd Font"
     readonly property string fontDisplay: ConfigService.uiFontFamily || "sans-serif"
     readonly property string fontMono: ConfigService.monoFontFamily || "monospace"
+
+    // ── Typography Scale Tokens (4.1) ────────────────────────
+    readonly property int fsCaption: 11
+    readonly property int fsLabel: 12
+    readonly property int fsBody: 13
+    readonly property int fsTitle: 15
+    readonly property int fsHeading: 20
     readonly property int animSpatial: animDurationSpatial
     readonly property int animFast: animDurationFast
     readonly property int animNormal: animDurationNormal

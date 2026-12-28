@@ -147,7 +147,7 @@ Item {
                 TextMetrics {
                     id: boldMetrics
                     font.family: Theme.fontDisplay
-                    font.pixelSize: 10
+                    font.pixelSize: Theme.fsCaption
                     font.bold: true
                     text: hTabItem.modelData.label || ""
                 }
@@ -170,7 +170,7 @@ Item {
                         visible: hTabItem.hasLabel
                         text: hTabItem.modelData.label || ""
                         font.family: Theme.fontDisplay
-                        font.pixelSize: 10
+                        font.pixelSize: Theme.fsCaption
                         font.bold: root.currentPage === hTabItem.modelData.key
                         color: (root.currentPage === hTabItem.modelData.key) ? Theme.accent : Theme.text
                         opacity: (root.currentPage === hTabItem.modelData.key) ? 1.0 : (hTabMouse.containsMouse ? 0.95 : 0.72)

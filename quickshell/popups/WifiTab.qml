@@ -344,7 +344,7 @@ Item {
 
                 Text {
                     text: "Wi-Fi"
-                    font.pixelSize: 16
+                    font.pixelSize: Theme.fsTitle
                     font.weight: Font.Bold
                     color: Theme.text
                 }
@@ -355,7 +355,7 @@ Item {
                               ? ((I18n.lang === "es" ? "Conectado a " : "Connected to ") + root._current.ssid)
                               : (I18n.lang === "es" ? "Sin conexión" : "Disconnected"))
                           : (I18n.lang === "es" ? "Desactivado" : "Off")
-                    font.pixelSize: 11
+                    font.pixelSize: Theme.fsCaption
                     color: root._current ? Theme.active : Theme.textSecondary
                 }
             }
@@ -461,7 +461,7 @@ Item {
                                 Text {
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: root._current ? root._current.ssid : ""
-                                    font.pixelSize: 14
+                                    font.pixelSize: Theme.fsTitle
                                     font.weight: Font.Bold
                                     color: Theme.text
                                 }
@@ -484,7 +484,7 @@ Item {
                                 Text {
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: (root._current ? root._current.signal : 0) + "%"
-                                    font.pixelSize: 11
+                                    font.pixelSize: Theme.fsCaption
                                     font.weight: Font.Bold
                                     color: Theme.active
                                 }
@@ -501,29 +501,29 @@ Item {
                             // IP
                             Row {
                                 spacing: 6
-                                Text { text: "IP:"; font.pixelSize: 10; font.weight: Font.Bold; color: Theme.textMuted }
-                                Text { text: root._ip; font.pixelSize: 10; font.weight: Font.Medium; color: Theme.text }
+                                Text { text: "IP:"; font.pixelSize: Theme.fsCaption; font.weight: Font.Bold; color: Theme.textMuted }
+                                Text { text: root._ip; font.pixelSize: Theme.fsCaption; font.weight: Font.Medium; color: Theme.text }
                             }
 
                             // Gateway
                             Row {
                                 spacing: 6
-                                Text { text: I18n.lang === "es" ? "Puerta:" : "Gateway:"; font.pixelSize: 10; font.weight: Font.Bold; color: Theme.textMuted }
-                                Text { text: root._gw; font.pixelSize: 10; font.weight: Font.Medium; color: Theme.text }
+                                Text { text: I18n.lang === "es" ? "Puerta:" : "Gateway:"; font.pixelSize: Theme.fsCaption; font.weight: Font.Bold; color: Theme.textMuted }
+                                Text { text: root._gw; font.pixelSize: Theme.fsCaption; font.weight: Font.Medium; color: Theme.text }
                             }
 
                             // DNS
                             Row {
                                 spacing: 6
-                                Text { text: "DNS:"; font.pixelSize: 10; font.weight: Font.Bold; color: Theme.textMuted }
-                                Text { text: root._dns; font.pixelSize: 10; font.weight: Font.Medium; color: Theme.text }
+                                Text { text: "DNS:"; font.pixelSize: Theme.fsCaption; font.weight: Font.Bold; color: Theme.textMuted }
+                                Text { text: root._dns; font.pixelSize: Theme.fsCaption; font.weight: Font.Medium; color: Theme.text }
                             }
 
                             // Banda / Freq
                             Row {
                                 spacing: 6
-                                Text { text: I18n.lang === "es" ? "Enlace:" : "Link:"; font.pixelSize: 10; font.weight: Font.Bold; color: Theme.textMuted }
-                                Text { text: root._freqRate; font.pixelSize: 10; font.weight: Font.Medium; color: Theme.text }
+                                Text { text: I18n.lang === "es" ? "Enlace:" : "Link:"; font.pixelSize: Theme.fsCaption; font.weight: Font.Bold; color: Theme.textMuted }
+                                Text { text: root._freqRate; font.pixelSize: Theme.fsCaption; font.weight: Font.Medium; color: Theme.text }
                             }
                         }
 
@@ -545,7 +545,7 @@ Item {
                                     anchors.centerIn: parent
                                     spacing: 6
                                     Text { text: "󰖪"; font.family: Theme.iconFont; font.pixelSize: 12; color: Theme.text; anchors.verticalCenter: parent.verticalCenter }
-                                    Text { text: I18n.lang === "es" ? "Desconectar" : "Disconnect"; font.pixelSize: 11; font.weight: Font.Medium; color: Theme.text; anchors.verticalCenter: parent.verticalCenter }
+                                    Text { text: I18n.lang === "es" ? "Desconectar" : "Disconnect"; font.pixelSize: Theme.fsCaption; font.weight: Font.Medium; color: Theme.text; anchors.verticalCenter: parent.verticalCenter }
                                 }
 
                                 HoverHandler { id: disH; cursorShape: Qt.PointingHandCursor }
@@ -567,7 +567,7 @@ Item {
                                     anchors.centerIn: parent
                                     spacing: 6
                                     Text { text: "󰗼"; font.family: Theme.iconFont; font.pixelSize: 12; color: Theme.error; anchors.verticalCenter: parent.verticalCenter }
-                                    Text { text: I18n.lang === "es" ? "Olvidar red" : "Forget network"; font.pixelSize: 11; font.weight: Font.Medium; color: Theme.error; anchors.verticalCenter: parent.verticalCenter }
+                                    Text { text: I18n.lang === "es" ? "Olvidar red" : "Forget network"; font.pixelSize: Theme.fsCaption; font.weight: Font.Medium; color: Theme.error; anchors.verticalCenter: parent.verticalCenter }
                                 }
 
                                 HoverHandler { id: fgtH; cursorShape: Qt.PointingHandCursor }
@@ -590,7 +590,7 @@ Item {
                         anchors.left: parent.left
                         anchors.verticalCenter: parent.verticalCenter
                         text: I18n.lang === "es" ? "REDES DISPONIBLES" : "AVAILABLE NETWORKS"
-                        font.pixelSize: 10
+                        font.pixelSize: Theme.fsCaption
                         font.weight: Font.Bold
                         font.letterSpacing: 1.0
                         color: Theme.textMuted
@@ -641,7 +641,7 @@ Item {
                                 Text {
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: modelData.ssid
-                                    font.pixelSize: 13
+                                    font.pixelSize: Theme.fsBody
                                     font.weight: Font.Medium
                                     color: Theme.text
                                     width: 180
@@ -679,7 +679,7 @@ Item {
                                     text: availCard.isConnecting
                                         ? (I18n.lang === "es" ? "Conectando…" : "Connecting…")
                                         : (I18n.lang === "es" ? "Conectar" : "Connect")
-                                    font.pixelSize: 11
+                                    font.pixelSize: Theme.fsCaption
                                     font.weight: Font.Medium
                                     color: Theme.active
                                 }
@@ -730,7 +730,7 @@ Item {
                                             rightMargin: 28
                                         }
                                         verticalAlignment: TextInput.AlignVCenter
-                                        font.pixelSize: 12
+                                        font.pixelSize: Theme.fsLabel
                                         color: Theme.text
                                         echoMode: availCard._showPass ? TextInput.Normal : TextInput.Password
                                         clip: true
@@ -770,7 +770,7 @@ Item {
                                         id: joinLbl
                                         anchors.centerIn: parent
                                         text: I18n.lang === "es" ? "Unirse" : "Join"
-                                        font.pixelSize: 11
+                                        font.pixelSize: Theme.fsCaption
                                         font.weight: Font.Bold
                                         color: Theme.background
                                     }
@@ -795,7 +795,7 @@ Item {
                                         id: cancelWifiLbl
                                         anchors.centerIn: parent
                                         text: I18n.lang === "es" ? "Cancelar" : "Cancel"
-                                        font.pixelSize: 11
+                                        font.pixelSize: Theme.fsCaption
                                         color: Theme.textSecondary
                                     }
 
@@ -845,7 +845,7 @@ Item {
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: I18n.lang === "es" ? "Wi-Fi desactivado" : "Wi-Fi is off"
-                font.pixelSize: 15
+                font.pixelSize: Theme.fsTitle
                 font.weight: Font.Medium
                 color: Theme.textMuted
             }
@@ -864,7 +864,7 @@ Item {
                     anchors.centerIn: parent
                     spacing: 8
                     Text { text: "󰤨"; font.family: Theme.iconFont; font.pixelSize: 14; color: Theme.active; anchors.verticalCenter: parent.verticalCenter }
-                    Text { text: I18n.lang === "es" ? "Activar Wi-Fi" : "Enable Wi-Fi"; font.pixelSize: 12; font.weight: Font.Medium; color: Theme.active; anchors.verticalCenter: parent.verticalCenter }
+                    Text { text: I18n.lang === "es" ? "Activar Wi-Fi" : "Enable Wi-Fi"; font.pixelSize: Theme.fsLabel; font.weight: Font.Medium; color: Theme.active; anchors.verticalCenter: parent.verticalCenter }
                 }
 
                 MouseArea {

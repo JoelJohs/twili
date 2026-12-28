@@ -145,7 +145,7 @@ Item {
             Text {
                 text: trow.label
                 font.family: Theme.fontDisplay
-                font.pixelSize: 12
+                font.pixelSize: Theme.fsLabel
                 color: Theme.textSecondary
                 Layout.fillWidth: true
                 elide: Text.ElideRight
@@ -156,7 +156,7 @@ Item {
                     ? (trow.tempC + " °C" + (trow.isHigh ? (" · " + I18n.t("sys_temp_high")) : ""))
                     : "—"
                 font.family: Theme.fontDisplay
-                font.pixelSize: 12
+                font.pixelSize: Theme.fsLabel
                 font.bold: true
                 color: trow.isHigh ? Theme.error : Theme.textPrimary
             }
@@ -233,7 +233,7 @@ Item {
                     Text {
                         text: I18n.t("sys_cpu")
                         font.family: Theme.fontDisplay
-                        font.pixelSize: 13
+                        font.pixelSize: Theme.fsBody
                         font.weight: Font.DemiBold
                         color: Theme.accent
                     }
@@ -251,7 +251,7 @@ Item {
                         Text {
                             text: "%"
                             font.family: Theme.fontDisplay
-                            font.pixelSize: 22
+                            font.pixelSize: Theme.fsHeading
                             font.bold: true
                             color: Theme.textSecondary
                             Layout.alignment: Qt.AlignBaseline
@@ -261,7 +261,7 @@ Item {
                     Text {
                         text: root.cpuFreq + (root.tempCpu > 0 ? (" · " + root.tempCpu + " °C") : "")
                         font.family: Theme.fontDisplay
-                        font.pixelSize: 12
+                        font.pixelSize: Theme.fsLabel
                         color: root.tempCpu >= 85 ? Theme.error : Theme.textSecondary
                     }
 
@@ -283,7 +283,7 @@ Item {
                     Text {
                         text: I18n.t("sys_memory")
                         font.family: Theme.fontDisplay
-                        font.pixelSize: 13
+                        font.pixelSize: Theme.fsBody
                         font.weight: Font.DemiBold
                         color: Theme.accent
                     }
@@ -301,7 +301,7 @@ Item {
                         Text {
                             text: "%"
                             font.family: Theme.fontDisplay
-                            font.pixelSize: 22
+                            font.pixelSize: Theme.fsHeading
                             font.bold: true
                             color: Theme.textSecondary
                             Layout.alignment: Qt.AlignBaseline
@@ -311,7 +311,7 @@ Item {
                     Text {
                         text: root.ramDetailStr
                         font.family: Theme.fontDisplay
-                        font.pixelSize: 12
+                        font.pixelSize: Theme.fsLabel
                         color: Theme.textSecondary
                     }
 
@@ -333,7 +333,7 @@ Item {
                     Text {
                         text: I18n.t("sys_gpu")
                         font.family: Theme.fontDisplay
-                        font.pixelSize: 13
+                        font.pixelSize: Theme.fsBody
                         font.weight: Font.DemiBold
                         color: Theme.accent
                     }
@@ -351,7 +351,7 @@ Item {
                         Text {
                             text: "%"
                             font.family: Theme.fontDisplay
-                            font.pixelSize: 22
+                            font.pixelSize: Theme.fsHeading
                             font.bold: true
                             color: Theme.textSecondary
                             Layout.alignment: Qt.AlignBaseline
@@ -361,7 +361,7 @@ Item {
                     Text {
                         text: root.igpuFreq + (root.tempIgpu > 0 ? (" · " + root.tempIgpu + " °C") : "")
                         font.family: Theme.fontDisplay
-                        font.pixelSize: 12
+                        font.pixelSize: Theme.fsLabel
                         color: root.tempIgpu >= 85 ? Theme.error : Theme.textSecondary
                     }
 
@@ -404,7 +404,7 @@ Item {
                     Text {
                         text: I18n.t("sys_net_disk")
                         font.family: Theme.fontDisplay
-                        font.pixelSize: 13
+                        font.pixelSize: Theme.fsBody
                         font.bold: true
                         color: Theme.textPrimary
                     }
@@ -414,14 +414,14 @@ Item {
                         Text {
                             text: I18n.t("sys_download")
                             font.family: Theme.fontDisplay
-                            font.pixelSize: 12
+                            font.pixelSize: Theme.fsLabel
                             color: Theme.textSecondary
                             Layout.fillWidth: true
                         }
                         Text {
                             text: root.rxSpeedKbs + " KB/s"
                             font.family: Theme.fontDisplay
-                            font.pixelSize: 12
+                            font.pixelSize: Theme.fsLabel
                             font.bold: true
                             color: Theme.textPrimary
                         }
@@ -432,14 +432,14 @@ Item {
                         Text {
                             text: I18n.t("sys_upload")
                             font.family: Theme.fontDisplay
-                            font.pixelSize: 12
+                            font.pixelSize: Theme.fsLabel
                             color: Theme.textSecondary
                             Layout.fillWidth: true
                         }
                         Text {
                             text: root.txSpeedKbs + " KB/s"
                             font.family: Theme.fontDisplay
-                            font.pixelSize: 12
+                            font.pixelSize: Theme.fsLabel
                             font.bold: true
                             color: Theme.textPrimary
                         }
@@ -459,7 +459,7 @@ Item {
                                 Text {
                                     text: modelData.mount
                                     font.family: Theme.fontDisplay
-                                    font.pixelSize: 12
+                                    font.pixelSize: Theme.fsLabel
                                     color: Theme.textSecondary
                                     Layout.fillWidth: true
                                     elide: Text.ElideRight
@@ -467,7 +467,7 @@ Item {
                                 Text {
                                     text: modelData.used + " " + I18n.t("sys_of") + " " + modelData.total
                                     font.family: Theme.fontDisplay
-                                    font.pixelSize: 12
+                                    font.pixelSize: Theme.fsLabel
                                     font.bold: true
                                     color: Theme.textPrimary
                                 }
@@ -513,7 +513,7 @@ Item {
                     Text {
                         text: I18n.t("sys_temperature")
                         font.family: Theme.fontDisplay
-                        font.pixelSize: 13
+                        font.pixelSize: Theme.fsBody
                         font.bold: true
                         color: Theme.textPrimary
                     }
@@ -546,14 +546,14 @@ Item {
                         Text {
                             text: I18n.t("sys_fan")
                             font.family: Theme.fontDisplay
-                            font.pixelSize: 12
+                            font.pixelSize: Theme.fsLabel
                             color: Theme.textSecondary
                             Layout.fillWidth: true
                         }
                         Text {
                             text: root.fan1Rpm > 0 ? (root.fan1Rpm + " RPM") : I18n.t("inactive")
                             font.family: Theme.fontDisplay
-                            font.pixelSize: 12
+                            font.pixelSize: Theme.fsLabel
                             font.bold: true
                             color: Theme.textPrimary
                         }
@@ -565,14 +565,14 @@ Item {
                         Text {
                             text: I18n.t("sys_fan2")
                             font.family: Theme.fontDisplay
-                            font.pixelSize: 12
+                            font.pixelSize: Theme.fsLabel
                             color: Theme.textSecondary
                             Layout.fillWidth: true
                         }
                         Text {
                             text: root.fan2Rpm + " RPM"
                             font.family: Theme.fontDisplay
-                            font.pixelSize: 12
+                            font.pixelSize: Theme.fsLabel
                             font.bold: true
                             color: Theme.textPrimary
                         }
@@ -583,14 +583,14 @@ Item {
                         Text {
                             text: I18n.t("sys_fan_control")
                             font.family: Theme.fontDisplay
-                            font.pixelSize: 12
+                            font.pixelSize: Theme.fsLabel
                             color: Theme.textSecondary
                             Layout.fillWidth: true
                         }
                         Text {
                             text: I18n.t("sys_fan_auto")
                             font.family: Theme.fontDisplay
-                            font.pixelSize: 12
+                            font.pixelSize: Theme.fsLabel
                             font.bold: true
                             color: Theme.textPrimary
                         }
@@ -618,7 +618,7 @@ Item {
                     Text {
                         text: I18n.t("sys_battery") + " · " + BatteryService.batteryPercent + " %"
                         font.family: Theme.fontDisplay
-                        font.pixelSize: 13
+                        font.pixelSize: Theme.fsBody
                         font.bold: true
                         color: Theme.textPrimary
                     }
@@ -644,7 +644,7 @@ Item {
                                 anchors.centerIn: parent
                                 text: I18n.t("profile_saver")
                                 font.family: Theme.fontDisplay
-                                font.pixelSize: 12
+                                font.pixelSize: Theme.fsLabel
                                 font.bold: saverBtn.isCur
                                 color: saverBtn.isCur ? Theme.textOnPrimary : Theme.textSecondary
                             }
@@ -676,7 +676,7 @@ Item {
                                 anchors.centerIn: parent
                                 text: I18n.t("profile_balanced")
                                 font.family: Theme.fontDisplay
-                                font.pixelSize: 12
+                                font.pixelSize: Theme.fsLabel
                                 font.bold: balancedBtn.isCur
                                 color: balancedBtn.isCur ? Theme.textOnPrimary : Theme.textSecondary
                             }
@@ -701,7 +701,7 @@ Item {
                         Text {
                             text: I18n.t("sys_charge_limit")
                             font.family: Theme.fontDisplay
-                            font.pixelSize: 12
+                            font.pixelSize: Theme.fsLabel
                             color: Theme.textSecondary
                             Layout.fillWidth: true
                             elide: Text.ElideRight
@@ -741,14 +741,14 @@ Item {
                         Text {
                             text: I18n.t("sys_state")
                             font.family: Theme.fontDisplay
-                            font.pixelSize: 12
+                            font.pixelSize: Theme.fsLabel
                             color: Theme.textSecondary
                         }
                         Item { Layout.fillWidth: true }
                         Text {
                             text: root.batteryStatusLabel
                             font.family: Theme.fontDisplay
-                            font.pixelSize: 12
+                            font.pixelSize: Theme.fsLabel
                             font.bold: true
                             color: Theme.textPrimary
                             elide: Text.ElideRight
@@ -763,14 +763,14 @@ Item {
                         Text {
                             text: I18n.t("sys_power")
                             font.family: Theme.fontDisplay
-                            font.pixelSize: 12
+                            font.pixelSize: Theme.fsLabel
                             color: Theme.textSecondary
                             Layout.fillWidth: true
                         }
                         Text {
                             text: root.batteryWattsText
                             font.family: Theme.fontDisplay
-                            font.pixelSize: 12
+                            font.pixelSize: Theme.fsLabel
                             font.bold: true
                             color: Theme.textPrimary
                         }
@@ -783,14 +783,14 @@ Item {
                         Text {
                             text: I18n.t("battery_health_label")
                             font.family: Theme.fontDisplay
-                            font.pixelSize: 12
+                            font.pixelSize: Theme.fsLabel
                             color: Theme.textSecondary
                             Layout.fillWidth: true
                         }
                         Text {
                             text: BatteryService.batteryHealth + " %"
                             font.family: Theme.fontDisplay
-                            font.pixelSize: 12
+                            font.pixelSize: Theme.fsLabel
                             font.bold: true
                             color: Theme.textPrimary
                         }
