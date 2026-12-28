@@ -96,14 +96,28 @@ QtObject {
         }
     }
 
+    property real wallpaperLuma: -1.0 // 0..1 from current.json (37.4); <0 means unavailable
+
+    readonly property real darkLumaMinOpacity: {
+        if (!root.isDark || root.wallpaperLuma < 0 || root.wallpaperLuma <= 0.35) return 0.0;
+        if (root.wallpaperLuma >= 0.70) return 0.90;
+        var t = (root.wallpaperLuma - 0.35) / (0.70 - 0.35);
+        return 0.75 + t * (0.90 - 0.75);
+    }
+
+    readonly property real effectiveShellOpacity: {
+        if (!root.shellLiquidEnabled) return 1.0;
+        return root.isDark
+            ? Math.max(root.darkLumaMinOpacity, root.shellLiquidOpacity)
+            : Math.max(0.92, root.shellLiquidOpacity);
+    }
+
+    readonly property bool darkLumaOpacityBoostActive:
+        root.isDark && root.shellLiquidEnabled && root.darkLumaMinOpacity > root.shellLiquidOpacity + 0.005
+
     readonly property color islandSurface: {
         var base = root.surfaceContainer;
-        if (!root.shellLiquidEnabled) {
-            return Qt.rgba(base.r, base.g, base.b, 1.0);
-        }
-        // Light mode keeps >= 92% opacity for frosted glass legibility over dark wallpapers
-        var alpha = root.isDark ? root.shellLiquidOpacity : Math.max(0.92, root.shellLiquidOpacity);
-        return Qt.rgba(base.r, base.g, base.b, alpha);
+        return Qt.rgba(base.r, base.g, base.b, root.effectiveShellOpacity);
     }
 
     readonly property color islandSurfaceBorder: {
@@ -119,7 +133,7 @@ QtObject {
     readonly property color textPrimary: root.textOnSurface
     readonly property color textSecondary: root.textOnSurfaceVariant
     readonly property color textMuted: root.isDark
-        ? Qt.rgba(root.textOnSurfaceVariant.r, root.textOnSurfaceVariant.g, root.textOnSurfaceVariant.b, 0.70)
+        ? Qt.rgba(root.textOnSurfaceVariant.r, root.textOnSurfaceVariant.g, root.textOnSurfaceVariant.b, 0.85)
         : root.textOnSurfaceVariant
     readonly property color itemHover: isDark ? Qt.rgba(1.0, 1.0, 1.0, 0.07) : Qt.rgba(0.0, 0.0, 0.0, 0.05)
     readonly property color itemSelected: isDark ? Qt.rgba(root.primary.r, root.primary.g, root.primary.b, 0.22) : Qt.rgba(root.primary.r, root.primary.g, root.primary.b, 0.16)
@@ -318,6 +332,11 @@ QtObject {
             if (data.wallpaper_path) root.wallpaperPath = data.wallpaper_path;
 
             var c = data.colors || {};
+            if (typeof data.wallpaper_luma === "number" && isFinite(data.wallpaper_luma)) {
+                root.wallpaperLuma = Math.max(0.0, Math.min(1.0, data.wallpaper_luma));
+            } else {
+                root.wallpaperLuma = -1.0;
+            }
             if (c.surface) root._targetSurface = c.surface;
             if (c.background && root.background != Qt.color(c.background)) root.background = c.background;
             if (c.surface && root.surface != Qt.color(c.surface)) root.surface = c.surface;

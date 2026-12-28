@@ -424,7 +424,11 @@ Item {
                         label: I18n.lang === "es" ? "Opacidad de la barra" : "Bar opacity"
                         description: !Theme.isDark
                             ? (I18n.lang === "es" ? "En claro se usa al menos 92 % para que se lea" : "Light mode uses at least 92% for legibility")
-                            : ""
+                            : (Theme.darkLumaOpacityBoostActive
+                                ? (I18n.lang === "es"
+                                    ? ("Con este fondo se usa un " + Math.round(Theme.effectiveShellOpacity * 100) + " % para que se lea")
+                                    : ("This wallpaper uses " + Math.round(Theme.effectiveShellOpacity * 100) + "% for legibility"))
+                                : "")
                         value: Math.round(Theme.shellLiquidOpacity * 100)
                         from: 45; to: 100; stepSize: 1; suffix: "%"
                         onMoved: function(v) { Theme.setShellLiquidOpacity(v / 100.0); }
