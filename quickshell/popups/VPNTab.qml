@@ -293,7 +293,7 @@ Item {
                     width: 32; height: 32; radius: Theme.radiusM
                     color: rfH.hovered ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.15) : Theme.itemHover
                     border.color: Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.28)
-                    border.width: 1
+                    border.width: 0
                     Behavior on color { ColorAnimation { duration: 120 } }
 
                     Text {
@@ -382,7 +382,7 @@ Item {
                         Rectangle {
                             anchors.horizontalCenter: parent.horizontalCenter
                             width: codeText.implicitWidth + 24; height: 26; radius: Theme.radiusS
-                            color: Theme.itemHover; border.color: Theme.cardBorder; border.width: 1
+                            color: Theme.itemHover; border.color: Theme.cardBorder; border.width: 0
                             Text {
                                 id: codeText; anchors.centerIn: parent
                                 text: "nmcli con import type wireguard file <conf>"
@@ -439,7 +439,7 @@ Item {
             border.color: vRow.con.active
                 ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.22)
                 : Theme.cardBorder
-            border.width: 1
+            border.width: 0
             Behavior on color        { ColorAnimation { duration: 200 } }
             Behavior on border.color { ColorAnimation { duration: 200 } }
 

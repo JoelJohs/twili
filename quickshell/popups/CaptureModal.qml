@@ -215,7 +215,7 @@ PanelWindow {
                         Layout.preferredHeight: 32
                         radius: Theme.radiusM
                         color: Theme.surfaceHigh
-                        border.width: 1
+                        border.width: 0
                         border.color: Theme.cardBorder
 
                         Text {
@@ -241,7 +241,7 @@ PanelWindow {
                         Layout.preferredHeight: 28
                         radius: Theme.radiusM
                         color: closeMouse.containsMouse ? Theme.surfaceHigh : Theme.surfaceLow
-                        border.width: 1
+                        border.width: 0
                         border.color: Theme.cardBorder
 
                         Text {
@@ -355,7 +355,7 @@ PanelWindow {
                             color: modelData.enabled && capMouse.containsMouse
                                    ? Theme.surfaceHigh
                                    : Theme.surfaceLow
-                            border.width: 1
+                            border.width: 0
                             border.color: modelData.enabled && capMouse.containsMouse
                                           ? Theme.accent
                                           : Theme.cardBorder
@@ -383,7 +383,7 @@ PanelWindow {
                                         Layout.preferredHeight: 18
                                         radius: Theme.radiusS
                                         color: Theme.surfaceContainer
-                                        border.width: 1
+                                        border.width: 0
                                         border.color: Theme.cardBorder
 
                                         Text {
@@ -504,7 +504,7 @@ PanelWindow {
                             color: modelData.enabled && recMouse.containsMouse
                                    ? Theme.surfaceHigh
                                    : Theme.surfaceLow
-                            border.width: 1
+                            border.width: 0
                             border.color: modelData.enabled && recMouse.containsMouse
                                           ? Theme.accent
                                           : Theme.cardBorder
@@ -551,7 +551,7 @@ PanelWindow {
                                     Layout.preferredHeight: 18
                                     radius: Theme.radiusS
                                     color: Theme.surfaceContainer
-                                    border.width: 1
+                                    border.width: 0
                                     border.color: Theme.cardBorder
 
                                     Text {

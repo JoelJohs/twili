@@ -374,7 +374,7 @@ Item {
                     radius: Theme.radiusM
                     color: rfH.hovered ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.15) : Theme.itemHover
                     border.color: Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.30)
-                    border.width: 1
+                    border.width: 0
                     Behavior on color { ColorAnimation { duration: 120 } }
 
                     Text {
@@ -429,7 +429,7 @@ Item {
                     radius: Theme.cornerRadius
                     color: Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.10)
                     border.color: Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.30)
-                    border.width: 1
+                    border.width: 0
 
                     Column {
                         id: currentCardCol
@@ -539,7 +539,7 @@ Item {
                                 radius: Theme.radiusM
                                 color: disH.hovered ? Theme.itemSelected : Theme.itemHover
                                 border.color: Theme.cardBorder
-                                border.width: 1
+                                border.width: 0
 
                                 Row {
                                     anchors.centerIn: parent
@@ -671,7 +671,7 @@ Item {
                                 radius: Theme.radiusM
                                 color: conBtnHov.hovered ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.22) : Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.10)
                                 border.color: Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.35)
-                                border.width: 1
+                                border.width: 0
 
                                 Text {
                                     id: conLbl
@@ -857,7 +857,7 @@ Item {
                 radius: height / 2
                 color: Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.18)
                 border.color: Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.45)
-                border.width: 1
+                border.width: 0
 
                 Row {
                     id: enableWifiRow

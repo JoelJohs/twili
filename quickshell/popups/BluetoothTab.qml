@@ -323,7 +323,7 @@ Item {
             border.color: dRow.isConnected
                 ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.18)
                 : dRow.isRemovePending ? Qt.rgba(248/255,113/255,113/255,0.22) : Theme.itemHover
-            border.width: 1
+            border.width: 0
             Behavior on color        { ColorAnimation { duration: 130 } }
             Behavior on border.color { ColorAnimation { duration: 130 } }
         }
@@ -594,7 +594,7 @@ Item {
                     opacity: root._btPowered ? 1.0 : 0.35
                     color: scanH.hovered && root._btPowered ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.20) : Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.08)
                     border.color: Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.35)
-                    border.width: 1
+                    border.width: 0
 
                     Row {
                         id: scanRow
@@ -640,7 +640,7 @@ Item {
             visible: root._btPowered
             color: Theme.itemHover
             border.color: Theme.cardBorder
-            border.width: 1
+            border.width: 0
 
             Row {
                 anchors {
@@ -749,7 +749,7 @@ Item {
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: enableRow.implicitWidth + 24; height: 34; radius: height / 2
                 color: enableH.hovered ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.22) : Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.12)
-                border.color: Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.40); border.width: 1
+                border.color: Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.40); border.width: 0
                 Behavior on color { ColorAnimation { duration: 120 } }
                 Row { id: enableRow; anchors.centerIn: parent; spacing: 8
                     Text { anchors.verticalCenter: parent.verticalCenter; text: "󰂯"; font.family: Theme.iconFont; font.pixelSize: 14; color: Theme.active }

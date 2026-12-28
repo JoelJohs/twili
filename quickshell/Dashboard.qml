@@ -301,7 +301,7 @@ PanelWindow {
                     radius: height / 2
                     color: Theme.isDark ? Qt.rgba(0, 0, 0, 0.25) : Qt.rgba(1, 1, 1, 0.25)
                     border.color: Theme.islandSurfaceBorder
-                    border.width: 1
+                    border.width: 0
 
                     RowLayout {
                         id: tabRow

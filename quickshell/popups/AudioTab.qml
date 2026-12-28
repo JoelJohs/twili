@@ -217,7 +217,7 @@ Item {
                 radius: Theme.cornerRadius
                 color: Theme.itemHover
                 border.color: Theme.cardBorder
-                border.width: 1
+                border.width: 0
 
                 ColumnLayout {
                     id: volCol
@@ -384,7 +384,7 @@ Item {
                 radius: Theme.cornerRadius
                 color: Theme.itemHover
                 border.color: Theme.cardBorder
-                border.width: 1
+                border.width: 0
 
                 ColumnLayout {
                     id: micCol
@@ -542,7 +542,7 @@ Item {
                 radius: Theme.cornerRadius
                 color: Theme.itemHover
                 border.color: Theme.cardBorder
-                border.width: 1
+                border.width: 0
 
                 ColumnLayout {
                     id: appsCol
@@ -647,7 +647,7 @@ Item {
                 radius: Theme.cornerRadius
                 color: Theme.itemHover
                 border.color: Theme.cardBorder
-                border.width: 1
+                border.width: 0
 
                 ColumnLayout {
                     id: brightCol

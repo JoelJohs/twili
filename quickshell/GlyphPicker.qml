@@ -321,7 +321,7 @@ PanelWindow {
                 radius: Theme.radiusM
                 color: Theme.islandSurface
                 border.color: Theme.islandSurfaceBorder
-                border.width: 1
+                border.width: 0
                 clip: true
 
                 GridView {

@@ -70,7 +70,7 @@ Item {
                     radius: Theme.radiusM
                     color: rfH.hovered ? Theme.itemSelected : Theme.itemHover
                     border.color: Theme.cardBorder
-                    border.width: 1
+                    border.width: 0
                     Behavior on color { ColorAnimation { duration: 100 } }
 
                     Text {
@@ -107,7 +107,7 @@ Item {
             border.color: root.isCharging
                           ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.35)
                           : Theme.itemHover
-            border.width: 1
+            border.width: 0
 
             Item {
                 anchors.fill: parent
@@ -218,7 +218,7 @@ Item {
                 radius: Theme.radiusL
                 color: Theme.itemHover
                 border.color: Theme.cardBorder
-                border.width: 1
+                border.width: 0
 
                 Row {
                     anchors.centerIn: parent
@@ -259,7 +259,7 @@ Item {
                 radius: Theme.radiusL
                 color: Theme.itemHover
                 border.color: Theme.cardBorder
-                border.width: 1
+                border.width: 0
 
                 Row {
                     anchors.centerIn: parent
@@ -309,7 +309,7 @@ Item {
             border.color: root.isCare
                           ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.30)
                           : Theme.itemHover
-            border.width: 1
+            border.width: 0
 
             Column {
                 id: careCol
@@ -357,7 +357,7 @@ Item {
                         border.color: root.isCare
                                       ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.40)
                                       : Theme.itemHover
-                        border.width: 1
+                        border.width: 0
 
                         Text {
                             id: careBadgeText
@@ -391,7 +391,7 @@ Item {
                            ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.25)
                            : Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.12)
                     border.color: Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.40)
-                    border.width: 1
+                    border.width: 0
                     Behavior on color { ColorAnimation { duration: 120 } }
 
                     Row {
@@ -446,7 +446,7 @@ Item {
             radius: Theme.cornerRadius
             color: Theme.itemHover
             border.color: Theme.cardBorder
-            border.width: 1
+            border.width: 0
 
             ColumnLayout {
                 id: thermalCol

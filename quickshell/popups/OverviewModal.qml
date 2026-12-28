@@ -365,7 +365,7 @@ PanelWindow {
                     radius: height / 2
                     color: closeMouse.containsMouse ? Theme.surfaceHigh : Theme.surfaceLow
                     border.color: Theme.cardBorder
-                    border.width: 1
+                    border.width: 0
 
                     Text {
                         anchors.centerIn: parent
@@ -552,7 +552,7 @@ PanelWindow {
                                             radius: Theme.radiusS
                                             color: Theme.surfaceContainer
                                             border.color: Theme.cardBorder
-                                            border.width: 1
+                                            border.width: 0
 
                                             Text {
                                                 id: stateTxt

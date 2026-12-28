@@ -218,7 +218,7 @@ Item {
                     radius: height / 2
                     color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.15)
                     border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.3)
-                    border.width: 1
+                    border.width: 0
 
                     Text {
                         id: countBadgeTxt
@@ -327,7 +327,7 @@ Item {
                 radius: Theme.cornerRadius
                 color: Theme.cardBackground
                 border.color: Theme.cardBorder
-                border.width: 1
+                border.width: 0
 
                 ColumnLayout {
                     anchors.centerIn: parent
@@ -376,7 +376,7 @@ Item {
                     radius: Theme.cornerRadius
                     color: Theme.cardBackground
                     border.color: Theme.cardBorder
-                    border.width: 1
+                    border.width: 0
 
                     ColumnLayout {
                         id: bentoCardCol
@@ -422,7 +422,7 @@ Item {
                                 radius: height / 2
                                 color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.12)
                                 border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.3)
-                                border.width: 1
+                                border.width: 0
 
                                 Text {
                                     id: catCountTxt
@@ -551,7 +551,7 @@ Item {
                                                         radius: Theme.radiusS
                                                         color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.08)
                                                         border.color: Theme.cardBorder
-                                                        border.width: 1
+                                                        border.width: 0
 
                                                         Text {
                                                             id: keyCapText

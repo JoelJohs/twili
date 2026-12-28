@@ -378,7 +378,7 @@ Rectangle {
                 radius: Theme.radiusM
                 color: cfgH.hovered ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.15) : Theme.itemHover
                 border.color: Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.30)
-                border.width: 1
+                border.width: 0
                 Behavior on color { ColorAnimation { duration: 120 } }
 
                 Text {
@@ -913,7 +913,7 @@ Rectangle {
                     radius: Theme.radiusM
                     color: sH.hovered ? Theme.itemSelected : Theme.itemHover
                     border.color: Theme.cardBorder
-                    border.width: 1
+                    border.width: 0
                     Behavior on color { ColorAnimation { duration: 120 } }
 
                     Row {
@@ -971,7 +971,7 @@ Rectangle {
         radius: Theme.cornerRadius
         color: Qt.rgba(Theme.cardBackground.r, Theme.cardBackground.g, Theme.cardBackground.b, 0.98)
         border.color: Theme.cardBorder
-        border.width: 1
+        border.width: 0
         clip: true
 
         opacity: root.filterPickerOpen ? 1.0 : 0.0

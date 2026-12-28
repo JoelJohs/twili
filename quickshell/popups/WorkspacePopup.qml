@@ -146,7 +146,7 @@ Rectangle {
                     radius: height / 2
                     color: Theme.surfaceContainer
                     border.color: Theme.islandSurfaceBorder
-                    border.width: 1
+                    border.width: 0
 
                     Text {
                         id: badgeText
@@ -265,7 +265,7 @@ Rectangle {
                             radius: Theme.radiusS
                             color: Qt.rgba(0.0, 0.0, 0.0, 0.25)
                             border.color: Theme.islandSurfaceBorder
-                            border.width: 1
+                            border.width: 0
                             clip: true
 
                             // Empty workspace placeholder

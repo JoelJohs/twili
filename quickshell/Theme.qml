@@ -178,8 +178,8 @@ QtObject {
             return isDark ? Qt.rgba(base.r, base.g, base.b, 0.95) : Qt.rgba(base.r, base.g, base.b, 0.98);
         }
         return isDark
-            ? Qt.rgba(base.r + (1.0 - base.r) * 0.04, base.g + (1.0 - base.g) * 0.04, base.b + (1.0 - base.b) * 0.04, 0.45)
-            : Qt.rgba(base.r * 0.96, base.g * 0.96, base.b * 0.96, 0.55);
+            ? Qt.rgba(base.r + (1.0 - base.r) * 0.06, base.g + (1.0 - base.g) * 0.06, base.b + (1.0 - base.b) * 0.06, 0.64)
+            : Qt.rgba(base.r * 0.95, base.g * 0.95, base.b * 0.95, 0.78);
     }
     readonly property color cardBorder: {
         if (!root.glassEnabled) {

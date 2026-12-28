@@ -479,7 +479,7 @@ PanelWindow {
                             height: 22
                             radius: height / 2
                             color: Theme.cardBackground
-                            border.width: 1
+                            border.width: 0
                             border.color: Theme.islandSurfaceBorder
                             Layout.preferredWidth: countText.implicitWidth + 16
 
@@ -653,7 +653,7 @@ PanelWindow {
                                         Layout.preferredWidth: tagTxt.implicitWidth + 16
                                         radius: Theme.radiusS
                                         color: tagArea.containsMouse ? Theme.itemHover : Theme.surfaceLow
-                                        border.width: 1
+                                        border.width: 0
                                         border.color: Theme.islandSurfaceBorder
                                         Text {
                                             id: tagTxt
@@ -978,7 +978,7 @@ PanelWindow {
                             Layout.preferredWidth: paletteContent.implicitWidth + 20
                             radius: Theme.radiusM
                             color: Theme.cardBackground
-                            border.width: 1
+                            border.width: 0
                             border.color: Theme.islandSurfaceBorder
 
                             RowLayout {
@@ -1013,7 +1013,7 @@ PanelWindow {
                                             height: 14
                                             radius: height / 2
                                             color: swatchCircle.modelData
-                                            border.width: 1
+                                            border.width: 0
                                             border.color: Theme.cardBorder
                                         }
                                     }
@@ -1035,7 +1035,7 @@ PanelWindow {
                             Layout.preferredWidth: sddmBtnTxt.implicitWidth + 20
                             radius: Theme.radiusM
                             color: sddmBtnHover.hovered ? Theme.surfaceHigh : Theme.cardBackground
-                            border.width: 1
+                            border.width: 0
                             border.color: Theme.islandSurfaceBorder
 
                             Text {

@@ -225,7 +225,7 @@ Item {
                     border.color: root._hotspotActive
                                   ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.35)
                                   : Theme.itemHover
-                    border.width: 1
+                    border.width: 0
 
                     Column {
                         id: statusCardCol
@@ -318,7 +318,7 @@ Item {
                     radius: Theme.cornerRadius
                     color: Theme.itemHover
                     border.color: Theme.cardBorder
-                    border.width: 1
+                    border.width: 0
 
                     Column {
                         id: cfgCol
@@ -551,7 +551,7 @@ Item {
                             radius: Theme.radiusM
                             color: Theme.itemHover
                             border.color: Theme.cardBorder
-                            border.width: 1
+                            border.width: 0
 
                             Row {
                                 anchors {

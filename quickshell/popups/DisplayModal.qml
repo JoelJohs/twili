@@ -261,7 +261,7 @@ PanelWindow {
                     radius: height / 2
                     color: Theme.surfaceLow
                     border.color: Theme.cardBorder
-                    border.width: 1
+                    border.width: 0
 
                     Text {
                         id: monBadgeTxt
@@ -323,7 +323,7 @@ PanelWindow {
                                     radius: Theme.radiusS
                                     color: modeCard.isActive ? Theme.accent : Theme.surfaceContainer
                                     border.color: Theme.cardBorder
-                                    border.width: 1
+                                    border.width: 0
 
                                     Text {
                                         anchors.centerIn: parent

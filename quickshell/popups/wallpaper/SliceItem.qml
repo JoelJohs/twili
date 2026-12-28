@@ -116,7 +116,7 @@ Item {
             width: videoLabel.implicitWidth + 14
             radius: height / 2
             color: Qt.rgba(0.0, 0.0, 0.0, 0.72)
-            border.width: 1
+            border.width: 0
             border.color: Qt.rgba(1.0, 1.0, 1.0, 0.18)
 
             Text {
@@ -143,7 +143,7 @@ Item {
             visible: root.isExpanded
             opacity: root.isExpanded ? 1.0 : 0.0
             color: Qt.rgba(Theme.surfaceHigh.r, Theme.surfaceHigh.g, Theme.surfaceHigh.b, 0.85)
-            border.width: 1
+            border.width: 0
             border.color: Theme.cardBorder
 
             Behavior on opacity {

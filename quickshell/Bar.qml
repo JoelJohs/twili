@@ -1294,7 +1294,7 @@ PanelWindow {
                                 radius: height / 2
                                 color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.2)
                                 border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.35)
-                                border.width: 1
+                                border.width: 0
                                 clip: true
 
                                 Image {
@@ -1640,7 +1640,7 @@ PanelWindow {
                             radius: Theme.radiusS
                             color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.18)
                             border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.35)
-                            border.width: 1
+                            border.width: 0
                             clip: true
 
                             Image {
@@ -1717,7 +1717,7 @@ PanelWindow {
                     radius: Theme.cornerRadius - 2
                     color: Theme.cardBackground
                     border.color: Theme.cardBorder
-                    border.width: 1
+                    border.width: 0
                     clip: true
                     visible: root.isMiniPlayerOpen
                     opacity: root.isMiniPlayerOpen ? 1.0 : 0.0
@@ -1803,7 +1803,7 @@ PanelWindow {
                                 radius: height / 2
                                 color: Theme.itemHover
                                 border.color: Theme.cardBorder
-                                border.width: 1
+                                border.width: 0
 
                                 Text {
                                     anchors.centerIn: parent
@@ -2338,7 +2338,7 @@ PanelWindow {
                                     radius: height / 2
                                     color: trayToggleArea.containsMouse ? Theme.cardBorderHover : Theme.cardBackground
                                     border.color: Theme.cardBorder
-                                    border.width: 1
+                                    border.width: 0
 
                                     Text {
                                         anchors.centerIn: parent
@@ -2516,7 +2516,7 @@ PanelWindow {
                                 radius: height / 2
                                 color: bActHov.hovered ? Theme.itemSelected : Theme.itemHover
                                 border.color: Theme.cardBorder
-                                border.width: 1
+                                border.width: 0
 
                                 Text {
                                     id: bActLbl
@@ -3122,7 +3122,7 @@ PanelWindow {
                                                     radius: height / 2
                                                     color: lActHov.hovered ? Theme.itemSelected : Theme.surfaceLow
                                                     border.color: Theme.cardBorder
-                                                    border.width: 1
+                                                    border.width: 0
 
                                                     Text {
                                                         id: lActLbl
