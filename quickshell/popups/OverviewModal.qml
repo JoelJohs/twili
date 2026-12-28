@@ -362,7 +362,7 @@ PanelWindow {
                 Rectangle {
                     Layout.preferredWidth: 24
                     Layout.preferredHeight: 24
-                    radius: 12
+                    radius: height / 2
                     color: closeMouse.containsMouse ? Theme.surfaceHigh : Theme.surfaceLow
                     border.color: Theme.cardBorder
                     border.width: 1
@@ -400,7 +400,7 @@ PanelWindow {
 
                         Layout.preferredWidth: root.cellWidth + 16
                         Layout.preferredHeight: root.cellHeight + 38
-                        radius: 12
+                        radius: Theme.radiusL
                         color: Theme.surfaceLow
                         border.color: wsCell.modelData.isActive ? Theme.accent : Theme.cardBorder
                         border.width: wsCell.modelData.isActive ? 2 : 1
@@ -427,7 +427,7 @@ PanelWindow {
                                 Rectangle {
                                     Layout.preferredWidth: wsBadgeTxt.implicitWidth + 12
                                     Layout.preferredHeight: 18
-                                    radius: 9
+                                    radius: height / 2
                                     color: wsCell.modelData.isActive ? Theme.accent : Theme.surfaceHigh
 
                                     Text {
@@ -484,7 +484,7 @@ PanelWindow {
                                         y: winCard.modelData.y
                                         width: winCard.modelData.w
                                         height: winCard.modelData.h
-                                        radius: 8
+                                        radius: Theme.radiusM
                                         color: Theme.surfaceHigh
                                         border.color: (winCard.isSelected || winCard.isHovered || winCard.modelData.isActive)
                                             ? Theme.accent
@@ -549,7 +549,7 @@ PanelWindow {
                                             anchors.margins: 4
                                             width: stateTxt.implicitWidth + 6
                                             height: 13
-                                            radius: 4
+                                            radius: Theme.radiusS
                                             color: Theme.surfaceContainer
                                             border.color: Theme.cardBorder
                                             border.width: 1

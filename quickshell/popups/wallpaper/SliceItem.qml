@@ -50,7 +50,7 @@ Item {
     Rectangle {
         id: cardBody
         anchors.fill: parent
-        radius: 12
+        radius: Theme.radiusL
         clip: true
         color: Theme.surfaceContainer
         border.width: root.isSelected ? 2 : 1
@@ -114,7 +114,7 @@ Item {
             visible: root.modelData && root.modelData.type === "video"
             height: 22
             width: videoLabel.implicitWidth + 14
-            radius: 11
+            radius: height / 2
             color: Qt.rgba(0.0, 0.0, 0.0, 0.72)
             border.width: 1
             border.color: Qt.rgba(1.0, 1.0, 1.0, 0.18)
@@ -138,7 +138,7 @@ Item {
             anchors.bottom: parent.bottom
             anchors.margins: 10
             height: 56
-            radius: 8
+            radius: Theme.radiusM
             clip: true
             visible: root.isExpanded
             opacity: root.isExpanded ? 1.0 : 0.0
@@ -178,7 +178,7 @@ Item {
                     Rectangle {
                         Layout.preferredWidth: 7
                         Layout.preferredHeight: 7
-                        radius: 3.5
+                        radius: height / 2
                         color: (root.modelData && root.modelData.dominantColor) ? root.modelData.dominantColor : Theme.accent
                     }
 

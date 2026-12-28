@@ -22,7 +22,7 @@ Rectangle {
     enabled: false
     visible: opacity > 0.01
     opacity: (_shown && label !== "") ? 1.0 : 0.0
-    radius: 8
+    radius: Theme.radiusM
     height: 26
     width: Math.min(parent ? Math.max(120, parent.width - 20) : 420, tipRow.implicitWidth + 18)
 

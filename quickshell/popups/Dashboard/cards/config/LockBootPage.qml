@@ -97,7 +97,7 @@ Item {
                         ClippingRectangle {
                             Layout.preferredWidth: 104
                             Layout.preferredHeight: 58
-                            radius: 8
+                            radius: Theme.radiusM
                             color: Theme.surfaceLow
 
                             Image {
@@ -160,7 +160,7 @@ Item {
                         Layout.leftMargin: 10
                         Layout.rightMargin: 10
                         Layout.preferredHeight: 150
-                        radius: 10
+                        radius: Theme.radiusM
                         color: Theme.surfaceContainer
 
                         ListView {
@@ -176,7 +176,7 @@ Item {
                                 readonly property bool isSel: ConfigService.sddmWallpaperPath === (modelData.path || "")
                                 width: ListView.view ? ListView.view.width : 200
                                 height: 28
-                                radius: 6
+                                radius: Theme.radiusS
                                 color: isSel ? Theme.accent : (wpHov.hovered ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.08) : "transparent")
 
                                 Text {

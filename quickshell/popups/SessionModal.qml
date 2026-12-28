@@ -297,7 +297,7 @@ PanelWindow {
                 Rectangle {
                     Layout.preferredWidth: 26
                     Layout.preferredHeight: 26
-                    radius: 13
+                    radius: height / 2
                     color: closeHover.hovered ? Theme.itemHover : "transparent"
 
                     Text {
@@ -344,7 +344,7 @@ PanelWindow {
 
                         Layout.fillWidth: true
                         Layout.preferredHeight: 124
-                        radius: 12
+                        radius: Theme.radiusL
 
                         color: actionCard.isPending
                             ? Qt.rgba(Theme.error.r, Theme.error.g, Theme.error.b, 0.22)
@@ -396,7 +396,7 @@ PanelWindow {
                                 Layout.alignment: Qt.AlignHCenter
                                 Layout.preferredHeight: 20
                                 Layout.preferredWidth: 32
-                                radius: 5
+                                radius: Theme.radiusS
                                 color: actionCard.isPending
                                     ? Theme.error
                                     : (actionCard.isFocused ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.25) : Theme.surfaceLow)
@@ -437,7 +437,7 @@ PanelWindow {
             Rectangle {
                 Layout.fillWidth: true
                 Layout.preferredHeight: 28
-                radius: 6
+                radius: Theme.radiusS
                 color: root.pendingConfirmId !== ""
                     ? Qt.rgba(Theme.error.r, Theme.error.g, Theme.error.b, 0.16)
                     : "transparent"

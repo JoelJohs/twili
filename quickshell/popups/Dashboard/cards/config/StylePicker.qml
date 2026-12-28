@@ -126,7 +126,7 @@ Rectangle {
         Layout.fillWidth: true
         Layout.preferredWidth: 1
         Layout.preferredHeight: 74
-        radius: 10
+        radius: Theme.radiusM
         activeFocusOnTab: true
         Accessible.role: Accessible.Button
         Accessible.name: tileDesc ? (tileLabel + " — " + tileDesc) : tileLabel
@@ -159,9 +159,9 @@ Rectangle {
 
             Row {
                 spacing: 4
-                Rectangle { width: 14; height: 14; radius: 7; color: tile.swatch1 }
-                Rectangle { width: 14; height: 14; radius: 7; color: tile.swatch2 }
-                Rectangle { width: 14; height: 14; radius: 7; color: tile.swatch3 }
+                Rectangle { width: 14; height: 14; radius: height / 2; color: tile.swatch1 }
+                Rectangle { width: 14; height: 14; radius: height / 2; color: tile.swatch2 }
+                Rectangle { width: 14; height: 14; radius: height / 2; color: tile.swatch3 }
             }
 
             ColumnLayout {

@@ -125,7 +125,7 @@ Rectangle {
                     required property int index
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    radius: 6
+                    radius: Theme.radiusS
 
                     readonly property int dayOffset: index - grid.firstDayOfWeek + 1
                     readonly property bool isCurrentMonthDay: dayOffset >= 1 && dayOffset <= grid.daysInMonth

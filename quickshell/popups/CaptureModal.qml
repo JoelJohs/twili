@@ -213,7 +213,7 @@ PanelWindow {
                     Rectangle {
                         Layout.preferredWidth: 32
                         Layout.preferredHeight: 32
-                        radius: 10
+                        radius: Theme.radiusM
                         color: Theme.surfaceHigh
                         border.width: 1
                         border.color: Theme.cardBorder
@@ -239,7 +239,7 @@ PanelWindow {
                     Rectangle {
                         Layout.preferredWidth: 28
                         Layout.preferredHeight: 28
-                        radius: 8
+                        radius: Theme.radiusM
                         color: closeMouse.containsMouse ? Theme.surfaceHigh : Theme.surfaceLow
                         border.width: 1
                         border.color: Theme.cardBorder
@@ -267,7 +267,7 @@ PanelWindow {
                     visible: CaptureService.isRecording
                     Layout.fillWidth: true
                     Layout.preferredHeight: 44
-                    radius: 12
+                    radius: Theme.radiusL
                     color: Theme.surfaceLow
                     border.width: 1
                     border.color: Theme.error
@@ -281,7 +281,7 @@ PanelWindow {
                         Rectangle {
                             Layout.preferredWidth: 10
                             Layout.preferredHeight: 10
-                            radius: 5
+                            radius: height / 2
                             color: Theme.error
                         }
 
@@ -297,7 +297,7 @@ PanelWindow {
                         Rectangle {
                             Layout.preferredWidth: stopLabel.implicitWidth + 20
                             Layout.preferredHeight: 28
-                            radius: 8
+                            radius: Theme.radiusM
                             color: stopBtnMouse.containsMouse ? Theme.error : Theme.surfaceHigh
                             border.width: 1
                             border.color: Theme.error
@@ -351,7 +351,7 @@ PanelWindow {
 
                             Layout.fillWidth: true
                             Layout.preferredHeight: 96
-                            radius: 12
+                            radius: Theme.radiusL
                             color: modelData.enabled && capMouse.containsMouse
                                    ? Theme.surfaceHigh
                                    : Theme.surfaceLow
@@ -381,7 +381,7 @@ PanelWindow {
                                     Rectangle {
                                         Layout.preferredWidth: 20
                                         Layout.preferredHeight: 18
-                                        radius: 5
+                                        radius: Theme.radiusS
                                         color: Theme.surfaceContainer
                                         border.width: 1
                                         border.color: Theme.cardBorder
@@ -450,7 +450,7 @@ PanelWindow {
                     Rectangle {
                         Layout.preferredWidth: audioRow.implicitWidth + 18
                         Layout.preferredHeight: 26
-                        radius: 13
+                        radius: height / 2
                         color: CaptureService.includeSystemAudio ? Theme.accent : Theme.surfaceLow
                         border.width: 1
                         border.color: CaptureService.includeSystemAudio ? Theme.accent : Theme.cardBorder
@@ -500,7 +500,7 @@ PanelWindow {
 
                             Layout.fillWidth: true
                             Layout.preferredHeight: 62
-                            radius: 12
+                            radius: Theme.radiusL
                             color: modelData.enabled && recMouse.containsMouse
                                    ? Theme.surfaceHigh
                                    : Theme.surfaceLow
@@ -549,7 +549,7 @@ PanelWindow {
                                 Rectangle {
                                     Layout.preferredWidth: 20
                                     Layout.preferredHeight: 18
-                                    radius: 5
+                                    radius: Theme.radiusS
                                     color: Theme.surfaceContainer
                                     border.width: 1
                                     border.color: Theme.cardBorder

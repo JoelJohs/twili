@@ -148,7 +148,7 @@ Item {
                             Layout.alignment: Qt.AlignRight
                             implicitWidth: modeRow.implicitWidth + 8
                             implicitHeight: 34
-                            radius: 17
+                            radius: height / 2
                             color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.82)
 
                             Row {
@@ -176,7 +176,7 @@ Item {
 
                                         width: mLbl.implicitWidth + 22
                                         height: 28
-                                        radius: 14
+                                        radius: height / 2
                                         opacity: isDisabled ? 0.35 : 1.0
                                         activeFocusOnTab: !isDisabled
                                         Accessible.role: Accessible.Button
@@ -304,7 +304,7 @@ Item {
                             id: changePhotoBtn
                             implicitWidth: changePhotoLabel.implicitWidth + 24
                             implicitHeight: 32
-                            radius: 16
+                            radius: height / 2
                             activeFocusOnTab: true
                             Accessible.role: Accessible.Button
                             Accessible.name: changePhotoLabel.text
@@ -344,7 +344,7 @@ Item {
                             readonly property bool canClear: ConfigService.avatarPath !== ""
                             implicitWidth: clearPhotoLabel.implicitWidth + 24
                             implicitHeight: 32
-                            radius: 16
+                            radius: height / 2
                             opacity: canClear ? 1.0 : 0.4
                             enabled: canClear
                             activeFocusOnTab: canClear
@@ -512,7 +512,7 @@ Item {
                         Layout.leftMargin: 10
                         Layout.rightMargin: 10
                         Layout.preferredHeight: 160
-                        radius: 10
+                        radius: Theme.radiusM
                         color: Theme.surfaceContainer
 
                         ColumnLayout {
@@ -523,7 +523,7 @@ Item {
                             Rectangle {
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: 28
-                                radius: 7
+                                radius: Theme.radiusS
                                 color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.06)
 
                                 TextInput {
@@ -553,7 +553,7 @@ Item {
                                     readonly property bool isSel: (root.openFontRole === "mono" ? ConfigService.monoFontFamily : ConfigService.uiFontFamily) === modelData
                                     width: ListView.view ? ListView.view.width : 200
                                     height: 26
-                                    radius: 6
+                                    radius: Theme.radiusS
                                     color: isSel ? Theme.accent : (fHov.hovered ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.08) : "transparent")
 
                                     Text {

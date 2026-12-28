@@ -267,7 +267,7 @@ ClippingRectangle {
             anchors.top: parent.top
             height: 36
             width: modeIconsRow.implicitWidth + 10
-            radius: 18
+            radius: height / 2
             color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.72)
 
             Row {
@@ -289,7 +289,7 @@ ClippingRectangle {
                         readonly property bool isSelected: root.activeMode === modelData.id
                         width: 28
                         height: 28
-                        radius: 14
+                        radius: height / 2
                         color: isSelected ? Theme.accent : (modeHover.hovered ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14) : "transparent")
                         Behavior on color { ColorAnimation { duration: 120 } }
 
@@ -406,7 +406,7 @@ ClippingRectangle {
                         required property var modelData
                         implicitWidth: 42
                         implicitHeight: 24
-                        radius: 6
+                        radius: Theme.radiusS
                         color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.18)
                         Text {
                             anchors.centerIn: parent
@@ -432,7 +432,7 @@ ClippingRectangle {
                 Rectangle {
                     implicitWidth: 80
                     implicitHeight: 30
-                    radius: 8
+                    radius: Theme.radiusM
                     color: Theme.accent
                     Text {
                         anchors.centerIn: parent
@@ -455,7 +455,7 @@ ClippingRectangle {
                 Rectangle {
                     implicitWidth: 74
                     implicitHeight: 30
-                    radius: 8
+                    radius: Theme.radiusM
                     color: Qt.rgba(Theme.textSecondary.r, Theme.textSecondary.g, Theme.textSecondary.b, 0.22)
                     Text {
                         anchors.centerIn: parent
@@ -493,7 +493,7 @@ ClippingRectangle {
                 Rectangle {
                     implicitWidth: 26
                     implicitHeight: 26
-                    radius: 6
+                    radius: Theme.radiusS
                     color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.22)
                     Text {
                         anchors.centerIn: parent
@@ -527,7 +527,7 @@ ClippingRectangle {
                     required property var modelData
                     width: ListView.view ? ListView.view.width : 0
                     height: 32
-                    radius: 8
+                    radius: Theme.radiusM
                     color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.55)
 
                     RowLayout {
@@ -556,10 +556,10 @@ ClippingRectangle {
                         Rectangle {
                             implicitWidth: 30
                             implicitHeight: 16
-                            radius: 8
+                            radius: height / 2
                             color: almRow.modelData.enabled ? Theme.accent : Qt.rgba(Theme.textMuted.r, Theme.textMuted.g, Theme.textMuted.b, 0.35)
                             Rectangle {
-                                width: 12; height: 12; radius: 6
+                                width: 12; height: 12; radius: height / 2
                                 anchors.verticalCenter: parent.verticalCenter
                                 x: almRow.modelData.enabled ? 16 : 2
                                 color: "#ffffff"
@@ -611,7 +611,7 @@ ClippingRectangle {
                 Rectangle {
                     implicitWidth: 80
                     implicitHeight: 30
-                    radius: 8
+                    radius: Theme.radiusM
                     color: Theme.accent
                     Text {
                         anchors.centerIn: parent
@@ -634,7 +634,7 @@ ClippingRectangle {
                 Rectangle {
                     implicitWidth: 74
                     implicitHeight: 30
-                    radius: 8
+                    radius: Theme.radiusM
                     color: Qt.rgba(Theme.textSecondary.r, Theme.textSecondary.g, Theme.textSecondary.b, 0.22)
                     Text {
                         anchors.centerIn: parent
@@ -662,7 +662,7 @@ ClippingRectangle {
         anchors.right: parent.right
         anchors.bottom: mediaFooter.top
         anchors.margins: 16
-        radius: 12
+        radius: Theme.radiusL
         color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.72)
         clip: true
 
@@ -791,7 +791,7 @@ ClippingRectangle {
                         anchors.bottom: parent.bottom
                         anchors.left: parent.left
                         anchors.right: parent.right
-                        radius: 4
+                        radius: Theme.radiusS
                         color: Theme.accent
                         opacity: root.isPlaying ? 0.85 : 0.35
 
@@ -841,7 +841,7 @@ ClippingRectangle {
             Rectangle {
                 implicitWidth: 28
                 implicitHeight: 28
-                radius: 14
+                radius: height / 2
                 opacity: root.isPlaying ? 1.0 : 0.0
                 Behavior on opacity { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
                 color: prevH.hovered ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14) : "transparent"
@@ -865,7 +865,7 @@ ClippingRectangle {
             Rectangle {
                 implicitWidth: 36
                 implicitHeight: 36
-                radius: 18
+                radius: height / 2
                 color: Theme.accent
                 Text {
                     anchors.centerIn: parent
@@ -898,7 +898,7 @@ ClippingRectangle {
                 visible: root.isPlaying
                 implicitWidth: 28
                 implicitHeight: 28
-                radius: 14
+                radius: height / 2
                 color: nextH.hovered ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14) : "transparent"
                 Text {
                     anchors.centerIn: parent
@@ -973,7 +973,7 @@ ClippingRectangle {
                 visible: root.isPlaying
                 implicitWidth: 28
                 implicitHeight: 28
-                radius: 14
+                radius: height / 2
                 color: root.lyricsMode
                     ? Theme.accent
                     : (lyrH.hovered ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14) : "transparent")

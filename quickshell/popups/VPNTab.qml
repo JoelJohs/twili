@@ -290,7 +290,7 @@ Item {
 
                 // Refresh
                 Rectangle {
-                    width: 32; height: 32; radius: 8
+                    width: 32; height: 32; radius: Theme.radiusM
                     color: rfH.hovered ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.15) : Theme.itemHover
                     border.color: Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.28)
                     border.width: 1
@@ -381,7 +381,7 @@ Item {
                         Text { anchors.horizontalCenter: parent.horizontalCenter; text: I18n.t("vpn_empty_hint"); font.pixelSize: Theme.fsCaption; color: Theme.textSecondary; horizontalAlignment: Text.AlignHCenter }
                         Rectangle {
                             anchors.horizontalCenter: parent.horizontalCenter
-                            width: codeText.implicitWidth + 24; height: 26; radius: 6
+                            width: codeText.implicitWidth + 24; height: 26; radius: Theme.radiusS
                             color: Theme.itemHover; border.color: Theme.cardBorder; border.width: 1
                             Text {
                                 id: codeText; anchors.centerIn: parent
@@ -509,7 +509,7 @@ Item {
 
             Rectangle {
                 anchors.centerIn: parent; visible: !vRow.con.busy
-                width: 10; height: 10; radius: 5
+                width: 10; height: 10; radius: height / 2
                 color: vRow.con.active
                     ? Theme.active
                     : vHov.hovered ? Theme.textSecondary : Theme.textMuted

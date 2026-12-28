@@ -477,7 +477,7 @@ PanelWindow {
 
                         Rectangle {
                             height: 22
-                            radius: 11
+                            radius: height / 2
                             color: Theme.cardBackground
                             border.width: 1
                             border.color: Theme.islandSurfaceBorder
@@ -501,7 +501,7 @@ PanelWindow {
                         Rectangle {
                             Layout.preferredWidth: 28
                             Layout.preferredHeight: 28
-                            radius: 14
+                            radius: height / 2
                             color: closeHover.hovered ? Theme.itemHover : "transparent"
 
                             Text {
@@ -550,7 +550,7 @@ PanelWindow {
                                         readonly property bool sel: root.whTab === modelData.id
                                         Layout.preferredHeight: 34
                                         Layout.preferredWidth: whSubLbl.implicitWidth + 20
-                                        radius: 8
+                                        radius: Theme.radiusM
                                         color: sel ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.22) : Theme.cardBackground
                                         border.width: 1
                                         border.color: sel ? Theme.primary : Theme.islandSurfaceBorder
@@ -575,7 +575,7 @@ PanelWindow {
                                     visible: root.whTab === "search"
                                     Layout.fillWidth: true
                                     Layout.preferredHeight: 34
-                                    radius: 8
+                                    radius: Theme.radiusM
                                     color: Theme.surfaceLow
                                     border.color: whInput.activeFocus ? Theme.accent : Theme.cardBorder
                                     border.width: 1
@@ -612,7 +612,7 @@ PanelWindow {
                                     visible: root.whTab === "search"
                                     Layout.preferredWidth: 96
                                     Layout.preferredHeight: 34
-                                    radius: 8
+                                    radius: Theme.radiusM
                                     color: Theme.accent
 
                                     Text {
@@ -651,7 +651,7 @@ PanelWindow {
                                         required property string modelData
                                         Layout.preferredHeight: 24
                                         Layout.preferredWidth: tagTxt.implicitWidth + 16
-                                        radius: 6
+                                        radius: Theme.radiusS
                                         color: tagArea.containsMouse ? Theme.itemHover : Theme.surfaceLow
                                         border.width: 1
                                         border.color: Theme.islandSurfaceBorder
@@ -713,7 +713,7 @@ PanelWindow {
                                     required property int index
                                     width: 240
                                     height: 230
-                                    radius: 10
+                                    radius: Theme.radiusM
                                     color: Theme.surfaceHigh
                                     border.color: whMouse.containsMouse ? Theme.accent : Theme.cardBorder
                                     border.width: 1
@@ -920,7 +920,7 @@ PanelWindow {
                                     required property var modelData
                                     Layout.preferredHeight: 36
                                     Layout.preferredWidth: filterRow.implicitWidth + 20
-                                    radius: 8
+                                    radius: Theme.radiusM
                                     readonly property bool isSelected: root.typeFilter === modelData.id
 
                                     color: isSelected
@@ -976,7 +976,7 @@ PanelWindow {
                         Rectangle {
                             Layout.preferredHeight: 36
                             Layout.preferredWidth: paletteContent.implicitWidth + 20
-                            radius: 8
+                            radius: Theme.radiusM
                             color: Theme.cardBackground
                             border.width: 1
                             border.color: Theme.islandSurfaceBorder
@@ -1011,7 +1011,7 @@ PanelWindow {
                                             required property color modelData
                                             width: 14
                                             height: 14
-                                            radius: 7
+                                            radius: height / 2
                                             color: swatchCircle.modelData
                                             border.width: 1
                                             border.color: Theme.cardBorder
@@ -1033,7 +1033,7 @@ PanelWindow {
                             visible: root.typeFilter !== "wallhaven" || root.whTab === "downloaded"
                             Layout.preferredHeight: 36
                             Layout.preferredWidth: sddmBtnTxt.implicitWidth + 20
-                            radius: 8
+                            radius: Theme.radiusM
                             color: sddmBtnHover.hovered ? Theme.surfaceHigh : Theme.cardBackground
                             border.width: 1
                             border.color: Theme.islandSurfaceBorder
@@ -1061,7 +1061,7 @@ PanelWindow {
                         Rectangle {
                             Layout.preferredHeight: 36
                             Layout.preferredWidth: 115
-                            radius: 8
+                            radius: Theme.radiusM
                             color: applyHover.hovered ? Qt.lighter(Theme.primary, 1.1) : Theme.primary
 
                             RowLayout {

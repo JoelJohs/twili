@@ -540,7 +540,7 @@ Item {
                 anchors.centerIn: parent
                 width: Math.min(parent.width - 48, 520)
                 height: 44
-                radius: 22
+                radius: height / 2
                 color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.90)
 
                 RowLayout {
@@ -656,7 +656,7 @@ Item {
                         visible: searchInput.text !== ""
                         implicitWidth: 22
                         implicitHeight: 22
-                        radius: 11
+                        radius: height / 2
                         color: clrSH.hovered ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14) : "transparent"
 
                         Text {
@@ -715,7 +715,7 @@ Item {
 
                             width: parent.width
                             height: 30
-                            radius: 8
+                            radius: Theme.radiusM
                             Accessible.role: Accessible.ListItem
                             Accessible.name: modelData.label
                             color: isSelected
@@ -807,7 +807,7 @@ Item {
 
                                 width: appGrid.cellWidth
                                 height: 124
-                                radius: 14
+                                radius: Theme.radiusL
                                 Accessible.role: Accessible.Button
                                 Accessible.name: modelData.name || ""
                                 color: isSelected
@@ -887,7 +887,7 @@ Item {
 
                                 width: searchList.width
                                 height: 52
-                                radius: 12
+                                radius: Theme.radiusL
                                 Accessible.role: Accessible.Button
                                 Accessible.name: modelData.name || ""
                                 color: isSelected
@@ -903,7 +903,7 @@ Item {
                                         visible: Boolean(listRow.modelData.isAction)
                                         Layout.preferredWidth: 34
                                         Layout.preferredHeight: 34
-                                        radius: 10
+                                        radius: Theme.radiusM
                                         color: listRow.isSelected
                                             ? Qt.rgba(Theme.textOnPrimary.r, Theme.textOnPrimary.g, Theme.textOnPrimary.b, 0.18)
                                             : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.18)
@@ -965,7 +965,7 @@ Item {
                                         visible: listRow.isSelected
                                         implicitWidth: enterHint.implicitWidth + 12
                                         implicitHeight: 22
-                                        radius: 6
+                                        radius: Theme.radiusS
                                         color: Qt.rgba(Theme.textOnPrimary.r, Theme.textOnPrimary.g, Theme.textOnPrimary.b, 0.14)
 
                                         Text {
@@ -1014,7 +1014,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     width: kTxt.implicitWidth + 10
                     height: 20
-                    radius: 5
+                    radius: Theme.radiusS
                     color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.08)
 
                     Text {

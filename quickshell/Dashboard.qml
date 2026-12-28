@@ -298,7 +298,7 @@ PanelWindow {
                     Layout.alignment: Qt.AlignHCenter
                     implicitWidth: tabRow.implicitWidth + 8
                     implicitHeight: 34
-                    radius: 17
+                    radius: height / 2
                     color: Theme.isDark ? Qt.rgba(0, 0, 0, 0.25) : Qt.rgba(1, 1, 1, 0.25)
                     border.color: Theme.islandSurfaceBorder
                     border.width: 1
@@ -323,7 +323,7 @@ PanelWindow {
 
                                 implicitWidth: tabContentRow.implicitWidth + 20
                                 implicitHeight: 28
-                                radius: 14
+                                radius: height / 2
 
                                 color: isSelected
                                     ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.22)

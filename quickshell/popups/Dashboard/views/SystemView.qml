@@ -632,7 +632,7 @@ Item {
                             id: saverBtn
                             Layout.fillWidth: true
                             implicitHeight: 34
-                            radius: 10
+                            radius: Theme.radiusM
                             readonly property bool isCur: root.activeProfile === "power-saver"
                             color: isCur
                                 ? Theme.accent
@@ -664,7 +664,7 @@ Item {
                             id: balancedBtn
                             Layout.fillWidth: true
                             implicitHeight: 34
-                            radius: 10
+                            radius: Theme.radiusM
                             readonly property bool isCur: root.activeProfile === "balanced"
                             color: isCur
                                 ? Theme.accent
@@ -710,7 +710,7 @@ Item {
                         Rectangle {
                             implicitWidth: 36
                             implicitHeight: 20
-                            radius: 10
+                            radius: height / 2
                             color: BatteryService.isCareMode ? Theme.accent : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.16)
                             Accessible.role: Accessible.CheckBox
                             Accessible.name: I18n.t("sys_charge_limit")
@@ -719,7 +719,7 @@ Item {
                             Rectangle {
                                 width: 14
                                 height: 14
-                                radius: 7
+                                radius: height / 2
                                 anchors.verticalCenter: parent.verticalCenter
                                 x: BatteryService.isCareMode ? parent.width - width - 3 : 3
                                 color: BatteryService.isCareMode ? Theme.textOnPrimary : Theme.textPrimary

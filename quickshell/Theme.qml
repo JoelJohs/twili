@@ -152,6 +152,9 @@ QtObject {
     readonly property int notchVerticalPadding: 10
     readonly property int spacing: 10
     readonly property int cornerRadius: 17
+    readonly property int radiusS: 6
+    readonly property int radiusM: 10
+    readonly property int radiusL: 14
     readonly property int notchRadius: 15
     readonly property int borderWidth: 6
     readonly property real borderStroke: 1.0

@@ -102,7 +102,7 @@ Item {
         Rectangle {
             anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter }
             height: 10
-            radius: 5
+            radius: height / 2
             color: Theme.surfaceLow
             border.color: sld.activeFocus ? Theme.accent : Theme.cardBorder
             border.width: sld.activeFocus ? 2 : 1
@@ -114,7 +114,7 @@ Item {
                     var frac = Math.max(0.0, Math.min(1.0, (sld.value - sld.minValue) / span));
                     return Math.round(frac * parent.width);
                 }
-                radius: 5
+                radius: Theme.radiusS
                 color: sld.muted
                     ? Theme.textMuted
                     : ((sld.warnOverOne && sld.value > 1.0) ? Theme.error : Theme.accent)
@@ -146,7 +146,7 @@ Item {
 
         Layout.fillWidth: true
         Layout.preferredHeight: 30
-        radius: 8
+        radius: Theme.radiusM
         activeFocusOnTab: true
         Accessible.role: Accessible.Button
         Accessible.name: label
@@ -231,7 +231,7 @@ Item {
                         Rectangle {
                             Layout.preferredWidth: 32
                             Layout.preferredHeight: 32
-                            radius: 10
+                            radius: Theme.radiusM
                             activeFocusOnTab: true
                             Accessible.role: Accessible.Button
                             Accessible.name: I18n.t("audio_mute_toggle") + " " + I18n.t("audio_volume")
@@ -398,7 +398,7 @@ Item {
                         Rectangle {
                             Layout.preferredWidth: 32
                             Layout.preferredHeight: 32
-                            radius: 10
+                            radius: Theme.radiusM
                             activeFocusOnTab: true
                             Accessible.role: Accessible.Button
                             Accessible.name: I18n.t("audio_mute_toggle") + " " + I18n.t("audio_mic")
@@ -579,7 +579,7 @@ Item {
                                 Rectangle {
                                     Layout.preferredWidth: 26
                                     Layout.preferredHeight: 26
-                                    radius: 8
+                                    radius: Theme.radiusM
                                     activeFocusOnTab: true
                                     Accessible.role: Accessible.Button
                                     Accessible.name: I18n.t("audio_mute_toggle") + " " + (appItem.modelData.name || "App")
@@ -661,7 +661,7 @@ Item {
                         Rectangle {
                             Layout.preferredWidth: 32
                             Layout.preferredHeight: 32
-                            radius: 10
+                            radius: Theme.radiusM
                             color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16)
                             border.color: Theme.accent
                             border.width: 1

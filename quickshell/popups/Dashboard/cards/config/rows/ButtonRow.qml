@@ -69,7 +69,7 @@ Rectangle {
 
     Layout.fillWidth: true
     implicitHeight: Math.max(46, rowLayout.implicitHeight + 14)
-    radius: 10
+    radius: Theme.radiusM
     color: root.highlighted
         ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.18)
         : (root.activeFocus ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.08) : "transparent")
@@ -125,7 +125,7 @@ Rectangle {
         Rectangle {
             Layout.preferredHeight: 30
             Layout.preferredWidth: btnRow.implicitWidth + 22
-            radius: 8
+            radius: Theme.radiusM
             readonly property bool isWarn: root.danger || root._confirming
             color: root._confirming
                 ? Theme.error

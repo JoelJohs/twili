@@ -143,7 +143,7 @@ Rectangle {
                 Rectangle {
                     implicitHeight: 20
                     implicitWidth: badgeText.implicitWidth + 12
-                    radius: 10
+                    radius: height / 2
                     color: Theme.surfaceContainer
                     border.color: Theme.islandSurfaceBorder
                     border.width: 1
@@ -191,7 +191,7 @@ Rectangle {
 
                     Layout.fillWidth: true
                     implicitHeight: cardCol.implicitHeight + 16
-                    radius: 10
+                    radius: Theme.radiusM
                     color: cardMouse.containsMouse
                            ? Theme.itemHover
                            : (isCurrent ? Theme.surfaceContainer : Theme.itemHover)
@@ -235,7 +235,7 @@ Rectangle {
                                 visible: wsCard.isCurrent
                                 implicitHeight: 18
                                 implicitWidth: actTxt.implicitWidth + 10
-                                radius: 4
+                                radius: Theme.radiusS
                                 color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.2)
 
                                 Text {
@@ -262,7 +262,7 @@ Rectangle {
                             id: exposeCanvas
                             Layout.fillWidth: true
                             implicitHeight: 74
-                            radius: 6
+                            radius: Theme.radiusS
                             color: Qt.rgba(0.0, 0.0, 0.0, 0.25)
                             border.color: Theme.islandSurfaceBorder
                             border.width: 1
@@ -300,7 +300,7 @@ Rectangle {
                                     y: bounds.y
                                     width: bounds.width
                                     height: bounds.height
-                                    radius: 4
+                                    radius: Theme.radiusS
                                     color: winMouse.containsMouse ? Theme.surfaceContainer : Theme.itemHover
                                     border.color: winMouse.containsMouse ? Theme.accent : Theme.islandSurfaceBorder
                                     border.width: 1

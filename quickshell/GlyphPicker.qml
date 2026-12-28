@@ -164,7 +164,7 @@ PanelWindow {
         anchors.centerIn: parent
         width: 540
         height: 410
-        radius: 16
+        radius: Theme.radiusL
         clip: true
 
         color: Theme.surfaceContainer
@@ -220,7 +220,7 @@ PanelWindow {
 
                     width: catLbl.implicitWidth + 18
                     height: 26
-                    radius: 8
+                    radius: Theme.radiusM
                     color: isSel ? Theme.accent : (catMouse.containsMouse ? Theme.itemHover : Theme.surfaceLow)
 
                     Text {
@@ -250,7 +250,7 @@ PanelWindow {
             Rectangle {
                 Layout.fillWidth: true
                 implicitHeight: 38
-                radius: 10
+                radius: Theme.radiusM
                 color: Theme.islandSurface
                 border.color: glyphSearchInput.activeFocus ? Theme.accent : Theme.islandSurfaceBorder
                 border.width: 1
@@ -318,7 +318,7 @@ PanelWindow {
             Rectangle {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                radius: 10
+                radius: Theme.radiusM
                 color: Theme.islandSurface
                 border.color: Theme.islandSurfaceBorder
                 border.width: 1
@@ -339,7 +339,7 @@ PanelWindow {
 
                         width: 66
                         height: 58
-                        radius: 8
+                        radius: Theme.radiusM
                         color: (glyphCell.index === root.selectedIndex) ? Theme.itemSelected : (itemMouse.containsMouse ? Theme.itemHover : "transparent")
                         border.color: (glyphCell.index === root.selectedIndex) ? Theme.accent : "transparent"
                         border.width: 1

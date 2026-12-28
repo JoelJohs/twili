@@ -382,14 +382,14 @@ Item {
                 Rectangle {
                     visible: dRow.isPaired && !dRow.inAction && !dRow.inRemove
                     anchors.verticalCenter: parent.verticalCenter
-                    width: togContent.implicitWidth + 20; height: 28; radius: 14
+                    width: togContent.implicitWidth + 20; height: 28; radius: height / 2
                     color: dRow.isConnected ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.14) : togH.hovered ? Theme.itemSelected : Theme.itemHover
                     border.color: dRow.isConnected ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.36) : Theme.cardBorder
                     border.width: 1
                     Behavior on color { ColorAnimation { duration: 120 } }
                     Row {
                         id: togContent; anchors.centerIn: parent; spacing: 7
-                        Rectangle { width: 7; height: 7; radius: 4; anchors.verticalCenter: parent.verticalCenter; color: dRow.isConnected ? Theme.active : Theme.textMuted; Behavior on color { ColorAnimation { duration: 150 } } }
+                        Rectangle { width: 7; height: 7; radius: height / 2; anchors.verticalCenter: parent.verticalCenter; color: dRow.isConnected ? Theme.active : Theme.textMuted; Behavior on color { ColorAnimation { duration: 150 } } }
                         Text { text: dRow.isConnected ? (I18n.lang === "es" ? "Conectado" : "Connected") : (I18n.lang === "es" ? "Conectar" : "Connect"); font.pixelSize: Theme.fsCaption; font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter; color: dRow.isConnected ? Theme.active : Theme.textSecondary; Behavior on color { ColorAnimation { duration: 120 } } }
                     }
                     HoverHandler { id: togH; cursorShape: Qt.PointingHandCursor }
@@ -400,7 +400,7 @@ Item {
                 Item {
                     visible: dRow.isConnected && !dRow.inAction && !dRow.inRemove
                     width: 28; height: 28; anchors.verticalCenter: parent.verticalCenter
-                    Rectangle { anchors.fill: parent; radius: 7; color: sfH.hovered ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.20) : "transparent"; Behavior on color { ColorAnimation { duration: 100 } } }
+                    Rectangle { anchors.fill: parent; radius: Theme.radiusS; color: sfH.hovered ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.20) : "transparent"; Behavior on color { ColorAnimation { duration: 100 } } }
                     Text { anchors.centerIn: parent; text: "󰈔"; font.family: Theme.iconFont; font.pixelSize: 13; color: sfH.hovered ? Theme.active : Theme.textMuted; Behavior on color { ColorAnimation { duration: 100 } } }
                     HoverHandler { id: sfH; cursorShape: Qt.PointingHandCursor }
                     MouseArea {
@@ -418,7 +418,7 @@ Item {
                 Item {
                     visible: dRow.isPaired && !dRow.inAction && !dRow.inRemove
                     width: 28; height: 28; anchors.verticalCenter: parent.verticalCenter
-                    Rectangle { anchors.fill: parent; radius: 7; color: rmH.hovered ? Qt.rgba(248/255,113/255,113/255,0.20) : dRow.isRemovePending ? Qt.rgba(248/255,113/255,113/255,0.12) : "transparent"; Behavior on color { ColorAnimation { duration: 100 } } }
+                    Rectangle { anchors.fill: parent; radius: Theme.radiusS; color: rmH.hovered ? Qt.rgba(248/255,113/255,113/255,0.20) : dRow.isRemovePending ? Qt.rgba(248/255,113/255,113/255,0.12) : "transparent"; Behavior on color { ColorAnimation { duration: 100 } } }
                     Text { anchors.centerIn: parent; text: "󰗼"; font.family: Theme.iconFont; font.pixelSize: 13; color: (rmH.hovered || dRow.isRemovePending) ? Theme.error : Theme.textMuted; Behavior on color { ColorAnimation { duration: 100 } } }
                     HoverHandler { id: rmH; cursorShape: Qt.PointingHandCursor }
                     MouseArea { anchors.fill: parent; onClicked: { root._pairingMac = ""; root._removeMac = dRow.isRemovePending ? "" : dRow.device.mac } }
@@ -431,7 +431,7 @@ Item {
                     spacing: 6
 
                     Rectangle {
-                        width: pairLbl.implicitWidth + 20; height: 28; radius: 8
+                        width: pairLbl.implicitWidth + 20; height: 28; radius: Theme.radiusM
                         color: pairH.hovered ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.22) : Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.09)
                         border.color: Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.35); border.width: 1
                         Behavior on color { ColorAnimation { duration: 100 } }
@@ -442,7 +442,7 @@ Item {
 
                     Item {
                         width: 24; height: 28; anchors.verticalCenter: parent?.verticalCenter
-                        Rectangle { anchors.fill: parent; radius: 6; color: pinH.hovered ? Theme.cardBorder : dRow.isPairingOpen ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.12) : Theme.cardBorder; border.color: dRow.isPairingOpen ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.30) : Theme.cardBorder; border.width: 1; Behavior on color { ColorAnimation { duration: 100 } } }
+                        Rectangle { anchors.fill: parent; radius: Theme.radiusS; color: pinH.hovered ? Theme.cardBorder : dRow.isPairingOpen ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.12) : Theme.cardBorder; border.color: dRow.isPairingOpen ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.30) : Theme.cardBorder; border.width: 1; Behavior on color { ColorAnimation { duration: 100 } } }
                         Text { anchors.centerIn: parent; text: "󰌾"; font.family: Theme.iconFont; font.pixelSize: 12; color: dRow.isPairingOpen ? Theme.active : pinH.hovered ? Theme.textSecondary : Theme.textMuted; Behavior on color { ColorAnimation { duration: 100 } } }
                         HoverHandler { id: pinH; cursorShape: Qt.PointingHandCursor }
                         MouseArea {
@@ -476,16 +476,16 @@ Item {
                 Behavior on opacity { NumberAnimation { duration: 140 } }
                 Rectangle {
                     anchors { fill: parent; leftMargin: 8; rightMargin: 8 }
-                    radius: 8; color: Qt.rgba(248/255,113/255,113/255,0.06); border.color: Qt.rgba(248/255,113/255,113/255,0.22); border.width: 1
+                    radius: Theme.radiusM; color: Qt.rgba(248/255,113/255,113/255,0.06); border.color: Qt.rgba(248/255,113/255,113/255,0.22); border.width: 1
                     Row {
                         anchors.centerIn: parent; spacing: 10
                         Text { anchors.verticalCenter: parent.verticalCenter; text: I18n.lang === "es" ? "¿Quitar este dispositivo?" : "Remove this device?"; font.pixelSize: Theme.fsCaption; color: Theme.textSecondary }
-                        Rectangle { width: cxLbl.implicitWidth + 16; height: 24; radius: 6; color: cxH.hovered ? Theme.itemSelected : Theme.itemHover; Behavior on color { ColorAnimation { duration: 80 } }
+                        Rectangle { width: cxLbl.implicitWidth + 16; height: 24; radius: Theme.radiusS; color: cxH.hovered ? Theme.itemSelected : Theme.itemHover; Behavior on color { ColorAnimation { duration: 80 } }
                             Text { id: cxLbl; anchors.centerIn: parent; text: I18n.lang === "es" ? "Cancelar" : "Cancel"; font.pixelSize: Theme.fsCaption; color: Theme.textMuted }
                             HoverHandler { id: cxH; cursorShape: Qt.PointingHandCursor }
                             MouseArea { anchors.fill: parent; onClicked: root._removeMac = "" }
                         }
-                        Rectangle { width: rxLbl.implicitWidth + 16; height: 24; radius: 6; color: rxH.hovered ? Qt.rgba(248/255,113/255,113/255,0.40) : Qt.rgba(248/255,113/255,113/255,0.18); Behavior on color { ColorAnimation { duration: 80 } }
+                        Rectangle { width: rxLbl.implicitWidth + 16; height: 24; radius: Theme.radiusS; color: rxH.hovered ? Qt.rgba(248/255,113/255,113/255,0.40) : Qt.rgba(248/255,113/255,113/255,0.18); Behavior on color { ColorAnimation { duration: 80 } }
                             Text { id: rxLbl; anchors.centerIn: parent; text: I18n.lang === "es" ? "Quitar" : "Remove"; font.pixelSize: Theme.fsCaption; font.weight: Font.Medium; color: Theme.error }
                             HoverHandler { id: rxH; cursorShape: Qt.PointingHandCursor }
                             MouseArea { anchors.fill: parent; onClicked: root._remove(dRow.device.mac) }
@@ -509,7 +509,7 @@ Item {
                     Row {
                         width: parent.width; spacing: 8
                         Rectangle {
-                            width: parent.width - pairConfBtn.width - parent.spacing; height: 32; radius: 8
+                            width: parent.width - pairConfBtn.width - parent.spacing; height: 32; radius: Theme.radiusM
                             color: Theme.itemHover
                             border.color: pinInput.activeFocus ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.55) : Theme.cardBorder
                             border.width: 1; Behavior on border.color { ColorAnimation { duration: 120 } }
@@ -526,7 +526,7 @@ Item {
                             }
                         }
                         Rectangle {
-                            id: pairConfBtn; width: Math.max(64, pairConfLbl.implicitWidth + 20); height: 32; radius: 8
+                            id: pairConfBtn; width: Math.max(64, pairConfLbl.implicitWidth + 20); height: 32; radius: Theme.radiusM
                             color: pcH.hovered ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.30) : Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.14)
                             border.color: Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.42); border.width: 1
                             Behavior on color { ColorAnimation { duration: 100 } }
@@ -590,7 +590,7 @@ Item {
                 Rectangle {
                     width: scanRow.implicitWidth + 20
                     height: 32
-                    radius: 8
+                    radius: Theme.radiusM
                     opacity: root._btPowered ? 1.0 : 0.35
                     color: scanH.hovered && root._btPowered ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.20) : Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.08)
                     border.color: Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.35)
@@ -636,7 +636,7 @@ Item {
         Rectangle {
             width: parent.width
             height: 38
-            radius: 8
+            radius: Theme.radiusM
             visible: root._btPowered
             color: Theme.itemHover
             border.color: Theme.cardBorder
@@ -747,7 +747,7 @@ Item {
             Text { anchors.horizontalCenter: parent.horizontalCenter; text: I18n.lang === "es" ? "Bluetooth desactivado" : "Bluetooth is off"; font.pixelSize: Theme.fsTitle; font.weight: Font.Medium; color: Theme.textMuted }
             Rectangle {
                 anchors.horizontalCenter: parent.horizontalCenter
-                width: enableRow.implicitWidth + 24; height: 34; radius: 17
+                width: enableRow.implicitWidth + 24; height: 34; radius: height / 2
                 color: enableH.hovered ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.22) : Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.12)
                 border.color: Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.40); border.width: 1
                 Behavior on color { ColorAnimation { duration: 120 } }

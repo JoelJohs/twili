@@ -30,7 +30,7 @@ Rectangle {
 
     Layout.fillWidth: true
     implicitHeight: Math.max(44, rowLayout.implicitHeight + 14)
-    radius: 10
+    radius: Theme.radiusM
     color: root.highlighted
         ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.18)
         : (root.activeFocus
@@ -102,14 +102,14 @@ Rectangle {
         Rectangle {
             Layout.preferredWidth: 40
             Layout.preferredHeight: 22
-            radius: 11
+            radius: height / 2
             color: root.checked ? Theme.accent : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.16)
             Behavior on color { ColorAnimation { duration: 120 } }
 
             Rectangle {
                 width: 16
                 height: 16
-                radius: 8
+                radius: height / 2
                 anchors.verticalCenter: parent.verticalCenter
                 x: root.checked ? parent.width - width - 3 : 3
                 color: root.checked ? Theme.textOnPrimary : Theme.textPrimary

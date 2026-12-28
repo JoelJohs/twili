@@ -229,7 +229,7 @@ PanelWindow {
         y: Theme.notchHeight + 6
         width: 210
         height: trayMenuCol.implicitHeight + 12
-        radius: 12
+        radius: Theme.radiusL
         color: Qt.rgba(Theme.surfaceContainer.r, Theme.surfaceContainer.g, Theme.surfaceContainer.b, 0.96)
         border.width: 1
         border.color: Theme.islandSurfaceBorder
@@ -251,7 +251,7 @@ PanelWindow {
                 visible: root.trayMenuStack.length > 0
                 width: trayMenuCol.width
                 height: 28
-                radius: 7
+                radius: Theme.radiusS
                 color: backMouse.containsMouse ? Theme.itemHover : "transparent"
 
                 Text {
@@ -299,7 +299,7 @@ PanelWindow {
                     Rectangle {
                         visible: !menuEntryItem.modelData.isSeparator
                         anchors.fill: parent
-                        radius: 7
+                        radius: Theme.radiusS
                         color: entryMouse.containsMouse && menuEntryItem.modelData.enabled ? Theme.itemHover : "transparent"
 
                         Text {
@@ -936,7 +936,7 @@ PanelWindow {
                             id: launcherPill
                             implicitHeight: 26
                             implicitWidth: 26
-                            radius: 13
+                            radius: height / 2
                             color: launcherBtnArea.containsMouse ? Theme.itemHover : "transparent"
                             scale: launcherBtnArea.pressed ? 0.94 : 1.0
 
@@ -972,7 +972,7 @@ PanelWindow {
                         // radius: 16
                         implicitHeight: 26
                         implicitWidth: (wsPill.inSpecialWorkspace ? specialWsRow.implicitWidth : wsDotsRow.implicitWidth) + 14
-                        radius: 13
+                        radius: height / 2
                         color: wsPill.inSpecialWorkspace ? Theme.accent : (wsMouseArea.containsMouse ? Theme.itemHover : "transparent")
                         border.width: 0
 
@@ -1079,7 +1079,7 @@ PanelWindow {
                                         anchors.centerIn: parent
                                         width: parent.width
                                         height: 10
-                                        radius: 5
+                                        radius: height / 2
 
                                         color: {
                                             if (dot.isActive) return Theme.accent;
@@ -1153,7 +1153,7 @@ PanelWindow {
                         visible: root.hasScratchpadWindows && !wsPill.inSpecialWorkspace
                         implicitHeight: 24
                         implicitWidth: visible ? (scratchpadRow.implicitWidth + (root.isScratchpadActive ? 14 : 10)) : 0
-                        radius: 12
+                        radius: height / 2
                         color: root.isScratchpadActive ? Theme.accent : (scratchpadMouse.containsMouse ? Theme.itemHover : "transparent")
                         border.width: 0
 
@@ -1205,7 +1205,7 @@ PanelWindow {
                             id: overviewPill
                             implicitHeight: 24
                             implicitWidth: 24
-                            radius: 12
+                            radius: height / 2
                             color: Popups.overviewOpen
                                    ? Theme.accent
                                    : (overviewMouse.containsMouse ? Theme.itemHover : "transparent")
@@ -1291,7 +1291,7 @@ PanelWindow {
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: 18
                                 height: 18
-                                radius: 9
+                                radius: height / 2
                                 color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.2)
                                 border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.35)
                                 border.width: 1
@@ -1577,7 +1577,7 @@ PanelWindow {
                     Rectangle {
                         Layout.fillWidth: true
                         height: 6
-                        radius: 3
+                        radius: height / 2
                         color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14)
                         clip: true
 
@@ -1585,7 +1585,7 @@ PanelWindow {
                             anchors.left: parent.left
                             anchors.top: parent.top
                             anchors.bottom: parent.bottom
-                            radius: 3
+                            radius: Theme.radiusS
                             width: parent.width * (Math.min(100, root.osdValue) / 100.0)
                             color: root.osdMuted
                                 ? Theme.textSecondary
@@ -1637,7 +1637,7 @@ PanelWindow {
                             Layout.alignment: Qt.AlignVCenter
                             width: 24
                             height: 24
-                            radius: 6
+                            radius: Theme.radiusS
                             color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.18)
                             border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.35)
                             border.width: 1
@@ -1779,7 +1779,7 @@ PanelWindow {
                             Rectangle {
                                 implicitWidth: 28
                                 implicitHeight: 28
-                                radius: 14
+                                radius: height / 2
                                 color: prevMiniM.containsMouse ? Theme.itemHover : "transparent"
                                 Text {
                                     anchors.centerIn: parent
@@ -1800,7 +1800,7 @@ PanelWindow {
                             Rectangle {
                                 implicitWidth: 36
                                 implicitHeight: 36
-                                radius: 18
+                                radius: height / 2
                                 color: Theme.itemHover
                                 border.color: Theme.cardBorder
                                 border.width: 1
@@ -1824,7 +1824,7 @@ PanelWindow {
                             Rectangle {
                                 implicitWidth: 28
                                 implicitHeight: 28
-                                radius: 14
+                                radius: height / 2
                                 color: nextMiniM.containsMouse ? Theme.itemHover : "transparent"
                                 Text {
                                     anchors.centerIn: parent
@@ -1986,7 +1986,7 @@ PanelWindow {
                             visible: CaptureService.isRecording
                             implicitHeight: 24
                             implicitWidth: recRow.implicitWidth + 14
-                            radius: 12
+                            radius: height / 2
                             color: recStopMouse.containsMouse ? Theme.error : Theme.surfaceLow
                             border.width: 1
                             border.color: Theme.error
@@ -1999,7 +1999,7 @@ PanelWindow {
                                 Rectangle {
                                     Layout.preferredWidth: 7
                                     Layout.preferredHeight: 7
-                                    radius: 4
+                                    radius: height / 2
                                     color: recStopMouse.containsMouse ? Theme.textOnPrimary : Theme.error
                                 }
 
@@ -2034,7 +2034,7 @@ PanelWindow {
                             id: connPill
                             implicitHeight: 24
                             implicitWidth: connRow.implicitWidth + 10
-                            radius: 12
+                            radius: height / 2
                             color: connMouse.containsMouse ? Theme.itemHover : "transparent"
                             border.width: 0
 
@@ -2076,7 +2076,7 @@ PanelWindow {
                             id: audioPill
                             implicitHeight: 24
                             implicitWidth: audioRow.implicitWidth + 10
-                            radius: 12
+                            radius: height / 2
                             color: audioMouse.containsMouse ? Theme.itemHover : "transparent"
                             border.width: 0
 
@@ -2135,7 +2135,7 @@ PanelWindow {
                             id: batteryPill
                             implicitHeight: 24
                             implicitWidth: batteryRow.implicitWidth + 10
-                            radius: 12
+                            radius: height / 2
                             color: batteryMouse.containsMouse ? Theme.itemHover : "transparent"
                             border.width: 0
 
@@ -2162,7 +2162,7 @@ PanelWindow {
                                     visible: BatteryService.isCareMode
                                     implicitWidth: 6
                                     implicitHeight: 6
-                                    radius: 3
+                                    radius: height / 2
                                     color: Theme.accent
                                 }
                             }
@@ -2182,7 +2182,7 @@ PanelWindow {
                             visible: ConfigService.focusModeActive
                             implicitHeight: 24
                             implicitWidth: 26
-                            radius: 12
+                            radius: height / 2
                             color: focusPillMouse.containsMouse ? Theme.itemHover : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16)
                             border.width: 1
                             border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.35)
@@ -2212,7 +2212,7 @@ PanelWindow {
                             id: clockPill
                             implicitHeight: 24
                             implicitWidth: clockText.implicitWidth + 8
-                            radius: 12
+                            radius: height / 2
                             color: clockMouse.containsMouse ? Theme.itemHover : "transparent"
                             border.width: 0
 
@@ -2242,7 +2242,7 @@ PanelWindow {
                             visible: true
                             implicitHeight: 24
                             implicitWidth: trayRow.implicitWidth + 8
-                            radius: 12
+                            radius: height / 2
                             color: "transparent"
                             border.width: 0
 
@@ -2270,7 +2270,7 @@ PanelWindow {
                                             required property var modelData
                                             implicitWidth: 20
                                             implicitHeight: 20
-                                            radius: 4
+                                            radius: Theme.radiusS
                                             color: trayItemArea.containsMouse ? Theme.itemHover : "transparent"
 
                                             IconImage {
@@ -2335,7 +2335,7 @@ PanelWindow {
                                 Rectangle {
                                     implicitWidth: 22
                                     implicitHeight: 22
-                                    radius: 11
+                                    radius: height / 2
                                     color: trayToggleArea.containsMouse ? Theme.cardBorderHover : Theme.cardBackground
                                     border.color: Theme.cardBorder
                                     border.width: 1
@@ -2368,7 +2368,7 @@ PanelWindow {
                             id: notifPill
                             implicitHeight: 24
                             implicitWidth: notifRow.implicitWidth + 10
-                            radius: 12
+                            radius: height / 2
                             color: notifMouse.containsMouse ? Theme.itemHover : "transparent"
                             border.width: 0
 
@@ -2469,7 +2469,7 @@ PanelWindow {
                         Rectangle {
                             Layout.preferredWidth: 20
                             Layout.preferredHeight: 20
-                            radius: 10
+                            radius: height / 2
                             color: bannerCloseHov.hovered ? Theme.itemHover : "transparent"
 
                             Text {
@@ -2513,7 +2513,7 @@ PanelWindow {
                                 required property var modelData
                                 height: 24
                                 width: bActLbl.implicitWidth + 16
-                                radius: 12
+                                radius: height / 2
                                 color: bActHov.hovered ? Theme.itemSelected : Theme.itemHover
                                 border.color: Theme.cardBorder
                                 border.width: 1
@@ -2713,7 +2713,7 @@ PanelWindow {
                         Rectangle {
                             height: 28
                             width: notifTabRow.implicitWidth + 18
-                            radius: 10
+                            radius: Theme.radiusM
                             color: root.notifPanelTab === "notifications" ? Theme.surfaceHigh : "transparent"
                             border.width: root.notifPanelTab === "notifications" ? 1 : 0
                             border.color: Theme.cardBorder
@@ -2737,7 +2737,7 @@ PanelWindow {
                                     visible: NotificationService.count > 0
                                     width: Math.max(18, notifCountTxt.implicitWidth + 8)
                                     height: 18
-                                    radius: 9
+                                    radius: height / 2
                                     color: Theme.accent
 
                                     Text {
@@ -2761,7 +2761,7 @@ PanelWindow {
                         Rectangle {
                             height: 28
                             width: clipTabRow.implicitWidth + 18
-                            radius: 10
+                            radius: Theme.radiusM
                             color: root.notifPanelTab === "clipboard" ? Theme.surfaceHigh : "transparent"
                             border.width: root.notifPanelTab === "clipboard" ? 1 : 0
                             border.color: Theme.cardBorder
@@ -2785,7 +2785,7 @@ PanelWindow {
                                     visible: ClipboardService.items.length > 0
                                     width: Math.max(18, clipCountTxt.implicitWidth + 8)
                                     height: 18
-                                    radius: 9
+                                    radius: height / 2
                                     color: Theme.surfaceContainer
 
                                     Text {
@@ -2819,7 +2819,7 @@ PanelWindow {
                             : (ClipboardService.items.length > 0)
                         width: clearNotifRow.implicitWidth + 14
                         height: 24
-                        radius: 6
+                        radius: Theme.radiusS
                         color: clearNotifHov.hovered ? Qt.rgba(Theme.error.r, Theme.error.g, Theme.error.b, 0.20) : Theme.itemHover
                         border.color: clearNotifHov.hovered ? Theme.error : Theme.cardBorder
                         border.width: 1
@@ -3005,7 +3005,7 @@ PanelWindow {
 
                                     width: appGroup.width
                                     implicitHeight: nCardLayout.implicitHeight + 18
-                                    radius: 12
+                                    radius: Theme.radiusL
                                     color: Theme.itemHover
                                     border.color: nCardHov.hovered ? Theme.accent : Theme.cardBorder
                                     border.width: 1
@@ -3074,7 +3074,7 @@ PanelWindow {
                                             Rectangle {
                                                 width: 18
                                                 height: 18
-                                                radius: 9
+                                                radius: height / 2
                                                 color: nDismissHov.hovered ? Theme.itemSelected : "transparent"
 
                                                 Text {
@@ -3119,7 +3119,7 @@ PanelWindow {
                                                     required property var modelData
                                                     height: 24
                                                     width: lActLbl.implicitWidth + 16
-                                                    radius: 12
+                                                    radius: height / 2
                                                     color: lActHov.hovered ? Theme.itemSelected : Theme.surfaceLow
                                                     border.color: Theme.cardBorder
                                                     border.width: 1
@@ -3202,7 +3202,7 @@ PanelWindow {
                             id: clipSearchBox
                             anchors { top: parent.top; left: parent.left; right: parent.right }
                             height: 32
-                            radius: 10
+                            radius: Theme.radiusM
                             color: Theme.itemHover
                             border.color: clipSearchInput.activeFocus ? Theme.accent : Theme.cardBorder
                             border.width: 1
@@ -3347,7 +3347,7 @@ PanelWindow {
 
                                 width: topClipListView.width
                                 implicitHeight: modelData.isImage ? 76 : Math.min(68, clipTxt.implicitHeight + 18)
-                                radius: 10
+                                radius: Theme.radiusM
                                 color: isSelected
                                     ? Theme.itemSelected
                                     : (clipRowMouse.containsMouse ? Theme.surfaceHigh : Theme.itemHover)
@@ -3385,7 +3385,7 @@ PanelWindow {
                                     Rectangle {
                                         Layout.preferredWidth: 24
                                         Layout.preferredHeight: 24
-                                        radius: 6
+                                        radius: Theme.radiusS
                                         color: clipDelMouse.containsMouse ? Qt.rgba(248/255, 113/255, 113/255, 0.22) : "transparent"
 
                                         Text {

@@ -258,7 +258,7 @@ PanelWindow {
                 Rectangle {
                     Layout.preferredWidth: monBadgeTxt.implicitWidth + 14
                     Layout.preferredHeight: 22
-                    radius: 11
+                    radius: height / 2
                     color: Theme.surfaceLow
                     border.color: Theme.cardBorder
                     border.width: 1
@@ -299,7 +299,7 @@ PanelWindow {
 
                         Layout.preferredWidth: 148
                         Layout.preferredHeight: 118
-                        radius: 12
+                        radius: Theme.radiusL
                         color: modeCard.isActive
                             ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16)
                             : (cardMouse.containsMouse && !modeCard.isUnavailable ? Theme.surfaceHigh : Theme.surfaceLow)
@@ -320,7 +320,7 @@ PanelWindow {
                                 Rectangle {
                                     Layout.preferredWidth: 22
                                     Layout.preferredHeight: 16
-                                    radius: 5
+                                    radius: Theme.radiusS
                                     color: modeCard.isActive ? Theme.accent : Theme.surfaceContainer
                                     border.color: Theme.cardBorder
                                     border.width: 1

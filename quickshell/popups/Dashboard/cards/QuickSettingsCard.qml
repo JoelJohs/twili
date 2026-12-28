@@ -375,7 +375,7 @@ Rectangle {
                 }
                 width: 32
                 height: 32
-                radius: 8
+                radius: Theme.radiusM
                 color: cfgH.hovered ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.15) : Theme.itemHover
                 border.color: Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.30)
                 border.width: 1
@@ -438,7 +438,7 @@ Rectangle {
                         id: vtrack
                         Layout.fillWidth: true
                         implicitHeight: 6
-                        radius: 3
+                        radius: height / 2
                         color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14)
 
                         Rectangle {
@@ -454,7 +454,7 @@ Rectangle {
                             visible: root.embeddedInNotch
                             width: 14
                             height: 14
-                            radius: 7
+                            radius: height / 2
                             color: "#ffffff"
                             anchors.verticalCenter: parent.verticalCenter
                             x: Math.max(0, Math.min(vtrack.width - width, Math.min(1.0, AudioService.volume) * (vtrack.width - width)))
@@ -504,7 +504,7 @@ Rectangle {
                         id: btrack
                         Layout.fillWidth: true
                         implicitHeight: 6
-                        radius: 3
+                        radius: height / 2
                         color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14)
 
                         Rectangle {
@@ -520,7 +520,7 @@ Rectangle {
                             visible: root.embeddedInNotch
                             width: 14
                             height: 14
-                            radius: 7
+                            radius: height / 2
                             color: "#ffffff"
                             anchors.verticalCenter: parent.verticalCenter
                             x: Math.max(0, Math.min(btrack.width - width, (BrightnessService.brightnessPercent / 100.0) * (btrack.width - width)))
@@ -632,7 +632,7 @@ Rectangle {
                     signal toggled()
                     signal detailRequested()
 
-                    radius: 10
+                    radius: Theme.radiusM
                     clip: true
                     readonly property bool isLit: !isAction && on
                     color: isLit
@@ -910,7 +910,7 @@ Rectangle {
                     required property var modelData
                     Layout.fillWidth: true
                     implicitHeight: 30
-                    radius: 8
+                    radius: Theme.radiusM
                     color: sH.hovered ? Theme.itemSelected : Theme.itemHover
                     border.color: Theme.cardBorder
                     border.width: 1
@@ -1036,7 +1036,7 @@ Rectangle {
                 Rectangle {
                     width: parent.width
                     height: 26
-                    radius: 5
+                    radius: Theme.radiusS
                     property bool isActive: root.currentFilter === ""
                     color: isActive
                         ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16)
@@ -1082,7 +1082,7 @@ Rectangle {
 
                         width: filterCol.width
                         height: 26
-                        radius: 5
+                        radius: Theme.radiusS
                         color: isActive
                             ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16)
                             : (itemHover.hovered ? Theme.itemHover : "transparent")
@@ -1146,13 +1146,13 @@ Rectangle {
                         id: qsShaderTrack
                         Layout.fillWidth: true
                         Layout.preferredHeight: 6
-                        radius: 3
+                        radius: height / 2
                         color: Theme.surfaceLow
 
                         Rectangle {
                             width: Math.max(6, parent.width * ((ConfigService.shaderIntensity - 0.1) / 0.9))
                             height: parent.height
-                            radius: 3
+                            radius: Theme.radiusS
                             color: Theme.accent
                         }
 

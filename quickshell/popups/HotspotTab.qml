@@ -273,7 +273,7 @@ Item {
                                 }
                                 height: 20
                                 width: badgeText.implicitWidth + 14
-                                radius: 10
+                                radius: height / 2
                                 color: root._hotspotActive
                                        ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.20)
                                        : Theme.itemHover
@@ -353,7 +353,7 @@ Item {
                             Rectangle {
                                 width: parent.width
                                 height: 34
-                                radius: 8
+                                radius: Theme.radiusM
                                 color: ssidInput.activeFocus ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.10) : Theme.itemHover
                                 border.color: ssidInput.activeFocus ? Theme.active : Theme.cardBorder
                                 border.width: 1
@@ -392,7 +392,7 @@ Item {
                             Rectangle {
                                 width: parent.width
                                 height: 34
-                                radius: 8
+                                radius: Theme.radiusM
                                 color: passInput.activeFocus ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.10) : Theme.itemHover
                                 border.color: passInput.activeFocus ? Theme.active : Theme.cardBorder
                                 border.width: 1
@@ -445,7 +445,7 @@ Item {
                             Rectangle {
                                 width: (parent.width - 8) / 2
                                 height: 32
-                                radius: 8
+                                radius: Theme.radiusM
                                 color: root._band === "bg" ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.20) : Theme.itemHover
                                 border.color: root._band === "bg" ? Theme.active : Theme.cardBorder
                                 border.width: 1
@@ -471,7 +471,7 @@ Item {
                             Rectangle {
                                 width: (parent.width - 8) / 2
                                 height: 32
-                                radius: 8
+                                radius: Theme.radiusM
                                 color: root._band === "a" ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.20) : Theme.itemHover
                                 border.color: root._band === "a" ? Theme.active : Theme.cardBorder
                                 border.width: 1
@@ -500,7 +500,7 @@ Item {
                             visible: root._dirty
                             width: parent.width
                             height: 34
-                            radius: 8
+                            radius: Theme.radiusM
                             color: Theme.active
 
                             Text {
@@ -548,7 +548,7 @@ Item {
                             required property var modelData
                             width: parent.width
                             height: 42
-                            radius: 8
+                            radius: Theme.radiusM
                             color: Theme.itemHover
                             border.color: Theme.cardBorder
                             border.width: 1

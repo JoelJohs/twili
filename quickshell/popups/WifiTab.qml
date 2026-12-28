@@ -371,7 +371,7 @@ Item {
                 Rectangle {
                     width: 32
                     height: 32
-                    radius: 8
+                    radius: Theme.radiusM
                     color: rfH.hovered ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.15) : Theme.itemHover
                     border.color: Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.30)
                     border.width: 1
@@ -453,7 +453,7 @@ Item {
                                 Rectangle {
                                     width: 8
                                     height: 8
-                                    radius: 4
+                                    radius: height / 2
                                     anchors.verticalCenter: parent.verticalCenter
                                     color: Theme.active
                                 }
@@ -536,7 +536,7 @@ Item {
                             Rectangle {
                                 width: (parent.width - 8) / 2
                                 height: 30
-                                radius: 8
+                                radius: Theme.radiusM
                                 color: disH.hovered ? Theme.itemSelected : Theme.itemHover
                                 border.color: Theme.cardBorder
                                 border.width: 1
@@ -558,7 +558,7 @@ Item {
                             Rectangle {
                                 width: (parent.width - 8) / 2
                                 height: 30
-                                radius: 8
+                                radius: Theme.radiusM
                                 color: fgtH.hovered ? Qt.rgba(248/255, 113/255, 113/255, 0.20) : Qt.rgba(248/255, 113/255, 113/255, 0.08)
                                 border.color: Qt.rgba(248/255, 113/255, 113/255, 0.35)
                                 border.width: 1
@@ -610,7 +610,7 @@ Item {
 
                         width: contentCol.width
                         height: isExpanded ? 98 : 46
-                        radius: 10
+                        radius: Theme.radiusM
                         color: cardHov.hovered ? Theme.itemSelected : Theme.itemHover
                         border.color: isExpanded ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.40) : Theme.cardBorder
                         border.width: 1
@@ -668,7 +668,7 @@ Item {
                                 }
                                 width: conLbl.implicitWidth + 20
                                 height: 28
-                                radius: 8
+                                radius: Theme.radiusM
                                 color: conBtnHov.hovered ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.22) : Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.10)
                                 border.color: Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.35)
                                 border.width: 1
@@ -717,7 +717,7 @@ Item {
                                 Rectangle {
                                     width: parent.width - 150
                                     height: 32
-                                    radius: 7
+                                    radius: Theme.radiusS
                                     color: passInput.activeFocus ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.10) : Theme.itemHover
                                     border.color: passInput.activeFocus ? Theme.active : Theme.cardBorder
                                     border.width: 1
@@ -763,7 +763,7 @@ Item {
                                 Rectangle {
                                     width: Math.max(70, joinLbl.implicitWidth + 18)
                                     height: 32
-                                    radius: 7
+                                    radius: Theme.radiusS
                                     color: Theme.active
 
                                     Text {
@@ -788,7 +788,7 @@ Item {
                                 Rectangle {
                                     width: Math.max(60, cancelWifiLbl.implicitWidth + 16)
                                     height: 32
-                                    radius: 7
+                                    radius: Theme.radiusS
                                     color: Theme.itemHover
 
                                     Text {
@@ -854,7 +854,7 @@ Item {
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: enableWifiRow.implicitWidth + 28
                 height: 36
-                radius: 18
+                radius: height / 2
                 color: Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.18)
                 border.color: Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.45)
                 border.width: 1

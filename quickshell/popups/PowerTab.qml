@@ -67,7 +67,7 @@ Item {
                 Rectangle {
                     width: 34
                     height: 34
-                    radius: 8
+                    radius: Theme.radiusM
                     color: rfH.hovered ? Theme.itemSelected : Theme.itemHover
                     border.color: Theme.cardBorder
                     border.width: 1
@@ -149,7 +149,7 @@ Item {
                                 anchors.verticalCenter: parent.verticalCenter
                                 height: 20
                                 width: stateText.implicitWidth + 14
-                                radius: 10
+                                radius: height / 2
                                 color: root.isCharging
                                        ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.22)
                                        : Theme.itemHover
@@ -215,7 +215,7 @@ Item {
             Rectangle {
                 width: (parent.width - 10) / 2
                 height: parent.height
-                radius: 12
+                radius: Theme.radiusL
                 color: Theme.itemHover
                 border.color: Theme.cardBorder
                 border.width: 1
@@ -256,7 +256,7 @@ Item {
             Rectangle {
                 width: (parent.width - 10) / 2
                 height: parent.height
-                radius: 12
+                radius: Theme.radiusL
                 color: Theme.itemHover
                 border.color: Theme.cardBorder
                 border.width: 1
@@ -350,7 +350,7 @@ Item {
                         }
                         height: 20
                         width: careBadgeText.implicitWidth + 14
-                        radius: 10
+                        radius: height / 2
                         color: root.isCare
                                ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.20)
                                : Theme.itemHover
@@ -386,7 +386,7 @@ Item {
                 Rectangle {
                     width: parent.width
                     height: 36
-                    radius: 8
+                    radius: Theme.radiusM
                     color: careBtnHov.hovered
                            ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.25)
                            : Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.12)
@@ -492,7 +492,7 @@ Item {
                     Rectangle {
                         Layout.preferredWidth: autoAcLbl.implicitWidth + 14
                         Layout.preferredHeight: 22
-                        radius: 11
+                        radius: height / 2
                         color: ConfigService.autoPowerProfile
                             ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.20)
                             : Theme.itemHover
@@ -537,7 +537,7 @@ Item {
 
                             Layout.fillWidth: true
                             Layout.preferredHeight: 32
-                            radius: 8
+                            radius: Theme.radiusM
                             color: pwrSeg.active
                                 ? Theme.active
                                 : (pwrSegMouse.containsMouse ? Theme.itemSelected : Theme.itemHover)

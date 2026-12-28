@@ -53,7 +53,7 @@ Item {
         Rectangle {
             Layout.fillWidth: true
             Layout.preferredHeight: 34
-            radius: 10
+            radius: Theme.radiusM
             color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.06)
             border.color: searchInput.activeFocus ? Theme.accent : "transparent"
             border.width: searchInput.activeFocus ? 1 : 0
@@ -202,7 +202,7 @@ Item {
 
                             width: parent.width
                             height: 44
-                            radius: 10
+                            radius: Theme.radiusM
                             color: isSel
                                 ? Theme.accent
                                 : (resHov.hovered ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.08) : "transparent")
@@ -268,7 +268,7 @@ Item {
 
                             width: parent.width
                             height: 48
-                            radius: 12
+                            radius: Theme.radiusL
                             activeFocusOnTab: true
                             Accessible.role: Accessible.ListItem
                             Accessible.name: modelData.label + (modelData.description ? (" — " + modelData.description) : "")

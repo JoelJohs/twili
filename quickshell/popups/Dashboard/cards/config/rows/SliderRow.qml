@@ -85,7 +85,7 @@ Rectangle {
 
     Layout.fillWidth: true
     implicitHeight: mainCol.implicitHeight + 14
-    radius: 10
+    radius: Theme.radiusM
     color: root.highlighted
         ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.18)
         : (root.activeFocus ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.08) : "transparent")
@@ -172,7 +172,7 @@ Rectangle {
                 Rectangle {
                     width: (root.neverAtMax && root.value <= 0 && !numInput.activeFocus) ? 60 : 50
                     height: 24
-                    radius: 6
+                    radius: Theme.radiusS
                     color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.06)
                     border.color: numInput.activeFocus ? Theme.accent : "transparent"
                     border.width: numInput.activeFocus ? 1 : 0
@@ -239,7 +239,7 @@ Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
                 width: parent.width
                 height: 6
-                radius: 3
+                radius: height / 2
                 color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14)
 
                 Rectangle {
@@ -247,14 +247,14 @@ Rectangle {
                     anchors.top: parent.top
                     anchors.bottom: parent.bottom
                     width: root._frac * parent.width
-                    radius: 3
+                    radius: Theme.radiusS
                     color: Theme.accent
                 }
 
                 Rectangle {
                     width: 14
                     height: 14
-                    radius: 7
+                    radius: height / 2
                     anchors.verticalCenter: parent.verticalCenter
                     x: root._frac * (parent.width - width)
                     color: Theme.textPrimary

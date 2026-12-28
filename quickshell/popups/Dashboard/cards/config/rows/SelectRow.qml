@@ -31,7 +31,7 @@ Rectangle {
 
     Layout.fillWidth: true
     implicitHeight: mainCol.implicitHeight + 14
-    radius: 10
+    radius: Theme.radiusM
     color: root.highlighted
         ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.18)
         : (root.activeFocus ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.08) : "transparent")
@@ -114,7 +114,7 @@ Rectangle {
 
                     width: pillRow.implicitWidth + 22
                     height: 30
-                    radius: 8
+                    radius: Theme.radiusM
                     opacity: isDisabled ? 0.38 : 1.0
                     color: isSelected
                         ? Theme.accent

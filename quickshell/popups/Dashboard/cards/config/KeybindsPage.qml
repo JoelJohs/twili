@@ -143,7 +143,7 @@ Item {
         Rectangle {
             width: parent.width
             height: 38
-            radius: 10
+            radius: Theme.radiusM
             color: Theme.cardBackground
             border.color: searchInput.activeFocus ? Theme.accent : Theme.cardBorder
             border.width: 1
@@ -192,7 +192,7 @@ Item {
                     visible: searchInput.text.length > 0
                     Layout.preferredWidth: 20
                     Layout.preferredHeight: 20
-                    radius: 10
+                    radius: height / 2
                     color: clearMouse.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12) : "transparent"
 
                     Text {
@@ -215,7 +215,7 @@ Item {
                 Rectangle {
                     Layout.preferredHeight: 22
                     implicitWidth: countBadgeTxt.implicitWidth + 14
-                    radius: 11
+                    radius: height / 2
                     color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.15)
                     border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.3)
                     border.width: 1
@@ -250,7 +250,7 @@ Item {
 
                     Layout.preferredHeight: 28
                     implicitWidth: catPillContent.implicitWidth + 16
-                    radius: 14
+                    radius: height / 2
 
                     color: isSelected
                         ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.22)
@@ -392,7 +392,7 @@ Item {
                             Rectangle {
                                 Layout.preferredWidth: 26
                                 Layout.preferredHeight: 26
-                                radius: 7
+                                radius: Theme.radiusS
                                 color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.15)
                                 border.color: Theme.accent
                                 border.width: 1
@@ -419,7 +419,7 @@ Item {
                             Rectangle {
                                 Layout.preferredHeight: 20
                                 implicitWidth: catCountTxt.implicitWidth + 12
-                                radius: 10
+                                radius: height / 2
                                 color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.12)
                                 border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.3)
                                 border.width: 1
@@ -459,7 +459,7 @@ Item {
 
                                     Layout.fillWidth: true
                                     implicitHeight: 44
-                                    radius: 8
+                                    radius: Theme.radiusM
                                     color: rowMouse.containsMouse
                                         ? (rowMouse.pressed ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.18) : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.06))
                                         : "transparent"
@@ -548,7 +548,7 @@ Item {
                                                     Rectangle {
                                                         implicitHeight: 22
                                                         implicitWidth: keyCapText.implicitWidth + 14
-                                                        radius: 6
+                                                        radius: Theme.radiusS
                                                         color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.08)
                                                         border.color: Theme.cardBorder
                                                         border.width: 1
