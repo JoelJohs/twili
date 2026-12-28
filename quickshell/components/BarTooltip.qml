@@ -73,7 +73,6 @@ Rectangle {
     function hide(): void {
         delayTimer.stop();
         root._shown = false;
-        root.anchorItem = null;
     }
 
     Row {
