@@ -50,7 +50,7 @@ Item {
                     leftMargin: 2
                     verticalCenter: parent.verticalCenter
                 }
-                text: "Energía y Batería"
+                text: I18n.lang === "es" ? "Energía y Batería" : "Power & Battery"
                 font.pixelSize: 16
                 font.weight: Font.Bold
                 color: Theme.text
@@ -158,8 +158,8 @@ Item {
                                     id: stateText
                                     anchors.centerIn: parent
                                     text: root.isCharging
-                                          ? "Cargando"
-                                          : (root.pct >= 99 ? "Completa" : "En Descarga")
+                                          ? (I18n.lang === "es" ? "Cargando" : "Charging")
+                                          : (root.pct >= 99 ? (I18n.lang === "es" ? "Completa" : "Full") : (I18n.lang === "es" ? "En descarga" : "Discharging"))
                                     font.pixelSize: 10
                                     font.weight: Font.Medium
                                     color: Theme.textPrimary
@@ -168,7 +168,9 @@ Item {
                         }
 
                         Text {
-                            text: root.isCare ? "Modo Cuidado Activo (Tope 80%)" : "Carga Completa (Hasta 100%)"
+                            text: root.isCare
+                                ? (I18n.lang === "es" ? "Modo cuidado activo (tope 80 %)" : "Battery care active (80% cap)")
+                                : (I18n.lang === "es" ? "Carga completa (hasta 100 %)" : "Full charge (up to 100%)")
                             font.pixelSize: 11
                             color: Theme.textSecondary
                         }
@@ -193,7 +195,9 @@ Item {
 
                     Text {
                         anchors.right: parent.right
-                        text: root.isCharging ? "Entrada" : "Consumo"
+                        text: root.isCharging
+                            ? (I18n.lang === "es" ? "Entrada" : "Input")
+                            : (I18n.lang === "es" ? "Consumo" : "Draw")
                         font.pixelSize: 10
                         color: Theme.textMuted
                     }
@@ -240,7 +244,7 @@ Item {
                         }
 
                         Text {
-                            text: "Salud Batería"
+                            text: I18n.lang === "es" ? "Salud batería" : "Battery health"
                             font.pixelSize: 10
                             color: Theme.textSecondary
                         }
@@ -283,7 +287,9 @@ Item {
                         }
 
                         Text {
-                            text: root.isCharging ? "Hasta 80%/100%" : "Duración Est."
+                            text: root.isCharging
+                                ? (I18n.lang === "es" ? "Hasta 80 %/100 %" : "Until 80%/100%")
+                                : (I18n.lang === "es" ? "Duración est." : "Est. runtime")
                             font.pixelSize: 10
                             color: Theme.textSecondary
                         }
@@ -329,7 +335,7 @@ Item {
 
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
-                            text: "Modo Cuidado (80% Límite)"
+                            text: I18n.lang === "es" ? "Modo cuidado (límite 80 %)" : "Battery care (80% limit)"
                             font.pixelSize: 12
                             font.weight: Font.Bold
                             color: Theme.text
@@ -356,7 +362,9 @@ Item {
                         Text {
                             id: careBadgeText
                             anchors.centerIn: parent
-                            text: root.isCare ? "PROTEGIDO 80%" : "ESTÁNDAR 100%"
+                            text: root.isCare
+                                ? (I18n.lang === "es" ? "PROTEGIDO 80%" : "PROTECTED 80%")
+                                : (I18n.lang === "es" ? "ESTÁNDAR 100%" : "STANDARD 100%")
                             font.pixelSize: 9
                             font.weight: Font.Bold
                             color: root.isCare ? Theme.textPrimary : Theme.textSecondary
@@ -367,8 +375,8 @@ Item {
                 Text {
                     width: parent.width
                     text: root.isCare
-                          ? "Carga limitada al 80%."
-                          : "Carga completa hasta el 100%."
+                          ? (I18n.lang === "es" ? "Carga limitada al 80 %." : "Charging limited to 80%.")
+                          : (I18n.lang === "es" ? "Carga completa hasta el 100 %." : "Full charge up to 100%.")
                     font.pixelSize: 11
                     color: Theme.textSecondary
                     wrapMode: Text.WordWrap
@@ -401,8 +409,10 @@ Item {
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
                             text: root.isBusy
-                                  ? "Aplicando límite..."
-                                  : (root.isCare ? "Cargar al 100% (Desactivar límite)" : "Activar Modo Cuidado (Límite 80%)")
+                                  ? (I18n.lang === "es" ? "Aplicando límite…" : "Applying limit…")
+                                  : (root.isCare
+                                      ? (I18n.lang === "es" ? "Cargar al 100 % (desactivar límite)" : "Charge to 100% (disable limit)")
+                                      : (I18n.lang === "es" ? "Activar modo cuidado (límite 80 %)" : "Enable battery care (80% limit)"))
                             font.pixelSize: 11
                             font.weight: Font.Medium
                             color: Theme.textPrimary
@@ -458,7 +468,9 @@ Item {
 
                         Text {
                             Layout.fillWidth: true
-                            text: ConfigService.gamerModeActive ? "Perfil (Gamer)" : "Perfil de energía"
+                            text: ConfigService.gamerModeActive
+                                ? (I18n.lang === "es" ? "Perfil (Gamer)" : "Profile (Gamer)")
+                                : (I18n.lang === "es" ? "Perfil de energía" : "Power profile")
                             font.pixelSize: 12
                             font.weight: Font.Bold
                             color: ConfigService.gamerModeActive ? Theme.accent : Theme.text
@@ -467,7 +479,9 @@ Item {
                         Text {
                             Layout.fillWidth: true
                             text: ConfigService.autoPowerProfile
-                                ? (ConfigService.hasPerformanceProfile ? "AC: Turbo · Batería: Equilibrado" : "AC: Equilibrado · Batería: Ahorro")
+                                ? (ConfigService.hasPerformanceProfile
+                                    ? (I18n.lang === "es" ? "AC: Turbo · Batería: Equilibrado" : "AC: Turbo · Battery: Balanced")
+                                    : (I18n.lang === "es" ? "AC: Equilibrado · Batería: Ahorro" : "AC: Balanced · Battery: Saver"))
                                 : "Manual"
                             font.pixelSize: 10
                             color: Theme.textSecondary
@@ -509,9 +523,9 @@ Item {
 
                     Repeater {
                         model: [
-                            { id: "power-saver", label: "Ahorro" },
-                            { id: "balanced", label: "Balance" },
-                            { id: "performance", label: "Turbo" }
+                            { id: "power-saver", label: I18n.t("profile_saver") },
+                            { id: "balanced", label: I18n.t("profile_balanced") },
+                            { id: "performance", label: I18n.t("profile_perf") }
                         ]
 
                         delegate: Rectangle {

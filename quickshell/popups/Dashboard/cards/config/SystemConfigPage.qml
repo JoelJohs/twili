@@ -301,7 +301,10 @@ Item {
                         doneText: I18n.lang === "es" ? "Iniciado" : "Started"
                         onTriggered: Quickshell.execDetached([
                             "bash", "-c",
-                            "twili wallpaper scan && notify-send -a 'Twili' -t 1800 'Wallpapers' 'Escaneo completado'"
+                            "twili wallpaper scan && notify-send -a 'Twili' -t 1800 \"$1\" \"$2\"",
+                            "_",
+                            I18n.lang === "es" ? "Fondos" : "Wallpapers",
+                            I18n.lang === "es" ? "Escaneo completado" : "Scan complete"
                         ])
                     }
 
@@ -315,7 +318,9 @@ Item {
                         doneText: I18n.lang === "es" ? "Reiniciado" : "Restarted"
                         onTriggered: Quickshell.execDetached([
                             "bash", "-c",
-                            "systemctl --user restart pipewire pipewire-pulse wireplumber && (pkill -x cava >/dev/null 2>&1 || true) && notify-send -a 'Twili' -t 1800 'Audio' 'PipeWire y CAVA reiniciados'"
+                            "systemctl --user restart pipewire pipewire-pulse wireplumber && (pkill -x cava >/dev/null 2>&1 || true) && notify-send -a 'Twili' -t 1800 'Audio' \"$1\"",
+                            "_",
+                            I18n.lang === "es" ? "PipeWire y CAVA reiniciados" : "PipeWire and CAVA restarted"
                         ])
                     }
 
@@ -331,7 +336,10 @@ Item {
                         onTriggered: Quickshell.execDetached([
                             "systemd-run", "--user", "--collect", "--",
                             "bash", "-c",
-                            "if twili update; then notify-send -a 'Twili' -t 2200 'Twili' 'Actualización completada'; else notify-send -a 'Twili' -u critical -t 4000 'Twili' 'Error al actualizar. Ejecuta twili update en una terminal para ver el error'; fi"
+                            "if twili update; then notify-send -a 'Twili' -t 2200 'Twili' \"$1\"; else notify-send -a 'Twili' -u critical -t 4000 'Twili' \"$2\"; fi",
+                            "_",
+                            I18n.lang === "es" ? "Actualización completada" : "Update complete",
+                            I18n.lang === "es" ? "Error al actualizar. Ejecuta twili update en una terminal para ver el error" : "Update failed. Run twili update in a terminal to see the error"
                         ])
                     }
 
@@ -343,7 +351,10 @@ Item {
                         doneText: I18n.lang === "es" ? "Copiado" : "Copied"
                         onTriggered: Quickshell.execDetached([
                             "bash", "-c",
-                            "journalctl --user -u twili-shell.service -u twili-wallpaper-guard.service -n 35 --no-pager | wl-copy && notify-send -a 'Twili' -t 1600 'Diagnóstico' 'Logs copiados al portapapeles'"
+                            "journalctl --user -u twili-shell.service -u twili-wallpaper-guard.service -n 35 --no-pager | wl-copy && notify-send -a 'Twili' -t 1600 \"$1\" \"$2\"",
+                            "_",
+                            I18n.lang === "es" ? "Diagnóstico" : "Diagnostics",
+                            I18n.lang === "es" ? "Logs copiados al portapapeles" : "Logs copied to clipboard"
                         ])
                     }
 

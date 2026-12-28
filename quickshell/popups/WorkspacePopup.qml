@@ -131,7 +131,7 @@ Rectangle {
                 }
 
                 Text {
-                    text: "Espacios de Trabajo"
+                    text: I18n.lang === "es" ? "Espacios de trabajo" : "Workspaces"
                     font.family: Theme.fontDisplay
                     font.pixelSize: 13
                     font.bold: true
@@ -151,7 +151,9 @@ Rectangle {
                     Text {
                         id: badgeText
                         anchors.centerIn: parent
-                        text: root.totalWindows + (root.totalWindows === 1 ? " ventana" : " ventanas")
+                        text: root.totalWindows + (I18n.lang === "es"
+                            ? (root.totalWindows === 1 ? " ventana" : " ventanas")
+                            : (root.totalWindows === 1 ? " window" : " windows"))
                         font.pixelSize: 10
                         color: Theme.textSecondary
                     }
@@ -223,7 +225,7 @@ Rectangle {
                             }
 
                             Text {
-                                text: "Workspace " + wsCard.wsId
+                                text: (I18n.lang === "es" ? "Espacio " : "Workspace ") + wsCard.wsId
                                 font.pixelSize: 11
                                 font.bold: true
                                 color: wsCard.isCurrent ? Theme.textPrimary : Theme.textSecondary
@@ -239,7 +241,7 @@ Rectangle {
                                 Text {
                                     id: actTxt
                                     anchors.centerIn: parent
-                                    text: "Activo"
+                                    text: I18n.lang === "es" ? "Activo" : "Active"
                                     font.pixelSize: 9
                                     font.bold: true
                                     color: Theme.accent
@@ -280,7 +282,7 @@ Rectangle {
                                 }
 
                                 Text {
-                                    text: "Espacio disponible"
+                                    text: I18n.lang === "es" ? "Espacio disponible" : "Empty workspace"
                                     font.pixelSize: 10
                                     color: Theme.textMuted
                                 }

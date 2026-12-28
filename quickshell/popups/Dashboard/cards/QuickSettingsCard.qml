@@ -265,7 +265,13 @@ Rectangle {
     //  Color Picker & Cheat Sheet
     // ─────────────────────────────────────────────────────────
     function _colorPick() {
-        Quickshell.execDetached(["bash", "-c", "if command -v hyprpicker >/dev/null 2>&1; then hyprpicker -a -n; else notify-send -a 'Twili' 'Color Picker' 'hyprpicker no encontrado'; fi"]);
+        Quickshell.execDetached([
+            "bash", "-c",
+            "if command -v hyprpicker >/dev/null 2>&1; then hyprpicker -a -n; else notify-send -a 'Twili' \"$1\" \"$2\"; fi",
+            "_",
+            I18n.lang === "es" ? "Selector de color" : "Color Picker",
+            I18n.lang === "es" ? "hyprpicker no encontrado" : "hyprpicker not found"
+        ]);
     }
 
     function _openCheatSheet() {

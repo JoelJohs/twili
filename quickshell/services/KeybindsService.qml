@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import ".."
 
 // ============================================================
 // Twili Shell - KeybindsService
@@ -41,9 +42,10 @@ Singleton {
         if (up === "SHIFT") return "Shift";
         if (up === "ALT") return "Alt";
         if (up === "TAB") return "Tab";
-        if (up === "SPACE") return "Space";
+        if (up === "SPACE") return I18n.lang === "es" ? "Espacio" : "Space";
         if (up === "ENTER" || up === "RETURN") return "Enter";
-        if (up === "PRINT") return "Print";
+        if (up === "PRINT") return I18n.lang === "es" ? "ImprPant" : "Print";
+        if (up === "ARROWS" || up === "FLECHAS") return I18n.lang === "es" ? "Flechas" : "Arrows";
         if (up.length === 1) return up;
         if (/^F\d+$/.test(up)) return up;
         return raw.charAt(0).toUpperCase() + raw.slice(1).toLowerCase();
@@ -108,7 +110,89 @@ Singleton {
         return "";
     }
 
-    readonly property var allBinds: [
+
+    readonly property var _enMeta: ({
+        "app_terminal": ["Terminal (Kitty)", "Main GPU-accelerated terminal"],
+        "app_browser": ["Web Browser (Zen Browser)", "Opens the default web browser"],
+        "app_editor": ["Code Editor (VS Code)", "Opens the configured code editor"],
+        "app_dolphin": ["File Manager (Dolphin)", "KDE Dolphin file browser"],
+        "app_thunar": ["Secondary File Manager (Thunar)", "Lightweight file browser"],
+        "app_launcher": ["App Launcher", "Floating menu to search and launch apps"],
+        "app_clipboard": ["Clipboard History", "Search and manage copied snippets"],
+        "app_emoji": ["Emoji & Glyph Picker", "Interactive character and symbol picker"],
+        "shell_keybinds_f1": ["Keybinds Explorer (Dashboard)", "Opens this shortcuts section in the Dashboard"],
+        "shell_keybinds_slash": ["Quick Shortcuts (Alt)", "Direct access with the slash key"],
+        "shell_quicksettings": ["Quick Settings", "Volume, network, brightness and power panel"],
+        "shell_config": ["Settings", "Opens the Settings tab in the dashboard"],
+        "shell_session": ["Session & Power Menu", "Lock, suspend, log out, reboot or power off"],
+        "shell_overview": ["Window Overview", "Shows all open windows grouped by workspace"],
+        "shell_display": ["Display Switcher", "Switch between internal, mirror, extend or external"],
+        "shell_focus": ["Focus Mode (Hide Bar)", "Automatically hides the top bar"],
+        "shell_wallpaper": ["Wallpaper Picker", "Opens the Twili wallpaper drawer"],
+        "shell_wallpaper_random": ["Random Wallpaper", "Applies a random wallpaper matching resolution"],
+        "shell_scheme_random": ["Random Color Scheme", "Switches palette to a random scheme"],
+        "shell_gamer": ["Gamer Mode (Performance)", "Pauses effects and optimizes CPU/GPU for gaming"],
+        "win_swap_master": ["Swap with Master Window", "Moves active window to the main tiling slot"],
+        "win_close": ["Close Active Window", "Sends a safe close signal to the window"],
+        "win_kill": ["Force Kill Window", "Forcefully terminates the window process"],
+        "win_floating": ["Toggle Floating Window", "Switches between tiled and free-floating"],
+        "win_fullscreen": ["Fullscreen", "Maximizes the active window to fullscreen"],
+        "win_pseudo": ["Toggle Pseudotile", "Keeps floating size inside the tiling layout"],
+        "win_group": ["Group Windows (Tabbing)", "Turns the window into a tabbed group. Repeat to ungroup."],
+        "win_group_lock": ["Lock Tab Group", "Prevents new windows from joining the active group"],
+        "win_pin": ["Pin Window", "Keeps the window visible across all workspaces"],
+        "win_pip": ["Picture-in-Picture (Float + Pin)", "Floats and pins the active window"],
+        "win_cycle": ["Next Window", "Cycles focus to the next window or tab"],
+        "win_cycle_prev": ["Previous Window", "Cycles focus to the previous window or tab"],
+        "win_resize": ["Resize Active Window", "Adjusts window size in 50 px steps"],
+        "win_move_dir": ["Move Tiled Window", "Moves the active window in the chosen direction"],
+        "ws_switch": ["Switch Workspace", "Jumps to the selected workspace (1 to 9)"],
+        "ws_move": ["Move Window to Workspace", "Moves the active window to the selected workspace"],
+        "ws_special": ["Toggle Special Scratchpad", "Shows or hides the hidden scratchpad workspace"],
+        "ws_move_special": ["Send Window to Scratchpad", "Sends the active window to the hidden workspace"],
+        "ws_terminal_scratch": ["Floating Scratchpad Terminal", "Opens a dedicated scratchpad terminal"],
+        "ws_special_comm": ["Special Workspace: Communication", "Toggles the messaging special workspace"],
+        "ws_special_music": ["Special Workspace: Music", "Toggles the music player special workspace"],
+        "ws_special_sysmon": ["Special Workspace: System Monitor", "Toggles the system monitor special workspace"],
+        "nav_focus_arrows": ["Move Focus Directionally", "Moves focus to the adjacent window"],
+        "sys_bright_up": ["Increase Brightness", "Increases screen brightness by 5%"],
+        "sys_bright_down": ["Decrease Brightness", "Decreases screen brightness by 5%"],
+        "sys_vol_up": ["Volume Up", "Increases PipeWire volume by 5%"],
+        "sys_vol_down": ["Volume Down", "Decreases PipeWire volume by 5%"],
+        "sys_vol_mute": ["Mute Audio Output", "Toggles speaker / headphone mute"],
+        "sys_mic_mute": ["Mute Microphone", "Toggles microphone mute"],
+        "sys_play_pause": ["Play / Pause Media", "MPRIS playback control"],
+        "sys_shot_region": ["Frozen Region Screenshot", "Selects an area and saves/copies it"],
+        "sys_shot_swappy": ["Region Screenshot + Swappy Editor", "Captures an area and opens it for annotation"],
+        "sys_capture_modal": ["Capture, OCR & Recording Modal", "Opens the capture, OCR and wf-recorder menu"],
+        "sys_record_region": ["Record Region with Audio", "Starts or stops region recording with audio"],
+        "sys_shot_full": ["Full Screen Screenshot", "Instant capture of the entire screen"],
+        "sys_color_picker": ["Color Picker (Hyprpicker)", "Copies the hex code of any pixel"],
+        "sys_lock": ["Lock Screen", "Locks the user session immediately"],
+        "sys_lock_hyprlock": ["Lock Screen (Direct Hyprlock)", "Explicit fallback using hyprlock"],
+        "sys_lock_session": ["Lock Session (loginctl)", "Sends session lock to systemd-logind"],
+        "sys_reload": ["Reload Hyprland Compositor", "Applies Hyprland configuration changes live"]
+    })
+
+    readonly property var allBinds: {
+        var isEn = (I18n.lang !== "es");
+        var out = [];
+        for (var i = 0; i < _rawBinds.length; i++) {
+            var b = _rawBinds[i];
+            var tr = isEn ? _enMeta[b.id] : null;
+            out.push({
+                id: b.id,
+                category: b.category,
+                name: tr ? tr[0] : b.name,
+                desc: tr ? tr[1] : b.desc,
+                keys: b.keys,
+                cmd: b.cmd
+            });
+        }
+        return out;
+    }
+
+    readonly property var _rawBinds: [
         // ── 1. Aplicaciones y Lanzadores ──
         {
             id: "app_terminal",

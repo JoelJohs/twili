@@ -173,14 +173,16 @@ Item {
                 spacing: 2
 
                 Text {
-                    text: "Punto de Acceso (Hotspot)"
+                    text: I18n.lang === "es" ? "Punto de acceso (Hotspot)" : "Hotspot"
                     font.pixelSize: 16
                     font.weight: Font.Bold
                     color: Theme.text
                 }
 
                 Text {
-                    text: root._hotspotActive ? ("Activo • " + root._ssid) : "Compartir conexión Wi-Fi"
+                    text: root._hotspotActive
+                        ? ((I18n.lang === "es" ? "Activo • " : "Active • ") + root._ssid)
+                        : (I18n.lang === "es" ? "Compartir conexión Wi-Fi" : "Share Wi-Fi connection")
                     font.pixelSize: 11
                     color: root._hotspotActive ? Theme.active : Theme.textSecondary
                 }
@@ -253,7 +255,9 @@ Item {
 
                                 Text {
                                     anchors.verticalCenter: parent.verticalCenter
-                                    text: root._hotspotActive ? "Zona Wi-Fi en emisión" : "Zona Wi-Fi apagada"
+                                    text: root._hotspotActive
+                                        ? (I18n.lang === "es" ? "Zona Wi-Fi en emisión" : "Hotspot broadcasting")
+                                        : (I18n.lang === "es" ? "Zona Wi-Fi apagada" : "Hotspot off")
                                     font.pixelSize: 13
                                     font.weight: Font.Bold
                                     color: Theme.text
@@ -277,7 +281,9 @@ Item {
                                 Text {
                                     id: badgeText
                                     anchors.centerIn: parent
-                                    text: root._hotspotActive ? "EMITIENDO" : "INACTIVO"
+                                    text: root._hotspotActive
+                                        ? (I18n.lang === "es" ? "EMITIENDO" : "LIVE")
+                                        : (I18n.lang === "es" ? "INACTIVO" : "OFF")
                                     font.pixelSize: 9
                                     font.weight: Font.Bold
                                     color: root._hotspotActive ? Theme.active : Theme.textMuted
@@ -292,14 +298,14 @@ Item {
 
                             Column {
                                 spacing: 2
-                                Text { text: "Nombre de Red:"; font.pixelSize: 10; font.weight: Font.Bold; color: Theme.textMuted }
+                                Text { text: I18n.lang === "es" ? "Nombre de red:" : "Network name:"; font.pixelSize: 10; font.weight: Font.Bold; color: Theme.textMuted }
                                 Text { text: root._ssid; font.pixelSize: 12; font.weight: Font.Medium; color: Theme.text }
                             }
 
                             Column {
                                 spacing: 2
-                                Text { text: "Dispositivos conectados:"; font.pixelSize: 10; font.weight: Font.Bold; color: Theme.textMuted }
-                                Text { text: root._clients.length + " dispositivos"; font.pixelSize: 12; font.weight: Font.Medium; color: root._hotspotActive ? Theme.active : Theme.text }
+                                Text { text: I18n.lang === "es" ? "Dispositivos conectados:" : "Connected devices:"; font.pixelSize: 10; font.weight: Font.Bold; color: Theme.textMuted }
+                                Text { text: root._clients.length + (I18n.lang === "es" ? " dispositivos" : " devices"); font.pixelSize: 12; font.weight: Font.Medium; color: root._hotspotActive ? Theme.active : Theme.text }
                             }
                         }
                     }
@@ -325,7 +331,7 @@ Item {
                         spacing: 12
 
                         Text {
-                            text: "CONFIGURACIÓN DEL PUNTO DE ACCESO"
+                            text: I18n.lang === "es" ? "CONFIGURACIÓN DEL PUNTO DE ACCESO" : "HOTSPOT SETTINGS"
                             font.pixelSize: 10
                             font.weight: Font.Bold
                             font.letterSpacing: 1.0
@@ -338,7 +344,7 @@ Item {
                             spacing: 4
 
                             Text {
-                                text: "Nombre de Red (SSID)"
+                                text: I18n.lang === "es" ? "Nombre de red (SSID)" : "Network name (SSID)"
                                 font.pixelSize: 11
                                 font.weight: Font.Medium
                                 color: Theme.textSecondary
@@ -377,7 +383,7 @@ Item {
                             spacing: 4
 
                             Text {
-                                text: "Contraseña (mínimo 8 caracteres WPA2)"
+                                text: I18n.lang === "es" ? "Contraseña (mínimo 8 caracteres WPA2)" : "Password (minimum 8 WPA2 characters)"
                                 font.pixelSize: 11
                                 font.weight: Font.Medium
                                 color: Theme.textSecondary
@@ -446,7 +452,7 @@ Item {
 
                                 Text {
                                     anchors.centerIn: parent
-                                    text: "2.4 GHz (Mayor alcance)"
+                                    text: I18n.lang === "es" ? "2.4 GHz (Mayor alcance)" : "2.4 GHz (Longer range)"
                                     font.pixelSize: 11
                                     font.weight: root._band === "bg" ? Font.Bold : Font.Normal
                                     color: Theme.textPrimary
@@ -472,7 +478,7 @@ Item {
 
                                 Text {
                                     anchors.centerIn: parent
-                                    text: "5 GHz (Mayor velocidad)"
+                                    text: I18n.lang === "es" ? "5 GHz (Mayor velocidad)" : "5 GHz (Faster speed)"
                                     font.pixelSize: 11
                                     font.weight: root._band === "a" ? Font.Bold : Font.Normal
                                     color: root._band === "a" ? Theme.active : Theme.text
@@ -499,7 +505,9 @@ Item {
 
                             Text {
                                 anchors.centerIn: parent
-                                text: root._hotspotActive ? "Guardar y Reiniciar Emisión" : "Guardar Configuración"
+                                text: root._hotspotActive
+                                    ? (I18n.lang === "es" ? "Guardar y reiniciar emisión" : "Save and restart hotspot")
+                                    : (I18n.lang === "es" ? "Guardar configuración" : "Save settings")
                                 font.pixelSize: 11
                                 font.weight: Font.Bold
                                 color: Theme.background
@@ -527,7 +535,7 @@ Item {
                     spacing: 8
 
                     Text {
-                        text: "DISPOSITIVOS CONECTADOS (" + root._clients.length + ")"
+                        text: (I18n.lang === "es" ? "DISPOSITIVOS CONECTADOS (" : "CONNECTED DEVICES (") + root._clients.length + ")"
                         font.pixelSize: 10
                         font.weight: Font.Bold
                         font.letterSpacing: 1.0

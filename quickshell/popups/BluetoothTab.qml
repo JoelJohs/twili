@@ -352,7 +352,11 @@ Item {
                 }
                 Text {
                     visible: dRow.isConnected || dRow.inAction || dRow.inRemove
-                    text: dRow.inRemove ? "Removing…" : dRow.inAction ? "Working…" : "Connected"
+                    text: dRow.inRemove
+                        ? (I18n.lang === "es" ? "Quitando…" : "Removing…")
+                        : dRow.inAction
+                            ? (I18n.lang === "es" ? "Conectando…" : "Working…")
+                            : (I18n.lang === "es" ? "Conectado" : "Connected")
                     font.pixelSize: 10
                     color: (dRow.inAction || dRow.inRemove) ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.55) : Theme.active
                 }
@@ -386,7 +390,7 @@ Item {
                     Row {
                         id: togContent; anchors.centerIn: parent; spacing: 7
                         Rectangle { width: 7; height: 7; radius: 4; anchors.verticalCenter: parent.verticalCenter; color: dRow.isConnected ? Theme.active : Theme.textMuted; Behavior on color { ColorAnimation { duration: 150 } } }
-                        Text { text: dRow.isConnected ? "Connected" : "Connect"; font.pixelSize: 11; font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter; color: dRow.isConnected ? Theme.active : Theme.textSecondary; Behavior on color { ColorAnimation { duration: 120 } } }
+                        Text { text: dRow.isConnected ? (I18n.lang === "es" ? "Conectado" : "Connected") : (I18n.lang === "es" ? "Conectar" : "Connect"); font.pixelSize: 11; font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter; color: dRow.isConnected ? Theme.active : Theme.textSecondary; Behavior on color { ColorAnimation { duration: 120 } } }
                     }
                     HoverHandler { id: togH; cursorShape: Qt.PointingHandCursor }
                     MouseArea { anchors.fill: parent; onClicked: dRow.isConnected ? root._disconnect(dRow.device.mac) : root._connect(dRow.device.mac) }
@@ -401,7 +405,12 @@ Item {
                     HoverHandler { id: sfH; cursorShape: Qt.PointingHandCursor }
                     MouseArea {
                         anchors.fill: parent
-                        onClicked: Quickshell.execDetached(["sh", "-c", "which bluetooth-sendto >/dev/null && bluetooth-sendto --device=" + dRow.device.mac + " || notify-send -a 'Twili' 'Bluetooth' 'Para transferir archivos a este dispositivo, selecciónalo desde tu administrador de archivos'"])
+                        onClicked: {
+                            var msg = I18n.lang === "es"
+                                ? "Para transferir archivos a este dispositivo, selecciónalo desde tu administrador de archivos"
+                                : "To send files to this device, select it from your file manager";
+                            Quickshell.execDetached(["sh", "-c", "which bluetooth-sendto >/dev/null && bluetooth-sendto --device=\"$1\" || notify-send -a 'Twili' 'Bluetooth' \"$2\"", "_", dRow.device.mac, msg]);
+                        }
                     }
                 }
 
@@ -426,7 +435,7 @@ Item {
                         color: pairH.hovered ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.22) : Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.09)
                         border.color: Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.35); border.width: 1
                         Behavior on color { ColorAnimation { duration: 100 } }
-                        Text { id: pairLbl; anchors.centerIn: parent; text: "Pair"; font.pixelSize: 11; font.weight: Font.Medium; color: Theme.active }
+                        Text { id: pairLbl; anchors.centerIn: parent; text: I18n.lang === "es" ? "Emparejar" : "Pair"; font.pixelSize: 11; font.weight: Font.Medium; color: Theme.active }
                         HoverHandler { id: pairH; cursorShape: Qt.PointingHandCursor }
                         MouseArea { anchors.fill: parent; onClicked: { root._removeMac = ""; root._pairingMac = ""; root._pair(dRow.device.mac, "") } }
                     }
@@ -469,15 +478,15 @@ Item {
                     anchors { fill: parent; leftMargin: 8; rightMargin: 8 }
                     radius: 8; color: Qt.rgba(248/255,113/255,113/255,0.06); border.color: Qt.rgba(248/255,113/255,113/255,0.22); border.width: 1
                     Row {
-                        anchors.centerIn: parent; spacing: 12
-                        Text { anchors.verticalCenter: parent.verticalCenter; text: "Remove this device?"; font.pixelSize: 11; color: Theme.textSecondary }
-                        Rectangle { width: 58; height: 24; radius: 6; color: cxH.hovered ? Theme.itemSelected : Theme.itemHover; Behavior on color { ColorAnimation { duration: 80 } }
-                            Text { anchors.centerIn: parent; text: "Cancel"; font.pixelSize: 10; color: Theme.textMuted }
+                        anchors.centerIn: parent; spacing: 10
+                        Text { anchors.verticalCenter: parent.verticalCenter; text: I18n.lang === "es" ? "¿Quitar este dispositivo?" : "Remove this device?"; font.pixelSize: 11; color: Theme.textSecondary }
+                        Rectangle { width: cxLbl.implicitWidth + 16; height: 24; radius: 6; color: cxH.hovered ? Theme.itemSelected : Theme.itemHover; Behavior on color { ColorAnimation { duration: 80 } }
+                            Text { id: cxLbl; anchors.centerIn: parent; text: I18n.lang === "es" ? "Cancelar" : "Cancel"; font.pixelSize: 10; color: Theme.textMuted }
                             HoverHandler { id: cxH; cursorShape: Qt.PointingHandCursor }
                             MouseArea { anchors.fill: parent; onClicked: root._removeMac = "" }
                         }
-                        Rectangle { width: 64; height: 24; radius: 6; color: rxH.hovered ? Qt.rgba(248/255,113/255,113/255,0.40) : Qt.rgba(248/255,113/255,113/255,0.18); Behavior on color { ColorAnimation { duration: 80 } }
-                            Text { anchors.centerIn: parent; text: "Remove"; font.pixelSize: 10; font.weight: Font.Medium; color: Theme.error }
+                        Rectangle { width: rxLbl.implicitWidth + 16; height: 24; radius: 6; color: rxH.hovered ? Qt.rgba(248/255,113/255,113/255,0.40) : Qt.rgba(248/255,113/255,113/255,0.18); Behavior on color { ColorAnimation { duration: 80 } }
+                            Text { id: rxLbl; anchors.centerIn: parent; text: I18n.lang === "es" ? "Quitar" : "Remove"; font.pixelSize: 10; font.weight: Font.Medium; color: Theme.error }
                             HoverHandler { id: rxH; cursorShape: Qt.PointingHandCursor }
                             MouseArea { anchors.fill: parent; onClicked: root._remove(dRow.device.mac) }
                         }
@@ -496,7 +505,7 @@ Item {
                     id: pinCol
                     anchors { left: parent.left; right: parent.right; leftMargin: 8; rightMargin: 8 }
                     spacing: 6
-                    Text { width: parent.width; text: "Legacy PIN pairing — enter the PIN shown on your device"; font.pixelSize: 10; color: Theme.textMuted; wrapMode: Text.WordWrap }
+                    Text { width: parent.width; text: I18n.lang === "es" ? "Emparejamiento por PIN — introduce el PIN que muestra tu dispositivo" : "Legacy PIN pairing — enter the PIN shown on your device"; font.pixelSize: 10; color: Theme.textMuted; wrapMode: Text.WordWrap }
                     Row {
                         width: parent.width; spacing: 8
                         Rectangle {
@@ -505,7 +514,7 @@ Item {
                             border.color: pinInput.activeFocus ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.55) : Theme.cardBorder
                             border.width: 1; Behavior on border.color { ColorAnimation { duration: 120 } }
                             Text { anchors { left: parent.left; leftMargin: 10; verticalCenter: parent.verticalCenter }
-                            text: "PIN (optional)…"; font.pixelSize: 12; color: Theme.textMuted; visible: pinInput.text === "" }
+                            text: I18n.lang === "es" ? "PIN (opcional)…" : "PIN (optional)…"; font.pixelSize: 12; color: Theme.textMuted; visible: pinInput.text === "" }
                             TextInput {
                                 id: pinInput
                                 anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
@@ -517,11 +526,11 @@ Item {
                             }
                         }
                         Rectangle {
-                            id: pairConfBtn; width: 64; height: 32; radius: 8
+                            id: pairConfBtn; width: Math.max(64, pairConfLbl.implicitWidth + 20); height: 32; radius: 8
                             color: pcH.hovered ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.30) : Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.14)
                             border.color: Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.42); border.width: 1
                             Behavior on color { ColorAnimation { duration: 100 } }
-                            Text { anchors.centerIn: parent; text: "Pair"; font.pixelSize: 11; font.weight: Font.Medium; color: Theme.active }
+                            Text { id: pairConfLbl; anchors.centerIn: parent; text: I18n.lang === "es" ? "Emparejar" : "Pair"; font.pixelSize: 11; font.weight: Font.Medium; color: Theme.active }
                             HoverHandler { id: pcH; cursorShape: Qt.PointingHandCursor }
                             MouseArea { anchors.fill: parent; onClicked: root._pair(dRow.device.mac, pinInput.text) }
                         }
@@ -561,8 +570,10 @@ Item {
 
                 Text {
                     text: root._btPowered
-                          ? (root._paired.length > 0 ? (root._paired.length + " dispositivos vinculados") : "Sin dispositivos")
-                          : "Desactivado"
+                          ? (root._paired.length > 0
+                              ? (root._paired.length + (I18n.lang === "es" ? " dispositivos vinculados" : " paired devices"))
+                              : (I18n.lang === "es" ? "Sin dispositivos" : "No devices"))
+                          : (I18n.lang === "es" ? "Desactivado" : "Off")
                     font.pixelSize: 11
                     color: root._btPowered ? Theme.active : Theme.textSecondary
                 }
@@ -600,7 +611,9 @@ Item {
                             }
                         }
                         Text {
-                            text: root._scanning ? "Buscando..." : "Buscar"
+                            text: root._scanning
+                                ? (I18n.lang === "es" ? "Buscando…" : "Scanning…")
+                                : (I18n.lang === "es" ? "Buscar" : "Scan")
                             font.pixelSize: 11
                             font.weight: Font.Medium
                             color: Theme.active
@@ -647,7 +660,7 @@ Item {
 
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
-                    text: "Visible para otros dispositivos"
+                    text: I18n.lang === "es" ? "Visible para otros dispositivos" : "Visible to other devices"
                     font.pixelSize: 12
                     color: Theme.text
                 }
@@ -673,7 +686,7 @@ Item {
             Behavior on height { NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
             ScanRings { anchors.centerIn: parent; width: 52; height: 52; centerGlyph: "󰂯"; glyphSize: 14 }
             Text { anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 6 }
-            text: "Scanning for devices…"; font.pixelSize: 10; color: Theme.textSecondary }
+            text: I18n.lang === "es" ? "Buscando dispositivos…" : "Scanning for devices…"; font.pixelSize: 10; color: Theme.textSecondary }
         }
 
         Flickable {
@@ -687,7 +700,7 @@ Item {
                 id: devCol; width: parent.width; height: implicitHeight; spacing: 4
 
                 Item { width: parent.width; height: visible ? pLbl.implicitHeight + 4 : 0; visible: root._paired.length > 0
-                    Text { id: pLbl; text: "PAIRED"; font.pixelSize: 9; font.weight: Font.Bold; font.letterSpacing: 1.2; color: Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.5) } }
+                    Text { id: pLbl; text: I18n.lang === "es" ? "VINCULADOS" : "PAIRED"; font.pixelSize: 9; font.weight: Font.Bold; font.letterSpacing: 1.2; color: Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.5) } }
 
                 Repeater {
                     model: root._paired
@@ -697,7 +710,7 @@ Item {
                 Item { width: parent.width; height: 10; visible: root._paired.length > 0 && root._available.length > 0 }
 
                 Item { width: parent.width; height: visible ? aLbl.implicitHeight + 4 : 0; visible: root._available.length > 0
-                    Text { id: aLbl; text: root._scanning ? "DISCOVERED" : "AVAILABLE"; font.pixelSize: 9; font.weight: Font.Bold; font.letterSpacing: 1.2; color: Theme.textMuted } }
+                    Text { id: aLbl; text: root._scanning ? (I18n.lang === "es" ? "ENCONTRADOS" : "DISCOVERED") : (I18n.lang === "es" ? "DISPONIBLES" : "AVAILABLE"); font.pixelSize: 9; font.weight: Font.Bold; font.letterSpacing: 1.2; color: Theme.textMuted } }
 
                 Repeater {
                     model: root._available
@@ -710,8 +723,8 @@ Item {
                     visible: !root._scanning && root._allDevices.length === 0 && root._btPowered
                     Column { anchors.centerIn: parent; spacing: 10
                         Text { anchors.horizontalCenter: parent.horizontalCenter; text: "󰂯"; font.family: Theme.iconFont; font.pixelSize: 32; color: Theme.textMuted }
-                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: "Sin dispositivos"; font.pixelSize: 12; color: Theme.textMuted }
-                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: "Pulsa Buscar"; font.pixelSize: 10; color: Theme.textMuted }
+                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: I18n.lang === "es" ? "Sin dispositivos" : "No devices"; font.pixelSize: 12; color: Theme.textMuted }
+                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: I18n.lang === "es" ? "Pulsa Buscar" : "Press Scan"; font.pixelSize: 10; color: Theme.textMuted }
                     }
                 }
 
@@ -731,7 +744,7 @@ Item {
         Column {
             anchors.centerIn: parent; spacing: 16
             Text { anchors.horizontalCenter: parent.horizontalCenter; text: "󰂲"; font.family: Theme.iconFont; font.pixelSize: 42; color: Theme.textMuted }
-            Text { anchors.horizontalCenter: parent.horizontalCenter; text: "Bluetooth is off"; font.pixelSize: 14; font.weight: Font.Medium; color: Theme.textMuted }
+            Text { anchors.horizontalCenter: parent.horizontalCenter; text: I18n.lang === "es" ? "Bluetooth desactivado" : "Bluetooth is off"; font.pixelSize: 14; font.weight: Font.Medium; color: Theme.textMuted }
             Rectangle {
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: enableRow.implicitWidth + 24; height: 34; radius: 17
@@ -740,7 +753,7 @@ Item {
                 Behavior on color { ColorAnimation { duration: 120 } }
                 Row { id: enableRow; anchors.centerIn: parent; spacing: 8
                     Text { anchors.verticalCenter: parent.verticalCenter; text: "󰂯"; font.family: Theme.iconFont; font.pixelSize: 14; color: Theme.active }
-                    Text { anchors.verticalCenter: parent.verticalCenter; text: "Activar Bluetooth"; font.pixelSize: 12; font.weight: Font.Medium; color: Theme.active }
+                    Text { anchors.verticalCenter: parent.verticalCenter; text: I18n.lang === "es" ? "Activar Bluetooth" : "Enable Bluetooth"; font.pixelSize: 12; font.weight: Font.Medium; color: Theme.active }
                 }
                 HoverHandler { id: enableH; cursorShape: Qt.PointingHandCursor }
                 MouseArea { anchors.fill: parent; onClicked: root._setPower(true) }

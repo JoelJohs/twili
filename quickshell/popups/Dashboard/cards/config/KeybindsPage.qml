@@ -556,7 +556,7 @@ Item {
                                                         Text {
                                                             id: keyCapText
                                                             anchors.centerIn: parent
-                                                            text: chipDelegate.modelData
+                                                            text: KeybindsService.formatKeyName(chipDelegate.modelData)
                                                             font.family: Theme.fontMono
                                                             font.pixelSize: 10
                                                             font.bold: true

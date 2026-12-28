@@ -62,10 +62,12 @@ QtObject {
     }
 
     function fireTimerAlert(): void {
+        var timerMsg = I18n.lang === "es" ? "Temporizador finalizado" : "Timer finished";
         alertProc.command = [
             "bash", "-c",
-            "notify-send -a 'Twili' -u critical -i alarm-clock 'Twili Shell' 'Timer Finished' 2>/dev/null; " +
-            "paplay /usr/share/sounds/freedesktop/stereo/complete.oga 2>/dev/null || pw-play /usr/share/sounds/freedesktop/stereo/complete.oga 2>/dev/null || true"
+            "notify-send -a 'Twili' -u critical -i alarm-clock 'Twili Shell' \"$1\" 2>/dev/null; " +
+            "paplay /usr/share/sounds/freedesktop/stereo/complete.oga 2>/dev/null || pw-play /usr/share/sounds/freedesktop/stereo/complete.oga 2>/dev/null || true",
+            "_", timerMsg
         ];
         alertProc.running = true;
     }
@@ -234,11 +236,13 @@ QtObject {
     }
 
     function fireAlarmAlert(label: string): void {
+        var alarmTitle = (I18n.lang === "es" ? "Alarma: " : "Alarm: ") + (label || (I18n.lang === "es" ? "Alarma" : "Alarm"));
+        var alarmBody = I18n.lang === "es" ? "¡Es la hora!" : "It is time!";
         alertProc.command = [
             "bash", "-c",
-            "notify-send -a 'Twili' -u critical -i alarm-clock \"Alarm: $1\" 'It is time!' 2>/dev/null; " +
+            "notify-send -a 'Twili' -u critical -i alarm-clock \"$1\" \"$2\" 2>/dev/null; " +
             "paplay /usr/share/sounds/freedesktop/stereo/alarm-clock-elapsed.oga 2>/dev/null || pw-play /usr/share/sounds/freedesktop/stereo/alarm-clock-elapsed.oga 2>/dev/null || true",
-            "--", label || "Alarm"
+            "--", alarmTitle, alarmBody
         ];
         alertProc.running = true;
     }

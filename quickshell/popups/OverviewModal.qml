@@ -343,7 +343,7 @@ PanelWindow {
                 }
 
                 Text {
-                    text: "Grid Exposé"
+                    text: I18n.lang === "es" ? "Vista de ventanas" : "Window overview"
                     font.family: Theme.fontDisplay
                     font.pixelSize: 15
                     font.bold: true
@@ -353,7 +353,7 @@ PanelWindow {
                 Item { Layout.fillWidth: true }
 
                 Text {
-                    text: "1-9 · Tab/Flechas · Enter · Esc"
+                    text: I18n.lang === "es" ? "1-9 · Tab/Flechas · Enter · Esc" : "1-9 · Tab/Arrows · Enter · Esc"
                     font.family: Theme.fontMono
                     font.pixelSize: 10
                     color: Theme.textSecondary
@@ -433,7 +433,7 @@ PanelWindow {
                                     Text {
                                         id: wsBadgeTxt
                                         anchors.centerIn: parent
-                                        text: "WS " + wsCell.modelData.wsId
+                                        text: (I18n.lang === "es" ? "Espacio " : "Workspace ") + wsCell.modelData.wsId
                                         font.family: Theme.fontDisplay
                                         font.pixelSize: 10
                                         font.bold: true

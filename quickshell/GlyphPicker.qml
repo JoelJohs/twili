@@ -60,7 +60,7 @@ PanelWindow {
     readonly property var fallbackCategories: [
         {
             id: "arrows",
-            label: "Flechas y UI",
+            label: I18n.lang === "es" ? "Flechas y UI" : "Arrows & UI",
             icon: "→",
             items: [
                 { char: "→", name: "Flecha derecha", keys: "arrow right flecha" },
@@ -113,7 +113,7 @@ PanelWindow {
             "printf '%s' \"$1\" | wl-copy 2>/dev/null || printf '%s' \"$1\" | wl-copy -n",
             "--", glyphChar
         ]);
-        Quickshell.execDetached(["notify-send", "-a", "Twili", "-t", "1800", "Glifo Copiado", name || glyphChar]);
+        Quickshell.execDetached(["notify-send", "-a", "Twili", "-t", "1800", I18n.lang === "es" ? "Glifo copiado" : "Glyph copied", name || glyphChar]);
         root.close();
     }
 
@@ -189,7 +189,7 @@ PanelWindow {
                 }
 
                 Text {
-                    text: "Selector de Glifos"
+                    text: I18n.lang === "es" ? "Selector de glifos" : "Glyph picker"
                     color: Theme.textPrimary
                     font.pixelSize: 13
                     font.bold: true
@@ -281,7 +281,7 @@ PanelWindow {
                             anchors.left: parent.left
                             anchors.verticalCenter: parent.verticalCenter
                             visible: !glyphSearchInput.text && !glyphSearchInput.inputMethodComposing
-                            text: "Buscar por categoría, nombre o palabra clave (ES/EN)..."
+                            text: I18n.lang === "es" ? "Buscar por categoría, nombre o palabra clave (ES/EN)..." : "Search by category, name or keyword (ES/EN)..."
                             color: Theme.textMuted
                             font.pixelSize: 12
                         }
@@ -382,7 +382,7 @@ PanelWindow {
                     Text {
                         anchors.centerIn: parent
                         visible: root.activeList.length === 0
-                        text: "Sin glifos coincidentes"
+                        text: I18n.lang === "es" ? "Sin glifos coincidentes" : "No matching glyphs"
                         color: Theme.textMuted
                         font.pixelSize: 12
                     }

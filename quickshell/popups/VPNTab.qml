@@ -107,8 +107,10 @@ Item {
                 ShellState.vpnName       = cname
 
                 root._notify(
-                    "VPN Connected",
-                    "󰦝  " + cname + " is now active.\nYour traffic is encrypted.",
+                    I18n.lang === "es" ? "VPN conectada" : "VPN Connected",
+                    I18n.lang === "es"
+                        ? ("󰦝  " + cname + " está activa.\nTu tráfico está cifrado.")
+                        : ("󰦝  " + cname + " is now active.\nYour traffic is encrypted."),
                     "normal"
                 )
             } else {
@@ -123,8 +125,8 @@ Item {
                 ShellState.vpnName       = ""
 
                 root._notify(
-                    "VPN Failed",
-                    "Could not connect to " + connectProc._name + ".\n" + connectStderr.text.trim(),
+                    I18n.lang === "es" ? "Error de VPN" : "VPN Failed",
+                    (I18n.lang === "es" ? "No se pudo conectar a " : "Could not connect to ") + connectProc._name + ".\n" + connectStderr.text.trim(),
                     "critical"
                 )
             }
@@ -152,8 +154,10 @@ Item {
             ShellState.vpnName       = ""
 
             root._notify(
-                "VPN Disconnected",
-                "󰦝  " + dname + " has been disconnected.",
+                I18n.lang === "es" ? "VPN desconectada" : "VPN Disconnected",
+                I18n.lang === "es"
+                    ? ("󰦝  " + dname + " se ha desconectado.")
+                    : ("󰦝  " + dname + " has been disconnected."),
                 "low"
             )
             root._refresh()
@@ -327,7 +331,7 @@ Item {
                     width: parent.width; height: visible ? aLbl.implicitHeight + 4 : 0
                     visible: root._connections.some(function(c) { return c.active })
                     Text {
-                        id: aLbl; text: "ACTIVE"
+                        id: aLbl; text: I18n.lang === "es" ? "ACTIVA" : "ACTIVE"
                         font.pixelSize: 9; font.weight: Font.Bold; font.letterSpacing: 1.2
                         color: Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.5)
                     }
@@ -352,7 +356,7 @@ Item {
                     width: parent.width; height: visible ? iLbl.implicitHeight + 4 : 0
                     visible: root._connections.some(function(c) { return !c.active })
                     Text {
-                        id: iLbl; text: "AVAILABLE"
+                        id: iLbl; text: I18n.lang === "es" ? "DISPONIBLES" : "AVAILABLE"
                         font.pixelSize: 9; font.weight: Font.Bold; font.letterSpacing: 1.2
                         color: Theme.textSecondary
                     }
@@ -474,8 +478,12 @@ Item {
                 Text {
                     font.pixelSize: 10
                     text: vRow.con.busy
-                        ? (vRow.con.active ? "Disconnecting…" : "Connecting…")
-                        : vRow.con.active ? "Connected" : "Disconnected"
+                        ? (vRow.con.active
+                            ? (I18n.lang === "es" ? "Desconectando…" : "Disconnecting…")
+                            : (I18n.lang === "es" ? "Conectando…" : "Connecting…"))
+                        : (vRow.con.active
+                            ? (I18n.lang === "es" ? "Conectada" : "Connected")
+                            : (I18n.lang === "es" ? "Desconectada" : "Disconnected"))
                     color: vRow.con.busy
                         ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.60)
                         : vRow.con.active ? Theme.active : Theme.textMuted

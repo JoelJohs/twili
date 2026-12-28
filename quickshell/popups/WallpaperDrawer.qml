@@ -467,7 +467,7 @@ PanelWindow {
                             }
 
                             Text {
-                                text: "Wallpapers"
+                                text: I18n.lang === "es" ? "Fondos" : "Wallpapers"
                                 color: Theme.textPrimary
                                 font.family: Theme.fontDisplay
                                 font.pixelSize: 15
@@ -486,7 +486,7 @@ PanelWindow {
                             Text {
                                 id: countText
                                 anchors.centerIn: parent
-                                text: root.filteredWallpapers.length + " fondos"
+                                text: root.filteredWallpapers.length + (I18n.lang === "es" ? " fondos" : " wallpapers")
                                 color: Theme.textSecondary
                                 font.family: Theme.fontMono
                                 font.pixelSize: 11
@@ -541,8 +541,8 @@ PanelWindow {
 
                                 Repeater {
                                     model: [
-                                        { id: "search",     label: "Buscar" },
-                                        { id: "downloaded", label: "Descargados (" + root.wallhavenDownloaded.length + ")" }
+                                        { id: "search",     label: I18n.lang === "es" ? "Buscar" : "Search" },
+                                        { id: "downloaded", label: (I18n.lang === "es" ? "Descargados (" : "Downloaded (") + root.wallhavenDownloaded.length + ")" }
                                     ]
                                     delegate: Rectangle {
                                         id: whSubBtn
@@ -598,7 +598,9 @@ PanelWindow {
                                             anchors.fill: parent
                                             verticalAlignment: Text.AlignVCenter
                                             visible: !whInput.text && !whInput.activeFocus
-                                            text: "Buscar en Wallhaven (ej. cyberpunk, minimal, anime)..."
+                                            text: I18n.lang === "es"
+                                                ? "Buscar en Wallhaven (ej. cyberpunk, minimal, anime)..."
+                                                : "Search Wallhaven (e.g. cyberpunk, minimal, anime)..."
                                             font.family: Theme.fontDisplay
                                             font.pixelSize: 12
                                             color: Theme.textSecondary
@@ -615,7 +617,9 @@ PanelWindow {
 
                                     Text {
                                         anchors.centerIn: parent
-                                        text: root.whSearching ? "Buscando..." : "Buscar"
+                                        text: root.whSearching
+                                            ? (I18n.lang === "es" ? "Buscando…" : "Searching…")
+                                            : (I18n.lang === "es" ? "Buscar" : "Search")
                                         font.family: Theme.fontDisplay
                                         font.pixelSize: 12
                                         font.bold: true
@@ -906,9 +910,9 @@ PanelWindow {
 
                             Repeater {
                                 model: [
-                                    { id: "live",      icon: "󰕧", label: "Live Wallpapers"   },
-                                    { id: "static",    icon: "󰋩", label: "Static Wallpapers" },
-                                    { id: "wallhaven", icon: "󰖟", label: "Wallhaven"         }
+                                    { id: "live",      icon: "󰕧", label: I18n.lang === "es" ? "Animados" : "Animated" },
+                                    { id: "static",    icon: "󰋩", label: I18n.lang === "es" ? "Fijos"    : "Static"   },
+                                    { id: "wallhaven", icon: "󰖟", label: "Wallhaven"                                  }
                                 ]
 
                                 delegate: Rectangle {
@@ -1037,7 +1041,7 @@ PanelWindow {
                             Text {
                                 id: sddmBtnTxt
                                 anchors.centerIn: parent
-                                text: "Usar en SDDM"
+                                text: I18n.lang === "es" ? "Usar en inicio" : "Use on login"
                                 color: Theme.textPrimary
                                 font.family: Theme.fontDisplay
                                 font.pixelSize: 11
@@ -1071,7 +1075,7 @@ PanelWindow {
                                 }
 
                                 Text {
-                                    text: "Aplicar"
+                                    text: I18n.lang === "es" ? "Aplicar" : "Apply"
                                     color: Theme.textOnPrimary
                                     font.family: Theme.fontDisplay
                                     font.pixelSize: 12

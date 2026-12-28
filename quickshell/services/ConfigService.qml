@@ -278,7 +278,10 @@ Singleton {
         var overridesPath = root.stateDir + "/twili/hypr_overrides.conf";
         Quickshell.execDetached([
             "bash", "-c",
-            "rm -f '" + overridesPath + "' && hyprctl reload >/dev/null 2>&1 && notify-send -a 'Twili' -t 2000 'Overrides Visuales' 'Restablecidos a valores base'"
+            "rm -f \"$1\" && hyprctl reload >/dev/null 2>&1 && notify-send -a 'Twili' -t 2000 \"$2\" \"$3\"",
+            "_", overridesPath,
+            I18n.lang === "es" ? "Ajustes visuales" : "Visual settings",
+            I18n.lang === "es" ? "Restablecidos a valores base" : "Reset to defaults"
         ]);
     }
 
@@ -363,8 +366,11 @@ Singleton {
         root.adapter.sddmWallpaperPath = wallPath || "";
         Quickshell.execDetached([
             "bash", "-c",
-            "mkdir -p \"$2/twili\" && printf '%s' \"$1\" > \"$2/twili/sddm_wallpaper_path\" && twili theme apply >/dev/null 2>&1 && notify-send -a 'Twili' -t 1800 'SDDM' 'Fondo SDDM actualizado (pulsa Aplicar a SDDM para copiarlo al sistema)'",
-            "--", wallPath || "", root.stateDir
+            "mkdir -p \"$2/twili\" && printf '%s' \"$1\" > \"$2/twili/sddm_wallpaper_path\" && twili theme apply >/dev/null 2>&1 && notify-send -a 'Twili' -t 1800 'SDDM' \"$3\"",
+            "--", wallPath || "", root.stateDir,
+            I18n.lang === "es"
+                ? "Fondo SDDM actualizado (pulsa Aplicar a SDDM para copiarlo al sistema)"
+                : "SDDM wallpaper updated (press Apply to SDDM to copy it to the system)"
         ]);
     }
 
@@ -404,8 +410,11 @@ Singleton {
             "fi; " +
             "if [ -f \"$AVATAR\" ]; then install -m 0644 \"$AVATAR\" /usr/share/sddm/themes/twili/avatar.png; fi" +
             "' _ \"$TD\" \"$ST\" \"$BG_BLUR\" \"$SRC\" \"$AVATAR\" \"$BG_SHARP\" " +
-            "&& notify-send -a 'Twili' -t 2000 'SDDM' 'Tema y fondo sincronizados en /usr/share/sddm/themes/twili'",
-            "--", sddmSrc, avatarSrc
+            "&& notify-send -a 'Twili' -t 2000 'SDDM' \"$3\"",
+            "--", sddmSrc, avatarSrc,
+            I18n.lang === "es"
+                ? "Tema y fondo sincronizados en /usr/share/sddm/themes/twili"
+                : "Theme and wallpaper synced to /usr/share/sddm/themes/twili"
         ]);
     }
 
@@ -413,10 +422,16 @@ Singleton {
     function setPowerProfile(profile) {
         if (!root.adapter) return;
         root.adapter.activePowerProfile = profile;
-        var label = profile === "performance" ? "Turbo" : (profile === "power-saver" ? "Ahorro" : "Balance");
+        var label = profile === "performance"
+            ? I18n.t("profile_perf")
+            : (profile === "power-saver" ? I18n.t("profile_saver") : I18n.t("profile_balanced"));
+        var title = I18n.lang === "es" ? "Perfil de energía" : "Power profile";
+        var okBody = (I18n.lang === "es" ? "Activo: " : "Active: ") + label;
+        var errBody = (I18n.lang === "es" ? "No se pudo cambiar a " : "Could not switch to ") + label;
         Quickshell.execDetached([
             "bash", "-c",
-            "if powerprofilesctl set " + profile + " 2>/dev/null; then notify-send -a 'Twili' -t 1800 -r 9998 'Perfil de Energía' 'Activo: " + label + "'; else notify-send -a 'Twili' -u normal -t 2500 'Perfil de Energía' 'No se pudo cambiar a " + label + "'; fi"
+            "if powerprofilesctl set \"$1\" 2>/dev/null; then notify-send -a 'Twili' -t 1800 -r 9998 \"$2\" \"$3\"; else notify-send -a 'Twili' -u normal -t 2500 \"$2\" \"$4\"; fi",
+            "_", profile, title, okBody, errBody
         ]);
         powerProfileSyncTimer.restart();
     }

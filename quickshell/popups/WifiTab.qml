@@ -351,8 +351,10 @@ Item {
 
                 Text {
                     text: root._wifiEnabled
-                          ? (root._current ? ("Conectado a " + root._current.ssid) : "Sin conexión")
-                          : "Desactivado"
+                          ? (root._current
+                              ? ((I18n.lang === "es" ? "Conectado a " : "Connected to ") + root._current.ssid)
+                              : (I18n.lang === "es" ? "Sin conexión" : "Disconnected"))
+                          : (I18n.lang === "es" ? "Desactivado" : "Off")
                     font.pixelSize: 11
                     color: root._current ? Theme.active : Theme.textSecondary
                 }
@@ -506,7 +508,7 @@ Item {
                             // Gateway
                             Row {
                                 spacing: 6
-                                Text { text: "Gateway:"; font.pixelSize: 10; font.weight: Font.Bold; color: Theme.textMuted }
+                                Text { text: I18n.lang === "es" ? "Puerta:" : "Gateway:"; font.pixelSize: 10; font.weight: Font.Bold; color: Theme.textMuted }
                                 Text { text: root._gw; font.pixelSize: 10; font.weight: Font.Medium; color: Theme.text }
                             }
 
@@ -520,7 +522,7 @@ Item {
                             // Banda / Freq
                             Row {
                                 spacing: 6
-                                Text { text: "Enlace:"; font.pixelSize: 10; font.weight: Font.Bold; color: Theme.textMuted }
+                                Text { text: I18n.lang === "es" ? "Enlace:" : "Link:"; font.pixelSize: 10; font.weight: Font.Bold; color: Theme.textMuted }
                                 Text { text: root._freqRate; font.pixelSize: 10; font.weight: Font.Medium; color: Theme.text }
                             }
                         }
@@ -543,7 +545,7 @@ Item {
                                     anchors.centerIn: parent
                                     spacing: 6
                                     Text { text: "󰖪"; font.family: Theme.iconFont; font.pixelSize: 12; color: Theme.text; anchors.verticalCenter: parent.verticalCenter }
-                                    Text { text: "Desconectar"; font.pixelSize: 11; font.weight: Font.Medium; color: Theme.text; anchors.verticalCenter: parent.verticalCenter }
+                                    Text { text: I18n.lang === "es" ? "Desconectar" : "Disconnect"; font.pixelSize: 11; font.weight: Font.Medium; color: Theme.text; anchors.verticalCenter: parent.verticalCenter }
                                 }
 
                                 HoverHandler { id: disH; cursorShape: Qt.PointingHandCursor }
@@ -565,7 +567,7 @@ Item {
                                     anchors.centerIn: parent
                                     spacing: 6
                                     Text { text: "󰗼"; font.family: Theme.iconFont; font.pixelSize: 12; color: Theme.error; anchors.verticalCenter: parent.verticalCenter }
-                                    Text { text: "Olvidar red"; font.pixelSize: 11; font.weight: Font.Medium; color: Theme.error; anchors.verticalCenter: parent.verticalCenter }
+                                    Text { text: I18n.lang === "es" ? "Olvidar red" : "Forget network"; font.pixelSize: 11; font.weight: Font.Medium; color: Theme.error; anchors.verticalCenter: parent.verticalCenter }
                                 }
 
                                 HoverHandler { id: fgtH; cursorShape: Qt.PointingHandCursor }
@@ -587,7 +589,7 @@ Item {
                     Text {
                         anchors.left: parent.left
                         anchors.verticalCenter: parent.verticalCenter
-                        text: "REDES DISPONIBLES"
+                        text: I18n.lang === "es" ? "REDES DISPONIBLES" : "AVAILABLE NETWORKS"
                         font.pixelSize: 10
                         font.weight: Font.Bold
                         font.letterSpacing: 1.0
@@ -674,7 +676,9 @@ Item {
                                 Text {
                                     id: conLbl
                                     anchors.centerIn: parent
-                                    text: availCard.isConnecting ? "Conectando..." : "Conectar"
+                                    text: availCard.isConnecting
+                                        ? (I18n.lang === "es" ? "Conectando…" : "Connecting…")
+                                        : (I18n.lang === "es" ? "Conectar" : "Connect")
                                     font.pixelSize: 11
                                     font.weight: Font.Medium
                                     color: Theme.active
@@ -757,14 +761,15 @@ Item {
 
                                 // Connect Action Button
                                 Rectangle {
-                                    width: 70
+                                    width: Math.max(70, joinLbl.implicitWidth + 18)
                                     height: 32
                                     radius: 7
                                     color: Theme.active
 
                                     Text {
+                                        id: joinLbl
                                         anchors.centerIn: parent
-                                        text: "Unirse"
+                                        text: I18n.lang === "es" ? "Unirse" : "Join"
                                         font.pixelSize: 11
                                         font.weight: Font.Bold
                                         color: Theme.background
@@ -781,14 +786,15 @@ Item {
 
                                 // Cancel Action Button
                                 Rectangle {
-                                    width: 60
+                                    width: Math.max(60, cancelWifiLbl.implicitWidth + 16)
                                     height: 32
                                     radius: 7
                                     color: Theme.itemHover
 
                                     Text {
+                                        id: cancelWifiLbl
                                         anchors.centerIn: parent
-                                        text: "Cancelar"
+                                        text: I18n.lang === "es" ? "Cancelar" : "Cancel"
                                         font.pixelSize: 11
                                         color: Theme.textSecondary
                                     }
@@ -838,7 +844,7 @@ Item {
 
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
-                text: "Wi-Fi Desactivado"
+                text: I18n.lang === "es" ? "Wi-Fi desactivado" : "Wi-Fi is off"
                 font.pixelSize: 15
                 font.weight: Font.Medium
                 color: Theme.textMuted
@@ -846,7 +852,7 @@ Item {
 
             Rectangle {
                 anchors.horizontalCenter: parent.horizontalCenter
-                width: 140
+                width: enableWifiRow.implicitWidth + 28
                 height: 36
                 radius: 18
                 color: Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.18)
@@ -854,10 +860,11 @@ Item {
                 border.width: 1
 
                 Row {
+                    id: enableWifiRow
                     anchors.centerIn: parent
                     spacing: 8
                     Text { text: "󰤨"; font.family: Theme.iconFont; font.pixelSize: 14; color: Theme.active; anchors.verticalCenter: parent.verticalCenter }
-                    Text { text: "Activar Wi-Fi"; font.pixelSize: 12; font.weight: Font.Medium; color: Theme.active; anchors.verticalCenter: parent.verticalCenter }
+                    Text { text: I18n.lang === "es" ? "Activar Wi-Fi" : "Enable Wi-Fi"; font.pixelSize: 12; font.weight: Font.Medium; color: Theme.active; anchors.verticalCenter: parent.verticalCenter }
                 }
 
                 MouseArea {

@@ -388,7 +388,7 @@ Item {
                     font.pixelSize: 11
                     font.bold: true
                     color: Theme.accent
-                    text: "Workspace"
+                    text: I18n.lang === "es" ? "Espacio" : "Workspace"
                 }
             }
         }

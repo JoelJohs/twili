@@ -258,7 +258,7 @@ PanelWindow {
                     anchors.fill: parent
                     anchors.leftMargin: 10
                     verticalAlignment: Text.AlignVCenter
-                    text: "← Atrás"
+                    text: I18n.lang === "es" ? "← Atrás" : "← Back"
                     font.family: Theme.fontDisplay
                     font.pixelSize: 12
                     font.bold: true
@@ -2725,7 +2725,7 @@ PanelWindow {
 
                                 Text {
                                     anchors.verticalCenter: parent.verticalCenter
-                                    text: "Notificaciones"
+                                    text: I18n.lang === "es" ? "Notificaciones" : "Notifications"
                                     font.family: Theme.fontDisplay
                                     font.pixelSize: 12
                                     font.weight: root.notifPanelTab === "notifications" ? Font.DemiBold : Font.Medium
@@ -2773,7 +2773,7 @@ PanelWindow {
 
                                 Text {
                                     anchors.verticalCenter: parent.verticalCenter
-                                    text: "Portapapeles"
+                                    text: I18n.lang === "es" ? "Portapapeles" : "Clipboard"
                                     font.family: Theme.fontDisplay
                                     font.pixelSize: 12
                                     font.weight: root.notifPanelTab === "clipboard" ? Font.DemiBold : Font.Medium
@@ -2841,7 +2841,9 @@ PanelWindow {
 
                             Text {
                                 anchors.verticalCenter: parent.verticalCenter
-                                text: root.notifPanelTab === "notifications" ? "Limpiar todo" : "Vaciar"
+                                text: root.notifPanelTab === "notifications"
+                                    ? (I18n.lang === "es" ? "Limpiar todo" : "Clear all")
+                                    : (I18n.lang === "es" ? "Vaciar" : "Wipe")
                                 font.pixelSize: 10
                                 font.bold: true
                                 color: clearNotifHov.hovered ? Theme.error : Theme.textSecondary
@@ -2902,7 +2904,7 @@ PanelWindow {
 
                         Text {
                             anchors.horizontalCenter: parent.horizontalCenter
-                            text: "Sin notificaciones"
+                            text: I18n.lang === "es" ? "Sin notificaciones" : "No notifications"
                             font.pixelSize: 13
                             font.bold: true
                             color: Theme.textPrimary

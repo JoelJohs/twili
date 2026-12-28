@@ -60,14 +60,14 @@ QtObject {
                 _notifiedFull = true;
                 Quickshell.execDetached([
                     "notify-send", "-a", "Twili Notify",
-                    "Límite de carga (80%)",
-                    "Carga pausada para cuidar la batería"
+                    I18n.lang === "es" ? "Límite de carga (80 %)" : "Charge limit (80%)",
+                    I18n.lang === "es" ? "Carga pausada para cuidar la batería" : "Charging paused to protect battery"
                 ]);
             } else if (!root.isCareMode && root.batteryPercent >= 100 && !_notifiedFull) {
                 _notifiedFull = true;
                 Quickshell.execDetached([
                     "notify-send", "-a", "Twili Notify",
-                    "Batería cargada (100%)",
+                    I18n.lang === "es" ? "Batería cargada (100 %)" : "Battery full (100%)",
                     ""
                 ]);
             }
@@ -78,15 +78,15 @@ QtObject {
                 _notifiedCritical10 = true;
                 Quickshell.execDetached([
                     "notify-send", "-a", "Twili Notify", "-u", "critical",
-                    "Batería crítica (10%)",
-                    "Conecta el cargador"
+                    I18n.lang === "es" ? "Batería crítica (10 %)" : "Critical battery (10%)",
+                    I18n.lang === "es" ? "Conecta el cargador" : "Plug in the charger"
                 ]);
             } else if (root.batteryPercent <= 20 && !_notifiedLow20 && !_notifiedCritical10) {
                 _notifiedLow20 = true;
                 Quickshell.execDetached([
                     "notify-send", "-a", "Twili Notify", "-u", "critical",
-                    "Batería baja (20%)",
-                    "Conecta el cargador"
+                    I18n.lang === "es" ? "Batería baja (20 %)" : "Low battery (20%)",
+                    I18n.lang === "es" ? "Conecta el cargador" : "Plug in the charger"
                 ]);
             }
         }
@@ -206,8 +206,8 @@ QtObject {
                 thresholdProc.running = false;
                 Quickshell.execDetached([
                     "notify-send", "-a", "Twili Notify", "-u", "critical",
-                    "Tiempo Agotado",
-                    "La solicitud de cambio de umbral tardó demasiado."
+                    I18n.lang === "es" ? "Tiempo agotado" : "Timed out",
+                    I18n.lang === "es" ? "La solicitud de cambio de umbral tardó demasiado." : "Charge threshold change request timed out."
                 ]);
             }
         }
@@ -244,14 +244,18 @@ QtObject {
                 const isCare = (target === 80);
                 Quickshell.execDetached([
                     "notify-send", "-a", "Twili Notify",
-                    isCare ? "Modo Cuidado Activado" : "Carga Completa",
-                    isCare ? "Límite fijado en 80% para proteger la batería." : "Límite fijado en 100% de carga."
+                    isCare
+                        ? (I18n.lang === "es" ? "Modo cuidado activado" : "Battery care enabled")
+                        : (I18n.lang === "es" ? "Carga completa" : "Full charge"),
+                    isCare
+                        ? (I18n.lang === "es" ? "Límite fijado en 80 % para proteger la batería." : "Charge limit set to 80% to protect battery.")
+                        : (I18n.lang === "es" ? "Límite fijado en 100 % de carga." : "Charge limit set to 100%.")
                 ]);
             } else {
                 Quickshell.execDetached([
                     "notify-send", "-a", "Twili Notify", "-u", "critical",
-                    "Error de Batería",
-                    "No se pudo cambiar el umbral de carga o se canceló la autorización."
+                    I18n.lang === "es" ? "Error de batería" : "Battery error",
+                    I18n.lang === "es" ? "No se pudo cambiar el umbral de carga o se canceló la autorización." : "Could not change charge threshold or authorization was canceled."
                 ]);
             }
         }

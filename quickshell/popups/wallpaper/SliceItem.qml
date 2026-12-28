@@ -122,7 +122,7 @@ Item {
             Text {
                 id: videoLabel
                 anchors.centerIn: parent
-                text: "▶ VIDEO"
+                text: I18n.lang === "es" ? "▶ VÍDEO" : "▶ VIDEO"
                 color: "#ffffff"
                 font.family: Theme.fontDisplay
                 font.pixelSize: 10
