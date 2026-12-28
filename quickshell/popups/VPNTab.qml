@@ -294,17 +294,17 @@ Item {
                     color: rfH.hovered ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.15) : Theme.itemHover
                     border.color: Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.28)
                     border.width: 0
-                    Behavior on color { ColorAnimation { duration: 120 } }
+                    Behavior on color { ColorAnimation { duration: Theme.animFast } }
 
                     Text {
                         id: rfIcon; anchors.centerIn: parent; text: "󰑐"; font.family: Theme.iconFont; font.pixelSize: 15
                         color: root._loading
                             ? Theme.textMuted
                             : Theme.active
-                        Behavior on color { ColorAnimation { duration: 150 } }
+                        Behavior on color { ColorAnimation { duration: Theme.animFast } }
                         RotationAnimator {
                             target: rfIcon; from: 0; to: 360; duration: 900
-                            loops: Animation.Infinite; running: root._loading
+                            loops: Animation.Infinite; running: root.visible && !Theme.reduceMotion && root._loading
                             easing.type: Easing.Linear
                         }
                     }
@@ -403,7 +403,7 @@ Item {
                             anchors.horizontalCenter: parent.horizontalCenter
                             text: "○"; font.pixelSize: Theme.fsHeading; color: Theme.active
                             SequentialAnimation on opacity {
-                                running: root._loading && root._connections.length === 0
+                                running: root.visible && !Theme.reduceMotion && root._loading && root._connections.length === 0
                                 loops:   Animation.Infinite
                                 NumberAnimation { to: 0.15; duration: 550 }
                                 NumberAnimation { to: 1.0;  duration: 550 }
@@ -440,12 +440,12 @@ Item {
                 ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.22)
                 : Theme.cardBorder
             border.width: 0
-            Behavior on color        { ColorAnimation { duration: 200 } }
-            Behavior on border.color { ColorAnimation { duration: 200 } }
+            Behavior on color        { ColorAnimation { duration: Theme.animNormal } }
+            Behavior on border.color { ColorAnimation { duration: Theme.animNormal } }
 
             SequentialAnimation {
                 id: pulseAnim; running: false
-                ColorAnimation { target: card; to: Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.30); duration: 160 }
+                ColorAnimation { target: card; to: Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.30); duration: Theme.animFast }
                 ColorAnimation { target: card; to: Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.08); duration: 500; easing.type: Easing.OutCubic }
             }
         }
@@ -463,7 +463,7 @@ Item {
                     : vRow.con.busy
                         ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.5)
                         : Theme.textMuted
-                Behavior on color { ColorAnimation { duration: 200 } }
+                Behavior on color { ColorAnimation { duration: Theme.animNormal } }
             }
 
             Column {
@@ -487,7 +487,7 @@ Item {
                     color: vRow.con.busy
                         ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.60)
                         : vRow.con.active ? Theme.active : Theme.textMuted
-                    Behavior on color { ColorAnimation { duration: 200 } }
+                    Behavior on color { ColorAnimation { duration: Theme.animNormal } }
                 }
             }
         }
@@ -501,9 +501,9 @@ Item {
                 anchors.centerIn: parent; visible: vRow.con.busy
                 text: "○"; font.pixelSize: Theme.fsTitle; color: Theme.active
                 SequentialAnimation on opacity {
-                    running: vRow.con.busy; loops: Animation.Infinite
-                    NumberAnimation { to: 0.15; duration: 450 }
-                    NumberAnimation { to: 1.0;  duration: 450 }
+                    running: root.visible && !Theme.reduceMotion && vRow.con.busy; loops: Animation.Infinite
+                    NumberAnimation { to: 0.15; duration: Theme.animDurationSlow }
+                    NumberAnimation { to: 1.0;  duration: Theme.animDurationSlow }
                 }
             }
 
@@ -513,7 +513,7 @@ Item {
                 color: vRow.con.active
                     ? Theme.active
                     : vHov.hovered ? Theme.textSecondary : Theme.textMuted
-                Behavior on color { ColorAnimation { duration: 200 } }
+                Behavior on color { ColorAnimation { duration: Theme.animNormal } }
             }
         }
 

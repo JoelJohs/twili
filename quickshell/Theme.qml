@@ -22,41 +22,41 @@ QtObject {
     property color _targetSurface: "#151218"
 
     property color background: "#131318"
-    Behavior on background { enabled: root._themeLoaded; ColorAnimation { duration: 400; easing.type: Easing.OutCubic } }
+    Behavior on background { enabled: root._themeLoaded; ColorAnimation { duration: root.animColorTransition; easing.type: Easing.OutCubic } }
     // HCT Surface Elevation Hierarchy
     property color surface: "#151218"
-    Behavior on surface { enabled: root._themeLoaded; ColorAnimation { duration: 400; easing.type: Easing.OutCubic } }
+    Behavior on surface { enabled: root._themeLoaded; ColorAnimation { duration: root.animColorTransition; easing.type: Easing.OutCubic } }
     property color surfaceDim: "#151218"
-    Behavior on surfaceDim { enabled: root._themeLoaded; ColorAnimation { duration: 400; easing.type: Easing.OutCubic } }
+    Behavior on surfaceDim { enabled: root._themeLoaded; ColorAnimation { duration: root.animColorTransition; easing.type: Easing.OutCubic } }
     property color surfaceBright: "#3b383e"
-    Behavior on surfaceBright { enabled: root._themeLoaded; ColorAnimation { duration: 400; easing.type: Easing.OutCubic } }
+    Behavior on surfaceBright { enabled: root._themeLoaded; ColorAnimation { duration: root.animColorTransition; easing.type: Easing.OutCubic } }
     property color surfaceLowest: "#0f0d13"
-    Behavior on surfaceLowest { enabled: root._themeLoaded; ColorAnimation { duration: 400; easing.type: Easing.OutCubic } }
+    Behavior on surfaceLowest { enabled: root._themeLoaded; ColorAnimation { duration: root.animColorTransition; easing.type: Easing.OutCubic } }
     property color surfaceLow: "#1d1a20"
-    Behavior on surfaceLow { enabled: root._themeLoaded; ColorAnimation { duration: 400; easing.type: Easing.OutCubic } }
+    Behavior on surfaceLow { enabled: root._themeLoaded; ColorAnimation { duration: root.animColorTransition; easing.type: Easing.OutCubic } }
     property color surfaceContainer: "#211e24"
-    Behavior on surfaceContainer { enabled: root._themeLoaded; ColorAnimation { duration: 400; easing.type: Easing.OutCubic } }
+    Behavior on surfaceContainer { enabled: root._themeLoaded; ColorAnimation { duration: root.animColorTransition; easing.type: Easing.OutCubic } }
     property color surfaceHigh: "#2c292f"
-    Behavior on surfaceHigh { enabled: root._themeLoaded; ColorAnimation { duration: 400; easing.type: Easing.OutCubic } }
+    Behavior on surfaceHigh { enabled: root._themeLoaded; ColorAnimation { duration: root.animColorTransition; easing.type: Easing.OutCubic } }
     property color surfaceHighest: "#36333a"
-    Behavior on surfaceHighest { enabled: root._themeLoaded; ColorAnimation { duration: 400; easing.type: Easing.OutCubic } }
+    Behavior on surfaceHighest { enabled: root._themeLoaded; ColorAnimation { duration: root.animColorTransition; easing.type: Easing.OutCubic } }
     property color surfaceVariant: "#49454f"
-    Behavior on surfaceVariant { enabled: root._themeLoaded; ColorAnimation { duration: 400; easing.type: Easing.OutCubic } }
+    Behavior on surfaceVariant { enabled: root._themeLoaded; ColorAnimation { duration: root.animColorTransition; easing.type: Easing.OutCubic } }
 
     property color primary: "#bcc3ff"
-    Behavior on primary { enabled: root._themeLoaded; ColorAnimation { duration: 400; easing.type: Easing.OutCubic } }
+    Behavior on primary { enabled: root._themeLoaded; ColorAnimation { duration: root.animColorTransition; easing.type: Easing.OutCubic } }
     property color textOnPrimary: "#242b61"
-    Behavior on textOnPrimary { enabled: root._themeLoaded; ColorAnimation { duration: 400; easing.type: Easing.OutCubic } }
+    Behavior on textOnPrimary { enabled: root._themeLoaded; ColorAnimation { duration: root.animColorTransition; easing.type: Easing.OutCubic } }
     property color textOnSurface: "#e4e1e9"
-    Behavior on textOnSurface { enabled: root._themeLoaded; ColorAnimation { duration: 400; easing.type: Easing.OutCubic } }
+    Behavior on textOnSurface { enabled: root._themeLoaded; ColorAnimation { duration: root.animColorTransition; easing.type: Easing.OutCubic } }
     property color textOnSurfaceVariant: "#c7c5d0"
-    Behavior on textOnSurfaceVariant { enabled: root._themeLoaded; ColorAnimation { duration: 400; easing.type: Easing.OutCubic } }
+    Behavior on textOnSurfaceVariant { enabled: root._themeLoaded; ColorAnimation { duration: root.animColorTransition; easing.type: Easing.OutCubic } }
     property color outline: "#90909a"
-    Behavior on outline { enabled: root._themeLoaded; ColorAnimation { duration: 400; easing.type: Easing.OutCubic } }
+    Behavior on outline { enabled: root._themeLoaded; ColorAnimation { duration: root.animColorTransition; easing.type: Easing.OutCubic } }
     property color outlineVariant: "#46464f"
-    Behavior on outlineVariant { enabled: root._themeLoaded; ColorAnimation { duration: 400; easing.type: Easing.OutCubic } }
+    Behavior on outlineVariant { enabled: root._themeLoaded; ColorAnimation { duration: root.animColorTransition; easing.type: Easing.OutCubic } }
     property color error: "#ffb4ab"
-    Behavior on error { enabled: root._themeLoaded; ColorAnimation { duration: 400; easing.type: Easing.OutCubic } }
+    Behavior on error { enabled: root._themeLoaded; ColorAnimation { duration: root.animColorTransition; easing.type: Easing.OutCubic } }
 
     // ── Liquid Crystal Decoupled Engines (Shell vs Terminal) ──
     // 1. Twili Shell Engine (Canvas, Notch Geometry & Scrim)
@@ -146,7 +146,7 @@ QtObject {
     readonly property color border: root.islandSurfaceBorder
     readonly property color buttonActiveText: root.textOnPrimary
     readonly property color cardBorderHover: root.accent
-    readonly property int animDuration: 220
+    readonly property int animDuration: animDurationNormal
     readonly property int networkPopupWidth: 420
     readonly property int notificationsWidth: 400
     readonly property int notificationToastWidth: 333
@@ -217,10 +217,12 @@ QtObject {
     readonly property int animNormal: animDurationNormal
 
     // ── Kinematic & Animation Tokens (Calibrated from end4-pC & Caelestia) ─
-    readonly property int animDurationFast: 120
-    readonly property int animDurationNormal: 220
-    readonly property int animDurationSpatial: 350
-    readonly property int animDurationSlow: 450
+    readonly property bool reduceMotion: ConfigService.reduceMotion
+    readonly property int animDurationFast: reduceMotion ? 0 : 120
+    readonly property int animDurationNormal: reduceMotion ? 0 : 220
+    readonly property int animDurationSpatial: reduceMotion ? 0 : 350
+    readonly property int animDurationSlow: reduceMotion ? 0 : 450
+    readonly property int animColorTransition: reduceMotion ? 0 : 400
 
     // Bezier Curves (Cubic Bezier Spline control points for Easing.BezierSpline)
     readonly property var curveFastSpatial: [0.42, 1.67, 0.21, 0.90, 1.0, 1.0]

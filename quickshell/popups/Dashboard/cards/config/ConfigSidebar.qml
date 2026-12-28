@@ -278,7 +278,7 @@ Item {
                                 : (itemHover.hovered ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.08) : "transparent")
                             border.color: (activeFocus && !isSelected) ? Theme.accent : "transparent"
                             border.width: (activeFocus && !isSelected) ? 1 : 0
-                            Behavior on color { ColorAnimation { duration: 120 } }
+                            Behavior on color { ColorAnimation { duration: Theme.animFast } }
 
                             Keys.onReturnPressed: function(ev) { root.pageSelected(pageItem.modelData.id); ev.accepted = true; }
                             Keys.onEnterPressed: function(ev) { root.pageSelected(pageItem.modelData.id); ev.accepted = true; }

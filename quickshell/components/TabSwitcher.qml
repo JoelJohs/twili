@@ -78,7 +78,7 @@ Item {
                 border.color: (root.currentPage === modelData.key) ? Theme.accent : "transparent"
                 border.width: 1
 
-                Behavior on color { ColorAnimation { duration: 120 } }
+                Behavior on color { ColorAnimation { duration: Theme.animFast } }
 
                 Text {
                     anchors.centerIn: parent
@@ -87,7 +87,7 @@ Item {
                     color: (root.currentPage === modelData.key) ? Theme.accent : Theme.text
                     opacity: (root.currentPage === modelData.key) ? 1.0 : (vTabMouse.containsMouse ? 0.95 : 0.72)
                     text: modelData.icon || ""
-                    Behavior on color { ColorAnimation { duration: 120 } }
+                    Behavior on color { ColorAnimation { duration: Theme.animFast } }
                 }
 
                 MouseArea {
@@ -141,7 +141,7 @@ Item {
                 border.color: (root.currentPage === modelData.key) ? Theme.accent : "transparent"
                 border.width: 1
 
-                Behavior on color { ColorAnimation { duration: 120 } }
+                Behavior on color { ColorAnimation { duration: Theme.animFast } }
 
                 // Measure label in bold so switching tabs never shifts widths
                 TextMetrics {

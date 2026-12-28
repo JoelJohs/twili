@@ -721,7 +721,7 @@ Item {
                             color: isSelected
                                 ? Theme.accent
                                 : (catH.hovered ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.06) : "transparent")
-                            Behavior on color { ColorAnimation { duration: 100 } }
+                            Behavior on color { ColorAnimation { duration: Theme.animFast } }
 
                             RowLayout {
                                 anchors { fill: parent; leftMargin: 12; rightMargin: 12 }
@@ -815,7 +815,7 @@ Item {
                                     : (tileH.hovered ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.05) : "transparent")
                                 border.color: isSelected ? Theme.accent : "transparent"
                                 border.width: isSelected ? 2 : 0
-                                Behavior on color { ColorAnimation { duration: 100 } }
+                                Behavior on color { ColorAnimation { duration: Theme.animFast } }
 
                                 Text {
                                     visible: gridTile.showFavStar
@@ -893,7 +893,7 @@ Item {
                                 color: isSelected
                                     ? Theme.accent
                                     : (rowH.hovered ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.06) : "transparent")
-                                Behavior on color { ColorAnimation { duration: 100 } }
+                                Behavior on color { ColorAnimation { duration: Theme.animFast } }
 
                                 RowLayout {
                                     anchors { fill: parent; leftMargin: 14; rightMargin: 14 }

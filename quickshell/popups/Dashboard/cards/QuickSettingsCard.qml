@@ -379,7 +379,7 @@ Rectangle {
                 color: cfgH.hovered ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.15) : Theme.itemHover
                 border.color: Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.30)
                 border.width: 0
-                Behavior on color { ColorAnimation { duration: 120 } }
+                Behavior on color { ColorAnimation { duration: Theme.animFast } }
 
                 Text {
                     anchors.centerIn: parent
@@ -639,7 +639,7 @@ Rectangle {
                         ? Theme.accent
                         : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.06)
                     border.width: 0
-                    Behavior on color { ColorAnimation { duration: 120 } }
+                    Behavior on color { ColorAnimation { duration: Theme.animFast } }
 
                     // Upper hover highlight (full tile when not splitMode, upper zone when splitMode)
                     Rectangle {
@@ -650,7 +650,7 @@ Rectangle {
                         color: topHover.hovered
                             ? (btn.isLit ? Qt.rgba(0, 0, 0, 0.10) : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.08))
                             : "transparent"
-                        Behavior on color { ColorAnimation { duration: 100 } }
+                        Behavior on color { ColorAnimation { duration: Theme.animFast } }
 
                         HoverHandler { id: topHover; cursorShape: Qt.PointingHandCursor }
                         MouseArea {
@@ -670,7 +670,7 @@ Rectangle {
                         font.family: "Symbols Nerd Font"
                         font.pixelSize: 16
                         color: btn.isLit ? Theme.textOnPrimary : Theme.textPrimary
-                        Behavior on color { ColorAnimation { duration: 120 } }
+                        Behavior on color { ColorAnimation { duration: Theme.animFast } }
                     }
 
                     // Bottom strip: in splitMode (>= 28px), clicking opens detail tab & highlights only this strip
@@ -683,7 +683,7 @@ Rectangle {
                         color: (btn.splitMode && bottomHover.hovered)
                             ? (btn.isLit ? Qt.rgba(0, 0, 0, 0.12) : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.10))
                             : "transparent"
-                        Behavior on color { ColorAnimation { duration: 100 } }
+                        Behavior on color { ColorAnimation { duration: Theme.animFast } }
 
                         Column {
                             id: labelCol
@@ -702,7 +702,7 @@ Rectangle {
                                 color: btn.isLit ? Theme.textOnPrimary : Theme.textSecondary
                                 width: parent.width
                                 elide: Text.ElideRight
-                                Behavior on color { ColorAnimation { duration: 120 } }
+                                Behavior on color { ColorAnimation { duration: Theme.animFast } }
                             }
 
                             Text {
@@ -914,7 +914,7 @@ Rectangle {
                     color: sH.hovered ? Theme.itemSelected : Theme.itemHover
                     border.color: Theme.cardBorder
                     border.width: 0
-                    Behavior on color { ColorAnimation { duration: 120 } }
+                    Behavior on color { ColorAnimation { duration: Theme.animFast } }
 
                     Row {
                         anchors.centerIn: parent
@@ -976,8 +976,8 @@ Rectangle {
 
         opacity: root.filterPickerOpen ? 1.0 : 0.0
         scale: root.filterPickerOpen ? 1.0 : 0.95
-        Behavior on opacity { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
-        Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+        Behavior on opacity { NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
+        Behavior on scale { NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
         transformOrigin: Item.BottomRight
 
         Keys.onEscapePressed: function(event) {

@@ -189,11 +189,11 @@ PanelWindow {
         opacity: root.sessionVisible ? 1.0 : 0.0
 
         Behavior on scale {
-            NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+            NumberAnimation { duration: Theme.animNormal; easing.type: Easing.OutCubic }
         }
 
         Behavior on opacity {
-            NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+            NumberAnimation { duration: Theme.animNormal; easing.type: Easing.OutCubic }
         }
 
         focus: true
@@ -358,13 +358,13 @@ PanelWindow {
                         scale: cardHover.hovered ? 1.02 : 1.0
 
                         Behavior on color {
-                            ColorAnimation { duration: 140 }
+                            ColorAnimation { duration: Theme.animFast }
                         }
                         Behavior on border.color {
-                            ColorAnimation { duration: 140 }
+                            ColorAnimation { duration: Theme.animFast }
                         }
                         Behavior on scale {
-                            NumberAnimation { duration: 120; easing.type: Easing.OutCubic }
+                            NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic }
                         }
 
                         ColumnLayout {
@@ -443,7 +443,7 @@ PanelWindow {
                     : "transparent"
 
                 Behavior on color {
-                    ColorAnimation { duration: 140 }
+                    ColorAnimation { duration: Theme.animFast }
                 }
 
                 RowLayout {

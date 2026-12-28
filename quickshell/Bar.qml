@@ -481,10 +481,10 @@ PanelWindow {
     property int lHeight: Theme.notchHeight
 
     Behavior on lWidth {
-        NumberAnimation { duration: 300; easing.type: Easing.OutCubic }
+        NumberAnimation { duration: Theme.animNormal; easing.type: Easing.OutCubic }
     }
     Behavior on lHeight {
-        NumberAnimation { duration: 320; easing.type: Easing.OutCubic }
+        NumberAnimation { duration: Theme.animNormal; easing.type: Easing.OutCubic }
     }
 
     readonly property bool isDashboardOpen: Popups.active === "dashboard" && root._isTargetScreen
@@ -646,10 +646,10 @@ PanelWindow {
         : (root.isMiniPlayerOpen ? 205 : Theme.notchHeight)
 
     Behavior on cWidth {
-        NumberAnimation { duration: 300; easing.type: Easing.OutCubic }
+        NumberAnimation { duration: Theme.animNormal; easing.type: Easing.OutCubic }
     }
     Behavior on cHeight {
-        NumberAnimation { duration: 320; easing.type: Easing.OutCubic }
+        NumberAnimation { duration: Theme.animNormal; easing.type: Easing.OutCubic }
     }
 
     // ── In-Notch Notification Banner State ───────────────────
@@ -843,10 +843,10 @@ PanelWindow {
             : (root.hasActiveBanner ? Math.max(95, Theme.notchHeight + bannerBody.implicitHeight + 8) : Theme.notchHeight))
 
     Behavior on rWidth {
-        NumberAnimation { duration: 250; easing.type: Easing.OutCubic }
+        NumberAnimation { duration: Theme.animNormal; easing.type: Easing.OutCubic }
     }
     Behavior on rHeight {
-        NumberAnimation { duration: 250; easing.type: Easing.OutCubic }
+        NumberAnimation { duration: Theme.animNormal; easing.type: Easing.OutCubic }
     }
 
     // ── Bar Content Area ──────────────────────────────────────
@@ -860,10 +860,10 @@ PanelWindow {
         visible: opacity > 0.01
 
         Behavior on y {
-            NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+            NumberAnimation { duration: Theme.animNormal; easing.type: Easing.OutCubic }
         }
         Behavior on opacity {
-            NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+            NumberAnimation { duration: Theme.animNormal; easing.type: Easing.OutCubic }
         }
 
         // ── Seamless Organic Chassis (Brain_Shell 2D Canvas) ──
@@ -941,7 +941,7 @@ PanelWindow {
                             scale: launcherBtnArea.pressed ? 0.94 : 1.0
 
                             Behavior on scale {
-                                NumberAnimation { duration: 100; easing.type: Easing.OutCubic }
+                                NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic }
                             }
 
                             Text {
@@ -977,7 +977,7 @@ PanelWindow {
                         border.width: 0
 
                         Behavior on implicitWidth {
-                            NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+                            NumberAnimation { duration: Theme.animNormal; easing.type: Easing.OutCubic }
                         }
 
                         opacity: (morphOverlay && morphOverlay.isOpen && morphOverlay.activeDomain === "workspace") ? 0.0 : 1.0
@@ -1072,7 +1072,7 @@ PanelWindow {
                                     width: isActive ? 24 : 10
 
                                     Behavior on width {
-                                        NumberAnimation { duration: 200; easing.type: Easing.OutBack }
+                                        NumberAnimation { duration: Theme.animNormal; easing.type: Easing.OutBack }
                                     }
 
                                     Rectangle {
@@ -1089,7 +1089,7 @@ PanelWindow {
                                         }
 
                                         Behavior on color {
-                                            ColorAnimation { duration: 150 }
+                                            ColorAnimation { duration: Theme.animFast }
                                         }
                                     }
 
@@ -1267,7 +1267,7 @@ PanelWindow {
                     spacing: 6
                     opacity: (root.isDashboardOpen || root.isOsdActive || root.isTrackToastActive) ? 0.0 : 1.0
                     visible: opacity > 0.01
-                    Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+                    Behavior on opacity { NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
 
                     // Modo 1: Audio / Música en reproducción
                     Item {
@@ -1278,7 +1278,7 @@ PanelWindow {
                         implicitHeight: Theme.notchHeight
 
                         Behavior on opacity {
-                            NumberAnimation { duration: 200; easing.type: Easing.InOutQuad }
+                            NumberAnimation { duration: Theme.animNormal; easing.type: Easing.InOutQuad }
                         }
 
                         Row {
@@ -1340,10 +1340,10 @@ PanelWindow {
                                             height: dynH
 
                                             SequentialAnimation on height {
-                                                running: root.isMusicPlaying && !CavaService.isAudioActive
+                                                running: musicIslandItem.visible && !Theme.reduceMotion && root.isMusicPlaying && !CavaService.isAudioActive
                                                 loops: Animation.Infinite
-                                                NumberAnimation { to: 14 - (index % 3) * 3; duration: 220 + index * 50; easing.type: Easing.InOutQuad }
-                                                NumberAnimation { to: 4 + (index % 2) * 2; duration: 220 + index * 50; easing.type: Easing.InOutQuad }
+                                                NumberAnimation { to: 14 - (index % 3) * 3; duration: Theme.animNormal + index * 50; easing.type: Easing.InOutQuad }
+                                                NumberAnimation { to: 4 + (index % 2) * 2; duration: Theme.animNormal + index * 50; easing.type: Easing.InOutQuad }
                                             }
                                         }
                                     }
@@ -1391,7 +1391,7 @@ PanelWindow {
                         visible: opacity > 0.01
 
                         Behavior on opacity {
-                            NumberAnimation { duration: 200; easing.type: Easing.InOutQuad }
+                            NumberAnimation { duration: Theme.animNormal; easing.type: Easing.InOutQuad }
                         }
 
                         HoverHandler {
@@ -1409,7 +1409,7 @@ PanelWindow {
                             visible: opacity > 0.01
 
                             Behavior on opacity {
-                                NumberAnimation { duration: 180; easing.type: Easing.InOutQuad }
+                                NumberAnimation { duration: Theme.animNormal; easing.type: Easing.InOutQuad }
                             }
 
                             Row {
@@ -1457,7 +1457,7 @@ PanelWindow {
                             visible: opacity > 0.01
 
                             Behavior on opacity {
-                                NumberAnimation { duration: 180; easing.type: Easing.InOutQuad }
+                                NumberAnimation { duration: Theme.animNormal; easing.type: Easing.InOutQuad }
                             }
 
                             Row {
@@ -1553,7 +1553,7 @@ PanelWindow {
                     spacing: 10
                     opacity: root.isOsdActive ? 1.0 : 0.0
                     visible: opacity > 0.01
-                    Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+                    Behavior on opacity { NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
 
                     Text {
                         font.family: root.iconFont
@@ -1590,7 +1590,7 @@ PanelWindow {
                             color: root.osdMuted
                                 ? Theme.textSecondary
                                 : ((root.osdType === "volume" && root.osdValue > 100) ? Theme.error : Theme.accent)
-                            Behavior on width { NumberAnimation { duration: 80; easing.type: Easing.OutCubic } }
+                            Behavior on width { NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
                         }
                     }
 
@@ -1625,7 +1625,7 @@ PanelWindow {
                     height: Theme.notchHeight
                     opacity: (root.isTrackToastActive && !root.isOsdActive && !root.isDashboardOpen && !root.isMiniPlayerOpen) ? 1.0 : 0.0
                     visible: opacity > 0.01
-                    Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+                    Behavior on opacity { NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
 
                     RowLayout {
                         anchors.fill: parent
@@ -1721,7 +1721,7 @@ PanelWindow {
                     clip: true
                     visible: root.isMiniPlayerOpen
                     opacity: root.isMiniPlayerOpen ? 1.0 : 0.0
-                    Behavior on opacity { NumberAnimation { duration: 180 } }
+                    Behavior on opacity { NumberAnimation { duration: Theme.animNormal } }
 
                     // Blurred album art background
                     Image {
@@ -1917,7 +1917,7 @@ PanelWindow {
                     visible: opacity > 0.01
 
                     Behavior on opacity {
-                        NumberAnimation { duration: 150 }
+                        NumberAnimation { duration: Theme.animFast }
                     }
 
                     // Banner App Header (izq en modo banner in-notch)
@@ -2249,7 +2249,7 @@ PanelWindow {
                             property bool trayExpanded: false
 
                             Behavior on implicitWidth {
-                                NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
+                                NumberAnimation { duration: Theme.animNormal; easing.type: Easing.OutCubic }
                             }
 
                             RowLayout {
@@ -2418,7 +2418,7 @@ PanelWindow {
                 height: implicitHeight
                 visible: opacity > 0.01
                 opacity: (root.hasActiveBanner && !root.isControlCenterOpen && !root.isNotificationsOpen) ? 1.0 : 0.0
-                Behavior on opacity { NumberAnimation { duration: 150 } }
+                Behavior on opacity { NumberAnimation { duration: Theme.animFast } }
 
                 readonly property var bannerActions: NotificationService.visibleActions(root.currentNotif).slice(0, 2)
 
@@ -2578,7 +2578,7 @@ PanelWindow {
                 visible: opacity > 0.01
 
                 Behavior on opacity {
-                    NumberAnimation { duration: 180 }
+                    NumberAnimation { duration: Theme.animNormal }
                 }
 
                 // Top Navigation Tab Bar (Wi-Fi, Bluetooth, VPN, Hotspot, Energía)
@@ -2694,7 +2694,7 @@ PanelWindow {
                 visible: opacity > 0.01
 
                 Behavior on opacity {
-                    NumberAnimation { duration: 180 }
+                    NumberAnimation { duration: Theme.animNormal }
                 }
 
                 // Header Row (Tabs Notificaciones | Portapapeles + Botón Limpiar/Vaciar)
@@ -2824,7 +2824,7 @@ PanelWindow {
                         border.color: clearNotifHov.hovered ? Theme.error : Theme.cardBorder
                         border.width: 1
 
-                        Behavior on color { ColorAnimation { duration: 120 } }
+                        Behavior on color { ColorAnimation { duration: Theme.animFast } }
 
                         Row {
                             id: clearNotifRow
@@ -3010,7 +3010,7 @@ PanelWindow {
                                     border.color: nCardHov.hovered ? Theme.accent : Theme.cardBorder
                                     border.width: 1
 
-                                    Behavior on border.color { ColorAnimation { duration: 120 } }
+                                    Behavior on border.color { ColorAnimation { duration: Theme.animFast } }
 
                                     // Clic en el cuerpo ejecuta la acción default si existe
                                     MouseArea {

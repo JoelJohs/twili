@@ -320,14 +320,14 @@ PanelWindow {
         id: transitionAnim
         PropertyAction { target: root; property: "_transitionOpacity"; value: 1.0 }
         PropertyAction { target: root; property: "_transitionScale"; value: 1.0 }
-        PauseAnimation { duration: 80 }
+        PauseAnimation { duration: Theme.animFast }
         ParallelAnimation {
             NumberAnimation {
                 target: root
                 property: "_transitionOpacity"
                 from: 1.0
                 to: 0.0
-                duration: 450
+                duration: Theme.animDurationSlow
                 easing.type: Easing.OutCubic
             }
             NumberAnimation {
@@ -335,7 +335,7 @@ PanelWindow {
                 property: "_transitionScale"
                 from: 1.0
                 to: 1.035
-                duration: 450
+                duration: Theme.animDurationSlow
                 easing.type: Easing.OutCubic
             }
         }
@@ -694,7 +694,7 @@ PanelWindow {
                                 Behavior on contentX {
                                     enabled: !leftHover.hovered && !rightHover.hovered
                                     NumberAnimation {
-                                        duration: 220
+                                        duration: Theme.animNormal
                                         easing.type: Easing.OutCubic
                                     }
                                 }
@@ -805,7 +805,7 @@ PanelWindow {
                             Behavior on contentX {
                                 enabled: !leftHover.hovered && !rightHover.hovered
                                 NumberAnimation {
-                                    duration: 220
+                                    duration: Theme.animNormal
                                     easing.type: Easing.OutCubic
                                 }
                             }
@@ -844,7 +844,7 @@ PanelWindow {
                                     GradientStop { position: 0.0; color: Theme.accent }
                                     GradientStop { position: 1.0; color: "transparent" }
                                 }
-                                Behavior on opacity { NumberAnimation { duration: 150 } }
+                                Behavior on opacity { NumberAnimation { duration: Theme.animFast } }
                             }
 
                             Timer {
@@ -882,7 +882,7 @@ PanelWindow {
                                     GradientStop { position: 0.0; color: "transparent" }
                                     GradientStop { position: 1.0; color: Theme.accent }
                                 }
-                                Behavior on opacity { NumberAnimation { duration: 150 } }
+                                Behavior on opacity { NumberAnimation { duration: Theme.animFast } }
                             }
 
                             Timer {
@@ -929,8 +929,8 @@ PanelWindow {
                                     border.width: 1
                                     border.color: isSelected ? Theme.primary : Theme.islandSurfaceBorder
 
-                                    Behavior on color { ColorAnimation { duration: 140 } }
-                                    Behavior on border.color { ColorAnimation { duration: 140 } }
+                                    Behavior on color { ColorAnimation { duration: Theme.animFast } }
+                                    Behavior on border.color { ColorAnimation { duration: Theme.animFast } }
 
                                     RowLayout {
                                         id: filterRow

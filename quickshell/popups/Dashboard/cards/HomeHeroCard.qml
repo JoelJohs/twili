@@ -188,7 +188,7 @@ ClippingRectangle {
         sourceSize: Qt.size(Math.max(1, Math.round(root.width)), Math.max(1, Math.round(root.height)))
         opacity: (root.isPlaying && root.artUrl.length > 0 && status === Image.Ready) ? 1.0 : 0.0
         visible: opacity > 0.01
-        Behavior on opacity { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+        Behavior on opacity { NumberAnimation { duration: Theme.animNormal; easing.type: Easing.OutCubic } }
     }
 
     // ── Readability Scrim (Theme.surface gradient, >= 4.5:1 over light wallpapers) ──
@@ -231,7 +231,7 @@ ClippingRectangle {
             spacing: 2
             opacity: (root.isPlaying && root.activeMode === "clock") ? 1.0 : 0.0
             visible: opacity > 0.01
-            Behavior on opacity { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+            Behavior on opacity { NumberAnimation { duration: Theme.animNormal; easing.type: Easing.OutCubic } }
 
             Row {
                 spacing: 0
@@ -291,7 +291,7 @@ ClippingRectangle {
                         height: 28
                         radius: height / 2
                         color: isSelected ? Theme.accent : (modeHover.hovered ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14) : "transparent")
-                        Behavior on color { ColorAnimation { duration: 120 } }
+                        Behavior on color { ColorAnimation { duration: Theme.animFast } }
 
                         Accessible.role: Accessible.Button
                         Accessible.name: modeBtn.modelData.label
@@ -329,8 +329,8 @@ ClippingRectangle {
         spacing: 0
         opacity: (!root.isPlaying && root.activeMode === "clock") ? 1.0 : 0.0
         visible: opacity > 0.01
-        Behavior on opacity { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
-        Behavior on anchors.bottomMargin { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+        Behavior on opacity { NumberAnimation { duration: Theme.animNormal; easing.type: Easing.OutCubic } }
+        Behavior on anchors.bottomMargin { NumberAnimation { duration: Theme.animNormal; easing.type: Easing.OutCubic } }
 
         Column {
             spacing: -64
@@ -770,7 +770,7 @@ ClippingRectangle {
         spacing: 10
         opacity: root.hasMedia ? 1.0 : 0.0
         visible: opacity > 0.01
-        Behavior on opacity { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+        Behavior on opacity { NumberAnimation { duration: Theme.animNormal; easing.type: Easing.OutCubic } }
 
         // Full-width CAVA bars (only while playing in clock mode without lyrics)
         RowLayout {
@@ -800,7 +800,7 @@ ClippingRectangle {
                             : 0
 
                         height: Math.max(6, Math.min(parent.height, (rawVal / 100.0) * parent.height))
-                        Behavior on height { NumberAnimation { duration: 90; easing.type: Easing.OutQuad } }
+                        Behavior on height { NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutQuad } }
                     }
                 }
             }
@@ -843,7 +843,7 @@ ClippingRectangle {
                 implicitHeight: 28
                 radius: height / 2
                 opacity: root.isPlaying ? 1.0 : 0.0
-                Behavior on opacity { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+                Behavior on opacity { NumberAnimation { duration: Theme.animNormal; easing.type: Easing.OutCubic } }
                 color: prevH.hovered ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14) : "transparent"
                 Text {
                     anchors.centerIn: parent

@@ -42,10 +42,14 @@ Item {
     on_EffectiveOpenChanged: {
         if (_effectiveOpen) {
             hoverCloseTimer.stop();
+            slideCloseTimer.stop();
             windowVisible = true;
         } else {
             if (hoverEnabled) {
                 hoverCloseTimer.restart();
+            } else if (root.slideDuration <= 0) {
+                slideCloseTimer.stop();
+                windowVisible = false;
             } else {
                 slideCloseTimer.restart();
             }

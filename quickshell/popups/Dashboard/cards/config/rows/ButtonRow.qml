@@ -132,7 +132,7 @@ Rectangle {
                 : (btnHov.hovered
                     ? (isWarn ? Qt.rgba(Theme.error.r, Theme.error.g, Theme.error.b, 0.22) : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.22))
                     : (isWarn ? Qt.rgba(Theme.error.r, Theme.error.g, Theme.error.b, 0.12) : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.08)))
-            Behavior on color { ColorAnimation { duration: 100 } }
+            Behavior on color { ColorAnimation { duration: Theme.animFast } }
 
             Row {
                 id: btnRow

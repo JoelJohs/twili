@@ -71,7 +71,7 @@ Item {
                     color: rfH.hovered ? Theme.itemSelected : Theme.itemHover
                     border.color: Theme.cardBorder
                     border.width: 0
-                    Behavior on color { ColorAnimation { duration: 100 } }
+                    Behavior on color { ColorAnimation { duration: Theme.animFast } }
 
                     Text {
                         anchors.centerIn: parent
@@ -79,7 +79,7 @@ Item {
                         font.family: Theme.iconFont
                         font.pixelSize: 14
                         color: rfH.hovered ? Theme.active : Theme.textMuted
-                        Behavior on color { ColorAnimation { duration: 100 } }
+                        Behavior on color { ColorAnimation { duration: Theme.animFast } }
                     }
 
                     HoverHandler { id: rfH; cursorShape: Qt.PointingHandCursor }
@@ -392,7 +392,7 @@ Item {
                            : Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.12)
                     border.color: Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.40)
                     border.width: 0
-                    Behavior on color { ColorAnimation { duration: 120 } }
+                    Behavior on color { ColorAnimation { duration: Theme.animFast } }
 
                     Row {
                         anchors.centerIn: parent

@@ -127,7 +127,7 @@ PanelWindow {
             anchors.fill: parent
             color: Qt.rgba(0, 0, 0, 0.38)
             opacity: Popups.captureOpen ? 1 : 0
-            Behavior on opacity { NumberAnimation { duration: 150 } }
+            Behavior on opacity { NumberAnimation { duration: Theme.animFast } }
         }
 
         MouseArea {

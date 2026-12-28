@@ -264,8 +264,8 @@ PanelWindow {
         width: root.isOpen ? Theme.dashboardWidth : Theme.cNotchMinWidth
         height: root.isOpen ? Theme.dashboardHeight : Theme.notchHeight
 
-        Behavior on width { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
-        Behavior on height { NumberAnimation { duration: 320; easing.type: Easing.OutCubic } }
+        Behavior on width { NumberAnimation { duration: Theme.animNormal; easing.type: Easing.OutCubic } }
+        Behavior on height { NumberAnimation { duration: Theme.animNormal; easing.type: Easing.OutCubic } }
 
         // Block clicks from hitting backdrop
         MouseArea {
@@ -287,7 +287,7 @@ PanelWindow {
                 bottomMargin: 10
             }
             opacity: root.isOpen ? 1.0 : 0.0
-            Behavior on opacity { NumberAnimation { duration: 200 } }
+            Behavior on opacity { NumberAnimation { duration: Theme.animNormal } }
 
             ColumnLayout {
                 anchors.fill: parent
@@ -330,7 +330,7 @@ PanelWindow {
                                     : (tabMouse.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.08) : "transparent")
                                 border.color: isSelected ? Theme.accent : "transparent"
                                 border.width: 1
-                                Behavior on color { ColorAnimation { duration: 150 } }
+                                Behavior on color { ColorAnimation { duration: Theme.animFast } }
 
                                 RowLayout {
                                     id: tabContentRow

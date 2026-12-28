@@ -30,7 +30,7 @@ Item {
 
     Behavior on width {
         NumberAnimation {
-            duration: 220
+            duration: Theme.animNormal
             easing.type: Easing.OutCubic
         }
     }
@@ -61,7 +61,7 @@ Item {
                 : Theme.islandSurfaceBorder)
 
         Behavior on border.color {
-            ColorAnimation { duration: 160 }
+            ColorAnimation { duration: Theme.animFast }
         }
 
         // ── Counter-Transformed Inner Container (Keeps Image Undistorted) ──
@@ -99,7 +99,7 @@ Item {
                     color: "#000000"
                     opacity: root.isExpanded ? 0.05 : 0.35
                     Behavior on opacity {
-                        NumberAnimation { duration: 200 }
+                        NumberAnimation { duration: Theme.animNormal }
                     }
                 }
             }
@@ -147,7 +147,7 @@ Item {
             border.color: Theme.cardBorder
 
             Behavior on opacity {
-                NumberAnimation { duration: 180 }
+                NumberAnimation { duration: Theme.animNormal }
             }
 
             ColumnLayout {

@@ -245,7 +245,7 @@ Item {
                     : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.04)
                 border.width: highlighted ? 1 : 0
                 border.color: Theme.accent
-                Behavior on color { ColorAnimation { duration: 180 } }
+                Behavior on color { ColorAnimation { duration: Theme.animNormal } }
 
                 ColumnLayout {
                     id: profileCol
@@ -461,6 +461,14 @@ Item {
                         value: Math.round(Theme.terminalLiquidOpacity * 100)
                         from: 70; to: 100; stepSize: 1; suffix: "%"
                         onMoved: function(v) { Theme.setTerminalLiquidOpacity(v / 100.0); }
+                    }
+
+                    ToggleRow {
+                        objectName: "reduce_motion"
+                        label: I18n.lang === "es" ? "Reducir movimiento" : "Reduce motion"
+                        description: I18n.lang === "es" ? "Desactiva animaciones y deja quietos los indicadores de carga" : "Disables UI animations and keeps loading indicators still"
+                        checked: ConfigService.reduceMotion
+                        onToggled: function(v) { ConfigService.reduceMotion = v; }
                     }
                 }
             }

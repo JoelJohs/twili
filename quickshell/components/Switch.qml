@@ -28,8 +28,8 @@ Item {
         border.width: 1
         opacity: root.enabled ? 1.0 : 0.4
 
-        Behavior on color { ColorAnimation { duration: 140 } }
-        Behavior on border.color { ColorAnimation { duration: 140 } }
+        Behavior on color { ColorAnimation { duration: Theme.animFast } }
+        Behavior on border.color { ColorAnimation { duration: Theme.animFast } }
 
         // Thumb
         Rectangle {
@@ -43,8 +43,8 @@ Item {
                    ? Theme.textOnPrimary
                    : (Theme.isDark ? Qt.lighter(Theme.outline, 1.4) : Qt.darker(Theme.outline, 1.3))
 
-            Behavior on x { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
-            Behavior on color { ColorAnimation { duration: 140 } }
+            Behavior on x { NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
+            Behavior on color { ColorAnimation { duration: Theme.animFast } }
         }
     }
 

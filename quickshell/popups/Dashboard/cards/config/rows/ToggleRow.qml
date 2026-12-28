@@ -104,7 +104,7 @@ Rectangle {
             Layout.preferredHeight: 22
             radius: height / 2
             color: root.checked ? Theme.accent : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.16)
-            Behavior on color { ColorAnimation { duration: 120 } }
+            Behavior on color { ColorAnimation { duration: Theme.animFast } }
 
             Rectangle {
                 width: 16
@@ -113,7 +113,7 @@ Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
                 x: root.checked ? parent.width - width - 3 : 3
                 color: root.checked ? Theme.textOnPrimary : Theme.textPrimary
-                Behavior on x { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+                Behavior on x { NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
             }
         }
     }

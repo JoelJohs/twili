@@ -148,7 +148,7 @@ Item {
             border.color: searchInput.activeFocus ? Theme.accent : Theme.cardBorder
             border.width: 1
 
-            Behavior on border.color { ColorAnimation { duration: 150 } }
+            Behavior on border.color { ColorAnimation { duration: Theme.animFast } }
 
             RowLayout {
                 anchors.fill: parent
@@ -258,7 +258,7 @@ Item {
                     border.color: isSelected ? Theme.accent : "transparent"
                     border.width: 1
 
-                    Behavior on color { ColorAnimation { duration: 120 } }
+                    Behavior on color { ColorAnimation { duration: Theme.animFast } }
 
                     RowLayout {
                         id: catPillContent
@@ -466,7 +466,7 @@ Item {
                                     border.color: rowMouse.containsMouse ? Theme.cardBorder : "transparent"
                                     border.width: 1
 
-                                    Behavior on color { ColorAnimation { duration: 100 } }
+                                    Behavior on color { ColorAnimation { duration: Theme.animFast } }
 
                                     MouseArea {
                                         id: rowMouse

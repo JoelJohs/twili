@@ -317,7 +317,7 @@ Item {
                             return false;
                         }
                         color: lit ? Theme.active : Theme.itemHover
-                        Behavior on color { ColorAnimation { duration: 150 } }
+                        Behavior on color { ColorAnimation { duration: Theme.animFast } }
                     }
                 }
             }
@@ -375,7 +375,7 @@ Item {
                     color: rfH.hovered ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.15) : Theme.itemHover
                     border.color: Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.30)
                     border.width: 0
-                    Behavior on color { ColorAnimation { duration: 120 } }
+                    Behavior on color { ColorAnimation { duration: Theme.animFast } }
 
                     Text {
                         id: rfIcon
@@ -386,7 +386,7 @@ Item {
                         color: root._scanning ? Qt.rgba(Theme.active.r, Theme.active.g, Theme.active.b, 0.5) : Theme.active
                         RotationAnimator {
                             target: rfIcon; from: 0; to: 360; duration: 900
-                            loops: Animation.Infinite; running: root._scanning; easing.type: Easing.Linear
+                            loops: Animation.Infinite; running: root.visible && !Theme.reduceMotion && root._scanning; easing.type: Easing.Linear
                         }
                     }
 
@@ -616,8 +616,8 @@ Item {
                         border.width: 1
                         clip: true
 
-                        Behavior on height { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-                        Behavior on color { ColorAnimation { duration: 100 } }
+                        Behavior on height { NumberAnimation { duration: Theme.animNormal; easing.type: Easing.OutCubic } }
+                        Behavior on color { ColorAnimation { duration: Theme.animFast } }
 
                         // Base Row
                         Item {

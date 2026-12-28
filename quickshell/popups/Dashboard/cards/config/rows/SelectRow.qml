@@ -119,7 +119,7 @@ Rectangle {
                     color: isSelected
                         ? Theme.accent
                         : (optHov.hovered && !isDisabled ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.10) : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.06))
-                    Behavior on color { ColorAnimation { duration: 100 } }
+                    Behavior on color { ColorAnimation { duration: Theme.animFast } }
 
                     Accessible.role: Accessible.Button
                     Accessible.name: optPill.modelData.label
