@@ -41,7 +41,7 @@ ShellRoot {
         }
 
         function toggleWorkspace(): void {
-            Popups.toggle("overview");
+            Popups.toggle("overview", root.focusedScreenName());
         }
 
         function closePopups(): void {
@@ -242,6 +242,22 @@ ShellRoot {
     }
 
     IpcHandler {
+        target: "overview"
+
+        function toggle(): void {
+            Popups.toggle("overview", root.focusedScreenName());
+        }
+
+        function open(): void {
+            Popups.open("overview", root.focusedScreenName());
+        }
+
+        function close(): void {
+            Popups.close("overview");
+        }
+    }
+
+    IpcHandler {
         target: "display"
 
         function toggle(): void {
@@ -318,10 +334,6 @@ ShellRoot {
 
     WallpaperDrawer {
         id: wallpaperDrawerOverlay
-    }
-
-    OverviewModal {
-        id: overviewModalOverlay
     }
 
     LockScreen {

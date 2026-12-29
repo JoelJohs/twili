@@ -1,45 +1,31 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
-import Quickshell.Io
-import Quickshell.Wayland
 import Quickshell.Hyprland
 import Quickshell.Widgets
 import ".."
 
 // ============================================================
-// Twili Shell - OverviewModal (Grid Exposé Espacial)
-// Zero-FBO, 100% reactive via Quickshell.Hyprland.
-// Maps real window geometry (at/size) proportionally into
-// workspace Bento cards with keyboard + mouse navigation.
+// Twili Shell - OverviewModal (In-Notch Center Island Window Overview)
+// Born directly from centerNotch via Bar.qml (no separate window/card).
+// - Dynamically scales workspace cells to fit available width without
+//   overlapping leftNotch or rightNotch (1920px -> ~1250 max, 1366px -> ~700 max).
+// - Keys: 1..9 jump workspace, Arrows/Tab select window, Enter focus, Esc close.
+// - Mouse: left-click focuses window/workspace, middle-click closes window.
 // ============================================================
 
-PanelWindow {
+Item {
     id: root
+    objectName: "overview_panel"
 
-    WlrLayershell.namespace: "twili:overview"
-    WlrLayershell.layer: WlrLayer.Overlay
-    exclusionMode: ExclusionMode.Ignore
-    WlrLayershell.keyboardFocus: root.isOpen ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    property bool active: false
+    property int maxSafeWidth: 900
+    property int selectedIndex: 0
 
-    anchors {
-        top: true
-        bottom: true
-        left: true
-        right: true
-    }
+    focus: true
 
-    color: "transparent"
-    visible: root.isOpen
-
-    mask: Region {
-        item: root.isOpen ? backdropArea : null
-    }
-
-    readonly property bool isOpen: Popups.active === "overview"
-
-    onIsOpenChanged: {
-        if (root.isOpen) {
+    onActiveChanged: {
+        if (root.active) {
             root.selectedIndex = 0;
             var flat = root.exposeData.flatWindows;
             for (var i = 0; i < flat.length; i++) {
@@ -48,13 +34,32 @@ PanelWindow {
                     break;
                 }
             }
-            modalCard.forceActiveFocus();
+            Qt.callLater(function() {
+                if (root.active) root.forceActiveFocus();
+            });
         }
     }
-    property int selectedIndex: 0
 
-    readonly property int cellWidth: 272
-    readonly property int cellHeight: 153
+    readonly property int wsCount: Math.max(1, root.exposeData.workspaces.length)
+    readonly property int gridCols: Math.min(3, root.wsCount)
+    readonly property int gridRows: Math.ceil(root.wsCount / root.gridCols)
+
+    // Fit cells cleanly inside maxSafeWidth without ever overlapping side islands
+    readonly property int cellWidth: {
+        var avail = Math.max(360, root.maxSafeWidth - 32);
+        var perCol = Math.floor((avail - (root.gridCols - 1) * 10) / root.gridCols) - 16;
+        return Math.max(168, Math.min(300, perCol));
+    }
+    readonly property int cellHeight: Math.round(root.cellWidth * 9 / 16)
+
+    readonly property int preferredWidth: Math.min(
+        root.maxSafeWidth,
+        root.gridCols * (root.cellWidth + 16) + (root.gridCols - 1) * 10 + 32
+    )
+    readonly property int preferredHeight: Math.min(
+        620,
+        56 + root.gridRows * (root.cellHeight + 36) + (root.gridRows - 1) * 10 + 24
+    )
 
     readonly property int activeWsId: (Hyprland.focusedWorkspace && Hyprland.focusedWorkspace.id > 0)
         ? Hyprland.focusedWorkspace.id
@@ -134,9 +139,9 @@ PanelWindow {
             var rawH = sz[1] * scaleY;
 
             var px = Math.max(2, Math.min(root.cellWidth - 36, Math.round(rawX)));
-            var py = Math.max(2, Math.min(root.cellHeight - 30, Math.round(rawY)));
+            var py = Math.max(2, Math.min(root.cellHeight - 28, Math.round(rawY)));
             var pw = Math.max(36, Math.min(root.cellWidth - px - 2, Math.round(rawW)));
-            var ph = Math.max(28, Math.min(root.cellHeight - py - 2, Math.round(rawH)));
+            var ph = Math.max(26, Math.min(root.cellHeight - py - 2, Math.round(rawH)));
 
             var cls = ipc["class"] || ipc.initialClass || top.title || "App";
             windowsByWs[wsId].push({
@@ -197,16 +202,8 @@ PanelWindow {
         };
     }
 
-    function open(): void {
-        Popups.open("overview");
-    }
-
     function close(): void {
         Popups.close("overview");
-    }
-
-    function toggle(): void {
-        Popups.toggle("overview");
     }
 
     function focusWorkspace(wsId: int): void {
@@ -243,152 +240,84 @@ PanelWindow {
         root.selectedIndex = next;
     }
 
-    IpcHandler {
-        target: "overview"
-
-        function toggle(): void {
-            root.toggle();
+    Keys.onPressed: event => {
+        if (!root.active) return;
+        if (event.isAutoRepeat) {
+            event.accepted = true;
+            return;
         }
+        if (event.modifiers & Qt.MetaModifier) return;
 
-        function open(): void {
-            root.open();
-        }
-
-        function close(): void {
+        if (event.key === Qt.Key_Escape) {
             root.close();
+            event.accepted = true;
+        } else if (event.key >= Qt.Key_1 && event.key <= Qt.Key_9) {
+            root.focusWorkspace(event.key - Qt.Key_0);
+            root.close();
+            event.accepted = true;
+        } else if (event.key === Qt.Key_Right || event.key === Qt.Key_Down || event.key === Qt.Key_Tab) {
+            root.moveSelection(1);
+            event.accepted = true;
+        } else if (event.key === Qt.Key_Left || event.key === Qt.Key_Up || event.key === Qt.Key_Backtab) {
+            root.moveSelection(-1);
+            event.accepted = true;
+        } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+            var flat = root.exposeData.flatWindows;
+            if (flat.length > 0) {
+                var idx = Math.max(0, Math.min(flat.length - 1, root.selectedIndex));
+                root.focusWindow(flat[idx].addr);
+                root.close();
+            }
+            event.accepted = true;
         }
     }
 
-    // ── Backdrop Scrim ────────────────────────────────────────
-    MouseArea {
-        id: backdropArea
+    ColumnLayout {
         anchors.fill: parent
-        onClicked: root.close()
+        anchors.leftMargin: 16
+        anchors.rightMargin: 16
+        anchors.topMargin: 12
+        anchors.bottomMargin: 14
+        spacing: 10
 
-        Rectangle {
-            anchors.fill: parent
-            color: Qt.rgba(0, 0, 0, 0.45)
-        }
-    }
+        // Header
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 8
 
-    // ── Bento Liquid Glass Container ──────────────────────────
-    Rectangle {
-        id: modalCard
-        anchors.centerIn: parent
-        width: Math.min(parent.width - 64, modalLayout.implicitWidth + 32)
-        height: Math.min(parent.height - 80, modalLayout.implicitHeight + 32)
-        radius: Theme.cornerRadius
-        color: Theme.surfaceContainer
-        border.color: Theme.cardBorder
-        border.width: 1
-        focus: root.isOpen
-
-        // Block clicks from closing backdrop
-        MouseArea {
-            anchors.fill: parent
-            onClicked: {}
-        }
-
-        // 1px Specular Top Bevel
-        Rectangle {
-            anchors.top: parent.top
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.leftMargin: Theme.cornerRadius
-            anchors.rightMargin: Theme.cornerRadius
-            height: 1
-            color: Theme.cardBorder
-        }
-
-        Keys.onPressed: event => {
-            if (event.key === Qt.Key_Escape) {
-                root.close();
-                event.accepted = true;
-            } else if (event.key >= Qt.Key_1 && event.key <= Qt.Key_9) {
-                root.focusWorkspace(event.key - Qt.Key_0);
-                root.close();
-                event.accepted = true;
-            } else if (event.key === Qt.Key_Right || event.key === Qt.Key_Down || event.key === Qt.Key_Tab) {
-                root.moveSelection(1);
-                event.accepted = true;
-            } else if (event.key === Qt.Key_Left || event.key === Qt.Key_Up || event.key === Qt.Key_Backtab) {
-                root.moveSelection(-1);
-                event.accepted = true;
-            } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-                var flat = root.exposeData.flatWindows;
-                if (flat.length > 0) {
-                    var idx = Math.max(0, Math.min(flat.length - 1, root.selectedIndex));
-                    root.focusWindow(flat[idx].addr);
-                    root.close();
-                }
-                event.accepted = true;
-            }
-        }
-
-        ColumnLayout {
-            id: modalLayout
-            anchors.centerIn: parent
-            spacing: 14
-
-            // ── Header ────────────────────────────────────────
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: 8
-
-                Text {
-                    text: "󰕰"
-                    font.family: Theme.iconFont
-                    font.pixelSize: 18
-                    color: Theme.accent
-                }
-
-                Text {
-                    text: I18n.lang === "es" ? "Vista de ventanas" : "Window overview"
-                    font.family: Theme.fontDisplay
-                    font.pixelSize: Theme.fsTitle
-                    font.bold: true
-                    color: Theme.textPrimary
-                }
-
-                Item { Layout.fillWidth: true }
-
-                Text {
-                    text: I18n.lang === "es" ? "1-9 · Tab/Flechas · Enter · Esc" : "1-9 · Tab/Arrows · Enter · Esc"
-                    font.family: Theme.fontMono
-                    font.pixelSize: Theme.fsCaption
-                    color: Theme.textSecondary
-                }
-
-                Rectangle {
-                    Layout.preferredWidth: 24
-                    Layout.preferredHeight: 24
-                    radius: height / 2
-                    color: closeMouse.containsMouse ? Theme.surfaceHigh : Theme.surfaceLow
-                    border.color: Theme.cardBorder
-                    border.width: 0
-
-                    Text {
-                        anchors.centerIn: parent
-                        text: "✕"
-                        font.pixelSize: Theme.fsCaption
-                        color: closeMouse.containsMouse ? Theme.textPrimary : Theme.textSecondary
-                    }
-
-                    MouseArea {
-                        id: closeMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: root.close()
-                    }
-                }
+            Text {
+                text: "󰕰"
+                font.family: Theme.iconFont
+                font.pixelSize: 16
+                color: Theme.accent
             }
 
-            // ── Spatial Workspace Grid ────────────────────────
+            Text {
+                text: I18n.lang === "es" ? "Vista de ventanas" : "Window overview"
+                font.family: Theme.fontDisplay
+                font.pixelSize: Theme.fsTitle
+                font.bold: true
+                color: Theme.textPrimary
+            }
+
+            Item { Layout.fillWidth: true }
+        }
+
+        // Spatial Workspace Grid
+        Flickable {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            contentWidth: width
+            contentHeight: wsGrid.implicitHeight
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+
             GridLayout {
-                columns: Math.min(3, Math.max(1, root.exposeData.workspaces.length))
-                columnSpacing: 12
-                rowSpacing: 12
+                id: wsGrid
+                anchors.horizontalCenter: parent.horizontalCenter
+                columns: root.gridCols
+                columnSpacing: 10
+                rowSpacing: 10
 
                 Repeater {
                     model: root.exposeData.workspaces
@@ -399,11 +328,11 @@ PanelWindow {
                         required property int index
 
                         Layout.preferredWidth: root.cellWidth + 16
-                        Layout.preferredHeight: root.cellHeight + 38
+                        Layout.preferredHeight: root.cellHeight + 36
                         radius: Theme.radiusL
-                        color: Theme.surfaceLow
-                        border.color: wsCell.modelData.isActive ? Theme.accent : Theme.cardBorder
-                        border.width: wsCell.modelData.isActive ? 2 : 1
+                        color: Theme.cardBackground
+                        border.color: Theme.accent
+                        border.width: wsCell.modelData.isActive ? 2 : 0
 
                         MouseArea {
                             anchors.fill: parent
@@ -443,8 +372,10 @@ PanelWindow {
 
                                 Text {
                                     text: wsCell.modelData.isEmpty
-                                        ? "Vacío"
-                                        : (wsCell.modelData.windows.length + (wsCell.modelData.windows.length === 1 ? " ventana" : " ventanas"))
+                                        ? (I18n.lang === "es" ? "Vacío" : "Empty")
+                                        : (wsCell.modelData.windows.length + (I18n.lang === "es"
+                                            ? (wsCell.modelData.windows.length === 1 ? " ventana" : " ventanas")
+                                            : (wsCell.modelData.windows.length === 1 ? " window" : " windows")))
                                     font.family: Theme.fontDisplay
                                     font.pixelSize: Theme.fsCaption
                                     color: Theme.textSecondary
@@ -486,10 +417,8 @@ PanelWindow {
                                         height: winCard.modelData.h
                                         radius: Theme.radiusM
                                         color: Theme.surfaceHigh
-                                        border.color: (winCard.isSelected || winCard.isHovered || winCard.modelData.isActive)
-                                            ? Theme.accent
-                                            : Theme.cardBorder
-                                        border.width: (winCard.isSelected || winCard.modelData.isActive) ? 2 : 1
+                                        border.color: Theme.accent
+                                        border.width: (winCard.isSelected || winCard.modelData.isActive) ? 2 : (winCard.isHovered ? 1 : 0)
                                         clip: true
 
                                         ColumnLayout {
@@ -541,18 +470,15 @@ PanelWindow {
                                             }
                                         }
 
-                                        // Floating / Minimized badge
                                         Rectangle {
                                             visible: winCard.modelData.isFloating || winCard.modelData.isMinimized
                                             anchors.top: parent.top
                                             anchors.right: parent.right
                                             anchors.margins: 4
                                             width: stateTxt.implicitWidth + 6
-                                            height: 13
+                                            height: 16
                                             radius: Theme.radiusS
                                             color: Theme.surfaceContainer
-                                            border.color: Theme.cardBorder
-                                            border.width: 0
 
                                             Text {
                                                 id: stateTxt
