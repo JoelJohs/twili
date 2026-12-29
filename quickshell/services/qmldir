@@ -5,3 +5,4 @@ singleton KeybindsService 1.0 KeybindsService.qml
 singleton PolkitService 1.0 PolkitService.qml
 singleton NotesService 1.0 NotesService.qml
 singleton ShelfService 1.0 ShelfService.qml
+singleton SwitcherService 1.0 SwitcherService.qml

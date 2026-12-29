@@ -46,6 +46,7 @@ PanelWindow {
     readonly property bool isDisplayOpen: Popups.active === "display" && root._isTargetScreen
     readonly property bool isCaptureOpen: Popups.active === "capture" && root._isTargetScreen
     readonly property bool isOverviewOpen: Popups.active === "overview" && root._isTargetScreen
+    readonly property bool isSwitcherOpen: Popups.active === "switcher" && root._isTargetScreen
     readonly property bool isPolkitOpen: PolkitService.active && root._isFocusedMonitor
 
     onIsControlCenterOpenChanged: {
@@ -104,7 +105,7 @@ PanelWindow {
     property bool overlayLayerActive: false
     WlrLayershell.layer: root.overlayLayerActive ? WlrLayer.Overlay : WlrLayer.Top
     exclusionMode: ExclusionMode.Normal
-    readonly property bool needsExclusiveFocus: root.isPolkitOpen || root.isSessionOpen || root.isDisplayOpen || root.isCaptureOpen || root.isOverviewOpen || (root.isNotificationsOpen && root.notifPanelTab === "glyphs")
+    readonly property bool needsExclusiveFocus: root.isPolkitOpen || root.isSessionOpen || root.isDisplayOpen || root.isCaptureOpen || root.isOverviewOpen || root.isSwitcherOpen || (root.isNotificationsOpen && root.notifPanelTab === "glyphs")
     WlrLayershell.keyboardFocus: root.needsExclusiveFocus
         ? WlrKeyboardFocus.Exclusive
         : (isSurfaceExpanded ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None)
@@ -532,7 +533,7 @@ PanelWindow {
 
     readonly property bool isDashboardOpen: Popups.active === "dashboard" && root._isTargetScreen
     readonly property bool isMiniPlayerOpen: Popups.active === "miniplayer" && root._isTargetScreen
-    readonly property bool centerPanelOpen: root.isPolkitOpen || root.isDashboardOpen || root.isMiniPlayerOpen || root.isCaptureOpen || root.isOverviewOpen
+    readonly property bool centerPanelOpen: root.isPolkitOpen || root.isDashboardOpen || root.isMiniPlayerOpen || root.isCaptureOpen || root.isOverviewOpen || root.isSwitcherOpen
     readonly property bool _isFocusedMonitor: !screen || !Hyprland.focusedMonitor || Hyprland.focusedMonitor.name === screen.name
 
     // ── In-Notch OSD State (Volume / Brightness) ─────────────
@@ -670,6 +671,8 @@ PanelWindow {
         ? Math.min(480, Math.max(380, root.maxCenterSafeWidth))
         : (root.isDashboardOpen
             ? Theme.dashboardWidth
+            : root.isSwitcherOpen
+                ? (switcherLoader.item ? switcherLoader.item.preferredWidth : 280)
             : (root.isOverviewOpen
                 ? Math.min(root.maxCenterSafeWidth, overviewLoader.item ? overviewLoader.item.preferredWidth : Math.min(920, root.maxCenterSafeWidth))
                 : (root.isCaptureOpen
@@ -689,6 +692,8 @@ PanelWindow {
         ? (polkitLoader.item ? polkitLoader.item.preferredHeight : 260)
         : (root.isDashboardOpen
             ? Theme.dashboardHeight
+            : root.isSwitcherOpen
+                ? (switcherLoader.item ? switcherLoader.item.preferredHeight : 120)
             : (root.isOverviewOpen
                 ? (overviewLoader.item ? overviewLoader.item.preferredHeight : 280)
                 : (root.isCaptureOpen
@@ -1805,6 +1810,16 @@ PanelWindow {
                             item.maxSafeWidth = Qt.binding(function() { return root.maxCenterSafeWidth; });
                         }
                     }
+                }
+
+                // ── ALT+TAB SWITCHER ──
+                Loader {
+                    id: switcherLoader
+                    anchors.fill: parent
+                    active: root.isSwitcherOpen
+                    focus: root.isSwitcherOpen
+                    source: "popups/SwitcherModal.qml"
+                    onLoaded: item.maxSafeWidth = Qt.binding(function() { return root.maxCenterSafeWidth; })
                 }
 
                 // ── 1f. IN-NOTCH POLKIT AUTH DIALOG (41.1, highest priority) ──

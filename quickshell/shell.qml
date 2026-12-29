@@ -17,6 +17,9 @@ import "services"
 ShellRoot {
     id: root
 
+    // Singletons are lazy: create it now so it records window history before the first Alt+Tab
+    readonly property var _switcher: SwitcherService
+
     function focusedScreenName(): string {
         return Hyprland.focusedMonitor ? Hyprland.focusedMonitor.name : "";
     }
@@ -256,6 +259,11 @@ ShellRoot {
             Popups.close("overview");
         }
     }
+
+    // Alt+Tab: Hyprland sends these directly, without spawning a process (binds/windows.lua)
+    GlobalShortcut { name: "switcherNext"; description: "Next window"; onPressed: SwitcherService.step(1) }
+    GlobalShortcut { name: "switcherPrev"; description: "Previous window"; onPressed: SwitcherService.step(-1) }
+    GlobalShortcut { name: "switcherCommit"; description: "Focus the selected window"; onReleased: SwitcherService.commit() }
 
     IpcHandler {
         target: "display"

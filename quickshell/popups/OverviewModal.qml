@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Widgets
 import ".."
+import "../services"
 
 // ============================================================
 // Twili Shell - OverviewModal (In-Notch Center Island Window Overview)
@@ -90,16 +91,6 @@ Item {
         return s.startsWith("0x") ? s : ("0x" + s);
     }
 
-    function resolveIconName(appClass: string): string {
-        if (!appClass) return "";
-        var entry = DesktopEntries.heuristicLookup(appClass) || DesktopEntries.byId(appClass) || DesktopEntries.byId(appClass.toLowerCase());
-        if (entry && entry.icon) {
-            var p = Quickshell.iconPath(entry.icon, true);
-            if (p) return p;
-        }
-        return Quickshell.iconPath(appClass.toLowerCase(), true);
-    }
-
     readonly property var exposeData: {
         var wsList = Hyprland.workspaces ? Hyprland.workspaces.values : [];
         var topList = Hyprland.toplevels ? Hyprland.toplevels.values : [];
@@ -148,7 +139,7 @@ Item {
                 addr: addr,
                 title: top.title || cls,
                 appClass: cls,
-                iconName: root.resolveIconName(cls),
+                iconName: SwitcherService.iconFor(cls),
                 wsId: wsId,
                 x: px,
                 y: py,
@@ -214,15 +205,6 @@ Item {
         }
     }
 
-    function focusWindow(addr: string): void {
-        if (!addr) return;
-        if (Hyprland.usingLua) {
-            Hyprland.dispatch('hl.dsp.focus({ window = "address:' + addr + '" })');
-        } else {
-            Hyprland.dispatch("focuswindow address:" + addr);
-        }
-    }
-
     function closeWindow(addr: string): void {
         if (!addr) return;
         if (Hyprland.usingLua) {
@@ -265,7 +247,7 @@ Item {
             var flat = root.exposeData.flatWindows;
             if (flat.length > 0) {
                 var idx = Math.max(0, Math.min(flat.length - 1, root.selectedIndex));
-                root.focusWindow(flat[idx].addr);
+                SwitcherService.focusWindow(flat[idx].addr);
                 root.close();
             }
             event.accepted = true;
@@ -500,7 +482,7 @@ Item {
                                                 if (mouse.button === Qt.MiddleButton) {
                                                     root.closeWindow(winCard.modelData.addr);
                                                 } else {
-                                                    root.focusWindow(winCard.modelData.addr);
+                                                    SwitcherService.focusWindow(winCard.modelData.addr);
                                                     root.close();
                                                 }
                                             }
