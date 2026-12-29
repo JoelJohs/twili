@@ -41,6 +41,7 @@ PanelWindow {
     readonly property string controlCenterTab: Popups.controlCenterTab
     readonly property bool isNotificationsOpen: Popups.active === "notifications" && root._isTargetScreen
     readonly property string notifPanelTab: Popups.notifPanelTab
+    readonly property bool isSessionOpen: Popups.active === "session" && root._isTargetScreen
 
     onIsControlCenterOpenChanged: {
         if (root.isControlCenterOpen) root.dismissBanner();
@@ -79,17 +80,20 @@ PanelWindow {
     }
 
     function toggleSessionMenu(): void {
-        Popups.toggle("session");
+        Popups.toggle("session", root._screenName || root._focusedScreenName());
     }
 
     function openSessionMenu(): void {
-        Popups.open("session");
+        Popups.open("session", root._screenName || root._focusedScreenName());
     }
 
     WlrLayershell.namespace: "twili:bar"
     WlrLayershell.layer: WlrLayer.Top
     exclusionMode: ExclusionMode.Normal
-    WlrLayershell.keyboardFocus: isSurfaceExpanded ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+    readonly property bool needsExclusiveFocus: root.isSessionOpen
+    WlrLayershell.keyboardFocus: root.needsExclusiveFocus
+        ? WlrKeyboardFocus.Exclusive
+        : (isSurfaceExpanded ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None)
 
     anchors {
         top: true
@@ -100,7 +104,7 @@ PanelWindow {
     property var activeTrayMenuHandle: null
     property var trayMenuStack: []
     property real activeTrayMenuX: 0
-    readonly property bool isSurfaceExpanded: (morphOverlay && morphOverlay.isOpen) || root.isControlCenterOpen || root.isNotificationsOpen || root.isDashboardOpen || root.isMiniPlayerOpen || root.activeTrayMenuHandle !== null
+    readonly property bool isSurfaceExpanded: (morphOverlay && morphOverlay.isOpen) || root.isControlCenterOpen || root.isNotificationsOpen || root.isDashboardOpen || root.isMiniPlayerOpen || root.isSessionOpen || root.activeTrayMenuHandle !== null
     property bool focusHovered: false
     property bool focusGraceActive: false
     readonly property bool anyPopupOpen: root.isSurfaceExpanded || Popups.active !== ""
@@ -162,10 +166,10 @@ PanelWindow {
 
     mask: Region {
         item: isSurfaceExpanded
-            ? ((root.isControlCenterOpen || root.isNotificationsOpen || root.isDashboardOpen || root.isMiniPlayerOpen || root.activeTrayMenuHandle !== null) ? ccBackdrop : morphOverlay.backdropAreaItem)
+            ? ((root.isControlCenterOpen || root.isNotificationsOpen || root.isDashboardOpen || root.isMiniPlayerOpen || root.isSessionOpen || root.activeTrayMenuHandle !== null) ? ccBackdrop : morphOverlay.backdropAreaItem)
             : (root._barInteractive ? leftNotch : (ConfigService.focusModeHoverExpand ? topEdgeTrigger : null))
         Region {
-            item: isSurfaceExpanded ? (root.isMiniPlayerOpen ? centerNotch : null) : (root._barInteractive ? centerNotch : null)
+            item: isSurfaceExpanded ? (root.isSessionOpen ? leftNotch : (root.isMiniPlayerOpen ? centerNotch : null)) : (root._barInteractive ? centerNotch : null)
         }
         Region {
             item: isSurfaceExpanded ? ((root.isControlCenterOpen || root.isNotificationsOpen) ? rightNotch : null) : (root._barInteractive ? rightNotch : null)
@@ -205,8 +209,8 @@ PanelWindow {
         id: ccBackdrop
         anchors.fill: parent
         color: "transparent"
-        enabled: root.isControlCenterOpen || root.isNotificationsOpen || root.isDashboardOpen || root.isMiniPlayerOpen || root.activeTrayMenuHandle !== null
-        visible: root.isControlCenterOpen || root.isNotificationsOpen || root.isDashboardOpen || root.isMiniPlayerOpen || root.activeTrayMenuHandle !== null
+        enabled: root.isControlCenterOpen || root.isNotificationsOpen || root.isDashboardOpen || root.isMiniPlayerOpen || root.isSessionOpen || root.activeTrayMenuHandle !== null
+        visible: root.isControlCenterOpen || root.isNotificationsOpen || root.isDashboardOpen || root.isMiniPlayerOpen || root.isSessionOpen || root.activeTrayMenuHandle !== null
 
         MouseArea {
             anchors.fill: parent
@@ -473,12 +477,14 @@ PanelWindow {
     }
 
     // ── Brain_Shell Seamless Notch Dimensions ────────────────
-    property int lWidth: Math.max(
-        Theme.lNotchMinWidth,
-        Math.min(Theme.lNotchMaxWidth, leftIsland.implicitWidth + Theme.notchPadding * 2)
-    )
+    property int lWidth: root.isSessionOpen
+        ? Math.min(560, Math.max(440, root.width - 40))
+        : Math.max(
+            Theme.lNotchMinWidth,
+            Math.min(Theme.lNotchMaxWidth, leftIsland.implicitWidth + Theme.notchPadding * 2)
+        )
 
-    property int lHeight: Theme.notchHeight
+    property int lHeight: root.isSessionOpen ? 180 : Theme.notchHeight
 
     Behavior on lWidth {
         NumberAnimation { duration: Theme.animNormal; easing.type: Easing.OutCubic }
@@ -925,6 +931,9 @@ PanelWindow {
                     anchors.left: parent.left
                     width: parent.width
                     height: Theme.notchHeight
+                    opacity: root.isSessionOpen ? 0.0 : 1.0
+                    visible: opacity > 0.01
+                    Behavior on opacity { NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
 
                     RowLayout {
                         id: leftIsland
@@ -1232,6 +1241,22 @@ PanelWindow {
                         }
                     } // leftIsland
             } // restingLeftContainer
+
+                // 2. ESTADO EXPANDIDO: Menú de sesión / apagado (39.1)
+                Loader {
+                    id: sessionLoader
+                    anchors.fill: parent
+                    active: root.isSessionOpen
+                    opacity: root.isSessionOpen ? 1.0 : 0.0
+                    visible: opacity > 0.01
+                    source: "popups/SessionModal.qml"
+                    Behavior on opacity { NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
+                    onLoaded: {
+                        if (item) {
+                            item.active = Qt.binding(function() { return root.isSessionOpen; });
+                        }
+                    }
+                }
 
             }
 

@@ -1,70 +1,40 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
-import Quickshell.Wayland
 import Quickshell.Io
 import ".."
 
 // ============================================================
-// Twili Shell - SessionModal (Powermenu / Session Bento Modal)
-// Features:
-// - Bento Liquid Glass centered dialog (zero FBOs).
-// - Zero-fork uptime telemetry via FileView on /proc/uptime.
-// - 5 interactive action cards: Lock, Suspend, Logout, Reboot, Shutdown.
-// - Anti-misclick confirmation for destructive actions.
-// - Full keyboard navigation (Arrows, Tab, Enter, Direct keys, Esc).
-// - IPC trigger via target: "session".
+// Twili Shell - SessionModal (In-Notch Left Island Session Panel)
+// Born directly from leftNotch via Bar.qml (no separate window/card).
+// - 5 actions in a row: Lock, Suspend, Logout, Reboot, Shutdown.
+// - User & uptime in one header line.
+// - Destructive actions require a 2nd press within 4 s ("Pulsa otra vez").
+// - Ignores key auto-repeat so holding the open shortcut never fires anything.
 // ============================================================
 
-PanelWindow {
+Item {
     id: root
+    objectName: "session_panel"
 
-    readonly property bool sessionVisible: Popups.active === "session"
-    property bool windowVisible: false
+    property bool active: false
     property string pendingConfirmId: ""
     property int focusedIndex: 0
     property string uptimeString: "--"
 
-    onSessionVisibleChanged: {
-        if (root.sessionVisible) {
-            closeTimer.stop();
+    focus: true
+
+    onActiveChanged: {
+        if (root.active) {
             root.pendingConfirmId = "";
             root.focusedIndex = 0;
             root.reloadUptime();
-            root.windowVisible = true;
-            cardBody.forceActiveFocus();
+            Qt.callLater(function() {
+                if (root.active) root.forceActiveFocus();
+            });
         } else {
             confirmTimer.stop();
             root.pendingConfirmId = "";
-            closeTimer.restart();
-        }
-    }
-
-    WlrLayershell.namespace: "twili:session"
-    WlrLayershell.layer: WlrLayer.Overlay
-    exclusionMode: ExclusionMode.Ignore
-    WlrLayershell.keyboardFocus: root.sessionVisible ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
-
-    anchors {
-        top: true
-        bottom: true
-        left: true
-        right: true
-    }
-
-    color: "transparent"
-    visible: root.sessionVisible || root.windowVisible
-
-    mask: Region {
-        item: (root.sessionVisible || root.windowVisible) ? backdropArea : null
-    }
-
-    Timer {
-        id: closeTimer
-        interval: 180
-        repeat: false
-        onTriggered: {
-            root.windowVisible = false;
         }
     }
 
@@ -78,9 +48,7 @@ PanelWindow {
         id: confirmTimer
         interval: 4000
         repeat: false
-        onTriggered: {
-            root.pendingConfirmId = "";
-        }
+        onTriggered: root.pendingConfirmId = ""
     }
 
     readonly property var actions: [
@@ -114,16 +82,8 @@ PanelWindow {
         }
     }
 
-    function open() {
-        Popups.open("session");
-    }
-
     function close() {
         Popups.close("session");
-    }
-
-    function toggle() {
-        Popups.toggle("session");
     }
 
     function triggerAction(item) {
@@ -131,6 +91,7 @@ PanelWindow {
         if (item.critical) {
             if (root.pendingConfirmId === item.id) {
                 root.pendingConfirmId = "";
+                confirmTimer.stop();
                 root.close();
                 Quickshell.execDetached(item.command);
             } else {
@@ -143,329 +104,198 @@ PanelWindow {
         }
     }
 
-    IpcHandler {
-        target: "session"
-        function toggle() { root.toggle(); }
-        function open() { root.open(); }
-        function close() { root.close(); }
-        function show() { root.open(); }
-        function hide() { root.close(); }
+    Keys.onPressed: event => {
+        if (!root.active) return;
+        // Ignore held keys (e.g. holding the shortcut that opened the panel)
+        if (event.isAutoRepeat) {
+            event.accepted = true;
+            return;
+        }
+        if (event.modifiers & Qt.MetaModifier) return;
+
+        if (event.key === Qt.Key_Escape) {
+            if (root.pendingConfirmId !== "") {
+                root.pendingConfirmId = "";
+                confirmTimer.stop();
+            } else {
+                root.close();
+            }
+            event.accepted = true;
+        } else if (event.key === Qt.Key_Left || event.key === Qt.Key_Backtab) {
+            root.focusedIndex = (root.focusedIndex + root.actions.length - 1) % root.actions.length;
+            root.pendingConfirmId = "";
+            confirmTimer.stop();
+            event.accepted = true;
+        } else if (event.key === Qt.Key_Right || event.key === Qt.Key_Tab) {
+            root.focusedIndex = (root.focusedIndex + 1) % root.actions.length;
+            root.pendingConfirmId = "";
+            confirmTimer.stop();
+            event.accepted = true;
+        } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+            root.triggerAction(root.actions[root.focusedIndex]);
+            event.accepted = true;
+        } else if (event.key === Qt.Key_L) {
+            root.focusedIndex = 0;
+            root.triggerAction(root.actions[0]);
+            event.accepted = true;
+        } else if (event.key === Qt.Key_S) {
+            root.focusedIndex = 1;
+            root.triggerAction(root.actions[1]);
+            event.accepted = true;
+        } else if (event.key === Qt.Key_E) {
+            root.focusedIndex = 2;
+            root.triggerAction(root.actions[2]);
+            event.accepted = true;
+        } else if (event.key === Qt.Key_R) {
+            root.focusedIndex = 3;
+            root.triggerAction(root.actions[3]);
+            event.accepted = true;
+        } else if (event.key === Qt.Key_P) {
+            root.focusedIndex = 4;
+            root.triggerAction(root.actions[4]);
+            event.accepted = true;
+        }
     }
 
-    // ── Full-Screen Backdrop Area ────────────────────────────
-    MouseArea {
-        id: backdropArea
+    ColumnLayout {
         anchors.fill: parent
-        onClicked: root.close()
+        anchors.leftMargin: 16
+        anchors.rightMargin: 16
+        anchors.topMargin: 12
+        anchors.bottomMargin: 14
+        spacing: 12
 
-        Rectangle {
-            anchors.fill: parent
-            color: Qt.rgba(0.0, 0.0, 0.0, 0.55)
-        }
-    }
+        // Single-line header: icon, user@host, uptime
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 8
 
-    // ── Centered Bento Liquid Glass Card ─────────────────────
-    Rectangle {
-        id: cardBody
-        anchors.centerIn: parent
-        width: 630
-        height: cardCol.implicitHeight + 36
-        radius: Theme.cornerRadius
-        color: Qt.rgba(Theme.surfaceContainer.r, Theme.surfaceContainer.g, Theme.surfaceContainer.b, 0.94)
-        border.width: 1
-        border.color: Theme.cardBorder
+            Text {
+                text: "󰣇"
+                font.family: Theme.iconFont
+                font.pixelSize: 15
+                color: Theme.accent
+            }
 
-        // 1px Specular Top Bevel Highlight
-        Rectangle {
-            anchors.top: parent.top
-            anchors.left: parent.left
-            anchors.right: parent.right
-            height: 1
-            radius: Theme.cornerRadius
-            color: Theme.cardBorder
-        }
+            Text {
+                text: root.userHost
+                font.family: Theme.fontDisplay
+                font.pixelSize: Theme.fsBody
+                font.weight: Font.DemiBold
+                color: Theme.textPrimary
+                elide: Text.ElideRight
+            }
 
-        scale: root.sessionVisible ? 1.0 : 0.95
-        opacity: root.sessionVisible ? 1.0 : 0.0
+            Text {
+                text: "·"
+                font.pixelSize: Theme.fsLabel
+                color: Theme.textMuted
+            }
 
-        Behavior on scale {
-            NumberAnimation { duration: Theme.animNormal; easing.type: Easing.OutCubic }
-        }
-
-        Behavior on opacity {
-            NumberAnimation { duration: Theme.animNormal; easing.type: Easing.OutCubic }
-        }
-
-        focus: true
-        Keys.onPressed: event => {
-            if (event.key === Qt.Key_Escape) {
-                if (root.pendingConfirmId !== "") {
-                    root.pendingConfirmId = "";
-                    confirmTimer.stop();
-                } else {
-                    root.close();
-                }
-                event.accepted = true;
-            } else if (event.key === Qt.Key_Left) {
-                root.focusedIndex = (root.focusedIndex + 4) % root.actions.length;
-                root.pendingConfirmId = "";
-                event.accepted = true;
-            } else if (event.key === Qt.Key_Right || event.key === Qt.Key_Tab) {
-                root.focusedIndex = (root.focusedIndex + 1) % root.actions.length;
-                root.pendingConfirmId = "";
-                event.accepted = true;
-            } else if (event.key === Qt.Key_Backtab) {
-                root.focusedIndex = (root.focusedIndex + 4) % root.actions.length;
-                root.pendingConfirmId = "";
-                event.accepted = true;
-            } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-                root.triggerAction(root.actions[root.focusedIndex]);
-                event.accepted = true;
-            } else if (event.key === Qt.Key_L) {
-                root.focusedIndex = 0;
-                root.triggerAction(root.actions[0]);
-                event.accepted = true;
-            } else if (event.key === Qt.Key_S) {
-                root.focusedIndex = 1;
-                root.triggerAction(root.actions[1]);
-                event.accepted = true;
-            } else if (event.key === Qt.Key_E) {
-                root.focusedIndex = 2;
-                root.triggerAction(root.actions[2]);
-                event.accepted = true;
-            } else if (event.key === Qt.Key_R) {
-                root.focusedIndex = 3;
-                root.triggerAction(root.actions[3]);
-                event.accepted = true;
-            } else if (event.key === Qt.Key_P) {
-                root.focusedIndex = 4;
-                root.triggerAction(root.actions[4]);
-                event.accepted = true;
+            Text {
+                Layout.fillWidth: true
+                text: I18n.t("session_uptime") + ": " + root.uptimeString
+                font.family: Theme.fontMono
+                font.pixelSize: Theme.fsLabel
+                color: Theme.textSecondary
+                elide: Text.ElideRight
             }
         }
 
-        // Prevent mouse clicks on card from bubbling to backdrop
-        MouseArea {
-            anchors.fill: parent
-        }
+        // 5 actions in a row
+        RowLayout {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            spacing: 8
 
-        ColumnLayout {
-            id: cardCol
-            anchors.top: parent.top
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.margins: 18
-            spacing: 16
+            Repeater {
+                model: root.actions
 
-            // ── Header: Identity, Uptime & Close Button ──────
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: 8
+                delegate: Rectangle {
+                    id: actionCard
+                    required property var modelData
+                    required property int index
 
-                Text {
-                    text: "󰣇"
-                    font.family: Theme.iconFont
-                    font.pixelSize: 16
-                    color: Theme.accent
-                }
+                    readonly property bool isFocused: root.focusedIndex === actionCard.index
+                    readonly property bool isPending: root.pendingConfirmId === actionCard.modelData.id
 
-                Text {
-                    text: root.userHost
-                    font.family: Theme.fontDisplay
-                    font.pixelSize: Theme.fsBody
-                    font.weight: Font.DemiBold
-                    color: Theme.textPrimary
-                }
-
-                Text {
-                    text: "•"
-                    font.pixelSize: Theme.fsLabel
-                    color: Theme.textSecondary
-                }
-
-                Text {
-                    text: I18n.t("session_uptime") + ": " + root.uptimeString
-                    font.family: Theme.fontMono
-                    font.pixelSize: Theme.fsLabel
-                    color: Theme.textSecondary
-                }
-
-                Item {
                     Layout.fillWidth: true
-                }
+                    Layout.fillHeight: true
+                    radius: Theme.radiusL
+                    Accessible.role: Accessible.Button
+                    Accessible.name: actionCard.isPending
+                        ? (I18n.lang === "es" ? "Pulsa otra vez" : "Press again")
+                        : actionCard.modelData.label
 
-                Rectangle {
-                    Layout.preferredWidth: 26
-                    Layout.preferredHeight: 26
-                    radius: height / 2
-                    color: closeHover.hovered ? Theme.itemHover : "transparent"
+                    color: actionCard.isPending
+                        ? Theme.error
+                        : (actionCard.isFocused || cardHover.hovered ? Theme.surfaceHigh : Theme.cardBackground)
 
-                    Text {
+                    border.width: (actionCard.isFocused && !actionCard.isPending) ? 2 : 0
+                    border.color: Theme.accent
+
+                    Behavior on color { ColorAnimation { duration: Theme.animFast } }
+
+                    ColumnLayout {
                         anchors.centerIn: parent
-                        text: "✕"
-                        font.family: Theme.fontDisplay
-                        font.pixelSize: Theme.fsLabel
-                        color: Theme.textSecondary
+                        width: parent.width - 10
+                        spacing: 6
+
+                        Text {
+                            Layout.alignment: Qt.AlignHCenter
+                            text: actionCard.modelData.icon
+                            font.family: Theme.iconFont
+                            font.pixelSize: 28
+                            color: actionCard.isPending
+                                ? Theme.textOnPrimary
+                                : (actionCard.isFocused ? Theme.accent : Theme.textPrimary)
+                        }
+
+                        Text {
+                            Layout.fillWidth: true
+                            horizontalAlignment: Text.AlignHCenter
+                            text: actionCard.isPending
+                                ? (I18n.lang === "es" ? "Pulsa otra vez" : "Press again")
+                                : actionCard.modelData.label
+                            font.family: Theme.fontDisplay
+                            font.pixelSize: Theme.fsCaption
+                            font.weight: Font.DemiBold
+                            color: actionCard.isPending ? Theme.textOnPrimary : Theme.textPrimary
+                            elide: Text.ElideRight
+                        }
+
+                        Rectangle {
+                            Layout.alignment: Qt.AlignHCenter
+                            implicitHeight: 20
+                            implicitWidth: 28
+                            radius: Theme.radiusS
+                            color: actionCard.isPending
+                                ? Qt.rgba(Theme.textOnPrimary.r, Theme.textOnPrimary.g, Theme.textOnPrimary.b, 0.20)
+                                : (actionCard.isFocused ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.22) : Theme.itemHover)
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: actionCard.modelData.key
+                                font.family: Theme.fontMono
+                                font.pixelSize: Theme.fsCaption
+                                font.weight: Font.Bold
+                                color: actionCard.isPending
+                                    ? Theme.textOnPrimary
+                                    : (actionCard.isFocused ? Theme.accent : Theme.textSecondary)
+                            }
+                        }
                     }
 
                     HoverHandler {
-                        id: closeHover
+                        id: cardHover
                         cursorShape: Qt.PointingHandCursor
+                        onHoveredChanged: {
+                            if (cardHover.hovered) root.focusedIndex = actionCard.index;
+                        }
                     }
 
                     TapHandler {
-                        onTapped: root.close()
-                    }
-                }
-            }
-
-            // Subtle divider
-            Rectangle {
-                Layout.fillWidth: true
-                Layout.preferredHeight: 1
-                color: Theme.cardBorder
-            }
-
-            // ── 5 Action Cards (Repeater) ────────────────────
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: 10
-
-                Repeater {
-                    model: root.actions
-
-                    delegate: Rectangle {
-                        id: actionCard
-                        required property var modelData
-                        required property int index
-
-                        readonly property bool isFocused: root.focusedIndex === actionCard.index
-                        readonly property bool isPending: root.pendingConfirmId === actionCard.modelData.id
-
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: 124
-                        radius: Theme.radiusL
-
-                        color: actionCard.isPending
-                            ? Qt.rgba(Theme.error.r, Theme.error.g, Theme.error.b, 0.22)
-                            : (actionCard.isFocused || cardHover.hovered ? Theme.surfaceHigh : Theme.cardBackground)
-
-                        border.width: (actionCard.isFocused || actionCard.isPending) ? 2 : 1
-                        border.color: actionCard.isPending
-                            ? Theme.error
-                            : (actionCard.isFocused ? Theme.accent : Theme.cardBorder)
-
-                        scale: cardHover.hovered ? 1.02 : 1.0
-
-                        Behavior on color {
-                            ColorAnimation { duration: Theme.animFast }
-                        }
-                        Behavior on border.color {
-                            ColorAnimation { duration: Theme.animFast }
-                        }
-                        Behavior on scale {
-                            NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic }
-                        }
-
-                        ColumnLayout {
-                            anchors.fill: parent
-                            anchors.margins: 10
-                            spacing: 8
-
-                            Text {
-                                Layout.alignment: Qt.AlignHCenter
-                                text: actionCard.modelData.icon
-                                font.family: Theme.iconFont
-                                font.pixelSize: 30
-                                color: actionCard.isPending
-                                    ? Theme.error
-                                    : (actionCard.isFocused ? Theme.accent : Theme.textPrimary)
-                            }
-
-                            Text {
-                                Layout.alignment: Qt.AlignHCenter
-                                text: actionCard.modelData.label
-                                font.family: Theme.fontDisplay
-                                font.pixelSize: Theme.fsCaption
-                                font.weight: Font.DemiBold
-                                color: actionCard.isPending ? Theme.error : Theme.textPrimary
-                            }
-
-                            // Physical Keycap Badge
-                            Rectangle {
-                                Layout.alignment: Qt.AlignHCenter
-                                Layout.preferredHeight: 20
-                                Layout.preferredWidth: 32
-                                radius: Theme.radiusS
-                                color: actionCard.isPending
-                                    ? Theme.error
-                                    : (actionCard.isFocused ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.25) : Theme.surfaceLow)
-                                border.width: 1
-                                border.color: actionCard.isPending ? Theme.error : Theme.cardBorder
-
-                                Text {
-                                    anchors.centerIn: parent
-                                    text: actionCard.modelData.key
-                                    font.family: Theme.fontMono
-                                    font.pixelSize: Theme.fsCaption
-                                    font.weight: Font.Bold
-                                    color: actionCard.isPending
-                                        ? Theme.textOnPrimary
-                                        : (actionCard.isFocused ? Theme.accent : Theme.textSecondary)
-                                }
-                            }
-                        }
-
-                        HoverHandler {
-                            id: cardHover
-                            cursorShape: Qt.PointingHandCursor
-                            onHoveredChanged: {
-                                if (cardHover.hovered) {
-                                    root.focusedIndex = actionCard.index;
-                                }
-                            }
-                        }
-
-                        TapHandler {
-                            onTapped: root.triggerAction(actionCard.modelData)
-                        }
-                    }
-                }
-            }
-
-            // ── Footer Hint / Confirmation Bar ───────────────
-            Rectangle {
-                Layout.fillWidth: true
-                Layout.preferredHeight: 28
-                radius: Theme.radiusS
-                color: root.pendingConfirmId !== ""
-                    ? Qt.rgba(Theme.error.r, Theme.error.g, Theme.error.b, 0.16)
-                    : "transparent"
-
-                Behavior on color {
-                    ColorAnimation { duration: Theme.animFast }
-                }
-
-                RowLayout {
-                    anchors.centerIn: parent
-                    spacing: 6
-
-                    Text {
-                        visible: root.pendingConfirmId !== ""
-                        text: "⚠"
-                        font.family: Theme.iconFont
-                        font.pixelSize: 12
-                        color: Theme.error
-                    }
-
-                    Text {
-                        text: root.pendingConfirmId !== ""
-                            ? I18n.t("session_confirm")
-                            : I18n.t("session_nav_hint")
-                        font.family: Theme.fontDisplay
-                        font.pixelSize: Theme.fsCaption
-                        font.weight: root.pendingConfirmId !== "" ? Font.Bold : Font.Normal
-                        color: root.pendingConfirmId !== "" ? Theme.error : Theme.textSecondary
+                        onTapped: root.triggerAction(actionCard.modelData)
                     }
                 }
             }

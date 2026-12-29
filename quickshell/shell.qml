@@ -37,7 +37,7 @@ ShellRoot {
         }
 
         function toggleSession(): void {
-            Popups.toggle("session");
+            Popups.toggle("session", root.focusedScreenName());
         }
 
         function toggleWorkspace(): void {
@@ -195,6 +195,30 @@ ShellRoot {
     }
 
     IpcHandler {
+        target: "session"
+
+        function toggle(): void {
+            Popups.toggle("session", root.focusedScreenName());
+        }
+
+        function open(): void {
+            Popups.open("session", root.focusedScreenName());
+        }
+
+        function show(): void {
+            Popups.open("session", root.focusedScreenName());
+        }
+
+        function close(): void {
+            Popups.close("session");
+        }
+
+        function hide(): void {
+            Popups.close("session");
+        }
+    }
+
+    IpcHandler {
         target: "capture"
 
         function toggle(): void {
@@ -254,10 +278,6 @@ ShellRoot {
 
     CaptureModal {
         id: captureModalOverlay
-    }
-
-    SessionModal {
-        id: sessionMenuOverlay
     }
 
     GlyphPicker {
