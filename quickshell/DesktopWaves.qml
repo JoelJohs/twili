@@ -2,9 +2,9 @@
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
-import Quickshell.Hyprland
 import "."
 import "services"
+import "components"
 
 // ============================================================
 // Twili Shell - DesktopWaves (41.3)
@@ -24,26 +24,11 @@ Item {
 
     readonly property bool onBatteryDischarging: ShellState.hasBattery && !BatteryService.isCharging
 
-    readonly property bool workspaceEmpty: {
-        if (!root.screen || !Hyprland.workspaces || !Hyprland.toplevels) return false;
-        var mon = Hyprland.monitorFor(root.screen);
-        var wsId = (mon && mon.activeWorkspace) ? mon.activeWorkspace.id : -1;
-        if (wsId <= 0) return false;
-        var tops = Hyprland.toplevels.values || [];
-        for (var i = 0; i < tops.length; i++) {
-            var top = tops[i];
-            if (!top) continue;
-            var ipc = top.lastIpcObject || {};
-            if (ipc.hidden) continue;
-            var ws = top.workspace || ipc.workspace;
-            if (ws && ws.id === wsId) return false;
-        }
-        return true;
-    }
+    EmptyWorkspace { id: ws; screen: root.screen }
 
     readonly property bool shouldExist: ConfigService.desktopWavesEnabled
         && CavaService.isAudioActive
-        && root.workspaceEmpty
+        && ws.empty
         && !ConfigService.gamerModeActive
         && !ShellState.screenLocked
         && !Theme.reduceMotion

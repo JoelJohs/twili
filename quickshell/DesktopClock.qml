@@ -4,10 +4,12 @@ import Quickshell
 import Quickshell.Wayland
 import "."
 import "services"
+import "components"
 
 // ============================================================
 // Twili Shell - DesktopClock (41.2)
-// Bottom-layer desktop clock & single-line date, one per monitor.
+// Bottom-layer two-line desktop clock & date, one per monitor (same signature as the lock screen).
+// - Only on workspaces without windows; its timer stops while hidden.
 // - No focus, no pointer input (empty mask: Region {}).
 // - Updates once per minute aligned to :00 (avoids blur.xray churn).
 // - Hidden in gamer mode or when disabled in Appearance settings.
@@ -18,7 +20,11 @@ PanelWindow {
     id: root
     objectName: "desktop_clock_window"
 
+    EmptyWorkspace { id: ws; screen: root.screen }
+
+    readonly property int digitSize: Math.round((root.screen ? root.screen.height : 1080) * 0.17)
     readonly property bool shouldShow: ConfigService.desktopClockEnabled
+        && ws.empty
         && !ConfigService.gamerModeActive
         && !ShellState.screenLocked
 
@@ -97,23 +103,42 @@ PanelWindow {
         anchors.left: parent.left
         anchors.bottom: parent.bottom
         spacing: 2
+        opacity: root.shouldShow ? 1.0 : 0.0
+        Behavior on opacity { NumberAnimation { duration: Theme.animDurationSlow; easing.type: Easing.OutCubic } }
 
-        Text {
-            objectName: "desktop_clock_time"
-            text: Qt.formatDateTime(root.now, "HH:mm")
-            font.family: Theme.fontDisplay
-            font.pixelSize: 64
-            font.weight: Font.Bold
-            color: Theme.textPrimary
-            style: Text.Outline
-            styleColor: root.shadowColor
+        Column {
+            spacing: -Math.round(root.digitSize * 0.175)
+
+            Text {
+                objectName: "desktop_clock_hours"
+                text: Qt.formatDateTime(root.now, "HH")
+                font.family: Theme.fontDisplay
+                font.pixelSize: root.digitSize
+                font.weight: Font.Bold
+                lineHeight: 0.90
+                color: Theme.textPrimary
+                style: Text.Outline
+                styleColor: root.shadowColor
+            }
+
+            Text {
+                objectName: "desktop_clock_minutes"
+                text: Qt.formatDateTime(root.now, "mm")
+                font.family: Theme.fontDisplay
+                font.pixelSize: root.digitSize
+                font.weight: Font.Light
+                lineHeight: 0.90
+                color: Theme.accent
+                style: Text.Outline
+                styleColor: root.shadowColor
+            }
         }
 
         Text {
             objectName: "desktop_clock_date"
             text: root.formatDateLine(root.now)
             font.family: Theme.fontDisplay
-            font.pixelSize: Theme.fsTitle
+            font.pixelSize: Theme.fsHeading
             font.weight: Font.Medium
             color: Theme.textPrimary
             style: Text.Outline
