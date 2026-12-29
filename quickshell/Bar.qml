@@ -45,6 +45,7 @@ PanelWindow {
     readonly property bool isDisplayOpen: Popups.active === "display" && root._isTargetScreen
     readonly property bool isCaptureOpen: Popups.active === "capture" && root._isTargetScreen
     readonly property bool isOverviewOpen: Popups.active === "overview" && root._isTargetScreen
+    readonly property bool isPolkitOpen: PolkitService.active && root._isFocusedMonitor
 
     onIsControlCenterOpenChanged: {
         if (root.isControlCenterOpen) root.dismissBanner();
@@ -96,7 +97,7 @@ PanelWindow {
     property bool overlayLayerActive: false
     WlrLayershell.layer: root.overlayLayerActive ? WlrLayer.Overlay : WlrLayer.Top
     exclusionMode: ExclusionMode.Normal
-    readonly property bool needsExclusiveFocus: root.isSessionOpen || root.isDisplayOpen || root.isCaptureOpen || root.isOverviewOpen || (root.isNotificationsOpen && root.notifPanelTab === "glyphs")
+    readonly property bool needsExclusiveFocus: root.isPolkitOpen || root.isSessionOpen || root.isDisplayOpen || root.isCaptureOpen || root.isOverviewOpen || (root.isNotificationsOpen && root.notifPanelTab === "glyphs")
     WlrLayershell.keyboardFocus: root.needsExclusiveFocus
         ? WlrKeyboardFocus.Exclusive
         : (isSurfaceExpanded ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None)
@@ -131,7 +132,7 @@ PanelWindow {
     property var activeTrayMenuHandle: null
     property var trayMenuStack: []
     property real activeTrayMenuX: 0
-    readonly property bool isSurfaceExpanded: (morphOverlay && morphOverlay.isOpen) || root.isControlCenterOpen || root.isNotificationsOpen || root.isDashboardOpen || root.isMiniPlayerOpen || root.isSessionOpen || root.isDisplayOpen || root.isCaptureOpen || root.isOverviewOpen || root.activeTrayMenuHandle !== null
+    readonly property bool isSurfaceExpanded: (morphOverlay && morphOverlay.isOpen) || root.isControlCenterOpen || root.isNotificationsOpen || root.isDashboardOpen || root.isMiniPlayerOpen || root.isSessionOpen || root.isDisplayOpen || root.isCaptureOpen || root.isOverviewOpen || root.isPolkitOpen || root.activeTrayMenuHandle !== null
     property bool focusHovered: false
     property bool focusGraceActive: false
     readonly property bool anyPopupOpen: root.isSurfaceExpanded || Popups.active !== ""
@@ -193,10 +194,10 @@ PanelWindow {
 
     mask: Region {
         item: isSurfaceExpanded
-            ? ((root.isControlCenterOpen || root.isNotificationsOpen || root.isDashboardOpen || root.isMiniPlayerOpen || root.isSessionOpen || root.isDisplayOpen || root.isCaptureOpen || root.isOverviewOpen || root.activeTrayMenuHandle !== null) ? ccBackdrop : morphOverlay.backdropAreaItem)
+            ? ((root.isControlCenterOpen || root.isNotificationsOpen || root.isDashboardOpen || root.isMiniPlayerOpen || root.isSessionOpen || root.isDisplayOpen || root.isCaptureOpen || root.isOverviewOpen || root.isPolkitOpen || root.activeTrayMenuHandle !== null) ? ccBackdrop : morphOverlay.backdropAreaItem)
             : (root._barInteractive ? leftNotch : (ConfigService.focusModeHoverExpand ? topEdgeTrigger : null))
         Region {
-            item: isSurfaceExpanded ? (root.isSessionOpen ? leftNotch : ((root.isMiniPlayerOpen || root.isCaptureOpen || root.isOverviewOpen) ? centerNotch : null)) : (root._barInteractive ? centerNotch : null)
+            item: isSurfaceExpanded ? (root.isSessionOpen ? leftNotch : ((root.isMiniPlayerOpen || root.isCaptureOpen || root.isOverviewOpen || root.isPolkitOpen) ? centerNotch : null)) : (root._barInteractive ? centerNotch : null)
         }
         Region {
             item: isSurfaceExpanded ? ((root.isControlCenterOpen || root.isNotificationsOpen || root.isDisplayOpen) ? rightNotch : null) : (root._barInteractive ? rightNotch : null)
@@ -236,12 +237,13 @@ PanelWindow {
         id: ccBackdrop
         anchors.fill: parent
         color: "transparent"
-        enabled: root.isControlCenterOpen || root.isNotificationsOpen || root.isDashboardOpen || root.isMiniPlayerOpen || root.isSessionOpen || root.isDisplayOpen || root.isCaptureOpen || root.isOverviewOpen || root.activeTrayMenuHandle !== null
-        visible: root.isControlCenterOpen || root.isNotificationsOpen || root.isDashboardOpen || root.isMiniPlayerOpen || root.isSessionOpen || root.isDisplayOpen || root.isCaptureOpen || root.isOverviewOpen || root.activeTrayMenuHandle !== null
+        enabled: root.isControlCenterOpen || root.isNotificationsOpen || root.isDashboardOpen || root.isMiniPlayerOpen || root.isSessionOpen || root.isDisplayOpen || root.isCaptureOpen || root.isOverviewOpen || root.isPolkitOpen || root.activeTrayMenuHandle !== null
+        visible: root.isControlCenterOpen || root.isNotificationsOpen || root.isDashboardOpen || root.isMiniPlayerOpen || root.isSessionOpen || root.isDisplayOpen || root.isCaptureOpen || root.isOverviewOpen || root.isPolkitOpen || root.activeTrayMenuHandle !== null
 
         MouseArea {
             anchors.fill: parent
-            onClicked: root.closeAllSurfaces()
+            // Outside click never cancels an active Polkit authorization prompt (41.1)
+            onClicked: if (!root.isPolkitOpen) root.closeAllSurfaces()
         }
     }
 
@@ -522,7 +524,7 @@ PanelWindow {
 
     readonly property bool isDashboardOpen: Popups.active === "dashboard" && root._isTargetScreen
     readonly property bool isMiniPlayerOpen: Popups.active === "miniplayer" && root._isTargetScreen
-    readonly property bool centerPanelOpen: root.isDashboardOpen || root.isMiniPlayerOpen || root.isCaptureOpen || root.isOverviewOpen
+    readonly property bool centerPanelOpen: root.isPolkitOpen || root.isDashboardOpen || root.isMiniPlayerOpen || root.isCaptureOpen || root.isOverviewOpen
     readonly property bool _isFocusedMonitor: !screen || !Hyprland.focusedMonitor || Hyprland.focusedMonitor.name === screen.name
 
     // ── In-Notch OSD State (Volume / Brightness) ─────────────
@@ -656,30 +658,34 @@ PanelWindow {
 
     readonly property int maxCenterSafeWidth: Math.max(460, Math.floor((root.width > 0 ? root.width : (screen ? screen.width : 1920)) - 2 * Math.max(root.lWidth, root.rWidth) - 48))
 
-    property int cWidth: root.isDashboardOpen
-        ? Theme.dashboardWidth
-        : (root.isOverviewOpen
-            ? Math.min(root.maxCenterSafeWidth, overviewLoader.item ? overviewLoader.item.preferredWidth : Math.min(920, root.maxCenterSafeWidth))
-            : (root.isCaptureOpen
-                ? Math.min(540, Math.max(420, root.maxCenterSafeWidth))
-                : (root.isMiniPlayerOpen
-                    ? 380
-                    : (root.isOsdActive
-                        ? 320
-                        : (root.isTrackToastActive
-                            ? 360
-                            : Math.max(
-                                200,
-                                Math.min(480, centerRow.implicitWidth + Theme.notchPadding * 2)
-                            ))))))
+    property int cWidth: root.isPolkitOpen
+        ? Math.min(480, Math.max(380, root.maxCenterSafeWidth))
+        : (root.isDashboardOpen
+            ? Theme.dashboardWidth
+            : (root.isOverviewOpen
+                ? Math.min(root.maxCenterSafeWidth, overviewLoader.item ? overviewLoader.item.preferredWidth : Math.min(920, root.maxCenterSafeWidth))
+                : (root.isCaptureOpen
+                    ? Math.min(540, Math.max(420, root.maxCenterSafeWidth))
+                    : (root.isMiniPlayerOpen
+                        ? 380
+                        : (root.isOsdActive
+                            ? 320
+                            : (root.isTrackToastActive
+                                ? 360
+                                : Math.max(
+                                    200,
+                                    Math.min(480, centerRow.implicitWidth + Theme.notchPadding * 2)
+                                )))))))
 
-    property int cHeight: root.isDashboardOpen
-        ? Theme.dashboardHeight
-        : (root.isOverviewOpen
-            ? (overviewLoader.item ? overviewLoader.item.preferredHeight : 280)
-            : (root.isCaptureOpen
-                ? (captureLoader.item ? captureLoader.item.preferredHeight : 284)
-                : (root.isMiniPlayerOpen ? 205 : Theme.notchHeight)))
+    property int cHeight: root.isPolkitOpen
+        ? (polkitLoader.item ? polkitLoader.item.preferredHeight : 260)
+        : (root.isDashboardOpen
+            ? Theme.dashboardHeight
+            : (root.isOverviewOpen
+                ? (overviewLoader.item ? overviewLoader.item.preferredHeight : 280)
+                : (root.isCaptureOpen
+                    ? (captureLoader.item ? captureLoader.item.preferredHeight : 284)
+                    : (root.isMiniPlayerOpen ? 205 : Theme.notchHeight))))
 
     Behavior on cWidth {
         NumberAnimation { duration: Theme.animNormal; easing.type: Easing.OutCubic }
@@ -1324,7 +1330,7 @@ PanelWindow {
                     anchors.horizontalCenter: parent.horizontalCenter
                     height: Theme.notchHeight
                     spacing: 6
-                    opacity: (root.isDashboardOpen || root.isCaptureOpen || root.isOverviewOpen || root.isOsdActive || root.isTrackToastActive) ? 0.0 : 1.0
+                    opacity: (root.centerPanelOpen || root.isOsdActive || root.isTrackToastActive) ? 0.0 : 1.0
                     visible: opacity > 0.01
                     Behavior on opacity { NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
 
@@ -1791,6 +1797,17 @@ PanelWindow {
                             item.maxSafeWidth = Qt.binding(function() { return root.maxCenterSafeWidth; });
                         }
                     }
+                }
+
+                // ── 1f. IN-NOTCH POLKIT AUTH DIALOG (41.1, highest priority) ──
+                Loader {
+                    id: polkitLoader
+                    anchors.fill: parent
+                    active: root.isPolkitOpen
+                    opacity: root.isPolkitOpen ? 1.0 : 0.0
+                    visible: opacity > 0.01
+                    source: "popups/PolkitDialog.qml"
+                    Behavior on opacity { NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
                 }
 
                 // ── 2. MINI PLAYER POPUP CARD (Image 1 layout) ──

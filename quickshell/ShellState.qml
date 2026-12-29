@@ -11,6 +11,7 @@ QtObject {
     id: root
 
     property bool focusMode: false
+    property bool screenLocked: false
     property bool dnd: false
     property bool screenRecord: false
     property bool hotspot: false

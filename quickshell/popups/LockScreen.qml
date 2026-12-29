@@ -225,6 +225,7 @@ Scope {
     WlSessionLock {
         id: sessionLock
         onLockedChanged: {
+            ShellState.screenLocked = locked;
             Quickshell.execDetached(["twili", "wallpaper", locked ? "pause" : "resume"]);
         }
 
