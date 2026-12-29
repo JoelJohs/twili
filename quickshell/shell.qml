@@ -115,6 +115,29 @@ ShellRoot {
     }
 
     IpcHandler {
+        target: "glyphpicker"
+
+        function toggle(): void {
+            var mon = root.focusedScreenName();
+            if (Popups.active === "notifications" && Popups.notifPanelTab === "glyphs" && (!mon || Popups.activeScreen === mon)) {
+                Popups.close("notifications");
+            } else {
+                Popups.notifPanelTab = "glyphs";
+                Popups.open("notifications", mon);
+            }
+        }
+
+        function open(): void {
+            Popups.notifPanelTab = "glyphs";
+            Popups.open("notifications", root.focusedScreenName());
+        }
+
+        function close(): void {
+            Popups.close("notifications");
+        }
+    }
+
+    IpcHandler {
         target: "quicksettings"
 
         function toggle(): void {
@@ -299,10 +322,6 @@ ShellRoot {
 
     OverviewModal {
         id: overviewModalOverlay
-    }
-
-    GlyphPicker {
-        id: glyphPickerOverlay
     }
 
     LockScreen {

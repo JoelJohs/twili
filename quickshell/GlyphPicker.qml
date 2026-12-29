@@ -1,59 +1,39 @@
-pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
-import Quickshell.Wayland
 import Quickshell.Io
+import "."
 
 // ============================================================
-// Twili Shell Dedicated Emoji & Nerd Font Glyph Picker
-// - Centered modal overlay invoked via SUPER + . or `twili glyphs`.
-// - Loads data/glyphs.json once via FileView (zero polling) with safe fallback.
-// - Instant filtering by category, name, or bilingual keywords.
+// Twili Shell - GlyphPicker (3rd Tab in Right Notifications Panel)
+// Born inside rightNotch via Bar.qml (no separate window/card).
+// - Opens with focus directly on search input.
+// - Keys: type to search, Arrows to navigate, Enter to copy & close, Esc to close.
 // ============================================================
 
-PanelWindow {
+Item {
     id: root
+    objectName: "glyph_panel"
 
+    property bool active: false
     readonly property string iconFont: "Symbols Nerd Font"
-    readonly property string catalogPath: {
-        const url = Qt.resolvedUrl("data/glyphs.json").toString();
-        return url.startsWith("file://") ? url.slice(7) : url;
-    }
-
-    WlrLayershell.namespace: "twili:glyphpicker"
-    WlrLayershell.layer: WlrLayer.Overlay
-    exclusionMode: ExclusionMode.Ignore
-    WlrLayershell.keyboardFocus: root.pickerVisible ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
-
-    anchors {
-        top: true
-        bottom: true
-        left: true
-        right: true
-    }
-
-    color: "transparent"
-    visible: root.pickerVisible
-
-    mask: Region {
-        item: root.pickerVisible ? backdropArea : null
-    }
-
-    readonly property bool pickerVisible: Popups.active === "glyph"
-    property string activeCategory: "arrows"
     property string searchQuery: ""
+    property string activeCategory: "arrows"
     property int selectedIndex: 0
+    readonly property int gridCols: 5
+    readonly property string catalogPath: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/quickshell/glyphs.json"
 
-    onPickerVisibleChanged: {
-        if (root.pickerVisible) {
-            catalogView.reload();
+    onActiveChanged: {
+        if (root.active) {
             root.searchQuery = "";
-            root.selectedIndex = 0;
             glyphSearchInput.text = "";
-            glyphSearchInput.forceActiveFocus();
+            root.selectedIndex = 0;
+            Qt.callLater(function() {
+                if (root.active) glyphSearchInput.forceActiveFocus();
+            });
         } else {
             root.searchQuery = "";
+            glyphSearchInput.text = "";
         }
     }
 
@@ -95,16 +75,8 @@ PanelWindow {
         }
     }
 
-    function open(): void {
-        Popups.open("glyph");
-    }
-
     function close(): void {
-        Popups.close("glyph");
-    }
-
-    function toggle(): void {
-        Popups.toggle("glyph");
+        Popups.close("notifications");
     }
 
     function copyGlyph(glyphChar: string, name: string): void {
@@ -143,249 +115,196 @@ PanelWindow {
         return baseList;
     }
 
-    // ── IPC Handler ───────────────────────────────────────────
-    IpcHandler {
-        target: "glyphpicker"
-        function toggle(): void { root.toggle(); }
-        function open(): void { root.open(); }
-        function close(): void { root.close(); }
-    }
-
-    // ── Full-Screen Backdrop Area for Outside Clicks ──────────
-    MouseArea {
-        id: backdropArea
+    ColumnLayout {
         anchors.fill: parent
-        onClicked: root.close()
-    }
+        spacing: 8
 
-    // ── Centered Modal Card ───────────────────────────────────
-    Rectangle {
-        id: pickerCard
-        anchors.centerIn: parent
-        width: 540
-        height: 410
-        radius: Theme.radiusL
-        clip: true
+        // Search Bar
+        Rectangle {
+            Layout.fillWidth: true
+            implicitHeight: 34
+            radius: Theme.radiusM
+            color: Theme.cardBackground
+            border.color: glyphSearchInput.activeFocus ? Theme.accent : Theme.islandSurfaceBorder
+            border.width: 1
 
-        color: Theme.surfaceContainer
-        border.color: Theme.islandSurfaceBorder
-        border.width: 1
-
-        ColumnLayout {
-            anchors.fill: parent
-            anchors.margins: 14
-            spacing: 10
-
-            // Top Header: Title
             RowLayout {
-                Layout.fillWidth: true
+                anchors.fill: parent
+                anchors.leftMargin: 10
+                anchors.rightMargin: 10
                 spacing: 8
 
                 Text {
                     font.family: root.iconFont
-                    font.pixelSize: 16
-                    color: Theme.accent
-                    text: "󰀻"
-                }
-
-                Text {
-                    text: I18n.lang === "es" ? "Selector de glifos" : "Glyph picker"
-                    color: Theme.textPrimary
-                    font.pixelSize: Theme.fsBody
-                    font.bold: true
-                }
-
-                Item { Layout.fillWidth: true }
-
-                Text {
-                    text: root.activeList.length + " glifos"
+                    font.pixelSize: 13
                     color: Theme.textMuted
-                    font.pixelSize: Theme.fsCaption
+                    text: "󰍉"
                 }
-            }
 
-            // Dynamic Category Tabs
-            ListView {
-                Layout.fillWidth: true
-                Layout.preferredHeight: 28
-                orientation: ListView.Horizontal
-                spacing: 6
-                clip: true
-                model: root.categories
-
-                delegate: Rectangle {
-                    id: catTab
-                    required property var modelData
-                    readonly property bool isSel: root.activeCategory === catTab.modelData.id && root.searchQuery.trim() === ""
-
-                    width: catLbl.implicitWidth + 18
-                    height: 26
-                    radius: Theme.radiusM
-                    color: isSel ? Theme.accent : (catMouse.containsMouse ? Theme.itemHover : Theme.surfaceLow)
+                TextInput {
+                    id: glyphSearchInput
+                    objectName: "glyph_search_input"
+                    Layout.fillWidth: true
+                    color: Theme.textPrimary
+                    font.pixelSize: Theme.fsLabel
+                    selectByMouse: true
+                    focus: true
+                    clip: true
+                    Accessible.role: Accessible.EditableText
+                    Accessible.name: I18n.lang === "es" ? "Buscar glifos" : "Search glyphs"
 
                     Text {
-                        id: catLbl
+                        anchors.left: parent.left
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: !glyphSearchInput.text && !glyphSearchInput.inputMethodComposing
+                        text: I18n.lang === "es" ? "Buscar glifo o símbolo…" : "Search glyph or symbol…"
+                        color: Theme.textMuted
+                        font.pixelSize: Theme.fsLabel
+                    }
+
+                    onTextChanged: {
+                        root.searchQuery = text;
+                        root.selectedIndex = 0;
+                    }
+
+                    Keys.onEscapePressed: root.close()
+                    Keys.onReturnPressed: {
+                        if (root.activeList.length > 0 && root.selectedIndex >= 0 && root.selectedIndex < root.activeList.length) {
+                            const sel = root.activeList[root.selectedIndex];
+                            root.copyGlyph(sel.char, sel.name);
+                        }
+                    }
+                    Keys.onEnterPressed: {
+                        if (root.activeList.length > 0 && root.selectedIndex >= 0 && root.selectedIndex < root.activeList.length) {
+                            const sel = root.activeList[root.selectedIndex];
+                            root.copyGlyph(sel.char, sel.name);
+                        }
+                    }
+                    Keys.onDownPressed: {
+                        if (root.selectedIndex + root.gridCols < root.activeList.length) root.selectedIndex += root.gridCols;
+                    }
+                    Keys.onUpPressed: {
+                        if (root.selectedIndex - root.gridCols >= 0) root.selectedIndex -= root.gridCols;
+                    }
+                    Keys.onRightPressed: {
+                        if (root.selectedIndex + 1 < root.activeList.length) root.selectedIndex += 1;
+                    }
+                    Keys.onLeftPressed: {
+                        if (root.selectedIndex - 1 >= 0) root.selectedIndex -= 1;
+                    }
+                }
+            }
+        }
+
+        // Dynamic Category Tabs
+        ListView {
+            Layout.fillWidth: true
+            Layout.preferredHeight: 26
+            orientation: ListView.Horizontal
+            spacing: 6
+            clip: true
+            model: root.categories
+
+            delegate: Rectangle {
+                id: catTab
+                required property var modelData
+                readonly property bool isSel: root.activeCategory === catTab.modelData.id && root.searchQuery.trim() === ""
+
+                width: catLbl.implicitWidth + 16
+                height: 24
+                radius: Theme.radiusM
+                color: isSel ? Theme.accent : (catMouse.containsMouse ? Theme.itemHover : Theme.cardBackground)
+
+                Text {
+                    id: catLbl
+                    anchors.centerIn: parent
+                    text: (catTab.modelData.icon ? (catTab.modelData.icon + " ") : "") + catTab.modelData.label
+                    font.family: root.iconFont
+                    font.pixelSize: 11
+                    font.bold: catTab.isSel
+                    color: catTab.isSel ? Theme.textOnPrimary : Theme.textSecondary
+                }
+
+                MouseArea {
+                    id: catMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        root.activeCategory = catTab.modelData.id;
+                        root.selectedIndex = 0;
+                        glyphSearchInput.forceActiveFocus();
+                    }
+                }
+            }
+        }
+
+        // Grid View of Glyphs
+        Item {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            clip: true
+
+            GridView {
+                id: glyphGrid
+                anchors.fill: parent
+                cellWidth: Math.max(60, Math.floor(width / root.gridCols))
+                cellHeight: 60
+                model: root.activeList
+
+                delegate: Rectangle {
+                    id: glyphCell
+                    required property var modelData
+                    required property int index
+
+                    width: glyphGrid.cellWidth - 4
+                    height: 54
+                    radius: Theme.radiusM
+                    color: (glyphCell.index === root.selectedIndex) ? Theme.itemSelected : (itemMouse.containsMouse ? Theme.itemHover : "transparent")
+                    border.color: (glyphCell.index === root.selectedIndex) ? Theme.accent : "transparent"
+                    border.width: (glyphCell.index === root.selectedIndex) ? 1 : 0
+
+                    ColumnLayout {
                         anchors.centerIn: parent
-                        text: (catTab.modelData.icon ? (catTab.modelData.icon + " ") : "") + catTab.modelData.label
-                        font.family: root.iconFont
-                        font.pixelSize: 11
-                        font.bold: catTab.isSel
-                        color: catTab.isSel ? Theme.textOnPrimary : Theme.textSecondary
+                        width: parent.width - 6
+                        spacing: 2
+
+                        Text {
+                            Layout.alignment: Qt.AlignHCenter
+                            font.family: (glyphCell.modelData.catId === "dev" || glyphCell.modelData.catId === "media") ? root.iconFont : "sans-serif"
+                            font.pixelSize: 20
+                            color: Theme.textPrimary
+                            text: glyphCell.modelData.char
+                        }
+
+                        Text {
+                            Layout.fillWidth: true
+                            text: glyphCell.modelData.name
+                            color: Theme.textMuted
+                            font.pixelSize: Theme.fsCaption
+                            elide: Text.ElideRight
+                            horizontalAlignment: Text.AlignHCenter
+                        }
                     }
 
                     MouseArea {
-                        id: catMouse
+                        id: itemMouse
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
-                            root.activeCategory = catTab.modelData.id;
-                            root.selectedIndex = 0;
+                            root.selectedIndex = glyphCell.index;
+                            root.copyGlyph(glyphCell.modelData.char, glyphCell.modelData.name);
                         }
                     }
                 }
-            }
 
-            // Search Bar
-            Rectangle {
-                Layout.fillWidth: true
-                implicitHeight: 38
-                radius: Theme.radiusM
-                color: Theme.islandSurface
-                border.color: glyphSearchInput.activeFocus ? Theme.accent : Theme.islandSurfaceBorder
-                border.width: 1
-
-                RowLayout {
-                    anchors.fill: parent
-                    anchors.leftMargin: 10
-                    anchors.rightMargin: 10
-                    spacing: 8
-
-                    Text {
-                        font.family: root.iconFont
-                        font.pixelSize: 14
-                        color: Theme.textMuted
-                        text: "󰍉"
-                    }
-
-                    TextInput {
-                        id: glyphSearchInput
-                        Layout.fillWidth: true
-                        color: Theme.textPrimary
-                        font.pixelSize: Theme.fsLabel
-                        selectByMouse: true
-                        focus: true
-                        clip: true
-
-                        Text {
-                            anchors.left: parent.left
-                            anchors.verticalCenter: parent.verticalCenter
-                            visible: !glyphSearchInput.text && !glyphSearchInput.inputMethodComposing
-                            text: I18n.lang === "es" ? "Buscar por categoría, nombre o palabra clave (ES/EN)..." : "Search by category, name or keyword (ES/EN)..."
-                            color: Theme.textMuted
-                            font.pixelSize: Theme.fsLabel
-                        }
-
-                        onTextChanged: {
-                            root.searchQuery = text;
-                            root.selectedIndex = 0;
-                        }
-
-                        Keys.onEscapePressed: root.close()
-                        Keys.onReturnPressed: {
-                            if (root.activeList.length > 0 && root.selectedIndex >= 0 && root.selectedIndex < root.activeList.length) {
-                                const sel = root.activeList[root.selectedIndex];
-                                root.copyGlyph(sel.char, sel.name);
-                            }
-                        }
-                        Keys.onDownPressed: {
-                            if (root.selectedIndex + 7 < root.activeList.length) root.selectedIndex += 7;
-                        }
-                        Keys.onUpPressed: {
-                            if (root.selectedIndex - 7 >= 0) root.selectedIndex -= 7;
-                        }
-                        Keys.onRightPressed: {
-                            if (root.selectedIndex + 1 < root.activeList.length) root.selectedIndex += 1;
-                        }
-                        Keys.onLeftPressed: {
-                            if (root.selectedIndex - 1 >= 0) root.selectedIndex -= 1;
-                        }
-                    }
-                }
-            }
-
-            // Grid View of Glyphs
-            Rectangle {
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                radius: Theme.radiusM
-                color: Theme.islandSurface
-                border.color: Theme.islandSurfaceBorder
-                border.width: 0
-                clip: true
-
-                GridView {
-                    id: glyphGrid
-                    anchors.fill: parent
-                    anchors.margins: 6
-                    cellWidth: 72
-                    cellHeight: 64
-                    model: root.activeList
-
-                    delegate: Rectangle {
-                        id: glyphCell
-                        required property var modelData
-                        required property int index
-
-                        width: 66
-                        height: 58
-                        radius: Theme.radiusM
-                        color: (glyphCell.index === root.selectedIndex) ? Theme.itemSelected : (itemMouse.containsMouse ? Theme.itemHover : "transparent")
-                        border.color: (glyphCell.index === root.selectedIndex) ? Theme.accent : "transparent"
-                        border.width: 1
-
-                        ColumnLayout {
-                            anchors.centerIn: parent
-                            spacing: 2
-
-                            Text {
-                                Layout.alignment: Qt.AlignHCenter
-                                font.family: (glyphCell.modelData.catId === "dev" || glyphCell.modelData.catId === "media") ? root.iconFont : "sans-serif"
-                                font.pixelSize: 22
-                                color: Theme.textPrimary
-                                text: glyphCell.modelData.char
-                            }
-
-                            Text {
-                                Layout.alignment: Qt.AlignHCenter
-                                Layout.maximumWidth: 60
-                                text: glyphCell.modelData.name
-                                color: Theme.textMuted
-                                font.pixelSize: Theme.fsCaption
-                                elide: Text.ElideRight
-                                horizontalAlignment: Text.AlignHCenter
-                            }
-                        }
-
-                        MouseArea {
-                            id: itemMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                root.selectedIndex = glyphCell.index;
-                                root.copyGlyph(glyphCell.modelData.char, glyphCell.modelData.name);
-                            }
-                        }
-                    }
-
-                    Text {
-                        anchors.centerIn: parent
-                        visible: root.activeList.length === 0
-                        text: I18n.lang === "es" ? "Sin glifos coincidentes" : "No matching glyphs"
-                        color: Theme.textMuted
-                        font.pixelSize: Theme.fsLabel
-                    }
+                Text {
+                    anchors.centerIn: parent
+                    visible: root.activeList.length === 0
+                    text: I18n.lang === "es" ? "Sin glifos coincidentes" : "No matching glyphs"
+                    color: Theme.textMuted
+                    font.pixelSize: Theme.fsLabel
                 }
             }
         }

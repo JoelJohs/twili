@@ -92,7 +92,7 @@ PanelWindow {
     WlrLayershell.namespace: "twili:bar"
     WlrLayershell.layer: WlrLayer.Top
     exclusionMode: ExclusionMode.Normal
-    readonly property bool needsExclusiveFocus: root.isSessionOpen || root.isDisplayOpen || root.isCaptureOpen
+    readonly property bool needsExclusiveFocus: root.isSessionOpen || root.isDisplayOpen || root.isCaptureOpen || (root.isNotificationsOpen && root.notifPanelTab === "glyphs")
     WlrLayershell.keyboardFocus: root.needsExclusiveFocus
         ? WlrKeyboardFocus.Exclusive
         : (isSurfaceExpanded ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None)
@@ -828,7 +828,7 @@ PanelWindow {
     property int rWidth: (root.isControlCenterOpen || root.isDisplayOpen)
         ? 470
         : (root.isNotificationsOpen
-            ? 380
+            ? (root.notifPanelTab === "glyphs" ? 420 : 380)
             : (root.hasActiveBanner
                 ? Math.max(400, Math.max(Theme.rNotchMinWidth, rightIsland.implicitWidth + Theme.notchPadding * 2 + 100))
                 : Math.max(
@@ -850,10 +850,12 @@ PanelWindow {
         : (root.isDisplayOpen
             ? (displayLoader.item ? displayLoader.item.preferredHeight : 200)
             : (root.isNotificationsOpen
-                ? ((root.notifPanelTab === "notifications" && NotificationService.count === 0)
-                   || (root.notifPanelTab === "clipboard" && ClipboardService.items.length === 0)
-                    ? 200
-                    : 400)
+                ? (root.notifPanelTab === "glyphs"
+                    ? 420
+                    : ((root.notifPanelTab === "notifications" && NotificationService.count === 0)
+                       || (root.notifPanelTab === "clipboard" && ClipboardService.items.length === 0)
+                        ? 200
+                        : 400))
                 : (root.hasActiveBanner ? Math.max(95, Theme.notchHeight + bannerBody.implicitHeight + 8) : Theme.notchHeight)))
 
     Behavior on rWidth {
@@ -2873,6 +2875,31 @@ PanelWindow {
                                 }
                             }
                         }
+
+                        Rectangle {
+                            height: 28
+                            width: glyphTabLbl.implicitWidth + 18
+                            radius: Theme.radiusM
+                            color: root.notifPanelTab === "glyphs" ? Theme.surfaceHigh : "transparent"
+                            border.width: root.notifPanelTab === "glyphs" ? 1 : 0
+                            border.color: Theme.cardBorder
+
+                            Text {
+                                id: glyphTabLbl
+                                anchors.centerIn: parent
+                                text: I18n.lang === "es" ? "Glifos" : "Glyphs"
+                                font.family: Theme.fontDisplay
+                                font.pixelSize: Theme.fsLabel
+                                font.weight: root.notifPanelTab === "glyphs" ? Font.DemiBold : Font.Medium
+                                color: root.notifPanelTab === "glyphs" ? Theme.textPrimary : Theme.textSecondary
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: Popups.notifPanelTab = "glyphs"
+                            }
+                        }
                     }
 
                     // Botón Limpiar todo / Vaciar
@@ -2881,7 +2908,7 @@ PanelWindow {
                         anchors.verticalCenter: parent.verticalCenter
                         visible: root.notifPanelTab === "notifications"
                             ? (NotificationService.count > 0)
-                            : (ClipboardService.items.length > 0)
+                            : (root.notifPanelTab === "clipboard" && ClipboardService.items.length > 0)
                         width: clearNotifRow.implicitWidth + 14
                         height: 24
                         radius: Theme.radiusS
@@ -3482,6 +3509,20 @@ PanelWindow {
                                         root.closeNotifications();
                                     }
                                 }
+                            }
+                        }
+                    }
+
+                    // ── Tab 3: Glifos (GlyphPicker, 39.4) ────────
+                    Loader {
+                        id: glyphsLoader
+                        anchors.fill: parent
+                        active: root.isNotificationsOpen && root.notifPanelTab === "glyphs"
+                        visible: active
+                        source: "GlyphPicker.qml"
+                        onLoaded: {
+                            if (item) {
+                                item.active = Qt.binding(function() { return root.isNotificationsOpen && root.notifPanelTab === "glyphs"; });
                             }
                         }
                     }
