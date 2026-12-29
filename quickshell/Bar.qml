@@ -91,12 +91,36 @@ PanelWindow {
     }
 
     WlrLayershell.namespace: "twili:bar"
-    WlrLayershell.layer: WlrLayer.Top
+    // Promote bar to Overlay above fullscreen windows while an exclusive-focus panel is open,
+    // demoting back to Top after the collapse animation finishes.
+    property bool overlayLayerActive: false
+    WlrLayershell.layer: root.overlayLayerActive ? WlrLayer.Overlay : WlrLayer.Top
     exclusionMode: ExclusionMode.Normal
     readonly property bool needsExclusiveFocus: root.isSessionOpen || root.isDisplayOpen || root.isCaptureOpen || root.isOverviewOpen || (root.isNotificationsOpen && root.notifPanelTab === "glyphs")
     WlrLayershell.keyboardFocus: root.needsExclusiveFocus
         ? WlrKeyboardFocus.Exclusive
         : (isSurfaceExpanded ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None)
+
+    onNeedsExclusiveFocusChanged: {
+        if (root.needsExclusiveFocus) {
+            overlayDemoteTimer.stop();
+            root.overlayLayerActive = true;
+        } else if (Theme.animNormal <= 0) {
+            overlayDemoteTimer.stop();
+            root.overlayLayerActive = false;
+        } else {
+            overlayDemoteTimer.restart();
+        }
+    }
+
+    Timer {
+        id: overlayDemoteTimer
+        interval: Theme.animNormal
+        repeat: false
+        onTriggered: {
+            if (!root.needsExclusiveFocus) root.overlayLayerActive = false;
+        }
+    }
 
     anchors {
         top: true
