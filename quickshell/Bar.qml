@@ -42,6 +42,7 @@ PanelWindow {
     readonly property bool isNotificationsOpen: Popups.active === "notifications" && root._isTargetScreen
     readonly property string notifPanelTab: Popups.notifPanelTab
     readonly property bool isSessionOpen: Popups.active === "session" && root._isTargetScreen
+    readonly property bool isDisplayOpen: Popups.active === "display" && root._isTargetScreen
 
     onIsControlCenterOpenChanged: {
         if (root.isControlCenterOpen) root.dismissBanner();
@@ -90,7 +91,7 @@ PanelWindow {
     WlrLayershell.namespace: "twili:bar"
     WlrLayershell.layer: WlrLayer.Top
     exclusionMode: ExclusionMode.Normal
-    readonly property bool needsExclusiveFocus: root.isSessionOpen
+    readonly property bool needsExclusiveFocus: root.isSessionOpen || root.isDisplayOpen
     WlrLayershell.keyboardFocus: root.needsExclusiveFocus
         ? WlrKeyboardFocus.Exclusive
         : (isSurfaceExpanded ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None)
@@ -104,7 +105,7 @@ PanelWindow {
     property var activeTrayMenuHandle: null
     property var trayMenuStack: []
     property real activeTrayMenuX: 0
-    readonly property bool isSurfaceExpanded: (morphOverlay && morphOverlay.isOpen) || root.isControlCenterOpen || root.isNotificationsOpen || root.isDashboardOpen || root.isMiniPlayerOpen || root.isSessionOpen || root.activeTrayMenuHandle !== null
+    readonly property bool isSurfaceExpanded: (morphOverlay && morphOverlay.isOpen) || root.isControlCenterOpen || root.isNotificationsOpen || root.isDashboardOpen || root.isMiniPlayerOpen || root.isSessionOpen || root.isDisplayOpen || root.activeTrayMenuHandle !== null
     property bool focusHovered: false
     property bool focusGraceActive: false
     readonly property bool anyPopupOpen: root.isSurfaceExpanded || Popups.active !== ""
@@ -166,13 +167,13 @@ PanelWindow {
 
     mask: Region {
         item: isSurfaceExpanded
-            ? ((root.isControlCenterOpen || root.isNotificationsOpen || root.isDashboardOpen || root.isMiniPlayerOpen || root.isSessionOpen || root.activeTrayMenuHandle !== null) ? ccBackdrop : morphOverlay.backdropAreaItem)
+            ? ((root.isControlCenterOpen || root.isNotificationsOpen || root.isDashboardOpen || root.isMiniPlayerOpen || root.isSessionOpen || root.isDisplayOpen || root.activeTrayMenuHandle !== null) ? ccBackdrop : morphOverlay.backdropAreaItem)
             : (root._barInteractive ? leftNotch : (ConfigService.focusModeHoverExpand ? topEdgeTrigger : null))
         Region {
             item: isSurfaceExpanded ? (root.isSessionOpen ? leftNotch : (root.isMiniPlayerOpen ? centerNotch : null)) : (root._barInteractive ? centerNotch : null)
         }
         Region {
-            item: isSurfaceExpanded ? ((root.isControlCenterOpen || root.isNotificationsOpen) ? rightNotch : null) : (root._barInteractive ? rightNotch : null)
+            item: isSurfaceExpanded ? ((root.isControlCenterOpen || root.isNotificationsOpen || root.isDisplayOpen) ? rightNotch : null) : (root._barInteractive ? rightNotch : null)
         }
     }
 
@@ -209,8 +210,8 @@ PanelWindow {
         id: ccBackdrop
         anchors.fill: parent
         color: "transparent"
-        enabled: root.isControlCenterOpen || root.isNotificationsOpen || root.isDashboardOpen || root.isMiniPlayerOpen || root.isSessionOpen || root.activeTrayMenuHandle !== null
-        visible: root.isControlCenterOpen || root.isNotificationsOpen || root.isDashboardOpen || root.isMiniPlayerOpen || root.isSessionOpen || root.activeTrayMenuHandle !== null
+        enabled: root.isControlCenterOpen || root.isNotificationsOpen || root.isDashboardOpen || root.isMiniPlayerOpen || root.isSessionOpen || root.isDisplayOpen || root.activeTrayMenuHandle !== null
+        visible: root.isControlCenterOpen || root.isNotificationsOpen || root.isDashboardOpen || root.isMiniPlayerOpen || root.isSessionOpen || root.isDisplayOpen || root.activeTrayMenuHandle !== null
 
         MouseArea {
             anchors.fill: parent
@@ -819,7 +820,7 @@ PanelWindow {
         }
     }
 
-    property int rWidth: root.isControlCenterOpen
+    property int rWidth: (root.isControlCenterOpen || root.isDisplayOpen)
         ? 470
         : (root.isNotificationsOpen
             ? 380
@@ -841,12 +842,14 @@ PanelWindow {
             : (root.controlCenterTab === "quick" && quickLoader.item
                 ? Math.max(200, Math.min(Math.floor((screen ? screen.height : 1080) * 0.8), quickLoader.item.implicitHeight + root._ccChromeHeight))
                 : 460))
-        : (root.isNotificationsOpen
-            ? ((root.notifPanelTab === "notifications" && NotificationService.count === 0)
-               || (root.notifPanelTab === "clipboard" && ClipboardService.items.length === 0)
-                ? 200
-                : 400)
-            : (root.hasActiveBanner ? Math.max(95, Theme.notchHeight + bannerBody.implicitHeight + 8) : Theme.notchHeight))
+        : (root.isDisplayOpen
+            ? (displayLoader.item ? displayLoader.item.preferredHeight : 200)
+            : (root.isNotificationsOpen
+                ? ((root.notifPanelTab === "notifications" && NotificationService.count === 0)
+                   || (root.notifPanelTab === "clipboard" && ClipboardService.items.length === 0)
+                    ? 200
+                    : 400)
+                : (root.hasActiveBanner ? Math.max(95, Theme.notchHeight + bannerBody.implicitHeight + 8) : Theme.notchHeight)))
 
     Behavior on rWidth {
         NumberAnimation { duration: Theme.animNormal; easing.type: Easing.OutCubic }
@@ -1938,7 +1941,7 @@ PanelWindow {
                     anchors.right: parent.right
                     width: parent.width
                     height: Theme.notchHeight
-                    opacity: (root.isControlCenterOpen || root.isNotificationsOpen) ? 0.0 : 1.0
+                    opacity: (root.isControlCenterOpen || root.isNotificationsOpen || root.isDisplayOpen) ? 0.0 : 1.0
                     visible: opacity > 0.01
 
                     Behavior on opacity {
@@ -2703,6 +2706,22 @@ PanelWindow {
                         active: root.isControlCenterOpen && root.controlCenterTab === "power"
                         visible: active
                         source: "popups/PowerTab.qml"
+                    }
+                }
+            }
+
+            // 3. ESTADO EXPANDIDO: Proyección de pantallas in-notch (39.2)
+            Loader {
+                id: displayLoader
+                anchors.fill: parent
+                active: root.isDisplayOpen
+                opacity: root.isDisplayOpen ? 1.0 : 0.0
+                visible: opacity > 0.01
+                source: "popups/DisplayModal.qml"
+                Behavior on opacity { NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
+                onLoaded: {
+                    if (item) {
+                        item.active = Qt.binding(function() { return root.isDisplayOpen; });
                     }
                 }
             }

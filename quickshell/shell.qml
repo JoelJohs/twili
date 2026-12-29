@@ -219,6 +219,35 @@ ShellRoot {
     }
 
     IpcHandler {
+        target: "display"
+
+        function toggle(): void {
+            Popups.toggle("display", root.focusedScreenName());
+        }
+
+        function open(): void {
+            Popups.open("display", root.focusedScreenName());
+        }
+
+        function close(): void {
+            Popups.close("display");
+        }
+    }
+
+    Connections {
+        target: Hyprland
+        function onRawEvent(event) {
+            if (!event || !event.name) return;
+            if (event.name === "monitoradded" || event.name === "monitoraddedv2") {
+                var payload = String(event.data || "");
+                if (payload.indexOf("eDP") !== 0 && Popups.active !== "display") {
+                    Popups.open("display", root.focusedScreenName());
+                }
+            }
+        }
+    }
+
+    IpcHandler {
         target: "capture"
 
         function toggle(): void {
@@ -270,10 +299,6 @@ ShellRoot {
 
     OverviewModal {
         id: overviewModalOverlay
-    }
-
-    DisplayModal {
-        id: displayModalOverlay
     }
 
     CaptureModal {
