@@ -478,6 +478,14 @@ Item {
                         checked: ConfigService.desktopClockEnabled
                         onToggled: function(v) { ConfigService.desktopClockEnabled = v; }
                     }
+
+                    ToggleRow {
+                        objectName: "desktop_waves"
+                        label: I18n.lang === "es" ? "Ondas de sonido" : "Sound waves"
+                        description: I18n.lang === "es" ? "Onda al pie del escritorio vacío mientras suena música (con corriente)" : "Wave at the bottom of an empty workspace while audio plays (on AC)"
+                        checked: ConfigService.desktopWavesEnabled
+                        onToggled: function(v) { ConfigService.desktopWavesEnabled = v; }
+                    }
                 }
             }
 

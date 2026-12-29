@@ -59,6 +59,7 @@ Singleton {
     property alias focusModeHoverExpand: configAdapter.focusModeHoverExpand
     property alias reduceMotion: configAdapter.reduceMotion
     property alias desktopClockEnabled: configAdapter.desktopClockEnabled
+    property alias desktopWavesEnabled: configAdapter.desktopWavesEnabled
     property bool focusModeActive: false
     property bool caffeineOn: false
     readonly property bool suspendAllowed: root.ready
@@ -798,6 +799,7 @@ Singleton {
             property bool focusModeHoverExpand: true    // Expand notches when hovering top edge
             property bool reduceMotion: false           // Disable UI animations and loading spinners
             property bool desktopClockEnabled: true     // Bottom-layer desktop clock (41.2)
+            property bool desktopWavesEnabled: true     // Bottom-layer CAVA audio wave on empty workspace (41.3)
             property int hyprGapsIn: 4
             property int hyprGapsOut: 14
             property int hyprRounding: 17
