@@ -108,6 +108,13 @@ Item {
 
     Component.onDestruction: root.clearInput()
 
+    // Escape must still cancel even while pwInput is disabled during verification (42.2)
+    Shortcut {
+        enabled: root.active
+        sequence: "Escape"
+        onActivated: root.cancelFlow()
+    }
+
     Connections {
         target: root.flow
         ignoreUnknownSignals: true
@@ -212,26 +219,38 @@ Item {
             }
         }
 
-        // ── Request Message (supports long multi-line messages) ──
-        Text {
-            objectName: "polkit_message"
+        // ── Request Message (full plain text, scrollable past 6 lines, no ellipsis) ──
+        Flickable {
+            id: msgFlick
             Layout.fillWidth: true
-            text: (root.flow && root.flow.message) ? String(root.flow.message) : ""
-            visible: text !== ""
-            font.family: Theme.fontDisplay
-            font.pixelSize: Theme.fsBody
-            color: Theme.textPrimary
-            wrapMode: Text.WordWrap
-            maximumLineCount: 4
-            elide: Text.ElideRight
+            Layout.preferredHeight: Math.min(msgTxt.implicitHeight, 120)
+            visible: msgTxt.text !== ""
+            contentWidth: width
+            contentHeight: msgTxt.implicitHeight
+            clip: true
+            interactive: contentHeight > height
+            boundsBehavior: Flickable.StopAtBounds
+
+            Text {
+                id: msgTxt
+                objectName: "polkit_message"
+                width: msgFlick.width
+                text: (root.flow && root.flow.message) ? String(root.flow.message) : ""
+                textFormat: Text.PlainText
+                font.family: Theme.fontDisplay
+                font.pixelSize: Theme.fsBody
+                color: Theme.textPrimary
+                wrapMode: Text.WordWrap
+            }
         }
 
-        // ── Supplementary message (info or error from PAM/polkit) ──
+        // ── Supplementary message (info or error from PAM/polkit, plain text) ──
         Text {
             objectName: "polkit_supplementary"
             Layout.fillWidth: true
             visible: Boolean(root.flow && root.flow.supplementaryMessage && String(root.flow.supplementaryMessage).trim() !== "")
             text: (root.flow && root.flow.supplementaryMessage) ? String(root.flow.supplementaryMessage) : ""
+            textFormat: Text.PlainText
             font.family: Theme.fontDisplay
             font.pixelSize: Theme.fsCaption
             color: (root.flow && root.flow.supplementaryIsError) ? Theme.error : Theme.textSecondary
@@ -270,6 +289,7 @@ Item {
                             }
                             return I18n.lang === "es" ? "Contraseña" : "Password";
                         }
+                        textFormat: Text.PlainText
                         font.family: Theme.fontDisplay
                         font.pixelSize: Theme.fsLabel
                         color: Theme.textMuted
@@ -404,6 +424,7 @@ Item {
                     anchors.fill: parent
                     anchors.margins: 5
                     text: (root.flow && root.flow.actionId) ? String(root.flow.actionId) : ""
+                    textFormat: Text.PlainText
                     font.family: Theme.fontMono
                     font.pixelSize: Theme.fsCaption
                     color: Theme.textSecondary
