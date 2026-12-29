@@ -312,7 +312,7 @@ PanelWindow {
         }
     }
 
-    // ── Wallpaper Change Crossfade Overlay (WlrLayer.Bottom) ──
+    // ── Wallpaper Change Crossfade Overlay (WlrLayer.Background, below DesktopClock/Waves) ──
     property real _transitionOpacity: 1.0
     property real _transitionScale: 1.0
 
@@ -357,7 +357,7 @@ PanelWindow {
             color: "transparent"
             exclusionMode: ExclusionMode.Ignore
             WlrLayershell.namespace: "twili:wallpaper-transition"
-            WlrLayershell.layer: WlrLayer.Bottom
+            WlrLayershell.layer: WlrLayer.Background
             WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
             mask: Region {}
             anchors {
