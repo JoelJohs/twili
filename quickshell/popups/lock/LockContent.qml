@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
+import Quickshell.Widgets
 import "../../"
 import "../../components"
 import "../../services"
@@ -272,17 +273,19 @@ Rectangle {
             width: parent.width
             spacing: 10
 
-            Rectangle {
+            ClippingRectangle {
                 Layout.preferredWidth: mStrip.artSize
                 Layout.preferredHeight: mStrip.artSize
-                radius: 8
+                radius: Theme.radiusS
                 color: Qt.rgba(0.96, 0.96, 0.98, 0.08)
-                clip: true
+                contentUnderBorder: true
 
                 Image {
                     anchors.fill: parent
                     source: (surfaceRoot.activePlayer && surfaceRoot.activePlayer.trackArtUrl) ? surfaceRoot.activePlayer.trackArtUrl : ""
                     fillMode: Image.PreserveAspectCrop
+                    mipmap: true
+                    smooth: true
                     asynchronous: true
                 }
             }
@@ -618,7 +621,18 @@ Rectangle {
                             height: sideCardLayout.compactH ? 42 : 44
                         }
 
-                        StatusFeedback { width: parent.width }
+                        // Always reserve space for error/CapsLock text so layout never shifts on failure (43.1)
+                        Item {
+                            width: parent.width
+                            height: Math.max(18, sideStatusFeedback.implicitHeight)
+
+                            StatusFeedback {
+                                id: sideStatusFeedback
+                                anchors.left: parent.left
+                                anchors.right: parent.right
+                                anchors.verticalCenter: parent.verticalCenter
+                            }
+                        }
                     }
                 }
 
@@ -627,35 +641,41 @@ Rectangle {
                     id: sideMusicSlot
                     anchors.horizontalCenter: parent.horizontalCenter
                     anchors.top: sideHeroCol.bottom
-                    anchors.topMargin: sideCardLayout.compactH ? 8 : 16
+                    anchors.topMargin: sideCardLayout.compactH ? 12 : 16
                     anchors.bottom: sideFooterCol.top
-                    anchors.bottomMargin: sideCardLayout.compactH ? 8 : 16
+                    anchors.bottomMargin: sideCardLayout.compactH ? 12 : 16
                     width: Math.min(340, parent.width * 0.80)
                     visible: surfaceRoot.hasMedia
 
-                    readonly property int artSize: sideCardLayout.compactH ? 120 : 196
-                    readonly property bool fitsHeroMedia: height >= (artSize + 78)
+                    readonly property int maxArtSize: sideCardLayout.compactH ? 120 : 196
+                    readonly property int mediaChromeHeight: sideMediaTextCol.implicitHeight + sideMediaCtrlRow.implicitHeight + (sideHeroMediaCol.spacing * 2)
+                    readonly property int availableArtSize: Math.floor(height - mediaChromeHeight)
+                    readonly property bool fitsHeroMedia: availableArtSize >= 96
+                    readonly property int artSize: fitsHeroMedia ? Math.min(maxArtSize, availableArtSize) : 0
 
                     // Full cover-art card when space fits
                     Column {
+                        id: sideHeroMediaCol
                         visible: sideMusicSlot.fitsHeroMedia
                         anchors.centerIn: parent
                         width: parent.width
                         spacing: sideCardLayout.compactH ? 8 : 12
 
-                        Rectangle {
+                        ClippingRectangle {
                             anchors.horizontalCenter: parent.horizontalCenter
                             width: sideMusicSlot.artSize
                             height: sideMusicSlot.artSize
                             radius: Theme.radiusL
                             color: Qt.rgba(0.96, 0.96, 0.98, 0.10)
-                            clip: true
+                            contentUnderBorder: true
 
                             Image {
                                 id: sideCoverImg
                                 anchors.fill: parent
                                 source: (surfaceRoot.activePlayer && surfaceRoot.activePlayer.trackArtUrl) ? surfaceRoot.activePlayer.trackArtUrl : ""
                                 fillMode: Image.PreserveAspectCrop
+                                mipmap: true
+                                smooth: true
                                 asynchronous: true
                                 visible: status === Image.Ready
                             }
@@ -671,6 +691,7 @@ Rectangle {
                         }
 
                         Column {
+                            id: sideMediaTextCol
                             width: parent.width
                             spacing: 2
 
@@ -699,6 +720,7 @@ Rectangle {
 
                         // Previous / Play-Pause / Next controls
                         Row {
+                            id: sideMediaCtrlRow
                             anchors.horizontalCenter: parent.horizontalCenter
                             spacing: 18
 

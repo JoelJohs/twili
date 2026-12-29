@@ -220,27 +220,61 @@ Item {
         }
 
         // ── Request Message (full plain text, scrollable past 6 lines, no ellipsis) ──
-        Flickable {
-            id: msgFlick
+        Item {
+            id: msgContainer
             Layout.fillWidth: true
             Layout.preferredHeight: Math.min(msgTxt.implicitHeight, 120)
             visible: msgTxt.text !== ""
-            contentWidth: width
-            contentHeight: msgTxt.implicitHeight
-            clip: true
-            interactive: contentHeight > height
-            boundsBehavior: Flickable.StopAtBounds
 
-            Text {
-                id: msgTxt
-                objectName: "polkit_message"
-                width: msgFlick.width
-                text: (root.flow && root.flow.message) ? String(root.flow.message) : ""
-                textFormat: Text.PlainText
-                font.family: Theme.fontDisplay
-                font.pixelSize: Theme.fsBody
-                color: Theme.textPrimary
-                wrapMode: Text.WordWrap
+            readonly property bool overflows: msgFlick.contentHeight > msgFlick.height
+
+            Flickable {
+                id: msgFlick
+                anchors.top: parent.top
+                anchors.bottom: parent.bottom
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.rightMargin: msgContainer.overflows ? 10 : 0
+                contentWidth: width
+                contentHeight: msgTxt.implicitHeight
+                clip: true
+                interactive: msgContainer.overflows
+                boundsBehavior: Flickable.StopAtBounds
+
+                Text {
+                    id: msgTxt
+                    objectName: "polkit_message"
+                    width: msgFlick.width
+                    text: (root.flow && root.flow.message) ? String(root.flow.message) : ""
+                    textFormat: Text.PlainText
+                    font.family: Theme.fontDisplay
+                    font.pixelSize: Theme.fsBody
+                    color: Theme.textPrimary
+                    wrapMode: Text.WordWrap
+                }
+            }
+
+            // Visible scrollbar indicator whenever the message overflows (43.1)
+            Rectangle {
+                id: msgScrollTrack
+                objectName: "polkit_message_scrollbar"
+                visible: msgContainer.overflows
+                anchors.top: parent.top
+                anchors.bottom: parent.bottom
+                anchors.right: parent.right
+                width: 4
+                radius: width / 2
+                color: Qt.rgba(Theme.textSecondary.r, Theme.textSecondary.g, Theme.textSecondary.b, 0.18)
+
+                Rectangle {
+                    id: msgScrollThumb
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    radius: width / 2
+                    color: Qt.rgba(Theme.textSecondary.r, Theme.textSecondary.g, Theme.textSecondary.b, 0.65)
+                    height: Math.max(24, Math.min(parent.height, msgFlick.visibleArea.heightRatio * parent.height))
+                    y: Math.max(0, Math.min(parent.height - height, msgFlick.visibleArea.yPosition * parent.height))
+                }
             }
         }
 
