@@ -470,6 +470,14 @@ Item {
                         checked: ConfigService.reduceMotion
                         onToggled: function(v) { ConfigService.reduceMotion = v; }
                     }
+
+                    ToggleRow {
+                        objectName: "desktop_clock"
+                        label: I18n.lang === "es" ? "Reloj en el fondo" : "Desktop clock"
+                        description: I18n.lang === "es" ? "Hora y fecha abajo a la izquierda del escritorio" : "Time and date at the bottom-left of the desktop"
+                        checked: ConfigService.desktopClockEnabled
+                        onToggled: function(v) { ConfigService.desktopClockEnabled = v; }
+                    }
                 }
             }
 

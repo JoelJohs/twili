@@ -40,6 +40,7 @@ Item {
         { page: "appearance", target: "terminal_glass",    label: I18n.lang === "es" ? "Transparencia en la terminal" : "Terminal translucency",      keywords: "terminal kitty transparencia cristal translucency" },
         { page: "appearance", target: "terminal_opacity",  label: I18n.lang === "es" ? "Opacidad de la terminal" : "Terminal opacity",                keywords: "opacidad terminal kitty opacity" },
         { page: "appearance", target: "reduce_motion",     label: I18n.lang === "es" ? "Reducir movimiento" : "Reduce motion",                         keywords: "reducir movimiento animaciones accesibilidad reduce motion animations" },
+        { page: "appearance", target: "desktop_clock",     label: I18n.lang === "es" ? "Reloj en el fondo" : "Desktop clock",                           keywords: "reloj fondo escritorio fecha hora desktop clock wallpaper" },
         { page: "appearance", target: "ui_font",           label: I18n.lang === "es" ? "Letra de la interfaz" : "Interface font",                     keywords: "letra fuente tipografia interfaz ui font" },
         { page: "appearance", target: "mono_font",         label: I18n.lang === "es" ? "Letra monoespaciada" : "Monospace font",                      keywords: "letra fuente monoespaciada codigo mono font" },
         { page: "appearance", target: "avatar",            label: I18n.lang === "es" ? "Foto de perfil" : "Profile photo",                  keywords: "avatar foto perfil imagen face profile" },

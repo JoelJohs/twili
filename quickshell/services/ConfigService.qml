@@ -58,6 +58,7 @@ Singleton {
     property alias focusModeBoot: configAdapter.focusModeBoot
     property alias focusModeHoverExpand: configAdapter.focusModeHoverExpand
     property alias reduceMotion: configAdapter.reduceMotion
+    property alias desktopClockEnabled: configAdapter.desktopClockEnabled
     property bool focusModeActive: false
     property bool caffeineOn: false
     readonly property bool suspendAllowed: root.ready
@@ -796,6 +797,7 @@ Singleton {
             property bool focusModeBoot: false          // Start shell with notches hidden
             property bool focusModeHoverExpand: true    // Expand notches when hovering top edge
             property bool reduceMotion: false           // Disable UI animations and loading spinners
+            property bool desktopClockEnabled: true     // Bottom-layer desktop clock (41.2)
             property int hyprGapsIn: 4
             property int hyprGapsOut: 14
             property int hyprRounding: 17
