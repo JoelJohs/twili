@@ -201,7 +201,7 @@ PanelWindow {
 
     mask: Region {
         item: isSurfaceExpanded
-            ? ((root.isControlCenterOpen || root.isNotificationsOpen || root.isDashboardOpen || root.isMiniPlayerOpen || root.isSessionOpen || root.isDisplayOpen || root.isCaptureOpen || root.isOverviewOpen || root.isPolkitOpen || root.activeTrayMenuHandle !== null) ? ccBackdrop : morphOverlay.backdropAreaItem)
+            ? (ShelfService.dragging ? null : (root.isControlCenterOpen || root.isNotificationsOpen || root.isDashboardOpen || root.isMiniPlayerOpen || root.isSessionOpen || root.isDisplayOpen || root.isCaptureOpen || root.isOverviewOpen || root.isPolkitOpen || root.activeTrayMenuHandle !== null) ? ccBackdrop : morphOverlay.backdropAreaItem)
             : (root._barInteractive ? leftNotch : (ConfigService.focusModeHoverExpand ? topEdgeTrigger : null))
         Region {
             item: isSurfaceExpanded ? (root.isSessionOpen ? leftNotch : ((root.isMiniPlayerOpen || root.isCaptureOpen || root.isOverviewOpen || root.isPolkitOpen) ? centerNotch : null)) : (root._barInteractive ? centerNotch : null)
@@ -866,7 +866,7 @@ PanelWindow {
     property int rWidth: (root.isControlCenterOpen || root.isDisplayOpen)
         ? 470
         : (root.isNotificationsOpen
-            ? (root.notifPanelTab === "glyphs" ? 420 : 380)
+            ? (root.notifPanelTab === "glyphs" ? 420 : 480) // four tabs, their counters and the clear button
             : (root.hasActiveBanner
                 ? Math.max(400, Math.max(Theme.rNotchMinWidth, rightIsland.implicitWidth + Theme.notchPadding * 2 + 100))
                 : Math.max(
@@ -2023,6 +2023,26 @@ PanelWindow {
                 anchors.top: parent.top
                 clip: true
 
+                // Files dragged onto the island open the shelf; leaving without dropping closes it again
+                DropArea {
+                    anchors.fill: parent
+                    keys: ["text/uri-list"]
+                    property bool openedByDrag: false
+                    onEntered: {
+                        if (ShelfService.dragging) return;
+                        openedByDrag = !root.isNotificationsOpen;
+                        Popups.notifPanelTab = "shelf";
+                        if (openedByDrag) root.openNotifications();
+                    }
+                    onExited: if (openedByDrag) root.closeNotifications()
+                    onDropped: drop => {
+                        openedByDrag = false;
+                        if (ShelfService.dragging || !drop.hasUrls) return;
+                        ShelfService.add(drop.urls);
+                        drop.accept(Qt.CopyAction);
+                    }
+                }
+
                 // 1. ESTADO DE REPOSO (Glifos de barra con fade out al expandir)
                 Item {
                     id: restingContainer
@@ -3004,6 +3024,32 @@ PanelWindow {
                                 onClicked: Popups.notifPanelTab = "glyphs"
                             }
                         }
+
+                        Rectangle {
+                            height: 28
+                            width: shelfTabLbl.implicitWidth + 18
+                            radius: Theme.radiusM
+                            color: root.notifPanelTab === "shelf" ? Theme.surfaceHigh : "transparent"
+                            border.width: root.notifPanelTab === "shelf" ? 1 : 0
+                            border.color: Theme.cardBorder
+                            Accessible.role: Accessible.PageTab
+                            Accessible.name: I18n.lang === "es" ? "Bandeja de archivos" : "File shelf"
+
+                            Text {
+                                id: shelfTabLbl
+                                anchors.centerIn: parent
+                                text: "󰏓" + (ShelfService.urls.length > 0 ? " " + ShelfService.urls.length : "")
+                                font.family: root.iconFont
+                                font.pixelSize: 14
+                                color: root.notifPanelTab === "shelf" ? Theme.textPrimary : Theme.textSecondary
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: Popups.notifPanelTab = "shelf"
+                            }
+                        }
                     }
 
                     // Botón Limpiar todo / Vaciar
@@ -3012,7 +3058,8 @@ PanelWindow {
                         anchors.verticalCenter: parent.verticalCenter
                         visible: root.notifPanelTab === "notifications"
                             ? (NotificationService.count > 0)
-                            : (root.notifPanelTab === "clipboard" && ClipboardService.items.length > 0)
+                            : (root.notifPanelTab === "clipboard" && ClipboardService.items.length > 0
+                                || root.notifPanelTab === "shelf" && ShelfService.urls.length > 0)
                         width: clearNotifRow.implicitWidth + 14
                         height: 24
                         radius: Theme.radiusS
@@ -3052,6 +3099,8 @@ PanelWindow {
                             onClicked: {
                                 if (root.notifPanelTab === "notifications") {
                                     NotificationService.dismissAll();
+                                } else if (root.notifPanelTab === "shelf") {
+                                    ShelfService.urls = [];
                                 } else {
                                     ClipboardService.wipe();
                                 }
@@ -3615,6 +3664,12 @@ PanelWindow {
                                 }
                             }
                         }
+                    }
+
+                    Loader {
+                        anchors.fill: parent
+                        active: root.isNotificationsOpen && root.notifPanelTab === "shelf"
+                        source: "popups/ShelfTab.qml"
                     }
 
                     // ── Tab 3: Glifos (GlyphPicker, 39.4) ────────

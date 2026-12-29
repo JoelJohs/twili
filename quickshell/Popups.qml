@@ -36,7 +36,7 @@ QtObject {
 
     // Per-popup active page keys
     property string controlCenterTab: "quick" // "quick" | "audio" | "wifi" | "bluetooth" | "vpn" | "hotspot" | "power"
-    property string notifPanelTab: "notifications" // "notifications" | "clipboard"
+    property string notifPanelTab: "notifications" // "notifications" | "clipboard" | "glyphs" | "shelf"
     property string networkPage: "wifi"
     property string dashboardPage: "home"
 
