@@ -7,6 +7,7 @@ import Quickshell.Io
 import "../../../"
 import "../../../services"
 import "../../"
+import "../../../Calc.js" as Calc
 
 // ============================================================
 // Twili Shell - AppsView (Two-View App Explorer)
@@ -306,7 +307,16 @@ Item {
                 if (y.score !== x.score) return y.score - x.score
                 return root.compareUsage(x.app, y.app)
             })
-            root.filteredApps = scored.map(function(s) { return s.app })
+            var result = Calc.evaluate(rawQ)
+            var calcRow = result === null ? [] : [{
+                isAction: true,
+                id: "calc",
+                iconGlyph: "󰃬",
+                name: "= " + result,
+                comment: I18n.lang === "es" ? "Enter para copiar el resultado" : "Enter to copy the result",
+                result: result
+            }]
+            root.filteredApps = calcRow.concat(scored.map(function(s) { return s.app }))
         }
 
         if (root.filteredApps.length === 0) {
@@ -456,6 +466,10 @@ Item {
     function executeAction(action) {
         if (!action || !action.isAction) return
         switch (action.id) {
+        case "calc":
+            Quickshell.execDetached(["wl-copy", "--", action.result])
+            Popups.close("dashboard")
+            break
         case "light":
             ConfigService.setColorScheme("light")
             Popups.close("dashboard")
