@@ -222,12 +222,17 @@ Scope {
         }
     }
 
+    // WlSessionLock.onLockedChanged does not report false on unlock (Quickshell 0.3.2); Theme.screenLocked does
+    Connections {
+        target: Theme
+        function onScreenLockedChanged(): void {
+            ShellState.screenLocked = Theme.screenLocked;
+            Quickshell.execDetached(["twili", "wallpaper", Theme.screenLocked ? "pause" : "resume"]);
+        }
+    }
+
     WlSessionLock {
         id: sessionLock
-        onLockedChanged: {
-            ShellState.screenLocked = locked;
-            Quickshell.execDetached(["twili", "wallpaper", locked ? "pause" : "resume"]);
-        }
 
         WlSessionLockSurface {
             id: lockSurface
