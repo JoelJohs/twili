@@ -1,36 +1,31 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
-import Quickshell.Wayland
 import ".."
 import "../services"
 
 // ============================================================
-// Twili Shell - CaptureModal (Captura, OCR y Grabación)
-// Bento Liquid Glass modal with 250 ms anti-self-capture delay,
-// tool availability degradation, and keyboard shortcuts [1-4].
+// Twili Shell - CaptureModal (In-Notch Center Island Capture Panel)
+// Born directly from centerNotch via Bar.qml (no separate window/card).
+// - Keys: 1..4 capture/OCR, 5..6 recording, A system audio toggle, Esc close.
+// - Closes the island before CaptureService takes the shot.
 // ============================================================
 
-PanelWindow {
+Item {
     id: root
+    objectName: "capture_panel"
 
-    WlrLayershell.namespace: "twili:capture"
-    WlrLayershell.layer: WlrLayer.Overlay
-    exclusionMode: ExclusionMode.Ignore
-    WlrLayershell.keyboardFocus: Popups.captureOpen ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    property bool active: false
+    readonly property int preferredHeight: mainCol.implicitHeight + 28
 
-    anchors {
-        top: true
-        bottom: true
-        left: true
-        right: true
-    }
+    focus: true
 
-    color: "transparent"
-    visible: Popups.captureOpen
-
-    mask: Region {
-        item: Popups.captureOpen ? backdropArea : null
+    onActiveChanged: {
+        if (root.active) {
+            Qt.callLater(function() {
+                if (root.active) root.forceActiveFocus();
+            });
+        }
     }
 
     readonly property var captureOptions: [
@@ -74,7 +69,7 @@ PanelWindow {
         {
             id: "record-region",
             icon: "󰕧",
-            label: I18n.lang === "es" ? "Grabar Región" : "Record Region",
+            label: I18n.lang === "es" ? "Grabar región" : "Record region",
             sub: CaptureService.hasWfRecorder
                  ? (I18n.lang === "es" ? "Área MP4" : "Area MP4")
                  : (I18n.lang === "es" ? "Falta wf-recorder" : "Missing wf-recorder"),
@@ -84,7 +79,7 @@ PanelWindow {
         {
             id: "record-screen",
             icon: "󰻂",
-            label: I18n.lang === "es" ? "Grabar Pantalla" : "Record Screen",
+            label: I18n.lang === "es" ? "Grabar pantalla" : "Record screen",
             sub: CaptureService.hasWfRecorder
                  ? (I18n.lang === "es" ? "Monitor MP4" : "Monitor MP4")
                  : (I18n.lang === "es" ? "Falta wf-recorder" : "Missing wf-recorder"),
@@ -93,487 +88,377 @@ PanelWindow {
         }
     ]
 
-    function open(): void {
-        Popups.open("capture");
-    }
-
-    function close(): void {
-        Popups.close("capture");
-    }
-
-    function toggle(): void {
-        Popups.toggle("capture");
-    }
-
     function _triggerOption(opt): void {
         if (!opt || !opt.enabled) return;
         CaptureService.triggerCapture(opt.id, CaptureService.includeSystemAudio);
     }
 
-    Connections {
-        target: Popups
-        function onCaptureOpenChanged() {
-            if (Popups.captureOpen) {
-                keyCatcher.forceActiveFocus();
-            }
+    Keys.onPressed: function(event) {
+        if (!root.active) return;
+        if (event.isAutoRepeat) {
+            event.accepted = true;
+            return;
+        }
+        if (event.modifiers & Qt.MetaModifier) return;
+
+        if (event.key === Qt.Key_Escape) {
+            Popups.close("capture");
+            event.accepted = true;
+        } else if (event.key === Qt.Key_1) {
+            root._triggerOption(root.captureOptions[0]);
+            event.accepted = true;
+        } else if (event.key === Qt.Key_2) {
+            root._triggerOption(root.captureOptions[1]);
+            event.accepted = true;
+        } else if (event.key === Qt.Key_3) {
+            root._triggerOption(root.captureOptions[2]);
+            event.accepted = true;
+        } else if (event.key === Qt.Key_4) {
+            root._triggerOption(root.captureOptions[3]);
+            event.accepted = true;
+        } else if (event.key === Qt.Key_5) {
+            root._triggerOption(root.recordOptions[0]);
+            event.accepted = true;
+        } else if (event.key === Qt.Key_6) {
+            root._triggerOption(root.recordOptions[1]);
+            event.accepted = true;
+        } else if (event.key === Qt.Key_A) {
+            CaptureService.includeSystemAudio = !CaptureService.includeSystemAudio;
+            event.accepted = true;
         }
     }
 
-    Item {
-        id: backdropArea
-        anchors.fill: parent
+    ColumnLayout {
+        id: mainCol
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.leftMargin: 16
+        anchors.rightMargin: 16
+        anchors.topMargin: 12
+        spacing: 12
 
-        Rectangle {
-            anchors.fill: parent
-            color: Qt.rgba(0, 0, 0, 0.38)
-            opacity: Popups.captureOpen ? 1 : 0
-            Behavior on opacity { NumberAnimation { duration: Theme.animFast } }
-        }
+        // ── Header ─────────────────────────────────────────
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 8
 
-        MouseArea {
-            anchors.fill: parent
-            onClicked: root.close()
-        }
+            Text {
+                font.family: Theme.iconFont
+                font.pixelSize: 16
+                color: Theme.accent
+                text: "󰹑"
+            }
 
-        Item {
-            id: keyCatcher
-            anchors.fill: parent
-            focus: Popups.captureOpen
-
-            Keys.onPressed: function(event) {
-                if (event.key === Qt.Key_Escape) {
-                    root.close();
-                    event.accepted = true;
-                } else if (event.key === Qt.Key_1) {
-                    root._triggerOption(root.captureOptions[0]);
-                    event.accepted = true;
-                } else if (event.key === Qt.Key_2) {
-                    root._triggerOption(root.captureOptions[1]);
-                    event.accepted = true;
-                } else if (event.key === Qt.Key_3) {
-                    root._triggerOption(root.captureOptions[2]);
-                    event.accepted = true;
-                } else if (event.key === Qt.Key_4) {
-                    root._triggerOption(root.captureOptions[3]);
-                    event.accepted = true;
-                } else if (event.key === Qt.Key_5) {
-                    root._triggerOption(root.recordOptions[0]);
-                    event.accepted = true;
-                } else if (event.key === Qt.Key_6) {
-                    root._triggerOption(root.recordOptions[1]);
-                    event.accepted = true;
-                } else if (event.key === Qt.Key_A) {
-                    CaptureService.includeSystemAudio = !CaptureService.includeSystemAudio;
-                    event.accepted = true;
-                }
+            Text {
+                Layout.fillWidth: true
+                text: I18n.lang === "es" ? "Captura y grabación" : "Capture & Recording"
+                font.family: Theme.fontDisplay
+                font.pixelSize: Theme.fsTitle
+                font.weight: Font.DemiBold
+                color: Theme.textPrimary
             }
         }
 
-        // ── Bento Liquid Glass Modal Card ──────────────────────────
+        // ── Active Recording Banner (when recording) ───────
         Rectangle {
-            id: modalCard
-            width: Math.min(parent.width - 48, 560)
-            height: mainCol.implicitHeight + 36
-            anchors.centerIn: parent
-            radius: Theme.cornerRadius
-            color: Theme.surfaceContainer
+            visible: CaptureService.isRecording
+            Layout.fillWidth: true
+            Layout.preferredHeight: 42
+            radius: Theme.radiusL
+            color: Theme.cardBackground
             border.width: 1
-            border.color: Theme.cardBorder
+            border.color: Theme.error
 
-            // 1px specular top bevel (Liquid Glass)
-            Rectangle {
-                anchors.top: parent.top
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.leftMargin: Theme.cornerRadius
-                anchors.rightMargin: Theme.cornerRadius
-                height: 1
-                color: Theme.cardBorder
-            }
-
-            // Swallow clicks inside the card
-            MouseArea {
+            RowLayout {
                 anchors.fill: parent
-                onClicked: function(mouse) { mouse.accepted = true; }
-            }
+                anchors.leftMargin: 12
+                anchors.rightMargin: 10
+                spacing: 10
 
-            ColumnLayout {
-                id: mainCol
-                anchors.top: parent.top
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.margins: 18
-                spacing: 14
-
-                // ── Header ─────────────────────────────────────────
-                RowLayout {
-                    Layout.fillWidth: true
-                    spacing: 10
-
-                    Rectangle {
-                        Layout.preferredWidth: 32
-                        Layout.preferredHeight: 32
-                        radius: Theme.radiusM
-                        color: Theme.surfaceHigh
-                        border.width: 0
-                        border.color: Theme.cardBorder
-
-                        Text {
-                            anchors.centerIn: parent
-                            font.family: "Symbols Nerd Font"
-                            font.pixelSize: 16
-                            color: Theme.accent
-                            text: "󰹑"
-                        }
-                    }
-
-                    Text {
-                        Layout.fillWidth: true
-                        text: I18n.lang === "es" ? "Captura y grabación" : "Capture & Recording"
-                        font.family: Theme.fontDisplay
-                        font.pixelSize: Theme.fsTitle
-                        font.weight: Font.DemiBold
-                        color: Theme.textPrimary
-                    }
-
-                    Rectangle {
-                        Layout.preferredWidth: 28
-                        Layout.preferredHeight: 28
-                        radius: Theme.radiusM
-                        color: closeMouse.containsMouse ? Theme.surfaceHigh : Theme.surfaceLow
-                        border.width: 0
-                        border.color: Theme.cardBorder
-
-                        Text {
-                            anchors.centerIn: parent
-                            font.family: "Symbols Nerd Font"
-                            font.pixelSize: 13
-                            color: Theme.textSecondary
-                            text: "󰅖"
-                        }
-
-                        MouseArea {
-                            id: closeMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: root.close()
-                        }
-                    }
+                Rectangle {
+                    Layout.preferredWidth: 10
+                    Layout.preferredHeight: 10
+                    radius: height / 2
+                    color: Theme.error
                 }
 
-                // ── Active Recording Banner (when recording) ───────
-                Rectangle {
-                    visible: CaptureService.isRecording
+                Text {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 44
-                    radius: Theme.radiusL
-                    color: Theme.surfaceLow
+                    text: (I18n.lang === "es" ? "Grabación en curso · " : "Recording active · ") + CaptureService.elapsedText
+                    font.family: Theme.fontDisplay
+                    font.pixelSize: Theme.fsLabel
+                    font.weight: Font.DemiBold
+                    color: Theme.textPrimary
+                }
+
+                Rectangle {
+                    Layout.preferredWidth: stopLabel.implicitWidth + 20
+                    Layout.preferredHeight: 26
+                    radius: Theme.radiusM
+                    color: stopBtnMouse.containsMouse ? Theme.error : Theme.surfaceHigh
                     border.width: 1
                     border.color: Theme.error
 
-                    RowLayout {
-                        anchors.fill: parent
-                        anchors.leftMargin: 12
-                        anchors.rightMargin: 10
-                        spacing: 10
+                    Text {
+                        id: stopLabel
+                        anchors.centerIn: parent
+                        text: I18n.lang === "es" ? "󰓛 Detener" : "󰓛 Stop"
+                        font.family: Theme.fontDisplay
+                        font.pixelSize: Theme.fsCaption
+                        font.weight: Font.DemiBold
+                        color: stopBtnMouse.containsMouse ? Theme.textOnPrimary : Theme.error
+                    }
 
-                        Rectangle {
-                            Layout.preferredWidth: 10
-                            Layout.preferredHeight: 10
-                            radius: height / 2
-                            color: Theme.error
+                    MouseArea {
+                        id: stopBtnMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            CaptureService.stopRecording();
+                            Popups.close("capture");
                         }
+                    }
+                }
+            }
+        }
+
+        // ── Section 1: Capture & OCR ───────────────────────
+        Text {
+            text: I18n.lang === "es" ? "CAPTURA" : "CAPTURE"
+            font.family: Theme.fontDisplay
+            font.pixelSize: Theme.fsCaption
+            font.weight: Font.Bold
+            font.letterSpacing: 0.8
+            color: Theme.textSecondary
+        }
+
+        GridLayout {
+            Layout.fillWidth: true
+            columns: 4
+            columnSpacing: 10
+            rowSpacing: 10
+
+            Repeater {
+                model: root.captureOptions
+
+                delegate: Rectangle {
+                    required property var modelData
+                    required property int index
+
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 92
+                    radius: Theme.radiusL
+                    Accessible.role: Accessible.Button
+                    Accessible.name: modelData.label
+                    color: modelData.enabled && capMouse.containsMouse
+                           ? Theme.surfaceHigh
+                           : Theme.cardBackground
+                    opacity: modelData.enabled ? 1.0 : 0.45
+
+                    ColumnLayout {
+                        anchors.fill: parent
+                        anchors.margins: 10
+                        spacing: 4
+
+                        RowLayout {
+                            Layout.fillWidth: true
+
+                            Text {
+                                font.family: Theme.iconFont
+                                font.pixelSize: 20
+                                color: modelData.enabled ? Theme.accent : Theme.textSecondary
+                                text: modelData.icon
+                            }
+
+                            Item { Layout.fillWidth: true }
+
+                            Rectangle {
+                                Layout.preferredWidth: 20
+                                Layout.preferredHeight: 18
+                                radius: Theme.radiusS
+                                color: Theme.itemHover
+
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: modelData.keyHint
+                                    font.family: Theme.fontMono
+                                    font.pixelSize: Theme.fsCaption
+                                    font.weight: Font.DemiBold
+                                    color: Theme.textSecondary
+                                }
+                            }
+                        }
+
+                        Item { Layout.fillHeight: true }
 
                         Text {
                             Layout.fillWidth: true
-                            text: (I18n.lang === "es" ? "Grabación en curso · " : "Recording active · ") + CaptureService.elapsedText
+                            text: modelData.label
                             font.family: Theme.fontDisplay
                             font.pixelSize: Theme.fsLabel
                             font.weight: Font.DemiBold
                             color: Theme.textPrimary
+                            elide: Text.ElideRight
+                        }
+
+                        Text {
+                            Layout.fillWidth: true
+                            text: modelData.sub
+                            font.family: Theme.fontDisplay
+                            font.pixelSize: Theme.fsCaption
+                            color: modelData.enabled ? Theme.textSecondary : Theme.error
+                            elide: Text.ElideRight
+                        }
+                    }
+
+                    MouseArea {
+                        id: capMouse
+                        anchors.fill: parent
+                        enabled: modelData.enabled
+                        hoverEnabled: true
+                        cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                        onClicked: root._triggerOption(modelData)
+                    }
+                }
+            }
+        }
+
+        // ── Section 2: Screen Recording ────────────────────
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 8
+
+            Text {
+                Layout.fillWidth: true
+                text: I18n.lang === "es" ? "GRABACIÓN" : "RECORDING"
+                font.family: Theme.fontDisplay
+                font.pixelSize: Theme.fsCaption
+                font.weight: Font.Bold
+                font.letterSpacing: 0.8
+                color: Theme.textSecondary
+            }
+
+            Rectangle {
+                Layout.preferredWidth: audioRow.implicitWidth + 18
+                Layout.preferredHeight: 26
+                radius: height / 2
+                color: CaptureService.includeSystemAudio ? Theme.accent : Theme.cardBackground
+                opacity: CaptureService.hasWfRecorder ? 1.0 : 0.45
+
+                RowLayout {
+                    id: audioRow
+                    anchors.centerIn: parent
+                    spacing: 5
+
+                    Text {
+                        font.family: Theme.iconFont
+                        font.pixelSize: 12
+                        color: CaptureService.includeSystemAudio ? Theme.textOnPrimary : Theme.textSecondary
+                        text: CaptureService.includeSystemAudio ? "󰕾" : "󰖁"
+                    }
+
+                    Text {
+                        text: I18n.lang === "es" ? "Audio del sistema" : "System audio"
+                        font.family: Theme.fontDisplay
+                        font.pixelSize: Theme.fsCaption
+                        font.weight: Font.Medium
+                        color: CaptureService.includeSystemAudio ? Theme.textOnPrimary : Theme.textSecondary
+                    }
+                }
+
+                MouseArea {
+                    anchors.fill: parent
+                    enabled: CaptureService.hasWfRecorder
+                    hoverEnabled: true
+                    cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                    onClicked: CaptureService.includeSystemAudio = !CaptureService.includeSystemAudio
+                }
+            }
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 10
+
+            Repeater {
+                model: root.recordOptions
+
+                delegate: Rectangle {
+                    required property var modelData
+                    required property int index
+
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 60
+                    radius: Theme.radiusL
+                    Accessible.role: Accessible.Button
+                    Accessible.name: modelData.label
+                    color: modelData.enabled && recMouse.containsMouse
+                           ? Theme.surfaceHigh
+                           : Theme.cardBackground
+                    opacity: modelData.enabled ? 1.0 : 0.45
+
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.margins: 12
+                        spacing: 10
+
+                        Text {
+                            font.family: Theme.iconFont
+                            font.pixelSize: 20
+                            color: modelData.enabled ? Theme.error : Theme.textSecondary
+                            text: modelData.icon
+                        }
+
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 1
+
+                            Text {
+                                Layout.fillWidth: true
+                                text: modelData.label
+                                font.family: Theme.fontDisplay
+                                font.pixelSize: Theme.fsLabel
+                                font.weight: Font.DemiBold
+                                color: Theme.textPrimary
+                                elide: Text.ElideRight
+                            }
+
+                            Text {
+                                Layout.fillWidth: true
+                                text: modelData.sub
+                                font.family: Theme.fontDisplay
+                                font.pixelSize: Theme.fsCaption
+                                color: CaptureService.hasWfRecorder ? Theme.textSecondary : Theme.error
+                                elide: Text.ElideRight
+                            }
                         }
 
                         Rectangle {
-                            Layout.preferredWidth: stopLabel.implicitWidth + 20
-                            Layout.preferredHeight: 28
-                            radius: Theme.radiusM
-                            color: stopBtnMouse.containsMouse ? Theme.error : Theme.surfaceHigh
-                            border.width: 1
-                            border.color: Theme.error
+                            Layout.preferredWidth: 20
+                            Layout.preferredHeight: 18
+                            radius: Theme.radiusS
+                            color: Theme.itemHover
 
                             Text {
-                                id: stopLabel
                                 anchors.centerIn: parent
-                                text: I18n.lang === "es" ? "󰓛 Detener" : "󰓛 Stop"
-                                font.family: Theme.fontDisplay
+                                text: modelData.keyHint
+                                font.family: Theme.fontMono
                                 font.pixelSize: Theme.fsCaption
                                 font.weight: Font.DemiBold
-                                color: stopBtnMouse.containsMouse ? Theme.textOnPrimary : Theme.error
-                            }
-
-                            MouseArea {
-                                id: stopBtnMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    CaptureService.stopRecording();
-                                    root.close();
-                                }
+                                color: Theme.textSecondary
                             }
                         }
                     }
-                }
 
-                // ── Section 1: Capture & OCR ───────────────────────
-                Text {
-                    text: I18n.lang === "es" ? "CAPTURA" : "CAPTURE"
-                    font.family: Theme.fontDisplay
-                    font.pixelSize: Theme.fsCaption
-                    font.weight: Font.Bold
-                    font.letterSpacing: 0.8
-                    color: Theme.textSecondary
-                }
-
-                GridLayout {
-                    Layout.fillWidth: true
-                    columns: 4
-                    columnSpacing: 10
-                    rowSpacing: 10
-
-                    Repeater {
-                        model: root.captureOptions
-
-                        delegate: Rectangle {
-                            required property var modelData
-                            required property int index
-
-                            Layout.fillWidth: true
-                            Layout.preferredHeight: 96
-                            radius: Theme.radiusL
-                            color: modelData.enabled && capMouse.containsMouse
-                                   ? Theme.surfaceHigh
-                                   : Theme.surfaceLow
-                            border.width: 0
-                            border.color: modelData.enabled && capMouse.containsMouse
-                                          ? Theme.accent
-                                          : Theme.cardBorder
-                            opacity: modelData.enabled ? 1.0 : 0.45
-
-                            ColumnLayout {
-                                anchors.fill: parent
-                                anchors.margins: 10
-                                spacing: 4
-
-                                RowLayout {
-                                    Layout.fillWidth: true
-
-                                    Text {
-                                        font.family: "Symbols Nerd Font"
-                                        font.pixelSize: 20
-                                        color: modelData.enabled ? Theme.accent : Theme.textSecondary
-                                        text: modelData.icon
-                                    }
-
-                                    Item { Layout.fillWidth: true }
-
-                                    Rectangle {
-                                        Layout.preferredWidth: 20
-                                        Layout.preferredHeight: 18
-                                        radius: Theme.radiusS
-                                        color: Theme.surfaceContainer
-                                        border.width: 0
-                                        border.color: Theme.cardBorder
-
-                                        Text {
-                                            anchors.centerIn: parent
-                                            text: modelData.keyHint
-                                            font.family: Theme.fontDisplay
-                                            font.pixelSize: Theme.fsCaption
-                                            font.weight: Font.DemiBold
-                                            color: Theme.textSecondary
-                                        }
-                                    }
-                                }
-
-                                Item { Layout.fillHeight: true }
-
-                                Text {
-                                    Layout.fillWidth: true
-                                    text: modelData.label
-                                    font.family: Theme.fontDisplay
-                                    font.pixelSize: Theme.fsLabel
-                                    font.weight: Font.DemiBold
-                                    color: Theme.textPrimary
-                                    elide: Text.ElideRight
-                                }
-
-                                Text {
-                                    Layout.fillWidth: true
-                                    text: modelData.sub
-                                    font.family: Theme.fontDisplay
-                                    font.pixelSize: Theme.fsCaption
-                                    color: modelData.enabled ? Theme.textSecondary : Theme.error
-                                    elide: Text.ElideRight
-                                }
-                            }
-
-                            MouseArea {
-                                id: capMouse
-                                anchors.fill: parent
-                                enabled: modelData.enabled
-                                hoverEnabled: true
-                                cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-                                onClicked: root._triggerOption(modelData)
-                            }
-                        }
-                    }
-                }
-
-                // ── Section 2: Screen Recording ────────────────────
-                RowLayout {
-                    Layout.fillWidth: true
-                    spacing: 8
-
-                    Text {
-                        Layout.fillWidth: true
-                        text: I18n.lang === "es" ? "GRABACIÓN" : "RECORDING"
-                        font.family: Theme.fontDisplay
-                        font.pixelSize: Theme.fsCaption
-                        font.weight: Font.Bold
-                        font.letterSpacing: 0.8
-                        color: Theme.textSecondary
-                    }
-
-                    // Audio toggle pill
-                    Rectangle {
-                        Layout.preferredWidth: audioRow.implicitWidth + 18
-                        Layout.preferredHeight: 26
-                        radius: height / 2
-                        color: CaptureService.includeSystemAudio ? Theme.accent : Theme.surfaceLow
-                        border.width: 1
-                        border.color: CaptureService.includeSystemAudio ? Theme.accent : Theme.cardBorder
-                        opacity: CaptureService.hasWfRecorder ? 1.0 : 0.45
-
-                        RowLayout {
-                            id: audioRow
-                            anchors.centerIn: parent
-                            spacing: 5
-
-                            Text {
-                                font.family: "Symbols Nerd Font"
-                                font.pixelSize: 12
-                                color: CaptureService.includeSystemAudio ? Theme.textOnPrimary : Theme.textSecondary
-                                text: CaptureService.includeSystemAudio ? "󰕾" : "󰖁"
-                            }
-
-                            Text {
-                                text: I18n.lang === "es" ? "Audio del sistema" : "System audio"
-                                font.family: Theme.fontDisplay
-                                font.pixelSize: Theme.fsCaption
-                                font.weight: Font.Medium
-                                color: CaptureService.includeSystemAudio ? Theme.textOnPrimary : Theme.textSecondary
-                            }
-                        }
-
-                        MouseArea {
-                            anchors.fill: parent
-                            enabled: CaptureService.hasWfRecorder
-                            hoverEnabled: true
-                            cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-                            onClicked: CaptureService.includeSystemAudio = !CaptureService.includeSystemAudio
-                        }
-                    }
-                }
-
-                RowLayout {
-                    Layout.fillWidth: true
-                    spacing: 10
-
-                    Repeater {
-                        model: root.recordOptions
-
-                        delegate: Rectangle {
-                            required property var modelData
-                            required property int index
-
-                            Layout.fillWidth: true
-                            Layout.preferredHeight: 62
-                            radius: Theme.radiusL
-                            color: modelData.enabled && recMouse.containsMouse
-                                   ? Theme.surfaceHigh
-                                   : Theme.surfaceLow
-                            border.width: 0
-                            border.color: modelData.enabled && recMouse.containsMouse
-                                          ? Theme.accent
-                                          : Theme.cardBorder
-                            opacity: modelData.enabled ? 1.0 : 0.45
-
-                            RowLayout {
-                                anchors.fill: parent
-                                anchors.margins: 12
-                                spacing: 10
-
-                                Text {
-                                    font.family: "Symbols Nerd Font"
-                                    font.pixelSize: 20
-                                    color: modelData.enabled ? Theme.error : Theme.textSecondary
-                                    text: modelData.icon
-                                }
-
-                                ColumnLayout {
-                                    Layout.fillWidth: true
-                                    spacing: 1
-
-                                    Text {
-                                        Layout.fillWidth: true
-                                        text: modelData.label
-                                        font.family: Theme.fontDisplay
-                                        font.pixelSize: Theme.fsLabel
-                                        font.weight: Font.DemiBold
-                                        color: Theme.textPrimary
-                                        elide: Text.ElideRight
-                                    }
-
-                                    Text {
-                                        Layout.fillWidth: true
-                                        text: modelData.sub
-                                        font.family: Theme.fontDisplay
-                                        font.pixelSize: Theme.fsCaption
-                                        color: CaptureService.hasWfRecorder ? Theme.textSecondary : Theme.error
-                                        elide: Text.ElideRight
-                                    }
-                                }
-
-                                Rectangle {
-                                    Layout.preferredWidth: 20
-                                    Layout.preferredHeight: 18
-                                    radius: Theme.radiusS
-                                    color: Theme.surfaceContainer
-                                    border.width: 0
-                                    border.color: Theme.cardBorder
-
-                                    Text {
-                                        anchors.centerIn: parent
-                                        text: modelData.keyHint
-                                        font.family: Theme.fontDisplay
-                                        font.pixelSize: Theme.fsCaption
-                                        font.weight: Font.DemiBold
-                                        color: Theme.textSecondary
-                                    }
-                                }
-                            }
-
-                            MouseArea {
-                                id: recMouse
-                                anchors.fill: parent
-                                enabled: modelData.enabled
-                                hoverEnabled: true
-                                cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-                                onClicked: root._triggerOption(modelData)
-                            }
-                        }
+                    MouseArea {
+                        id: recMouse
+                        anchors.fill: parent
+                        enabled: modelData.enabled
+                        hoverEnabled: true
+                        cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                        onClicked: root._triggerOption(modelData)
                     }
                 }
             }

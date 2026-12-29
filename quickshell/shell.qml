@@ -251,15 +251,15 @@ ShellRoot {
         target: "capture"
 
         function toggle(): void {
-            captureModalOverlay.toggle();
+            Popups.toggle("capture", root.focusedScreenName());
         }
 
         function open(): void {
-            captureModalOverlay.open();
+            Popups.open("capture", root.focusedScreenName());
         }
 
         function close(): void {
-            captureModalOverlay.close();
+            Popups.close("capture");
         }
 
         function stopRecording(): void {
@@ -299,10 +299,6 @@ ShellRoot {
 
     OverviewModal {
         id: overviewModalOverlay
-    }
-
-    CaptureModal {
-        id: captureModalOverlay
     }
 
     GlyphPicker {

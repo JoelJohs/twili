@@ -100,7 +100,8 @@ QtObject {
 
     property var _delayTimer: Timer {
         id: delayTimer
-        interval: 250
+        // Wait for centerNotch collapse (Theme.animNormal = 220 ms) + compositor commit
+        interval: Theme.reduceMotion ? 80 : 300
         repeat: false
         onTriggered: {
             if (!root._pendingMode) return;

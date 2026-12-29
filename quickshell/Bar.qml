@@ -43,6 +43,7 @@ PanelWindow {
     readonly property string notifPanelTab: Popups.notifPanelTab
     readonly property bool isSessionOpen: Popups.active === "session" && root._isTargetScreen
     readonly property bool isDisplayOpen: Popups.active === "display" && root._isTargetScreen
+    readonly property bool isCaptureOpen: Popups.active === "capture" && root._isTargetScreen
 
     onIsControlCenterOpenChanged: {
         if (root.isControlCenterOpen) root.dismissBanner();
@@ -91,7 +92,7 @@ PanelWindow {
     WlrLayershell.namespace: "twili:bar"
     WlrLayershell.layer: WlrLayer.Top
     exclusionMode: ExclusionMode.Normal
-    readonly property bool needsExclusiveFocus: root.isSessionOpen || root.isDisplayOpen
+    readonly property bool needsExclusiveFocus: root.isSessionOpen || root.isDisplayOpen || root.isCaptureOpen
     WlrLayershell.keyboardFocus: root.needsExclusiveFocus
         ? WlrKeyboardFocus.Exclusive
         : (isSurfaceExpanded ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None)
@@ -105,7 +106,7 @@ PanelWindow {
     property var activeTrayMenuHandle: null
     property var trayMenuStack: []
     property real activeTrayMenuX: 0
-    readonly property bool isSurfaceExpanded: (morphOverlay && morphOverlay.isOpen) || root.isControlCenterOpen || root.isNotificationsOpen || root.isDashboardOpen || root.isMiniPlayerOpen || root.isSessionOpen || root.isDisplayOpen || root.activeTrayMenuHandle !== null
+    readonly property bool isSurfaceExpanded: (morphOverlay && morphOverlay.isOpen) || root.isControlCenterOpen || root.isNotificationsOpen || root.isDashboardOpen || root.isMiniPlayerOpen || root.isSessionOpen || root.isDisplayOpen || root.isCaptureOpen || root.activeTrayMenuHandle !== null
     property bool focusHovered: false
     property bool focusGraceActive: false
     readonly property bool anyPopupOpen: root.isSurfaceExpanded || Popups.active !== ""
@@ -167,10 +168,10 @@ PanelWindow {
 
     mask: Region {
         item: isSurfaceExpanded
-            ? ((root.isControlCenterOpen || root.isNotificationsOpen || root.isDashboardOpen || root.isMiniPlayerOpen || root.isSessionOpen || root.isDisplayOpen || root.activeTrayMenuHandle !== null) ? ccBackdrop : morphOverlay.backdropAreaItem)
+            ? ((root.isControlCenterOpen || root.isNotificationsOpen || root.isDashboardOpen || root.isMiniPlayerOpen || root.isSessionOpen || root.isDisplayOpen || root.isCaptureOpen || root.activeTrayMenuHandle !== null) ? ccBackdrop : morphOverlay.backdropAreaItem)
             : (root._barInteractive ? leftNotch : (ConfigService.focusModeHoverExpand ? topEdgeTrigger : null))
         Region {
-            item: isSurfaceExpanded ? (root.isSessionOpen ? leftNotch : (root.isMiniPlayerOpen ? centerNotch : null)) : (root._barInteractive ? centerNotch : null)
+            item: isSurfaceExpanded ? (root.isSessionOpen ? leftNotch : ((root.isMiniPlayerOpen || root.isCaptureOpen) ? centerNotch : null)) : (root._barInteractive ? centerNotch : null)
         }
         Region {
             item: isSurfaceExpanded ? ((root.isControlCenterOpen || root.isNotificationsOpen || root.isDisplayOpen) ? rightNotch : null) : (root._barInteractive ? rightNotch : null)
@@ -210,8 +211,8 @@ PanelWindow {
         id: ccBackdrop
         anchors.fill: parent
         color: "transparent"
-        enabled: root.isControlCenterOpen || root.isNotificationsOpen || root.isDashboardOpen || root.isMiniPlayerOpen || root.isSessionOpen || root.isDisplayOpen || root.activeTrayMenuHandle !== null
-        visible: root.isControlCenterOpen || root.isNotificationsOpen || root.isDashboardOpen || root.isMiniPlayerOpen || root.isSessionOpen || root.isDisplayOpen || root.activeTrayMenuHandle !== null
+        enabled: root.isControlCenterOpen || root.isNotificationsOpen || root.isDashboardOpen || root.isMiniPlayerOpen || root.isSessionOpen || root.isDisplayOpen || root.isCaptureOpen || root.activeTrayMenuHandle !== null
+        visible: root.isControlCenterOpen || root.isNotificationsOpen || root.isDashboardOpen || root.isMiniPlayerOpen || root.isSessionOpen || root.isDisplayOpen || root.isCaptureOpen || root.activeTrayMenuHandle !== null
 
         MouseArea {
             anchors.fill: parent
@@ -637,20 +638,24 @@ PanelWindow {
 
     property int cWidth: root.isDashboardOpen
         ? Theme.dashboardWidth
-        : (root.isMiniPlayerOpen
-            ? 380
-            : (root.isOsdActive
-                ? 320
-                : (root.isTrackToastActive
-                    ? 360
-                    : Math.max(
-                        200,
-                        Math.min(480, centerRow.implicitWidth + Theme.notchPadding * 2)
-                    ))))
+        : (root.isCaptureOpen
+            ? Math.min(540, Math.max(420, root.width - 80))
+            : (root.isMiniPlayerOpen
+                ? 380
+                : (root.isOsdActive
+                    ? 320
+                    : (root.isTrackToastActive
+                        ? 360
+                        : Math.max(
+                            200,
+                            Math.min(480, centerRow.implicitWidth + Theme.notchPadding * 2)
+                        )))))
 
     property int cHeight: root.isDashboardOpen
         ? Theme.dashboardHeight
-        : (root.isMiniPlayerOpen ? 205 : Theme.notchHeight)
+        : (root.isCaptureOpen
+            ? (captureLoader.item ? captureLoader.item.preferredHeight : 284)
+            : (root.isMiniPlayerOpen ? 205 : Theme.notchHeight))
 
     Behavior on cWidth {
         NumberAnimation { duration: Theme.animNormal; easing.type: Easing.OutCubic }
@@ -1293,7 +1298,7 @@ PanelWindow {
                     anchors.horizontalCenter: parent.horizontalCenter
                     height: Theme.notchHeight
                     spacing: 6
-                    opacity: (root.isDashboardOpen || root.isOsdActive || root.isTrackToastActive) ? 0.0 : 1.0
+                    opacity: (root.isDashboardOpen || root.isCaptureOpen || root.isOsdActive || root.isTrackToastActive) ? 0.0 : 1.0
                     visible: opacity > 0.01
                     Behavior on opacity { NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
 
@@ -1725,6 +1730,22 @@ PanelWindow {
                         onClicked: {
                             root.dismissTrackToast();
                             Popups.open("miniplayer", root._screenName);
+                        }
+                    }
+                }
+
+                // ── 1d. IN-NOTCH CAPTURE PANEL (39.3) ──
+                Loader {
+                    id: captureLoader
+                    anchors.fill: parent
+                    active: root.isCaptureOpen
+                    opacity: root.isCaptureOpen ? 1.0 : 0.0
+                    visible: opacity > 0.01
+                    source: "popups/CaptureModal.qml"
+                    Behavior on opacity { NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
+                    onLoaded: {
+                        if (item) {
+                            item.active = Qt.binding(function() { return root.isCaptureOpen; });
                         }
                     }
                 }
