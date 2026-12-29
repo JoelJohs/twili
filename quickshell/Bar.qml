@@ -55,6 +55,12 @@ PanelWindow {
         if (root.isNotificationsOpen) root.dismissBanner();
     }
 
+    onIsPolkitOpenChanged: {
+        if (root.isPolkitOpen && morphOverlay && morphOverlay.isOpen) {
+            morphOverlay.close();
+        }
+    }
+
     function _focusedScreenName(): string {
         return Hyprland.focusedMonitor ? Hyprland.focusedMonitor.name : root._screenName;
     }
@@ -382,8 +388,9 @@ PanelWindow {
         }
     }
 
+    // Disabled while PolkitDialog is open so its own Escape Shortcut is unambiguous (43.2)
     Shortcut {
-        enabled: isSurfaceExpanded
+        enabled: isSurfaceExpanded && !root.isPolkitOpen
         sequence: "Escape"
         onActivated: root.closeAllSurfaces()
     }
