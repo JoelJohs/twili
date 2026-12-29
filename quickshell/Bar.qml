@@ -8,6 +8,7 @@ import Quickshell.Services.SystemTray
 import Quickshell.Services.UPower
 import Quickshell.Services.Mpris
 import Quickshell.Services.Notifications
+import Quickshell.Services.Pipewire
 import Quickshell.Bluetooth
 import Quickshell.Io
 import "components"
@@ -2289,6 +2290,44 @@ PanelWindow {
                                 hoverEnabled: true
                                 cursorShape: BatteryService.isBusy ? Qt.WaitCursor : Qt.PointingHandCursor
                                 onClicked: root.toggleControlCenter("power")
+                            }
+                        }
+
+                        // Micrófono en uso o pantalla/cámara compartida (PipeWire)
+                        Rectangle {
+                            id: privacyPill
+                            readonly property var links: Pipewire.linkGroups.values.filter(l => l && l.source && l.target)
+                            readonly property var micApps: links.filter(l => l.source.type === PwNodeType.AudioSource && l.target.type === PwNodeType.AudioInStream).map(l => l.target.name)
+                            readonly property var videoApps: links.filter(l => l.source.type === PwNodeType.VideoSource).map(l => l.target.name)
+                            readonly property string label: {
+                                var es = I18n.lang === "es", parts = [];
+                                if (micApps.length > 0) parts.push((es ? "Micrófono: " : "Microphone: ") + micApps.join(", "));
+                                if (videoApps.length > 0) parts.push((es ? "Vídeo compartido: " : "Video shared: ") + videoApps.join(", "));
+                                return parts.join(" · ");
+                            }
+                            visible: label !== ""
+                            implicitHeight: 24
+                            implicitWidth: privacyIcon.implicitWidth + 14
+                            radius: height / 2
+                            color: Qt.rgba(Theme.error.r, Theme.error.g, Theme.error.b, 0.18)
+                            Accessible.role: Accessible.StaticText
+                            Accessible.name: label
+
+                            Text {
+                                id: privacyIcon
+                                anchors.centerIn: parent
+                                text: (privacyPill.micApps.length > 0 ? "󰍬" : "") + (privacyPill.videoApps.length > 0 ? "󰍹" : "")
+                                font.family: root.iconFont
+                                font.pixelSize: 13
+                                color: Theme.error
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                acceptedButtons: Qt.NoButton
+                                onEntered: barTooltip.show(privacyPill, privacyPill.label, "")
+                                onExited: barTooltip.hide()
                             }
                         }
 
