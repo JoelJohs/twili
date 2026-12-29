@@ -386,7 +386,7 @@ QtObject {
 
     function applyTerminalLiquid() {
         // 1. All regular applications remain solid 100% opaque
-        var globalCmd = "hl.config({ decoration = { active_opacity = 1.0, inactive_opacity = 1.0, blur = { enabled = true, vibrancy = 0.60 } } })";
+        var globalCmd = "hl.config({ decoration = { active_opacity = 1.0, inactive_opacity = 1.0, blur = { vibrancy = 0.60 } } })";
         Quickshell.execDetached(["hyprctl", "repl", globalCmd]);
 
         // 2. Window rule targeting specifically Kitty terminal (>= 0.92 active/inactive in light mode)

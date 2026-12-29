@@ -911,18 +911,17 @@ PanelWindow {
     // ── Bar Content Area ──────────────────────────────────────
     Item {
         id: barContent
-        x: 0
-        y: root.barRevealed ? 0 : -(Theme.notchHeight + 8)
         width: parent.width
         height: parent.height
-        opacity: root.barRevealed ? 1.0 : 0.0
-        visible: opacity > 0.01
 
-        Behavior on y {
+        // Focus mode: the islands shrink into the frame, the frame itself stays (Brain_Shell)
+        property real reveal: root.barRevealed ? 1.0 : 0.0
+        Behavior on reveal {
             NumberAnimation { duration: Theme.animNormal; easing.type: Easing.OutCubic }
         }
-        Behavior on opacity {
-            NumberAnimation { duration: Theme.animNormal; easing.type: Easing.OutCubic }
+
+        function islandHeight(h: int): int {
+            return Math.round(Theme.borderWidth + (h - Theme.borderWidth) * reveal);
         }
 
         // ── Seamless Organic Chassis (Brain_Shell 2D Canvas) ──
@@ -930,11 +929,11 @@ PanelWindow {
             id: barShape
             anchors.fill: parent
             leftWidth: root.lWidth
-            leftHeight: root.lHeight
+            leftHeight: barContent.islandHeight(root.lHeight)
             centerWidth: root.cWidth
-            centerHeight: root.cHeight
+            centerHeight: barContent.islandHeight(root.cHeight)
             rightWidth: root.rWidth
-            rightHeight: root.rHeight
+            rightHeight: barContent.islandHeight(root.rHeight)
             color: Theme.barBackground
             borderColor: Theme.barBorderColor
             borderWidth: Theme.borderStroke
@@ -943,7 +942,9 @@ PanelWindow {
 
         Item {
             id: barRowItem
-            anchors.top: parent.top
+            y: -(Theme.notchHeight + 8) * (1.0 - barContent.reveal)
+            opacity: barContent.reveal
+            visible: opacity > 0.01
             anchors.left: parent.left
             anchors.right: parent.right
             height: Math.max(Theme.notchHeight, Math.max(root.cHeight, Math.max(root.lHeight, root.rHeight)))

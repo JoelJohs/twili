@@ -74,6 +74,30 @@ Singleton {
     function toggleFocusMode(): void {
         focusModeActive = !focusModeActive;
     }
+
+    // Focus joins the windows (Brain_Shell: gaps_in 0, gaps_out 10); hypr_overrides.conf is never touched
+    // A function, not a property: onFocusModeActiveChanged runs before dependent bindings update
+    function liveGaps(): string {
+        return "gaps_in = " + (focusModeActive ? 0 : hyprGapsIn) + ", gaps_out = " + (focusModeActive ? 10 : hyprGapsOut);
+    }
+
+    function applyFocusGaps(): void {
+        if (gamerModeActive) return; // gamer mode owns the gaps; its exit reloads Hyprland and lands here again
+        Quickshell.execDetached(["hyprctl", "eval", "hl.config({ general = { " + liveGaps() + " } })"]);
+    }
+
+    onFocusModeActiveChanged: applyFocusGaps()
+    onGamerModeActiveChanged: if (!gamerModeActive && focusModeActive) applyFocusGaps()
+
+    // A Hyprland reload restores the static config, so re-apply whichever mode is on
+    Connections {
+        target: Hyprland
+        function onRawEvent(event) {
+            if (!event || event.name !== "configreloaded") return;
+            if (root.gamerModeActive) Quickshell.execDetached(["twili", "gamer", "refresh"]);
+            else if (root.focusModeActive) root.applyFocusGaps();
+        }
+    }
     property alias hyprGapsIn: configAdapter.hyprGapsIn
     property alias hyprGapsOut: configAdapter.hyprGapsOut
     property alias hyprRounding: configAdapter.hyprRounding
@@ -146,7 +170,7 @@ Singleton {
         var shadowPower = gpuEco ? 2 : 4;
         var blurXray = gpuEco ? "true" : "false";
 
-        var luaCode = "hl.config({ general = { gaps_in = " + gapsIn + ", gaps_out = " + gapsOut + ", border_size = " + borderSize + " }, decoration = { rounding = " + rounding + ", shadow = { enabled = " + (shadowEnabled ? "true" : "false") + ", range = " + shadowRange + ", render_power = " + shadowPower + " }, blur = { vibrancy = " + blurVibrancy.toFixed(2) + ", passes = " + blurPasses + ", size = " + blurSize + ", xray = " + blurXray + ", new_optimizations = true } } })";
+        var luaCode = "hl.config({ general = { " + root.liveGaps() + ", border_size = " + borderSize + " }, decoration = { rounding = " + rounding + ", shadow = { enabled = " + (shadowEnabled ? "true" : "false") + ", range = " + shadowRange + ", render_power = " + shadowPower + " }, blur = { vibrancy = " + blurVibrancy.toFixed(2) + ", passes = " + blurPasses + ", size = " + blurSize + ", xray = " + blurXray + ", new_optimizations = true } } })";
         Quickshell.execDetached(["hyprctl", "eval", luaCode]);
 
         var overridesPath = root.stateDir + "/twili/hypr_overrides.conf";
