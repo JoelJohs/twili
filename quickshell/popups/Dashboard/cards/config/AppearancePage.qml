@@ -494,6 +494,34 @@ Item {
                         checked: ConfigService.desktopWavesEnabled
                         onToggled: function(v) { ConfigService.desktopWavesEnabled = v; }
                     }
+
+                    ButtonRow {
+                        objectName: "desktop_widgets_move"
+                        label: I18n.lang === "es" ? "Posición de los widgets" : "Widget positions"
+                        description: I18n.lang === "es" ? "Arrastra el reloj y las tarjetas en el escritorio vacío (rejilla de 20 px)" : "Drag the clock and cards on an empty workspace (20 px grid)"
+                        buttonText: ConfigService.desktopEditMode
+                            ? (I18n.lang === "es" ? "Listo" : "Done")
+                            : (I18n.lang === "es" ? "Mover widgets" : "Move widgets")
+                        enabled: ConfigService.desktopClockEnabled || ConfigService.desktopWidgetsEnabled
+                        onTriggered: {
+                            if (ConfigService.desktopEditMode) {
+                                ConfigService.desktopEditMode = false;
+                            } else {
+                                Popups.closeAll();
+                                ConfigService.desktopEditMode = true;
+                            }
+                        }
+                    }
+
+                    ButtonRow {
+                        objectName: "desktop_widgets_reset"
+                        label: I18n.lang === "es" ? "Restablecer posiciones" : "Reset positions"
+                        description: I18n.lang === "es" ? "Devuelve el reloj y las tarjetas a sus esquinas originales" : "Returns the clock and cards to their default corners"
+                        buttonText: I18n.lang === "es" ? "Restablecer" : "Reset"
+                        doneText: I18n.lang === "es" ? "Restablecido" : "Reset"
+                        enabled: ConfigService.hasCustomWidgetPositions
+                        onTriggered: ConfigService.resetWidgetPositions("")
+                    }
                 }
             }
 

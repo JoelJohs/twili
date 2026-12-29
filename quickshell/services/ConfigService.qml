@@ -61,6 +61,89 @@ Singleton {
     property alias desktopClockEnabled: configAdapter.desktopClockEnabled
     property alias desktopWavesEnabled: configAdapter.desktopWavesEnabled
     property alias desktopWidgetsEnabled: configAdapter.desktopWidgetsEnabled
+    property alias desktopWidgetPositions: configAdapter.desktopWidgetPositions
+    property bool desktopEditMode: false
+    readonly property bool hasCustomWidgetPositions: {
+        var map = desktopWidgetPositions;
+        if (!map || typeof map !== "object") return false;
+        var mons = Object.keys(map);
+        for (var i = 0; i < mons.length; i++) {
+            var entry = map[mons[i]];
+            if (entry && typeof entry === "object" && Object.keys(entry).length > 0) return true;
+        }
+        return false;
+    }
+
+    function clampWidgetPos(x: real, y: real, screenW: real, screenH: real, itemW: real, itemH: real): var {
+        var sideMargin = Theme.borderWidth + root.hyprGapsOut + 8;
+        var topMargin = Theme.notchHeight + Math.max(8, root.hyprGapsOut);
+        var bottomMargin = Theme.borderWidth + root.hyprGapsOut + 6;
+        var maxX = Math.max(sideMargin, screenW - itemW - sideMargin);
+        var maxY = Math.max(topMargin, screenH - itemH - bottomMargin);
+        return {
+            x: Math.round(Math.max(sideMargin, Math.min(maxX, x))),
+            y: Math.round(Math.max(topMargin, Math.min(maxY, y)))
+        };
+    }
+
+    function snapWidgetPos(x: real, y: real, screenW: real, screenH: real, itemW: real, itemH: real): var {
+        var snappedX = Math.round(x / 20) * 20;
+        var snappedY = Math.round(y / 20) * 20;
+        return root.clampWidgetPos(snappedX, snappedY, screenW, screenH, itemW, itemH);
+    }
+
+    function resolveWidgetPos(positions, monitorName: string, widgetId: string, screenW: real, screenH: real, itemW: real, itemH: real, defaultX: real, defaultY: real): var {
+        var rawX = defaultX;
+        var rawY = defaultY;
+        if (positions && monitorName && positions[monitorName] && positions[monitorName][widgetId]) {
+            var saved = positions[monitorName][widgetId];
+            if (typeof saved.x === "number" && isFinite(saved.x) && typeof saved.y === "number" && isFinite(saved.y)) {
+                rawX = saved.x * screenW;
+                rawY = saved.y * screenH;
+            }
+        }
+        return root.clampWidgetPos(rawX, rawY, screenW, screenH, itemW, itemH);
+    }
+
+    function setWidgetPos(monitorName: string, widgetId: string, x: real, y: real, screenW: real, screenH: real): void {
+        if (!root.adapter || !monitorName || !widgetId || screenW <= 0 || screenH <= 0) return;
+        var rx = Math.round(Math.max(0, Math.min(1, x / screenW)) * 10000) / 10000;
+        var ry = Math.round(Math.max(0, Math.min(1, y / screenH)) * 10000) / 10000;
+        var prev = root.adapter.desktopWidgetPositions;
+        var next = {};
+        if (prev && typeof prev === "object") {
+            var keys = Object.keys(prev);
+            for (var i = 0; i < keys.length; i++) next[keys[i]] = prev[keys[i]];
+        }
+        var prevMon = next[monitorName];
+        var monCopy = {};
+        if (prevMon && typeof prevMon === "object") {
+            var wKeys = Object.keys(prevMon);
+            for (var j = 0; j < wKeys.length; j++) monCopy[wKeys[j]] = prevMon[wKeys[j]];
+        }
+        monCopy[widgetId] = { x: rx, y: ry };
+        next[monitorName] = monCopy;
+        root.adapter.desktopWidgetPositions = next;
+        fileWriteTimer.restart();
+    }
+
+    function resetWidgetPositions(monitorName): void {
+        if (!root.adapter) return;
+        if (monitorName && typeof monitorName === "string") {
+            var prev = root.adapter.desktopWidgetPositions;
+            var next = {};
+            if (prev && typeof prev === "object") {
+                var keys = Object.keys(prev);
+                for (var i = 0; i < keys.length; i++) {
+                    if (keys[i] !== monitorName) next[keys[i]] = prev[keys[i]];
+                }
+            }
+            root.adapter.desktopWidgetPositions = next;
+        } else {
+            root.adapter.desktopWidgetPositions = {};
+        }
+        fileWriteTimer.restart();
+    }
     property bool focusModeActive: false
     property bool caffeineOn: false
     readonly property bool suspendAllowed: root.ready
@@ -87,7 +170,10 @@ Singleton {
     }
 
     onFocusModeActiveChanged: applyFocusGaps()
-    onGamerModeActiveChanged: if (!gamerModeActive && focusModeActive) applyFocusGaps()
+    onGamerModeActiveChanged: {
+        if (gamerModeActive && desktopEditMode) desktopEditMode = false;
+        if (!gamerModeActive && focusModeActive) applyFocusGaps();
+    }
 
     // A Hyprland reload restores the static config, so re-apply whichever mode is on
     Connections {
@@ -826,6 +912,7 @@ Singleton {
             property bool desktopClockEnabled: true     // Bottom-layer desktop clock (41.2)
             property bool desktopWavesEnabled: true     // Bottom-layer CAVA audio wave on empty workspace (41.3)
             property bool desktopWidgetsEnabled: true   // Note, music & system cards on empty workspace
+            property var desktopWidgetPositions: ({})   // Per-monitor proportional widget positions (44.1)
             property int hyprGapsIn: 4
             property int hyprGapsOut: 14
             property int hyprRounding: 17
@@ -915,6 +1002,20 @@ Singleton {
         function onDndChanged() {
             if (root.ready && root.adapter.dndEnabled !== ShellState.dnd) {
                 root.adapter.dndEnabled = ShellState.dnd;
+            }
+        }
+        function onScreenLockedChanged() {
+            if (ShellState.screenLocked && root.desktopEditMode) {
+                root.desktopEditMode = false;
+            }
+        }
+    }
+
+    Connections {
+        target: Popups
+        function onActiveChanged() {
+            if (Popups.active !== "" && root.desktopEditMode) {
+                root.desktopEditMode = false;
             }
         }
     }
