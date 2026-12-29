@@ -346,6 +346,15 @@ ShellRoot {
         }
     }
 
+    Variants {
+        model: Quickshell.screens
+
+        delegate: DesktopWidgets {
+            required property ShellScreen modelData
+            screen: modelData
+        }
+    }
+
     Dashboard {
         id: dashboardOverlay
     }

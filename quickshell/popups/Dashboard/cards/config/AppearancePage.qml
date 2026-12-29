@@ -474,9 +474,17 @@ Item {
                     ToggleRow {
                         objectName: "desktop_clock"
                         label: I18n.lang === "es" ? "Reloj en el fondo" : "Desktop clock"
-                        description: I18n.lang === "es" ? "Hora y fecha abajo a la izquierda del escritorio" : "Time and date at the bottom-left of the desktop"
+                        description: I18n.lang === "es" ? "Hora y fecha abajo a la izquierda, solo en escritorios sin ventanas" : "Time and date at the bottom-left, only on empty workspaces"
                         checked: ConfigService.desktopClockEnabled
                         onToggled: function(v) { ConfigService.desktopClockEnabled = v; }
+                    }
+
+                    ToggleRow {
+                        objectName: "desktop_widgets"
+                        label: I18n.lang === "es" ? "Widgets de escritorio" : "Desktop widgets"
+                        description: I18n.lang === "es" ? "Nota, música y sistema abajo a la derecha, solo en escritorios sin ventanas" : "Note, music and system at the bottom-right, only on empty workspaces"
+                        checked: ConfigService.desktopWidgetsEnabled
+                        onToggled: function(v) { ConfigService.desktopWidgetsEnabled = v; }
                     }
 
                     ToggleRow {

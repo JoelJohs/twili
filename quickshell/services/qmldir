@@ -3,3 +3,4 @@ singleton WallpaperService 1.0 WallpaperService.qml
 singleton CaptureService 1.0 CaptureService.qml
 singleton KeybindsService 1.0 KeybindsService.qml
 singleton PolkitService 1.0 PolkitService.qml
+singleton NotesService 1.0 NotesService.qml

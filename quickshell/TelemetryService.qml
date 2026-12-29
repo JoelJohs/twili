@@ -5,8 +5,8 @@ import Quickshell.Io
 // ============================================================
 // Twili Shell - TelemetryService (Single Source of Truth)
 // Unified hardware telemetry running "twili stats --json".
-// Feeds Bar central notch hover and Dashboard SystemView.
-// Hibernates (running: false) when neither consumer is active.
+// Feeds Bar central notch hover, Dashboard SystemView and DesktopWidgets.
+// Hibernates (running: false) when no consumer is active.
 // ============================================================
 
 QtObject {
@@ -15,7 +15,8 @@ QtObject {
     // ── Consumers Registration / Activity ────────────────────
     property bool notchHovered: false
     property bool dashboardActive: false
-    readonly property bool active: notchHovered || dashboardActive
+    property int desktopWidgets: 0 // one per screen showing the system card
+    readonly property bool active: notchHovered || dashboardActive || desktopWidgets > 0
 
     // ── 60s Ring Buffers (recorded only while SystemView is open) ──
     property var cpuHistory: []
