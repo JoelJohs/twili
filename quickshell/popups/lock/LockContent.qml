@@ -471,7 +471,7 @@ Rectangle {
             height: parent.height
             clip: true
 
-            readonly property bool compactH: height < 820
+            readonly property bool compactH: height < 860
             opacity: surfaceRoot.locked ? 1.0 : 0.0
             transform: Translate {
                 x: (surfaceRoot._entered && surfaceRoot.locked) ? 0 : -24
@@ -493,6 +493,17 @@ Rectangle {
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: false
                 cache: false
+            }
+
+            // Subtle album-art tint (<= 12%) behind the dark veil so contrast stays >= 4.5:1
+            Image {
+                anchors.fill: parent
+                visible: surfaceRoot.hasMedia && status === Image.Ready
+                source: (surfaceRoot.activePlayer && surfaceRoot.activePlayer.trackArtUrl) ? surfaceRoot.activePlayer.trackArtUrl : ""
+                fillMode: Image.PreserveAspectCrop
+                opacity: 0.12
+                asynchronous: true
+                cache: true
             }
 
             // Dark tint guarantees >= 4.5:1 text contrast even over pure white wallpapers
@@ -518,44 +529,42 @@ Rectangle {
                 opacity: surfaceRoot._contentEntered ? 1.0 : 0.0
                 Behavior on opacity { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
 
-                // Hero group: Clock + Date + Weather + Identity & Password
+                // Top hero group: two-line signature clock + date + identity & password
+                // Anchored from top so toggling music never shifts this block.
                 Column {
+                    id: sideHeroCol
                     anchors.horizontalCenter: parent.horizontalCenter
-                    anchors.verticalCenter: parent.verticalCenter
-                    anchors.verticalCenterOffset: sideCardLayout.compactH ? -68 : -84
+                    anchors.top: parent.top
+                    anchors.topMargin: sideCardLayout.compactH ? 24 : 44
                     width: Math.min(340, parent.width * 0.80)
-                    spacing: sideCardLayout.compactH ? 24 : 36
+                    spacing: sideCardLayout.compactH ? 14 : 24
 
                     Column {
                         width: parent.width
-                        spacing: 6
+                        spacing: 4
 
-                        Row {
+                        // Two-line stacked signature clock (bold hours + light accent minutes)
+                        Column {
                             anchors.horizontalCenter: parent.horizontalCenter
-                            spacing: 4
+                            spacing: sideCardLayout.compactH ? -18 : -26
 
                             Text {
-                                anchors.baseline: sideMinsText.baseline
+                                anchors.horizontalCenter: parent.horizontalCenter
                                 text: surfaceRoot.hoursStr
-                                font.family: Theme.fontMono
-                                font.pixelSize: sideCardLayout.compactH ? 76 : 94
+                                font.family: Theme.fontDisplay
+                                font.pixelSize: sideCardLayout.compactH ? 104 : 148
                                 font.bold: true
+                                lineHeight: 0.90
                                 color: "#f4f4f8"
                             }
+
                             Text {
-                                anchors.baseline: sideMinsText.baseline
-                                text: ":"
-                                font.family: Theme.fontMono
-                                font.pixelSize: sideCardLayout.compactH ? 68 : 84
-                                font.weight: Font.Light
-                                color: "#d0d0dc"
-                            }
-                            Text {
-                                id: sideMinsText
+                                anchors.horizontalCenter: parent.horizontalCenter
                                 text: surfaceRoot.minsStr
-                                font.family: Theme.fontMono
-                                font.pixelSize: sideCardLayout.compactH ? 76 : 94
+                                font.family: Theme.fontDisplay
+                                font.pixelSize: sideCardLayout.compactH ? 104 : 148
                                 font.weight: Font.Light
+                                lineHeight: 0.90
                                 color: surfaceRoot.lockAccent
                             }
                         }
@@ -565,7 +574,7 @@ Rectangle {
                             horizontalAlignment: Text.AlignHCenter
                             text: surfaceRoot.dateStr
                             font.family: Theme.fontDisplay
-                            font.pixelSize: 14
+                            font.pixelSize: sideCardLayout.compactH ? 13 : 14
                             color: "#e4e4ee"
                         }
 
@@ -575,18 +584,18 @@ Rectangle {
                             horizontalAlignment: Text.AlignHCenter
                             text: surfaceRoot.weatherTemp + (surfaceRoot.weatherCond ? (" · " + surfaceRoot.weatherCond) : "")
                             font.family: Theme.fontDisplay
-                            font.pixelSize: 13
+                            font.pixelSize: sideCardLayout.compactH ? 12 : 13
                             color: "#f0f0f6"
                         }
                     }
 
                     Column {
                         width: parent.width
-                        spacing: 12
+                        spacing: sideCardLayout.compactH ? 8 : 12
 
                         Avatar {
                             anchors.horizontalCenter: parent.horizontalCenter
-                            size: sideCardLayout.compactH ? 60 : 72
+                            size: sideCardLayout.compactH ? 48 : 64
                             borderWidth: 1.5
                             borderColor: surfaceRoot.lockAccent
                             fallbackText: surfaceRoot.userName.slice(0, 1).toUpperCase()
@@ -598,7 +607,7 @@ Rectangle {
                             horizontalAlignment: Text.AlignHCenter
                             text: surfaceRoot.userName
                             font.family: Theme.fontDisplay
-                            font.pixelSize: 17
+                            font.pixelSize: sideCardLayout.compactH ? 15 : 17
                             font.weight: Font.DemiBold
                             color: "#f4f4f8"
                         }
@@ -606,25 +615,140 @@ Rectangle {
                         Item {
                             id: sidePwdSlot
                             width: parent.width
-                            height: 44
+                            height: sideCardLayout.compactH ? 42 : 44
                         }
 
                         StatusFeedback { width: parent.width }
                     }
                 }
 
-                // Footer group anchored to bottom: Music, Telemetry, Power buttons
-                Column {
+                // Middle music showcase slot (empty without shifting layout when no media plays)
+                Item {
+                    id: sideMusicSlot
                     anchors.horizontalCenter: parent.horizontalCenter
-                    anchors.bottom: parent.bottom
-                    anchors.bottomMargin: sideCardLayout.compactH ? 22 : 34
+                    anchors.top: sideHeroCol.bottom
+                    anchors.topMargin: sideCardLayout.compactH ? 8 : 16
+                    anchors.bottom: sideFooterCol.top
+                    anchors.bottomMargin: sideCardLayout.compactH ? 8 : 16
                     width: Math.min(340, parent.width * 0.80)
-                    spacing: sideCardLayout.compactH ? 14 : 18
+                    visible: surfaceRoot.hasMedia
 
+                    readonly property int artSize: sideCardLayout.compactH ? 120 : 196
+                    readonly property bool fitsHeroMedia: height >= (artSize + 78)
+
+                    // Full cover-art card when space fits
+                    Column {
+                        visible: sideMusicSlot.fitsHeroMedia
+                        anchors.centerIn: parent
+                        width: parent.width
+                        spacing: sideCardLayout.compactH ? 8 : 12
+
+                        Rectangle {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            width: sideMusicSlot.artSize
+                            height: sideMusicSlot.artSize
+                            radius: Theme.radiusL
+                            color: Qt.rgba(0.96, 0.96, 0.98, 0.10)
+                            clip: true
+
+                            Image {
+                                id: sideCoverImg
+                                anchors.fill: parent
+                                source: (surfaceRoot.activePlayer && surfaceRoot.activePlayer.trackArtUrl) ? surfaceRoot.activePlayer.trackArtUrl : ""
+                                fillMode: Image.PreserveAspectCrop
+                                asynchronous: true
+                                visible: status === Image.Ready
+                            }
+
+                            Text {
+                                anchors.centerIn: parent
+                                visible: !sideCoverImg.visible
+                                text: "󰝚"
+                                font.family: Theme.iconFont
+                                font.pixelSize: sideCardLayout.compactH ? 36 : 52
+                                color: surfaceRoot.lockAccent
+                            }
+                        }
+
+                        Column {
+                            width: parent.width
+                            spacing: 2
+
+                            Text {
+                                width: parent.width
+                                horizontalAlignment: Text.AlignHCenter
+                                text: (surfaceRoot.activePlayer && surfaceRoot.activePlayer.trackTitle) ? surfaceRoot.activePlayer.trackTitle : ""
+                                font.family: Theme.fontDisplay
+                                font.pixelSize: sideCardLayout.compactH ? 14 : 15
+                                font.weight: Font.DemiBold
+                                color: "#f4f4f8"
+                                elide: Text.ElideRight
+                            }
+
+                            Text {
+                                width: parent.width
+                                horizontalAlignment: Text.AlignHCenter
+                                visible: text !== ""
+                                text: (surfaceRoot.activePlayer && surfaceRoot.activePlayer.trackArtist) ? surfaceRoot.activePlayer.trackArtist : ""
+                                font.family: Theme.fontDisplay
+                                font.pixelSize: sideCardLayout.compactH ? 12 : 13
+                                color: "#e4e4ee"
+                                elide: Text.ElideRight
+                            }
+                        }
+
+                        // Previous / Play-Pause / Next controls
+                        Row {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            spacing: 18
+
+                            Rectangle {
+                                width: sideCardLayout.compactH ? 32 : 36
+                                height: width
+                                radius: height / 2
+                                color: prevH.hovered ? Qt.rgba(0.96, 0.96, 0.98, 0.16) : Qt.rgba(0.96, 0.96, 0.98, 0.08)
+                                Text { anchors.centerIn: parent; text: "󰒮"; font.family: Theme.iconFont; font.pixelSize: 16; color: "#f4f4f8" }
+                                HoverHandler { id: prevH; cursorShape: Qt.PointingHandCursor }
+                                MouseArea { anchors.fill: parent; onClicked: if (surfaceRoot.activePlayer && surfaceRoot.activePlayer.canGoPrevious) surfaceRoot.activePlayer.previous() }
+                            }
+
+                            Rectangle {
+                                width: sideCardLayout.compactH ? 36 : 42
+                                height: width
+                                radius: height / 2
+                                color: surfaceRoot.lockAccent
+                                Text { anchors.centerIn: parent; text: surfaceRoot.isPlaying ? "󰏤" : "󰐊"; font.family: Theme.iconFont; font.pixelSize: 18; color: "#14141c" }
+                                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: if (surfaceRoot.activePlayer && surfaceRoot.activePlayer.canTogglePlaying) surfaceRoot.activePlayer.togglePlaying() }
+                            }
+
+                            Rectangle {
+                                width: sideCardLayout.compactH ? 32 : 36
+                                height: width
+                                radius: height / 2
+                                color: nextH.hovered ? Qt.rgba(0.96, 0.96, 0.98, 0.16) : Qt.rgba(0.96, 0.96, 0.98, 0.08)
+                                Text { anchors.centerIn: parent; text: "󰒭"; font.family: Theme.iconFont; font.pixelSize: 16; color: "#f4f4f8" }
+                                HoverHandler { id: nextH; cursorShape: Qt.PointingHandCursor }
+                                MouseArea { anchors.fill: parent; onClicked: if (surfaceRoot.activePlayer && surfaceRoot.activePlayer.canGoNext) surfaceRoot.activePlayer.next() }
+                            }
+                        }
+                    }
+
+                    // Compact fallback strip if screen height is too short
                     MediaStrip {
-                        visible: surfaceRoot.hasMedia
+                        visible: !sideMusicSlot.fitsHeroMedia
+                        anchors.centerIn: parent
                         width: parent.width
                     }
+                }
+
+                // Footer group anchored to bottom: Telemetry & Power buttons
+                Column {
+                    id: sideFooterCol
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    anchors.bottom: parent.bottom
+                    anchors.bottomMargin: sideCardLayout.compactH ? 18 : 28
+                    width: Math.min(340, parent.width * 0.80)
+                    spacing: sideCardLayout.compactH ? 10 : 14
 
                     Text {
                         width: parent.width
@@ -637,7 +761,7 @@ Rectangle {
 
                     PowerBar {
                         anchors.horizontalCenter: parent.horizontalCenter
-                        buttonSize: 38
+                        buttonSize: sideCardLayout.compactH ? 34 : 38
                         itemSpacing: 26
                     }
                 }
