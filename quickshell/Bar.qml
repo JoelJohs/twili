@@ -522,6 +522,7 @@ PanelWindow {
 
     readonly property bool isDashboardOpen: Popups.active === "dashboard" && root._isTargetScreen
     readonly property bool isMiniPlayerOpen: Popups.active === "miniplayer" && root._isTargetScreen
+    readonly property bool centerPanelOpen: root.isDashboardOpen || root.isMiniPlayerOpen || root.isCaptureOpen || root.isOverviewOpen
     readonly property bool _isFocusedMonitor: !screen || !Hyprland.focusedMonitor || Hyprland.focusedMonitor.name === screen.name
 
     // ── In-Notch OSD State (Volume / Brightness) ─────────────
@@ -552,7 +553,7 @@ PanelWindow {
 
     function _scheduleTrackToast(): void {
         if (!root._osdArmed || !root.isMusicPlaying) return;
-        if (root.isDashboardOpen || root.isMiniPlayerOpen || root.isOsdActive) return;
+        if (root.centerPanelOpen || root.isOsdActive) return;
         if (ShellState.dnd || ConfigService.focusModeActive || !root._isFocusedMonitor) return;
         trackSettleTimer.restart();
     }
@@ -567,7 +568,7 @@ PanelWindow {
         repeat: false
         onTriggered: {
             if (!root._osdArmed || !root.isMusicPlaying) return;
-            if (root.isDashboardOpen || root.isMiniPlayerOpen || root.isOsdActive) return;
+            if (root.centerPanelOpen || root.isOsdActive) return;
             if (ShellState.dnd || ConfigService.focusModeActive || !root._isFocusedMonitor) return;
             var key = root._currentTrackKey();
             if (key === "" || key === root._lastAnnouncedTrackKey) return;
@@ -606,7 +607,7 @@ PanelWindow {
     }
 
     function triggerCenterOsd(type: string, val: int, muted: bool): void {
-        if (!root._isFocusedMonitor || root.isDashboardOpen || root.isMiniPlayerOpen) return;
+        if (!root._isFocusedMonitor || root.centerPanelOpen) return;
         root.dismissTrackToast();
         root.osdType = type;
         var maxLimit = (type === "volume") ? 150 : 100;
@@ -616,16 +617,8 @@ PanelWindow {
         osdDismissTimer.restart();
     }
 
-    onIsDashboardOpenChanged: {
-        if (root.isDashboardOpen) {
-            osdDismissTimer.stop();
-            root.isOsdActive = false;
-            root.dismissTrackToast();
-        }
-    }
-
-    onIsMiniPlayerOpenChanged: {
-        if (root.isMiniPlayerOpen) {
+    onCenterPanelOpenChanged: {
+        if (root.centerPanelOpen) {
             osdDismissTimer.stop();
             root.isOsdActive = false;
             root.dismissTrackToast();
@@ -1617,7 +1610,7 @@ PanelWindow {
                     anchors.rightMargin: 16
                     height: Theme.notchHeight
                     spacing: 10
-                    opacity: root.isOsdActive ? 1.0 : 0.0
+                    opacity: (root.isOsdActive && !root.centerPanelOpen) ? 1.0 : 0.0
                     visible: opacity > 0.01
                     Behavior on opacity { NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
 
@@ -1689,7 +1682,7 @@ PanelWindow {
                     anchors.left: parent.left
                     anchors.right: parent.right
                     height: Theme.notchHeight
-                    opacity: (root.isTrackToastActive && !root.isOsdActive && !root.isDashboardOpen && !root.isMiniPlayerOpen) ? 1.0 : 0.0
+                    opacity: (root.isTrackToastActive && !root.isOsdActive && !root.centerPanelOpen) ? 1.0 : 0.0
                     visible: opacity > 0.01
                     Behavior on opacity { NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
 
