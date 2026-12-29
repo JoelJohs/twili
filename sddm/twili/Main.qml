@@ -207,7 +207,7 @@ Rectangle {
         height: parent.height
         clip: true
 
-        readonly property bool compactH: height < 820
+        readonly property bool compactH: height < 860
 
         Image {
             id: blurredBg
@@ -244,45 +244,41 @@ Rectangle {
             color: root.errorMessage !== "" ? root.errorColor : Qt.rgba(0.96, 0.96, 0.98, 0.16)
         }
 
-        // Hero group: Clock + Date + Avatar + Username + Password Pill
+        // Hero group: Two-line signature clock + Date + Avatar + Username + Password Pill
+        // Exact same top-anchored geometry and proportions as LockContent Lateral (42.4).
         Column {
             anchors.horizontalCenter: parent.horizontalCenter
-            anchors.verticalCenter: parent.verticalCenter
-            anchors.verticalCenterOffset: leftPanel.compactH ? -68 : -84
+            anchors.top: parent.top
+            anchors.topMargin: leftPanel.compactH ? 24 : 44
             width: Math.min(340, parent.width * 0.80)
-            spacing: leftPanel.compactH ? 24 : 36
+            spacing: leftPanel.compactH ? 14 : 24
 
-            // Clock + Date (identical typography & proportions to LockContent Lateral)
+            // Two-line stacked signature clock (bold hours + light accent minutes)
             Column {
                 width: parent.width
-                spacing: 6
+                spacing: 4
 
-                Row {
+                Column {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    spacing: 4
+                    spacing: leftPanel.compactH ? -18 : -26
 
                     Text {
-                        anchors.baseline: sddmMinsText.baseline
+                        anchors.horizontalCenter: parent.horizontalCenter
                         text: root.hoursStr
-                        font.family: root.fontMono
-                        font.pixelSize: leftPanel.compactH ? 76 : 94
+                        font.family: root.fontUI
+                        font.pixelSize: leftPanel.compactH ? 104 : 148
                         font.bold: true
+                        lineHeight: 0.90
                         color: "#f4f4f8"
                     }
+
                     Text {
-                        anchors.baseline: sddmMinsText.baseline
-                        text: ":"
-                        font.family: root.fontMono
-                        font.pixelSize: leftPanel.compactH ? 68 : 84
-                        font.weight: Font.Light
-                        color: "#d0d0dc"
-                    }
-                    Text {
-                        id: sddmMinsText
+                        anchors.horizontalCenter: parent.horizontalCenter
                         text: root.minsStr
-                        font.family: root.fontMono
-                        font.pixelSize: leftPanel.compactH ? 76 : 94
+                        font.family: root.fontUI
+                        font.pixelSize: leftPanel.compactH ? 104 : 148
                         font.weight: Font.Light
+                        lineHeight: 0.90
                         color: root.accentColor
                     }
                 }
@@ -292,7 +288,7 @@ Rectangle {
                     horizontalAlignment: Text.AlignHCenter
                     text: root.dateStr
                     font.family: root.fontUI
-                    font.pixelSize: 14
+                    font.pixelSize: leftPanel.compactH ? 13 : 14
                     color: "#e4e4ee"
                 }
             }
@@ -300,15 +296,15 @@ Rectangle {
             // Identity + Password Pill
             Column {
                 width: parent.width
-                spacing: 12
+                spacing: leftPanel.compactH ? 8 : 12
 
                 // Circular user avatar (collapsed with zero gap when avatar.png is absent)
                 Item {
                     id: sddmAvatarBox
                     objectName: "sddm_avatar"
                     anchors.horizontalCenter: parent.horizontalCenter
-                    width: leftPanel.compactH ? 60 : 72
-                    height: leftPanel.compactH ? 60 : 72
+                    width: leftPanel.compactH ? 48 : 64
+                    height: leftPanel.compactH ? 48 : 64
                     clip: true
                     visible: sddmAvatarImg.status === Image.Ready
 
