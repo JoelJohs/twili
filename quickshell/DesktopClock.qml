@@ -91,10 +91,11 @@ PanelWindow {
         if (root.shouldShow) root.scheduleNextMinute();
     }
 
-    // Crisp short shadow color contrasting with Theme.textPrimary (no blur)
-    readonly property color shadowColor: Theme.isDark
-        ? Qt.rgba(0.05, 0.05, 0.08, 0.82)
-        : Qt.rgba(0.97, 0.97, 0.99, 0.88)
+    // The clock sits on the wallpaper, so its ink follows the wallpaper, not the light/dark mode
+    readonly property bool lightInk: Theme.wallpaperLuma < 0 ? Theme.isDark : Theme.wallpaperLuma < 0.5
+    readonly property color ink: lightInk ? "#f2f2f5" : "#17171c"
+    readonly property color accentInk: Theme.isDark === lightInk ? Theme.accent : (lightInk ? Qt.lighter(Theme.accent, 1.6) : Qt.darker(Theme.accent, 2.0))
+    readonly property color shadowColor: lightInk ? Qt.rgba(0.05, 0.05, 0.08, 0.82) : Qt.rgba(0.97, 0.97, 0.99, 0.55)
 
     Item {
         id: clockBox
@@ -142,7 +143,7 @@ PanelWindow {
                     font.pixelSize: root.digitSize
                     font.weight: Font.Bold
                     lineHeight: 0.90
-                    color: Theme.textPrimary
+                    color: root.ink
                     style: Text.Outline
                     styleColor: root.shadowColor
                 }
@@ -154,7 +155,7 @@ PanelWindow {
                     font.pixelSize: root.digitSize
                     font.weight: Font.Light
                     lineHeight: 0.90
-                    color: Theme.accent
+                    color: root.accentInk
                     style: Text.Outline
                     styleColor: root.shadowColor
                 }
@@ -166,7 +167,7 @@ PanelWindow {
                 font.family: Theme.fontDisplay
                 font.pixelSize: Theme.fsHeading
                 font.weight: Font.Medium
-                color: Theme.textPrimary
+                color: root.ink
                 style: Text.Outline
                 styleColor: root.shadowColor
             }
