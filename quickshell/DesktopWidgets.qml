@@ -456,11 +456,46 @@ Item {
                     defaultX: win.defaultColX
                     defaultY: win.notesDefaultY
                     visible: ConfigService.desktopWidgetsEnabled
-                    height: Math.min(200, Math.max(64, noteEdit.contentHeight + 28))
+                    height: Math.min(320, Math.max(130, noteEdit.contentHeight + 58))
+
+                    RowLayout {
+                        id: noteHeader
+                        anchors { left: parent.left; right: parent.right; top: parent.top; margins: 14; topMargin: 10 }
+                        height: 24
+
+                        Text {
+                            Layout.fillWidth: true
+                            text: "󰏫  " + notesCard.label
+                            font.family: Theme.fontDisplay
+                            font.pixelSize: Theme.fsLabel
+                            font.bold: true
+                            color: Theme.accent
+                        }
+                        Text {
+                            id: noteCopy
+                            property bool done: false
+                            visible: noteEdit.text !== ""
+                            text: done ? "󰄬" : "󰆏"
+                            font.family: Theme.iconFont
+                            font.pixelSize: Theme.fsTitle
+                            color: copyHover.hovered || done ? Theme.accent : Theme.textSecondary
+                            Accessible.role: Accessible.Button
+                            Accessible.name: I18n.lang === "es" ? "Copiar nota" : "Copy note"
+                            Accessible.onPressAction: copy()
+                            function copy(): void {
+                                Quickshell.execDetached(["wl-copy", "--", noteEdit.text]);
+                                done = true;
+                                copyReset.restart();
+                            }
+                            Timer { id: copyReset; interval: 1500; onTriggered: noteCopy.done = false }
+                            HoverHandler { id: copyHover; cursorShape: Qt.PointingHandCursor }
+                            TapHandler { enabled: !ConfigService.desktopEditMode; onTapped: noteCopy.copy() }
+                        }
+                    }
 
                     Flickable {
                         id: noteFlick
-                        anchors { fill: parent; margins: 14 }
+                        anchors { left: parent.left; right: parent.right; bottom: parent.bottom; top: noteHeader.bottom; margins: 14; topMargin: 6 }
                         contentHeight: noteEdit.height
                         clip: true
                         boundsBehavior: Flickable.StopAtBounds
@@ -498,7 +533,7 @@ Item {
 
                             Text {
                                 visible: noteEdit.text === "" && !noteEdit.activeFocus
-                                text: I18n.lang === "es" ? "󰏫  Escribe una nota…" : "󰏫  Write a note…"
+                                text: I18n.lang === "es" ? "Escribe aquí…" : "Write here…"
                                 font.family: Theme.fontDisplay
                                 font.pixelSize: Theme.fsBody
                                 color: Theme.textMuted
