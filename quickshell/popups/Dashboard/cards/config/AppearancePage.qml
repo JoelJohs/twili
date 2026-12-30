@@ -508,6 +508,8 @@ Item {
                                 ConfigService.desktopEditMode = false;
                             } else {
                                 Popups.closeAll();
+                                // The widgets only exist on an empty workspace
+                                Hyprland.dispatch("hl.dsp.focus({ workspace = \"empty\" })");
                                 ConfigService.desktopEditMode = true;
                             }
                         }
