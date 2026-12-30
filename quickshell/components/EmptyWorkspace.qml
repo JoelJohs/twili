@@ -1,12 +1,15 @@
 import QtQuick
 import Quickshell
 import Quickshell.Hyprland
+import ".."
 
 // True while the workspace visible on `screen` has no windows (clock, waves and desktop widgets).
 QtObject {
     id: root
 
     property ShellScreen screen: null
+
+    onEmptyChanged: if (!empty) Theme.applyAppLiquid()
 
     readonly property bool empty: {
         if (!root.screen || !Hyprland.workspaces || !Hyprland.toplevels) return false;

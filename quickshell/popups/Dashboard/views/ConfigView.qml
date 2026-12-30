@@ -34,11 +34,9 @@ Item {
         // Apariencia
         { page: "appearance", target: "theme_mode",        label: I18n.lang === "es" ? "Modo oscuro / claro / auto" : "Dark / Light / Auto mode",   keywords: "oscuro claro auto tema dark light theme mode modo fondo" },
         { page: "appearance", target: "color_style",       label: I18n.lang === "es" ? "Estilo de color y paletas" : "Color style & palettes",        keywords: "estilo color paleta pastel vivido solido natural expresivo frutal arcoiris neutro monocromo palette style" },
-        { page: "appearance", target: "shell_glass",       label: I18n.lang === "es" ? "Cristal en la barra y paneles" : "Glass on bar and panels",   keywords: "cristal barra paneles liquid glass transparencia translucidez bar" },
-        { page: "appearance", target: "shell_opacity",     label: I18n.lang === "es" ? "Opacidad de la barra" : "Bar opacity",                        keywords: "opacidad barra cristal opacity bar" },
+        { page: "appearance", target: "shell_glass",       label: I18n.lang === "es" ? "Transparencia de la barra y los paneles" : "Bar and panel transparency", keywords: "cristal barra paneles liquid glass transparencia translucidez opacidad opacity bar" },
         { page: "appearance", target: "shell_border_glow", label: I18n.lang === "es" ? "Brillo del borde" : "Border highlight",                       keywords: "brillo borde cristal border highlight" },
-        { page: "appearance", target: "terminal_glass",    label: I18n.lang === "es" ? "Transparencia en la terminal" : "Terminal translucency",      keywords: "terminal kitty transparencia cristal translucency" },
-        { page: "appearance", target: "terminal_opacity",  label: I18n.lang === "es" ? "Opacidad de la terminal" : "Terminal opacity",                keywords: "opacidad terminal kitty opacity" },
+        { page: "appearance", target: "app_glass",         label: I18n.lang === "es" ? "Transparencia de las apps" : "App transparency",        keywords: "apps ventanas terminal kitty zen navegador transparencia cristal opacidad opacity translucency" },
         { page: "appearance", target: "reduce_motion",     label: I18n.lang === "es" ? "Reducir movimiento" : "Reduce motion",                         keywords: "reducir movimiento animaciones accesibilidad reduce motion animations" },
         { page: "appearance", target: "desktop_clock",     label: I18n.lang === "es" ? "Reloj en el fondo" : "Desktop clock",                           keywords: "reloj fondo escritorio fecha hora desktop clock wallpaper" },
         { page: "appearance", target: "desktop_widgets",       label: I18n.lang === "es" ? "Widgets de escritorio" : "Desktop widgets",                    keywords: "widgets escritorio musica sistema cpu ram desktop" },

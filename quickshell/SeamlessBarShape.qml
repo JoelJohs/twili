@@ -119,9 +119,9 @@ Canvas {
                 const baseB = root.color.b;
                 const baseA = root.color.a;
                 // Upper refractive sheen (optical refraction from overhead ambient light)
-                const sheenR = Math.min(1.0, baseR + (1.0 - baseR) * 0.10);
-                const sheenG = Math.min(1.0, baseG + (1.0 - baseG) * 0.10);
-                const sheenB = Math.min(1.0, baseB + (1.0 - baseB) * 0.10);
+                const sheenR = Math.min(1.0, baseR + (1.0 - baseR) * 0.04);
+                const sheenG = Math.min(1.0, baseG + (1.0 - baseG) * 0.04);
+                const sheenB = Math.min(1.0, baseB + (1.0 - baseB) * 0.04);
                 const sheenA = Math.min(1.0, baseA * 1.05);
                 fillGrad.addColorStop(0.0, Qt.rgba(sheenR, sheenG, sheenB, sheenA));
                 fillGrad.addColorStop(0.35, Qt.rgba(sheenR, sheenG, sheenB, baseA));
@@ -219,9 +219,9 @@ Canvas {
             const baseG = root.color.g;
             const baseB = root.color.b;
             const baseA = root.color.a;
-            const sheenR = Math.min(1.0, baseR + (1.0 - baseR) * 0.10);
-            const sheenG = Math.min(1.0, baseG + (1.0 - baseG) * 0.10);
-            const sheenB = Math.min(1.0, baseB + (1.0 - baseB) * 0.10);
+            const sheenR = Math.min(1.0, baseR + (1.0 - baseR) * 0.04);
+            const sheenG = Math.min(1.0, baseG + (1.0 - baseG) * 0.04);
+            const sheenB = Math.min(1.0, baseB + (1.0 - baseB) * 0.04);
             const sheenA = Math.min(1.0, baseA * 1.05);
             fillGrad.addColorStop(0.0, Qt.rgba(sheenR, sheenG, sheenB, sheenA));
             fillGrad.addColorStop(0.35, Qt.rgba(sheenR, sheenG, sheenB, baseA));

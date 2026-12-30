@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
+import Quickshell.Hyprland
 import Quickshell.Io
 import Quickshell.Widgets
 import "../../../../"
@@ -10,7 +11,7 @@ import "rows"
 
 // ============================================================
 // Twili Shell - AppearancePage (Apariencia)
-// Wallpaper banner + Dark/Light/Auto, StylePicker, Shell & Terminal glass,
+// Wallpaper banner + Dark/Light/Auto, StylePicker, shell & app transparency,
 // UI & Monospace fonts, and Custom Avatar.
 // ============================================================
 
@@ -27,6 +28,22 @@ Item {
         if (!p) return I18n.lang === "es" ? "Sin fondo" : "No wallpaper";
         var base = p.split("/").pop();
         return base.replace(/\.[^.]+$/, "");
+    }
+
+    function glassLevels(soft: real, medium: real, high: real): var {
+        var es = I18n.lang === "es";
+        return [
+            { value: 1.0, label: es ? "Sólido" : "Solid" },
+            { value: soft, label: es ? "Suave" : "Soft" },
+            { value: medium, label: es ? "Medio" : "Medium" },
+            { value: high, label: es ? "Cristal" : "Glass" }
+        ];
+    }
+
+    // Opacities saved by the old sliders fall between levels; never shown as solid unless they are
+    function nearestLevel(levels, opacity: real): real {
+        if (opacity >= 1.0) return 1.0;
+        return levels.slice(1).reduce((a, b) => Math.abs(b.value - opacity) < Math.abs(a.value - opacity) ? b : a).value;
     }
 
     onVisibleChanged: {
@@ -410,28 +427,13 @@ Item {
                         color: Theme.accent
                     }
 
-                    ToggleRow {
+                    SelectRow {
                         objectName: "shell_glass"
-                        label: I18n.lang === "es" ? "Cristal en la barra y los paneles" : "Glass on bar and panels"
-                        description: I18n.lang === "es" ? "Translucidez en la barra, el centro de control y el panel" : "Translucency on bar, control center, and dashboard"
-                        checked: Theme.shellLiquidEnabled
-                        onToggled: function(v) { Theme.setShellLiquidEnabled(v); }
-                    }
-
-                    SliderRow {
-                        objectName: "shell_opacity"
-                        enabled: Theme.shellLiquidEnabled && Theme.isDark
-                        label: I18n.lang === "es" ? "Opacidad de la barra" : "Bar opacity"
-                        description: !Theme.isDark
-                            ? (I18n.lang === "es" ? "En claro se usa al menos 92 % para que se lea" : "Light mode uses at least 92% for legibility")
-                            : (Theme.darkLumaOpacityBoostActive
-                                ? (I18n.lang === "es"
-                                    ? ("Con este fondo se usa un " + Math.round(Theme.effectiveShellOpacity * 100) + " % para que se lea")
-                                    : ("This wallpaper uses " + Math.round(Theme.effectiveShellOpacity * 100) + "% for legibility"))
-                                : "")
-                        value: Math.round(Theme.shellLiquidOpacity * 100)
-                        from: 45; to: 100; stepSize: 1; suffix: "%"
-                        onMoved: function(v) { Theme.setShellLiquidOpacity(v / 100.0); }
+                        label: I18n.lang === "es" ? "Barra y paneles" : "Bar and panels"
+                        description: I18n.lang === "es" ? "Cristal es lo más transparente que se puede leer con tu fondo" : "Glass is the most transparent your wallpaper allows while readable"
+                        options: root.glassLevels(0.80, 0.65, 0.45)
+                        currentValue: root.nearestLevel(options, Theme.shellLiquidEnabled ? Theme.shellLiquidOpacity : 1.0)
+                        onSelected: function(v) { Theme.setShellLiquidLevel(v); }
                     }
 
                     SliderRow {
@@ -443,24 +445,81 @@ Item {
                         onMoved: function(v) { Theme.setShellCrystalIntensity(v / 100.0); }
                     }
 
-                    ToggleRow {
-                        objectName: "terminal_glass"
-                        label: I18n.lang === "es" ? "Transparencia en la terminal" : "Terminal translucency"
-                        description: I18n.lang === "es" ? "Aplica opacidad solo a Kitty; las demás apps quedan sólidas" : "Applies opacity only to Kitty; other apps stay opaque"
-                        checked: Theme.terminalLiquidEnabled
-                        onToggled: function(v) { Theme.setTerminalLiquidEnabled(v); }
+                    SelectRow {
+                        objectName: "app_glass"
+                        label: I18n.lang === "es" ? "Ventanas de apps" : "App windows"
+                        description: I18n.lang === "es" ? "Solo en las apps marcadas abajo; a pantalla completa siempre son sólidas" : "Only in the apps marked below; always solid in fullscreen"
+                        options: root.glassLevels(0.92, 0.85, 0.75)
+                        currentValue: root.nearestLevel(options, Theme.appLiquidEnabled ? Theme.appLiquidOpacity : 1.0)
+                        onSelected: function(v) { Theme.setAppLiquidLevel(v); }
                     }
 
-                    SliderRow {
-                        objectName: "terminal_opacity"
-                        enabled: Theme.terminalLiquidEnabled && Theme.isDark
-                        label: I18n.lang === "es" ? "Opacidad de la terminal" : "Terminal opacity"
-                        description: !Theme.isDark
-                            ? (I18n.lang === "es" ? "En claro se usa al menos 92 % para que se lea" : "Light mode uses at least 92% for legibility")
-                            : ""
-                        value: Math.round(Theme.terminalLiquidOpacity * 100)
-                        from: 70; to: 100; stepSize: 1; suffix: "%"
-                        onMoved: function(v) { Theme.setTerminalLiquidOpacity(v / 100.0); }
+                    Text {
+                        Layout.leftMargin: 10
+                        Layout.topMargin: 4
+                        text: I18n.lang === "es" ? "Apps transparentes (abre una para que aparezca)" : "Transparent apps (open one to list it)"
+                        font.family: Theme.fontDisplay
+                        font.pixelSize: Theme.fsCaption
+                        color: Theme.textMuted
+                    }
+
+                    Flow {
+                        objectName: "app_glass_list"
+                        Layout.fillWidth: true
+                        Layout.leftMargin: 10
+                        Layout.rightMargin: 10
+                        Layout.bottomMargin: 8
+                        spacing: 6
+                        enabled: Theme.appLiquidEnabled
+                        opacity: enabled ? 1.0 : 0.45
+
+                        Repeater {
+                            model: Array.from(new Set(Theme.appLiquidClasses.concat(
+                                Hyprland.toplevels.values.map(t => t.wayland?.appId || t.lastIpcObject?.class || "").filter(c => c !== "")))).sort()
+
+                            delegate: Rectangle {
+                                id: appPill
+                                required property string modelData
+                                readonly property bool picked: Theme.appLiquidClasses.includes(modelData)
+                                width: appRow.implicitWidth + 22
+                                height: 30
+                                radius: Theme.radiusM
+                                color: picked ? Theme.accent : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, appHover.hovered ? 0.10 : 0.06)
+                                border.width: activeFocus ? 2 : 0
+                                border.color: Theme.textPrimary
+                                activeFocusOnTab: true
+                                Accessible.role: Accessible.CheckBox
+                                Accessible.name: appName.text
+                                Accessible.checked: picked
+                                Accessible.onToggleAction: Theme.toggleAppLiquidClass(modelData)
+                                Keys.onSpacePressed: Theme.toggleAppLiquidClass(modelData)
+                                Keys.onReturnPressed: Theme.toggleAppLiquidClass(modelData)
+                                HoverHandler { id: appHover; cursorShape: Qt.PointingHandCursor }
+                                TapHandler { onTapped: Theme.toggleAppLiquidClass(appPill.modelData) }
+
+                                Row {
+                                    id: appRow
+                                    anchors.centerIn: parent
+                                    spacing: 6
+                                    Image {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        visible: source != ""
+                                        width: 16; height: 16
+                                        sourceSize: Qt.size(32, 32)
+                                        source: SwitcherService.iconFor(appPill.modelData)
+                                    }
+                                    Text {
+                                        id: appName
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: Theme.cleanAppName(appPill.modelData, "", "") || appPill.modelData
+                                        font.family: Theme.fontDisplay
+                                        font.pixelSize: Theme.fsCaption
+                                        font.bold: appPill.picked
+                                        color: appPill.picked ? Theme.textOnPrimary : Theme.textPrimary
+                                    }
+                                }
+                            }
+                        }
                     }
 
                     ToggleRow {

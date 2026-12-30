@@ -64,18 +64,10 @@ QtObject {
     property real shellLiquidOpacity: 0.75   // Range 0.45 to 1.00 (Default: 75% - Calibrated Liquid Glass)
     property real shellCrystalIntensity: 0.22 // Range 0.04 to 0.35; 1px specular crystal border highlight
 
-    // 2. Terminal Engine (Kitty Translucency - All other apps 100% solid)
-    property bool terminalLiquidEnabled: true
-    property real terminalLiquidOpacity: 0.88 // Range 0.70 to 1.00 (Default: 88% - Legible)
-
-    // Backward compatibility aliases
-    property alias windowsLiquidEnabled: root.terminalLiquidEnabled
-    property alias windowActiveOpacity: root.terminalLiquidOpacity
-    property alias windowInactiveOpacity: root.terminalLiquidOpacity
-    property real windowBlurVibrancy: 0.60
-    property alias glassEnabled: root.shellLiquidEnabled
-    property alias acrylicOpacity: root.shellLiquidOpacity
-    property alias crystalIntensity: root.shellCrystalIntensity
+    // 2. App windows: only the classes the user picked; everything else stays solid
+    property bool appLiquidEnabled: true
+    property real appLiquidOpacity: 0.88
+    property var appLiquidClasses: ["kitty"]
 
     // ── Semantic Dynamic Island tokens (WCAG AA/AAA guaranteed) ──────────
     // Derived from un-animated _targetSurface so isDark flips once per mode change
@@ -84,36 +76,30 @@ QtObject {
         return lum < 0.5;
     }
 
-    onIsDarkChanged: root.applyTerminalLiquid()
+    onIsDarkChanged: root.applyAppLiquid()
 
-    // Re-apply Kitty opacity right after hyprctl reload restores static window_rules.lua values
+    // hyprctl reload drops the rule set at runtime
     property var _hyprEvents: Connections {
         target: Hyprland
         function onRawEvent(event) {
             if (event && event.name === "configreloaded") {
-                root.applyTerminalLiquid();
+                root.applyAppLiquid();
             }
         }
     }
 
     property real wallpaperLuma: -1.0 // 0..1 from current.json (37.4); <0 means unavailable
 
-    readonly property real darkLumaMinOpacity: {
-        if (!root.isDark || root.wallpaperLuma < 0 || root.wallpaperLuma <= 0.35) return 0.0;
-        if (root.wallpaperLuma >= 0.70) return 0.90;
-        var t = (root.wallpaperLuma - 0.35) / (0.70 - 0.35);
-        return 0.75 + t * (0.90 - 0.75);
-    }
+    // Lowest alpha that keeps secondary text readable (about 4.5:1). Dark: surface (0.12) blended with
+    // the wallpaper must stay under 0.25. Light: fixed, because the wallpaper can be black.
+    readonly property real minShellOpacity: root.isDark
+        ? (root.wallpaperLuma > 0.25 ? Math.max(0.45, (root.wallpaperLuma - 0.25) / (root.wallpaperLuma - 0.12)) : 0.45)
+        : 0.70
 
-    readonly property real effectiveShellOpacity: {
-        if (!root.shellLiquidEnabled) return 1.0;
-        return root.isDark
-            ? Math.max(root.darkLumaMinOpacity, root.shellLiquidOpacity)
-            : Math.max(0.92, root.shellLiquidOpacity);
-    }
-
-    readonly property bool darkLumaOpacityBoostActive:
-        root.isDark && root.shellLiquidEnabled && root.darkLumaMinOpacity > root.shellLiquidOpacity + 0.005
+    // The chosen level (0.45 to 1) is spread between that minimum and solid, so every level looks different
+    readonly property real effectiveShellOpacity: root.shellLiquidEnabled
+        ? root.minShellOpacity + (1.0 - root.minShellOpacity) * (Math.max(0.45, root.shellLiquidOpacity) - 0.45) / 0.55
+        : 1.0
 
     readonly property color islandSurface: {
         var base = root.surfaceContainer;
@@ -192,14 +178,14 @@ QtObject {
             return isDark ? Qt.rgba(base.r, base.g, base.b, 0.95) : Qt.rgba(base.r, base.g, base.b, 0.98);
         }
         return isDark
-            ? Qt.rgba(base.r + (1.0 - base.r) * 0.06, base.g + (1.0 - base.g) * 0.06, base.b + (1.0 - base.b) * 0.06, 0.64)
-            : Qt.rgba(base.r * 0.95, base.g * 0.95, base.b * 0.95, 0.78);
+            ? Qt.rgba(base.r + (1.0 - base.r) * 0.06, base.g + (1.0 - base.g) * 0.06, base.b + (1.0 - base.b) * 0.06, 0.35)
+            : Qt.rgba(base.r * 0.95, base.g * 0.95, base.b * 0.95, 0.45);
     }
     readonly property color cardBorder: {
-        if (!root.glassEnabled) {
+        if (!root.shellLiquidEnabled) {
             return isDark ? Qt.rgba(1.0, 1.0, 1.0, 0.08) : Qt.rgba(0.0, 0.0, 0.0, 0.08);
         }
-        return isDark ? Qt.rgba(1.0, 1.0, 1.0, root.crystalIntensity * 0.65) : Qt.rgba(0.0, 0.0, 0.0, root.crystalIntensity * 0.5);
+        return isDark ? Qt.rgba(1.0, 1.0, 1.0, root.shellCrystalIntensity * 0.65) : Qt.rgba(0.0, 0.0, 0.0, root.shellCrystalIntensity * 0.5);
     }
     readonly property string iconFont: "Symbols Nerd Font"
     readonly property string fontIcons: "Symbols Nerd Font"
@@ -360,7 +346,7 @@ QtObject {
 
             if (!root._themeLoaded) {
                 root._themeLoaded = true;
-                root.applyTerminalLiquid();
+                root.applyAppLiquid();
             }
         } catch (e) {
             console.warn("Theme.qml: Error parsing current.json:", e);
@@ -374,8 +360,9 @@ QtObject {
         root.saveLiquidSettings();
     }
 
-    function setShellLiquidOpacity(val) {
-        root.shellLiquidOpacity = Math.max(0.45, Math.min(1.00, Math.round(val * 100) / 100));
+    function setShellLiquidLevel(opacity) {
+        root.shellLiquidEnabled = opacity < 1.0;
+        if (root.shellLiquidEnabled) root.shellLiquidOpacity = opacity;
         root.saveLiquidSettings();
     }
 
@@ -384,48 +371,42 @@ QtObject {
         root.saveLiquidSettings();
     }
 
-    function applyTerminalLiquid() {
-        // 1. All regular applications remain solid 100% opaque
-        var globalCmd = "hl.config({ decoration = { active_opacity = 1.0, inactive_opacity = 1.0, blur = { vibrancy = 0.60 } } })";
-        Quickshell.execDetached(["hyprctl", "repl", globalCmd]);
+    // Debounced: overlapping hyprctl processes can finish out of order and leave the old value on
+    function applyAppLiquid() { _appLiquidTimer.restart(); }
 
-        // 2. Window rule targeting specifically Kitty terminal (>= 0.92 active/inactive in light mode)
-        var activeOp = 1.0;
-        var inactiveOp = 1.0;
-        if (root.terminalLiquidEnabled) {
-            if (root.isDark) {
-                activeOp = root.terminalLiquidOpacity;
-                inactiveOp = Math.max(0.60, Math.round((root.terminalLiquidOpacity - 0.08) * 100) / 100);
-            } else {
-                activeOp = Math.max(0.92, root.terminalLiquidOpacity);
-                inactiveOp = activeOp;
-            }
-        }
-        var ruleCmd = "hl.window_rule({ match = { class = '^(kitty)$' }, opacity = '" + activeOp.toFixed(2) + " " + inactiveOp.toFixed(2) + "' })";
-        Quickshell.execDetached(["hyprctl", "repl", ruleCmd]);
+    property var _appLiquidTimer: Timer {
+        interval: 150
+        onTriggered: root._sendAppLiquid()
     }
 
-    function setTerminalLiquidEnabled(enabled) {
-        root.terminalLiquidEnabled = Boolean(enabled);
-        root.applyTerminalLiquid();
+    function _sendAppLiquid() {
+        // Classes come from the apps themselves: skip odd ones instead of quoting them into Lua
+        var classes = root.appLiquidClasses.filter(c => /^[\w. -]+$/.test(c)).map(c => c.replace(/\./g, "[.]"));
+        var on = root.appLiquidEnabled && classes.length > 0;
+        var active = Math.max(root.isDark ? 0.60 : 0.85, root.appLiquidOpacity);
+        var inactive = Math.max(root.isDark ? 0.60 : 0.85, active - 0.08);
+        // A named rule replaces itself; an anonymous one piled up a copy per slider step
+        Quickshell.execDetached(["hyprctl", "repl", "hl.window_rule({ name = 'twili-glass', enabled = " + on
+            + ", match = { class = '^(" + (classes.join("|") || "kitty") + ")$' }, opacity = '"
+            + active.toFixed(2) + " " + inactive.toFixed(2) + " 1.0', no_blur = false, opaque = false }) "
+            // Setting any blur option redraws the cached blur, which kept a ghost of the closed desktop widgets
+            + "hl.config({ decoration = { blur = { new_optimizations = true } } })"]);
+    }
+
+    function setAppLiquidLevel(opacity) {
+        root.appLiquidEnabled = opacity < 1.0;
+        if (root.appLiquidEnabled) root.appLiquidOpacity = opacity;
+        root.applyAppLiquid();
         root.saveLiquidSettings();
     }
 
-    function setTerminalLiquidOpacity(val) {
-        root.terminalLiquidOpacity = Math.max(0.70, Math.min(1.00, Math.round(val * 100) / 100));
-        root.applyTerminalLiquid();
+    function toggleAppLiquidClass(appClass) {
+        root.appLiquidClasses = root.appLiquidClasses.includes(appClass)
+            ? root.appLiquidClasses.filter(c => c !== appClass)
+            : root.appLiquidClasses.concat([appClass]);
+        root.applyAppLiquid();
         root.saveLiquidSettings();
     }
-
-    // Compatibility aliases
-    function applyWindowsLiquid() { applyTerminalLiquid(); }
-    function setWindowsLiquidEnabled(enabled) { setTerminalLiquidEnabled(enabled); }
-    function setWindowActiveOpacity(val) { setTerminalLiquidOpacity(val); }
-    function setWindowInactiveOpacity(val) { setTerminalLiquidOpacity(val); }
-    function setWindowBlurVibrancy(val) { applyTerminalLiquid(); }
-    function setGlassEnabled(enabled) { setShellLiquidEnabled(enabled); }
-    function setAcrylicOpacity(val) { setShellLiquidOpacity(val); }
-    function setCrystalIntensity(val) { setShellCrystalIntensity(val); }
 
     readonly property string liquidConfigPath: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/twili/liquid_settings.json"
 
@@ -435,10 +416,7 @@ QtObject {
         printErrors: false
         watchChanges: true
         onLoaded: root.parseLiquidConfig(liquidConfigFile.text())
-        onFileChanged: {
-            reload();
-            root.parseLiquidConfig(liquidConfigFile.text());
-        }
+        onFileChanged: reload() // onLoaded parses; text() here is still the old content
     }
 
     function parseLiquidConfig(raw) {
@@ -450,13 +428,14 @@ QtObject {
                 if (data.shell.opacity !== undefined) root.shellLiquidOpacity = Number(data.shell.opacity);
                 if (data.shell.crystal !== undefined) root.shellCrystalIntensity = Number(data.shell.crystal);
             }
-            var termData = data.terminal || data.windows;
-            if (termData) {
-                if (termData.enabled !== undefined) root.terminalLiquidEnabled = Boolean(termData.enabled);
-                if (termData.opacity !== undefined) root.terminalLiquidOpacity = Number(termData.opacity);
-                else if (termData.active_opacity !== undefined) root.terminalLiquidOpacity = Number(termData.active_opacity);
+            // "terminal" is the key older versions wrote
+            var apps = data.apps || data.terminal;
+            if (apps) {
+                if (apps.enabled !== undefined) root.appLiquidEnabled = Boolean(apps.enabled);
+                if (apps.opacity !== undefined) root.appLiquidOpacity = Number(apps.opacity);
+                if (Array.isArray(apps.classes)) root.appLiquidClasses = apps.classes.map(String);
             }
-            root.applyTerminalLiquid();
+            root.applyAppLiquid();
         } catch (e) {
             console.warn("Theme.qml: Error parsing liquid_settings.json:", e);
         }
@@ -489,9 +468,10 @@ QtObject {
                 "opacity": root.shellLiquidOpacity,
                 "crystal": root.shellCrystalIntensity
             },
-            "terminal": {
-                "enabled": root.terminalLiquidEnabled,
-                "opacity": root.terminalLiquidOpacity
+            "apps": {
+                "enabled": root.appLiquidEnabled,
+                "opacity": root.appLiquidOpacity,
+                "classes": root.appLiquidClasses
             }
         };
         root._pendingLiquidJson = JSON.stringify(data, null, 2);
@@ -500,12 +480,7 @@ QtObject {
         saveLiquidProcess.running = true;
     }
 
-    Component.onCompleted: {
-        root.applyWindowsLiquid();
-        if (!liquidConfigFile.text()) {
-            root.saveLiquidSettings();
-        }
-    }
+    Component.onCompleted: root.applyAppLiquid()
 
     function cleanAppName(rawClass, rawTitle, rawAppId) {
         var cls = (rawClass || "").trim();
